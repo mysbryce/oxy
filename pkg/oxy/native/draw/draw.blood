@@ -29,13 +29,29 @@ struct Spot {
     select: Option<u64> = Option.None
     /// The nearest element around it with an `onChange`, which gets the `value` of what somebody clicks.
     group: Option<u64> = Option.None
+    /// The controls of the menus next to this one, in a `menubar`.
+    beside: Option<Beside> = Option.None
+    /// The `resizable` around it. Its first part has a size that people change, and the second child is the line that they move.
+    split: Option<ui.Id> = Option.None
+    /// It has a menu for the right mouse button.
+    area: bool = false
 }
 
 /// A place where the mouse moves a window without a title bar, or a control in front of one.
 @derive(Copy) struct Grip { window: u64, id: ui.Id, moves: bool }
 
 fn show<Msg: std.Clone>(move e: Element<Msg>, sheet: oxy.style.Sheet, window: u64, m: Memory, mut notes: Notes, mut v: ui.View<Event<Msg>>) {
+    // To find who takes a click or a drag, `ui` draws once more and leaves parts out. What the window shows is still the drawing before.
+    if v.is_probe {
+        let aside = Notes { testing: notes.testing }
+        show_all(move e, sheet, window, m, mut aside, mut v)
+        return
+    }
     notes.clear(window)
+    show_all(move e, sheet, window, m, mut notes, mut v)
+}
+
+fn show_all<Msg: std.Clone>(move e: Element<Msg>, sheet: oxy.style.Sheet, window: u64, m: Memory, mut notes: Notes, mut v: ui.View<Event<Msg>>) {
     let body: Element<Msg> = element(.Body, "", Props {}, [move e])
     let fronts: Vec<Front> = []
     v.stack("window$window", ui.Box.fill()) { mut v =>
@@ -92,6 +108,13 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
         return
     }
     let l = look(e, sheet, path, parent)
+    if spot.split is .Some(split) {
+        if spot.place == 1 {
+            divider(e, path, key, spot, split, l, limits(e, sheet, path, parent, spot.in_row), m, mut notes, mut v)
+            return
+        }
+        if spot.place == 0 && m.length(split) is .Some(n) { if spot.in_row { l.width = .Some(n) } else { l.height = .Some(n) } }
+    }
     if tag == .Canvas { // as large as on the web, when nobody says how large
         l.width = .Some(l.width ?? 300.0)
         l.height = .Some(l.height ?? 150.0)
@@ -100,14 +123,15 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
     if l.grip is .Some(grip) { notes.grips.push(Grip { window: spot.window, id, moves: grip == .Drag }) }
     else if control { notes.grips.push(Grip { window: spot.window, id, moves: false }) }
     let grows = l.flexGrow > 0.0
-    if tag == .Hr && spot.in_row { // between things in a row, the line goes down
+    if tag == .Hr && spot.in_row && p.orientation != "horizontal" { // between things in a row, the line goes down
         let thick = l.height
         l.height = .Some(l.width ?? 20.0)
         l.width = thick
     }
     if tag == .Dialog && (p.side == "top" || p.side == "bottom") { l.width = .Some(oxy.style.FULL) }
     let hugs = tag == .Button || tag == .Span || tag == .A || tag == .Kbd || tag == .Code || tag == .I || (spot.in_row && tag != .Input && tag != .Select && tag != .Progress && tag != .Td && tag != .Th)
-    let w: ui.Sizing = if l.width is .Some(n) { sizing(n) } else if hugs && !(spot.in_row && grows) { .Hug } else { .Fill }
+    let fits = l.width == .Some(oxy.style.FIT)
+    let w: ui.Sizing = if l.width is .Some(n) && !fits { sizing(n) } else if (hugs || fits) && !(spot.in_row && grows) { .Hug } else { .Fill }
     let tall = tag == .Body || (!spot.in_row && grows) || (tag == .Dialog && (p.side == "left" || p.side == "right"))
     let h: ui.Sizing = if l.height is .Some(n) { sizing(n) } else if tall { .Fill } else { .Hug }
     // Otherwise a click on an empty part of a menu goes through it, and closes it.
@@ -123,6 +147,10 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
     }
     if tag == .Input && p.type == "range" {
         slider(e, ix, key, spot, l, ui.Box { w, h }, mut notes, mut v)
+        return
+    }
+    if tag == .Input && e.nodes[ix].size > 1 {
+        code_field(e, sheet, m, mut path, key, spot, l, box, mut notes, mut fronts, mut v)
         return
     }
     if tag == .Input {
@@ -159,10 +187,10 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
     }
 
     let name = if tag == .Label { words(e, ix) } else { spot.name.clone() }
-    let below = Spot { in_row: l.direction == .Row, name: move name, opens: false, fold: .None, shows: false, place: 0, least: 0.0, ..spot.clone() }
+    let below = Spot { in_row: l.direction == .Row, name: move name, opens: false, area: false, fold: .None, shows: false, place: 0, least: 0.0, ..spot.clone() }
     if tag == .Label && spot.owner is .None && toggle_in(e, ix) is .Some(input) {
         v.stack(key, ui.Box { w, h }) { mut v =>
-            let inside = Spot { owner: .Some(press(e, input, below.name, spot, mut notes, mut v)), ..below.clone() }
+            let inside = Spot { owner: .Some(press(e, input, if e.nodes[input].props.ariaLabel.len() > 0 { e.nodes[input].props.ariaLabel } else { below.name }, spot, mut notes, mut v)), ..below.clone() }
             v.row("face", box) { mut v =>
                 v.decorative()
                 show_kids(e, sheet, m, mut path, l, inside, mut notes, mut fronts, mut v)
@@ -171,13 +199,21 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
         return
     }
     if e.nodes[ix].change is .Some(_) { below = Spot { group: .Some(ix), ..below.clone() } }
+    below.split = if p.role == SPLIT { .Some(id) } else { .None }
     if tag == .Details { below = Spot { fold: .Some(id), unfolded: m.is_open(id, p), ..below.clone() } }
-    if l.overflow == .Auto { v.scroll(key, box) { mut v => show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
+    // `ui` gives no clicks to an element that scrolls, so another one around it takes them.
+    if l.overflow == .Auto && (spot.area || event(e, ix, id, spot) is .Some(_)) {
+        v.stack(key, ui.Box { w, h, min_w: box.min_w, max_w: box.max_w, min_h: box.min_h, max_h: box.max_h }) { mut v =>
+            clickable(e, ix, id, spot, mut notes, mut v)
+            v.scroll("scroll", box) { mut v => show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) }
+        }
+    }
+    else if l.overflow == .Auto { v.scroll(key, box) { mut v => show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
     else if l.direction == .Row { v.row(key, box) { mut v => drawing(e, ix, l, mut v); clickable(e, ix, id, spot, mut notes, mut v); show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
     else { v.col(key, box) { mut v => if tag == .Dialog && p.role != "status" { v.describe_dialog() }; drawing(e, ix, l, mut v); clickable(e, ix, id, spot, mut notes, mut v); show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
 }
 
-fn sizing(n: f32) -> ui.Sizing { if n == oxy.style.FULL { .Fill } else { ui.Sizing.fixed(n) } }
+fn sizing(n: f32) -> ui.Sizing { if n == oxy.style.FULL { .Fill } else if n == oxy.style.FIT { .Hug } else { ui.Sizing.fixed(n) } }
 
 /// `ui` draws no background behind a text, so such a text is in a box of its own.
 fn text_box<Msg: std.Clone>(key: str, text: str, l: Look, box: ui.Box, sends: Option<Event<Msg>>, mut v: ui.View<Event<Msg>>) {

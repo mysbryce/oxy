@@ -20,3 +20,6 @@ bool oxy_native_share_turn(void) {
     while (g_main_context_iteration(NULL, false)) {}
     return true;
 }
+
+// `pkg/ui` does not pass on the right mouse button, and its window belongs to it alone.
+int64_t oxy_native_right_click(uint64_t number) { return (void)number, -1; }

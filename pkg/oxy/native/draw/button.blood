@@ -40,7 +40,7 @@ fn show_button<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memor
 fn press_button<Msg: std.Clone>(key: str, name: str, l: Look, box: ui.Box, sends: Option<Event<Msg>>, near: Vec<Near>, mut v: ui.View<Event<Msg>>) {
     if sends is .Some(sent) {
         v.button_box(key, name, box.w, box.h, box.style, sent.clone())
-        for n in near { v.on_key(n.key, ui.Mods {}, Event.Focus(n.id)) }
+        for n in near { v.on_key(n.key, ui.Mods {}, if n.key == .Left || n.key == .Right { Event.Swap(n.id) } else { Event.Focus(n.id) }) }
     } else {
         text_box(key, name, l, box, .None, mut v)
         v.describe(ui.DISABLED, "")
@@ -67,12 +67,17 @@ fn neighbors<Msg>(e: Element<Msg>, path: Vec<u64>, id: ui.Id, spot: Spot) -> Vec
     }
     let Some(mine) = lines.find_index({ line => line == id }) else { return [] }
     let last = lines.len() - 1
-    [
+    let out: Vec<Near> = [
         Near { key: .Down, id: lines[if mine == last { 0 } else { mine + 1 }] }
         Near { key: .Up, id: lines[if mine == 0 { last } else { mine - 1 }] }
         Near { key: .Home, id: lines[0] }
         Near { key: .End, id: lines[last] }
     ]
+    if spot.beside is .Some(b) {
+        out.push(Near { key: .Left, id: b.before })
+        out.push(Near { key: .Right, id: b.after })
+    }
+    move out
 }
 
 /// What a control stands for: its `value`, or its text.

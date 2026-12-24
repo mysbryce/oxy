@@ -12,3 +12,20 @@ pub fn Build.hover_card<Msg>(o: Build<Msg>, move control: Element<Msg>, move chi
 }
 /// The role of the element around a `hover_card`, which tells it from a popover.
 const HOVER: str = "hover-card"
+const CONTEXT: str = "context-menu"
+const BAR: str = "menubar"
+
+/// Opens these buttons as a menu where somebody clicks `area` with the right mouse button. The keyboard does not reach it, so the
+/// menu only repeats what is somewhere else too.
+pub fn Build.context_menu<Msg>(o: Build<Msg>, move area: Element<Msg>, move items: Vec<Element<Msg>>) -> Element<Msg> {
+    let e: Element<Msg> = o.popover(move area, move items, .{ role: "menu" })
+    e.nodes[0].props.role = CONTEXT
+    move e
+}
+
+/// A row of `menu`s, such as File and Edit, for a window with its own title bar. While one is open, the mouse and the left and
+/// right arrow keys go to the next one. Other windows have `oxy.desktop.set_menu`, which is the system's own.
+pub fn Build.menubar<Msg>(_o: Build<Msg>, move menus: Vec<Element<Msg>>, move props: Props = Props {}) -> Element<Msg> {
+    props.role = BAR
+    element(.Div, "", styled(move props, "oxy-menubar"), move menus)
+}

@@ -1,0 +1,128 @@
+namespace oxy.native
+
+fn classes(e: Element<Msg>) -> str { e.nodes[0].props.className.clone() }
+
+test "a group of buttons takes its lines from the first one, and grows only for a text field" {
+    let o: Build<Msg> = Build {}
+    let plain = o.button_group(.{}, [o.button("One", .{ variant: "outline" }), o.button("Two")])
+    assert plain.nodes[0].props.variant == "outline" && plain.nodes[0].props.orientation == "horizontal" && plain.nodes[0].props.width == UNSET
+    let split = o.button_group(.{ orientation: "vertical" }, [o.menu(o.button("More", .{ variant: "outline" }), []), o.input()])
+    assert split.nodes[0].props.variant == "outline" && split.nodes[0].props.orientation == "vertical" && split.nodes[0].props.width == oxy.style.FULL
+    assert o.button_group(.{ variant: "mine", width: 90.0 }, [o.button("One", .{ variant: "outline" }), o.input()]).nodes[0].props.variant == "mine"
+}
+
+test "a group around a field knows what is at its ends, and turns off everything in it" {
+    let o: Build<Msg> = Build {}
+    assert classes(o.input_group(.{ className: "mine" }, [o.i("star"), o.input()])) == "oxy-input-group mine"
+    assert classes(o.input_group(.{}, [o.addon(.{}, [o.span("a")]), o.input(), o.menu(o.button("More"), [])])) == "oxy-input-group oxy-starts-addon oxy-ends-button"
+    assert classes(o.input_group(.{}, [o.button("Go")])) == "oxy-input-group oxy-starts-button oxy-ends-button"
+    let off = o.input_group(.{ disabled: true }, [o.input(), o.menu(o.button("More"), [])])
+    for n in off.nodes { if n.tag == .Input || n.tag == .Button { assert n.props.disabled } }
+}
+
+test "a field names the control in it, and marks a wrong one" {
+    let o: Build<Msg> = Build {}
+    let group = o.field("Price", o.input_group(.{}, [o.i("star"), o.input()]), "", "Too low")
+    assert group.nodes[2].props.variant == "danger" && group.nodes[4].props.ariaLabel == "Price" && group.nodes[3].props.ariaLabel == ""
+    let menu = o.field("Font", o.popover(o.button("Choose"), [o.input()]), "", "Choose one")
+    assert menu.nodes[3].props.ariaLabel == "Font" && menu.nodes[3].props.variant == ""
+    assert o.field("Name", o.input(.{ ariaLabel: "Own" }).variant("mine"), "", "Wrong").nodes[2].props.ariaLabel == "Own"
+    // The words of a radio button are its name, also in a field.
+    let choices = o.field("Size", o.radio_group(.{}, [o.radio("s", "Small")]))
+    assert choices.nodes[2].props.ariaLabel == "Size" && choices.nodes[4].props.ariaLabel == ""
+    let level = o.field("Sync", o.input(), "At night", "Wrong", .{ orientation: "horizontal" })
+    assert classes(level) == "oxy-field" && level.nodes[1].props.className == "oxy-lines" && level.nodes[5].tag == .Input
+}
+
+test "calls after a component reach the part that they are for" {
+    let o: Build<Msg> = Build {}
+    let box = o.checkbox("Save", .{ variant: "card" }, "On exit").checked(true).disabled(true).value("v").onClick(.Go).padding(3.0)
+    assert box.nodes[0].props.checked && box.nodes[0].props.disabled && box.nodes[0].props.padding == 3.0 && box.nodes[0].msg is .None
+    assert box.nodes[1].props.checked && box.nodes[1].props.disabled && box.nodes[1].props.value == "v" && box.nodes[1].msg is .Some(_)
+    assert o.toggle_switch("Dark").nodes[1].props.role == "switch"
+    let menu = o.menu(o.button("More").child(o.i("star")), [o.button("Rename")]).width(90.0).className("mine").ariaLabel("Other").key("k").disabled(true)
+    assert menu.nodes[1].props.ariaLabel == "Other" && menu.nodes[1].props.key == "k" && menu.nodes[1].props.disabled && menu.nodes[1].props.width == UNSET
+    assert menu.nodes[3].props.className == "oxy-menu mine" && menu.nodes[3].props.width == 90.0
+}
+
+test "the chosen radio button marks its card too" {
+    let o: Build<Msg> = Build {}
+    let e = o.radio_group(.{ value: "b" }, [o.radio("a", "A"), o.radio("b", "B")])
+    assert !e.nodes[1].props.checked && !e.nodes[2].props.checked && e.nodes[4].props.checked && e.nodes[5].props.checked
+}
+
+test "a table sorts by its titles, and its columns shape every row" {
+    let o: Build<Msg> = Build {}
+    let columns: Vec<Column> = [.{ title: "Name", key: "name" }, .{ title: "Size", width: 80.0, textAlign: "right" }]
+    let cases: Vec<(str, str, u64)> = [("", "name", 0), ("name", "-name", 1), ("-name", "name", 1)]
+    for (order, want, icons) in cases {
+        let e = o.data_table(columns, [o.tr(.{}, [o.td("a"), o.td("1"), o.td("extra")]), o.tr(.{}, [o.td("b"), o.td("2", .{ width: 9.0, textAlign: "left" })])], .{ value: order.clone() })
+        let at: u64 = 0
+        let widths: Vec<f32> = []
+        for n in e.nodes {
+            if n.tag == .Button { assert n.props.value == want }
+            if n.tag == .I { at = at + 1 }
+            if n.tag == .Td { widths.push(n.props.width) }
+        }
+        assert at == icons && widths == [UNSET, 80.0, UNSET, UNSET, 9.0]
+    }
+}
+
+test "a number field stays between its ends, and refuses letters" {
+    let o: Build<Msg> = Build {}
+    let e = o.number_input(.{ value: "9.5", min: 1.0, max: 10.0, step: 0.5 })
+    assert e.nodes[1].props.value == "9" && e.nodes[4].props.value == "10" && !e.nodes[4].props.disabled
+    assert o.number_input(.{ value: "10", max: 10.0 }).nodes[4].props.disabled && o.number_input(.{ value: "0", min: 0.0 }).nodes[1].props.disabled
+    // Without ends it goes on, and what somebody typed outside of them comes back to the nearest one.
+    let free = o.number_input(.{ value: "150" })
+    assert free.nodes[1].props.value == "149" && free.nodes[4].props.value == "151" && !free.nodes[4].props.disabled
+    assert o.number_input(.{ value: "150", max: 9.0 }).nodes[1].props.value == "9" && o.number_input(.{ min: 5.0 }).nodes[4].props.value == "5"
+    for good in ["", "-", "-1", "2.", "2.5", ".5"] { assert is_number(good) }
+    for bad in ["1-", "--1", "1.2.3", "a", "1 ", "1,5"] { assert !is_number(bad) }
+}
+
+test "a code field shows a box for each letter, and forgets what is too much" {
+    let o: Build<Msg> = Build {}
+    let e = o.input_otp(3, .{ value: "aé" })
+    assert e.nodes.len() == 4 && e.nodes[1].text == "a" && e.nodes[2].text == "é" && e.nodes[3].text == "" && e.nodes[3].props.checked && !e.nodes[2].props.checked
+    assert o.input_otp(2, .{ value: "12345" }).nodes.len() == 3
+    assert short("12 34567", 6) == "123456" && short("  ", 6) == "" && short("éàü", 2) == "éà"
+}
+
+test "a carousel shows one of its children, and stops at the ends" {
+    let o: Build<Msg> = Build {}
+    let e = o.carousel(2, [o.p("one"), o.p("two")])
+    assert words(e, 0).contains("two") && !words(e, 0).contains("one")
+    let buttons: Vec<str> = []
+    for n in e.nodes { if n.tag == .Button { buttons.push("${n.props.value}${if n.props.disabled { "off" } else if n.props.checked { "on" } else { "" }}") } }
+    assert buttons == ["1", "1", "2on", "3off"]
+}
+
+test "a button group can have a chosen button, which is not the one of a menu in it" {
+    let o: Build<Msg> = Build {}
+    let e = o.button_group(.{ value: "w" }, [o.button("Day", .{ value: "d" }), o.button("Week", .{ value: "w" })])
+    assert !e.nodes[1].props.checked && e.nodes[2].props.checked
+}
+
+test "disabled is for everything in an element, in every way to write it" {
+    let o: Build<Msg> = Build {}
+    let all = [
+        o.number_input(.{ value: "5" }).onChange(text).disabled(true),
+        o.input_group(.{}, [o.addon(.{}, [o.button("Go")]), o.input()]).disabled(true),
+        o.input_group(.{ disabled: true }, [o.addon(.{}, [o.button("Go")]), o.input()]),
+        o.radio_group(.{ disabled: true }, [o.radio("a", "A")]).child(o.radio("b", "B")),
+    ]
+    for e in all { for n in e.nodes { if n.tag == .Input || n.tag == .Button { assert n.props.disabled } } }
+    let on = o.input_group(.{}, [o.input(), o.button("Off", .{ disabled: true })]).disabled(false)
+    assert !on.nodes[1].props.disabled && on.nodes[2].props.disabled
+}
+
+test "an avatar says its letters instead of a picture, and a separator has a line on both sides" {
+    let o: Build<Msg> = Build {}
+    let face = o.avatar("AL", .{ src: "ada.png" })
+    let pictures: u64 = 0
+    for n in face.nodes { if n.tag == .Img { pictures = pictures + 1; assert n.props.src == "ada.png" && n.props.alt == "AL" } }
+    assert pictures == 1
+    let or = o.separator("or")
+    assert or.nodes[1].tag == .Hr && or.nodes[2].text == "or" && or.nodes[3].tag == .Hr && or.nodes[3].props.orientation == "horizontal"
+}

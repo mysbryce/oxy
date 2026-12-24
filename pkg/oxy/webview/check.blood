@@ -77,6 +77,7 @@ fn hand_out(r: Request, steps: [oxy.Step], mut p: Progress) -> bool needs { Webv
     WebviewSys.limit(LIMIT)
     WebviewSys.reply(r.reply(r.call.answer(match steps[p.at] {
         .Click(name) => Order { act: "click", name: name.clone() }
+        .RightClick(name) => Order { act: "click", name: name.clone(), text: "right" }
         .Type(name, text) => Order { act: "type", name: name.clone(), text: text.clone() }
         .See(words) => Order { act: "see", text: words.clone() }
         .Gone(words) => Order { act: "gone", text: words.clone() }
@@ -121,7 +122,8 @@ const TESTER: str = r#"
   ].map(clean);
   const find = (selector, name) => [...document.querySelectorAll(selector)].find((element) => seen(element) && names(element).includes(clean(name)));
   const act = {
-    click({ name }) {
+    click({ name, text }) {
+      const button = text === "right" ? 2 : 0;
       const target = find("a, button, input, select, summary, textarea, [role], [tabindex], [onclick]", name) ?? find("label, li, td, span, div", name);
       if (!target) return `there is no control named "${name}"`;
       if (target.disabled) return `"${name}" is disabled`;
@@ -130,12 +132,13 @@ const TESTER: str = r#"
       const [clientX, clientY] = [x + width / 2, y + height / 2];
       const front = document.elementFromPoint(clientX, clientY);
       if (front && !target.contains(front) && !front.contains(target) && ![...(target.labels ?? [])].some((label) => label.contains(front))) return `something covers "${name}"`;
-      const mouse = { bubbles: true, cancelable: true, composed: true, view: window, clientX, clientY, detail: 1 };
+      const mouse = { bubbles: true, cancelable: true, composed: true, view: window, clientX, clientY, detail: 1, button };
       for (const kind of ["pointerdown", "mousedown", "pointerup", "mouseup"]) {
         target.dispatchEvent(new (kind.startsWith("pointer") ? PointerEvent : MouseEvent)(kind, mouse));
         if (kind === "mousedown") target.focus();
       }
-      target.click();
+      if (button) target.dispatchEvent(new MouseEvent("contextmenu", mouse));
+      else target.click();
     },
     type({ name, text }) {
       const target = find(`${field}, select`, name);

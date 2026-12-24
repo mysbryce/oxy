@@ -1,4 +1,5 @@
 // A native window without the system's title bar, or a transparent one. `pkg/ui` made the window, and this changes it.
+// It also takes clicks with the right mouse button, which `pkg/ui` does not pass on.
 #include <windows.h>
 #include <commctrl.h>
 #include <dwmapi.h>
@@ -21,6 +22,7 @@ typedef struct Frame {
     bool title_bar;
     Area areas[64];
     uint32_t count;
+    int64_t clicked; // where the right button was let go, or -1
 } Frame;
 
 static Frame *frames;
@@ -75,6 +77,12 @@ static LRESULT CALLBACK on_message(HWND w, UINT message, WPARAM wide, LPARAM l, 
         area->top = top + (IsZoomed(w) ? border(w) : 0);
         return result;
     }
+    if (message == WM_RBUTTONUP) {
+        const UINT dpi = GetDpiForWindow(w);
+        const int64_t x = MulDiv(GET_X_LPARAM(l), 96, dpi), y = MulDiv(GET_Y_LPARAM(l), 96, dpi);
+        if (x >= 0 && y >= 0) f->clicked = x * 65536 + y;
+        message = WM_MOUSEMOVE, wide = 0; // `pkg/ui` takes this one, so its loop turns and asks for the click
+    }
     LRESULT result = DefSubclassProc(w, message, wide, l);
     return message == WM_NCHITTEST && result == HTCLIENT && !f->title_bar ? part_at(f, l) : result;
 }
@@ -85,7 +93,7 @@ int32_t oxy_native_change_frame(uint64_t number, bool title_bar, bool transparen
     if (!window) return ERROR_INVALID_WINDOW_HANDLE;
     Frame *f = calloc(1, sizeof *f);
     if (!f) return ERROR_NOT_ENOUGH_MEMORY;
-    f->next = frames, f->number = number, f->window = window, f->title_bar = title_bar;
+    f->next = frames, f->number = number, f->window = window, f->title_bar = title_bar, f->clicked = -1;
     if (!SetWindowSubclass(window, on_message, 2, (DWORD_PTR)f)) return free(f), ERROR_INVALID_WINDOW_HANDLE;
     frames = f;
     if (transparent) {
@@ -113,6 +121,14 @@ void oxy_native_set_area(uint64_t number, uint32_t index, float x, float y, floa
 void oxy_native_set_area_count(uint64_t number, uint32_t n) {
     Frame *f = find(number);
     if (f) f->count = min(n, ARRAYSIZE(f->areas));
+}
+
+// Where somebody has clicked with the right button since the last question: x * 65536 + y in points, or -1.
+int64_t oxy_native_right_click(uint64_t number) {
+    Frame *f = find(number);
+    const int64_t at = f ? f->clicked : -1;
+    if (f) f->clicked = -1;
+    return at;
 }
 
 // Brings the window to the front.

@@ -18,8 +18,12 @@ fn forms(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
             o.div(.{ className: "half" }, [
                 o.span("Size").className("oxy-title"),
                 o.radio_group(.{ value: s.size.clone() }, [o.radio("small", "Small"), o.radio("medium", "Medium"), o.radio("large", "Large")]).onChange(Msg.Size),
-                o.label(.{}, [o.input(.{ type: "checkbox", role: "switch", checked: s.sync }).onClick(.Sync), o.span("Sync")]),
-                o.input_group(.{}, [o.i("person.fill"), o.input(.{ value: s.name.clone(), placeholder: "Ada" }).onChange(Msg.Name), o.kbd("Ctrl+K")]),
+                o.toggle_switch("Sync", .{ checked: s.sync }).onClick(.Sync),
+                o.checkbox("Sync at night", .{ checked: s.sync, disabled: !s.sync }, "Only while the computer is on").onClick(.Sync),
+                o.separator("or"),
+                o.radio_group(.{ value: s.plan.clone() }, [
+                    o.radio("free", "Free", .{ variant: "card" }, "For one person"), o.radio("team", "Team", .{ variant: "card" }, "For up to ten people"),
+                ]).onChange(Msg.Plan),
             ]),
         ]),
     ])

@@ -3,14 +3,20 @@ namespace oxy.native
 /// A word or a number, such as the state of something. `variant`: `"secondary"`, `"outline"` or `"danger"`.
 pub fn Build.badge<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.Span, text, styled(move props, "oxy-badge"), []) }
 
-/// Something that people should read before they go on. `variant: "danger"` is for what went wrong.
-pub fn Build.alert<Msg>(o: Build<Msg>, title: str, text: str, move props: Props = Props {}) -> Element<Msg> {
+/// Something that people should read before they go on. `variant: "danger"` is for what went wrong. The children come after the text.
+pub fn Build.alert<Msg>(o: Build<Msg>, title: str, text: str, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> {
     let icon = if props.variant == "danger" { "exclamationmark.triangle" } else { "info.circle" }
-    element(.Div, "", styled(move props, "oxy-alert"), [o.i(icon), o.two_lines(title, text)])
+    let parts: Vec<Element<Msg>> = [o.i(icon), o.two_lines(title, text)]
+    for kid in move children { parts.push(move kid) }
+    element(.Div, "", styled(move props, "oxy-alert"), move parts)
 }
 
-/// The first letters of a name, in a circle.
-pub fn Build.avatar<Msg>(_o: Build<Msg>, letters: str, move props: Props = Props {}) -> Element<Msg> { element(.Span, letters, styled(move props, "oxy-avatar"), []) }
+/// The first letters of a name, in a circle, or the picture in `src`. `size` is `"small"` or `"large"`.
+pub fn Build.avatar<Msg>(_o: Build<Msg>, letters: str, move props: Props = Props {}) -> Element<Msg> {
+    if props.src.len() == 0 { return element(.Span, letters, styled(move props, "oxy-avatar"), []) }
+    if props.alt.len() == 0 { props.alt = letters.clone() }
+    element(.Img, "", styled(move props, "oxy-avatar"), [])
+}
 
 /// Keeps the place of something that is still loading. Give it that thing's `width` and `height`.
 pub fn Build.skeleton<Msg>(_o: Build<Msg>, move props: Props = Props {}) -> Element<Msg> { element(.Div, "", styled(move props, "oxy-skeleton"), []) }
@@ -29,7 +35,12 @@ pub fn Build.empty<Msg>(o: Build<Msg>, icon: str, title: str, text: str, move ch
 pub fn Build.toasts<Msg>(_o: Build<Msg>, move children: Vec<Element<Msg>>) -> Element<Msg> {
     element(.Dialog, "", Props { className: "oxy-toasts", role: "status", open: children.len() > 0 }, move children)
 }
-pub fn Build.toast<Msg>(o: Build<Msg>, title: str, text: str = "", move props: Props = Props {}) -> Element<Msg> { element(.Div, "", styled(move props, "oxy-toast"), [o.two_lines(title, text)]) }
+/// The children come after the text: a button that takes something back, or one that closes the message.
+pub fn Build.toast<Msg>(o: Build<Msg>, title: str, text: str = "", move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> {
+    let parts: Vec<Element<Msg>> = [o.two_lines(title, text)]
+    for kid in move children { parts.push(move kid) }
+    element(.Div, "", styled(move props, "oxy-toast"), move parts)
+}
 
 fn Build.two_lines<Msg>(o: Build<Msg>, title: str, text: str) -> Element<Msg> {
     let lines: Vec<Element<Msg>> = [o.span(title).className("oxy-title")]

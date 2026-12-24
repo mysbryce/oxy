@@ -3,22 +3,30 @@ namespace oxy.native
 /// A box around things that belong together.
 pub fn Build.card<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Div, "", styled(move props, "oxy-card"), move children) }
 
-/// A control with its name above it, and below it some help, or what is wrong with its value.
+/// A control with its name above it, and below it some help, or what is wrong with its value. With `orientation: "horizontal"`,
+/// the control is on the right of its name and the help.
 pub fn Build.field<Msg>(o: Build<Msg>, label: str, move control: Element<Msg>, help: str = "", error: str = "", move props: Props = Props {}) -> Element<Msg> {
-    // A combobox and a date picker are a popover, and the button that opens it comes next.
-    let named: u64 = if control.nodes[0].tag == .Popover { 1 } else { 0 }
+    let named = control_in(control)
     if control.nodes[named].props.ariaLabel.len() == 0 { control.nodes[named].props.ariaLabel = label.clone() }
+    let marked = control.control()
+    if error.len() > 0 && control.nodes[marked].props.variant.len() == 0 && control.nodes[marked].tag != .Button { control.nodes[marked].props.variant = "danger" }
+    let wrong: Vec<Element<Msg>> = if error.len() > 0 { [o.span(error).className("oxy-error")] } else { [] }
+    if props.orientation == "horizontal" {
+        let lines = o.two_lines(label, help)
+        for w in move wrong { lines = lines.child(move w) }
+        return element(.Div, "", styled(move props, "oxy-field"), [move lines, move control])
+    }
     let parts: Vec<Element<Msg>> = [o.span(label).className("oxy-title"), move control]
     if help.len() > 0 { parts.push(o.p(help)) }
-    if error.len() > 0 { parts.push(o.span(error).className("oxy-error")) }
+    for w in move wrong { parts.push(move w) }
     element(.Div, "", styled(move props, "oxy-field"), move parts)
 }
 
-/// An `input` with a symbol, a word or a button next to it, in one border.
-pub fn Build.input_group<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Div, "", styled(move props, "oxy-input-group"), move children) }
-
-/// Buttons that belong together, next to each other.
-pub fn Build.button_group<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Div, "", styled(move props, "oxy-button-group"), move children) }
+/// The part of a control that a field's label names: the button of a combobox or a date picker, or the text field in a group.
+fn control_in<Msg>(e: Element<Msg>) -> u64 {
+    if e.nodes[0].tag == .Div { for i in 1..e.nodes.len() { if e.nodes[i].tag == .Select || e.nodes[i].tag == .Input && !is_toggle(e.nodes[i]) { return i } } }
+    e.control()
+}
 
 /// One thing in a list or one setting: two lines of text, and the children at the end.
 pub fn Build.item<Msg>(o: Build<Msg>, title: str, text: str = "", move children: Vec<Element<Msg>> = [], move props: Props = Props {}) -> Element<Msg> {

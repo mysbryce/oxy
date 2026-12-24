@@ -10,10 +10,6 @@ pub fn Build.toggle_group<Msg>(o: Build<Msg>, move props: Props = Props {}, move
 pub fn Build.tabs<Msg>(o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { o.group("oxy-tabs", move props, move children) }
 pub fn Build.tab<Msg>(_o: Build<Msg>, value: str, text: str) -> Element<Msg> { element(.Button, text, Props { value: value.clone() }, []) }
 
-/// A list of `radio`s. `value` is that of the chosen one, and `onChange` gets the next one.
-pub fn Build.radio_group<Msg>(o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { o.group("oxy-radio-group", move props, move children) }
-pub fn Build.radio<Msg>(o: Build<Msg>, value: str, text: str) -> Element<Msg> { o.label(.{}, [o.input(.{ type: "radio", value: value.clone() }), o.span(text)]) }
-
 /// The app's pages, one below the other. `value` is that of the open one, and `onChange` gets the next one.
 pub fn Build.sidebar<Msg>(o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { o.group("oxy-sidebar", move props, move children) }
 pub fn Build.sidebar_item<Msg>(o: Build<Msg>, value: str, text: str, icon: str) -> Element<Msg> {
@@ -40,6 +36,21 @@ pub fn Build.pagination<Msg>(o: Build<Msg>, page: u64, count: u64) -> Element<Ms
     }
     parts.push(o.button("", .{ value: "${page + 1}", key: "next", size: "icon", ariaLabel: ">", disabled: page >= count }).child(o.i("chevron.right")))
     element(.Div, "", Props { className: "oxy-pagination" }, move parts)
+}
+
+/// One of its children at a time, with arrows and a dot for each below it. `page` starts at 1, and `onChange` gets the next one, as text.
+pub fn Build.carousel<Msg>(o: Build<Msg>, page: u64, move children: Vec<Element<Msg>>, move props: Props = Props {}) -> Element<Msg> {
+    let count = children.len()
+    let slide: Vec<Element<Msg>> = []
+    let bar: Vec<Element<Msg>> = [o.button("", .{ value: "${if page > 1 { page - 1 } else { 1 }}", key: "back", variant: "ghost", size: "icon", ariaLabel: "<", disabled: page <= 1 }).child(o.i("chevron.left"))]
+    let n: u64 = 0
+    for kid in move children {
+        n = n + 1
+        if n == page { slide.push(move kid) } else { let _ = move kid }
+        bar.push(o.button("", .{ className: "oxy-dot", value: "$n", key: "$n", ariaLabel: "$n", checked: n == page }))
+    }
+    bar.push(o.button("", .{ value: "${page + 1}", key: "next", variant: "ghost", size: "icon", ariaLabel: ">", disabled: page >= count }).child(o.i("chevron.right")))
+    element(.Div, "", styled(move props, "oxy-carousel"), [o.div(.{ className: "oxy-slide", key: "slide$page" }, move slide), o.div(.{ className: "oxy-carousel-bar" }, move bar)])
 }
 
 fn Build.group<Msg>(_o: Build<Msg>, class: str, move props: Props, move children: Vec<Element<Msg>>) -> Element<Msg> {

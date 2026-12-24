@@ -12,6 +12,12 @@ enum Event<Msg> {
     /// Opens or closes a `details`. Of those with the same `name`, only one is open.
     Turn { id: ui.Id, name: str }
     Focus(ui.Id)
+    /// Opens the menu of this area where the mouse is. The area can be in a popover, `within`, which stays open.
+    OpenAt { id: ui.Id, within: Option<ui.Id>, x: f32, y: f32 }
+    /// Opens this menu in place of the open one.
+    Swap(ui.Id)
+    /// The first part of a `resizable` has a new size. `done` is for the app.
+    Size { id: ui.Id, to: f32, done: Option<Msg> }
     After { ms: u64, msg: Msg }
     /// The mouse has come to the control of a hover card, or has left it. After a short rest, `Settle` shows or hides the card.
     Rest(Option<ui.Id>)
@@ -30,6 +36,10 @@ struct Memory {
     groups: Vec<Group> = []
     /// Where some elements were in the last drawing.
     places: Vec<Place> = []
+    /// Where the mouse was when it opened a `context_menu`.
+    point: Option<Place> = Option.None
+    /// What people have made of the first part of each `resizable`.
+    sizes: Vec<Length> = []
     /// The menus and dialogs that have had the keyboard already.
     seen: Vec<ui.Id> = []
     /// The control of a hover card that the mouse is on now, and the one whose card shows.
@@ -40,6 +50,16 @@ struct Memory {
 }
 struct Group { name: str, id: ui.Id }
 @derive(Copy) struct Place { id: ui.Id, at: ui.Rect }
+@derive(Copy) struct Length { id: ui.Id, to: f32 }
+
+fn Memory.length(m: Memory, id: ui.Id) -> Option<f32> {
+    for s in m.sizes { if s.id == id { return .Some(s.to) } }
+    .None
+}
+fn Memory.resize(mut m: Memory, id: ui.Id, to: f32) {
+    m.sizes.retain { s => s.id != id }
+    m.sizes.push(Length { id, to })
+}
 
 fn Memory.close(mut m: Memory) -> Option<ui.Id> {
     if m.open.len() == 0 { .None } else { .Some(m.open.pop() ?? ui.Id.none()) }

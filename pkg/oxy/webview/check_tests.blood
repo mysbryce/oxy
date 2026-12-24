@@ -1,7 +1,7 @@
 namespace oxy.webview
 
-test "typing into a select chooses, as a person does" {
+test "typing into a select chooses, and the right mouse button opens a menu, as a person does" {
     provide { Host } {
-        check_serve(oxy.Window { id: "oxy-select-test", title: "Select" }, "tests/select", [.Type("Size", "Large"), .See("It is l")], { call => call.not_allowed() })?
+        check_serve(oxy.Window { id: "oxy-select-test", title: "Select" }, "tests/select", [.Type("Size", "Large"), .See("It is l"), .RightClick("notes.txt"), .See("Menu of notes.txt")], { call => call.not_allowed() })?
     }
 }

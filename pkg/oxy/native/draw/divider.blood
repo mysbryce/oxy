@@ -1,0 +1,62 @@
+namespace oxy.native
+
+/// What a `resizable` has as its `role`.
+const SPLIT: str = "split"
+/// How wide the part of the line is that the mouse can take, and how far a key moves it.
+const REACH: f32 = 9.0
+const NUDGE: f32 = 16.0
+
+/// The line between the two parts of a `resizable`, whose id is `split`.
+fn divider<Msg: std.Clone>(e: Element<Msg>, path: Vec<u64>, key: str, spot: Spot, split: ui.Id, l: Look, limits: Limits, m: Memory, mut notes: Notes, mut v: ui.View<Event<Msg>>) {
+    let around = path[path.len() - 2]
+    let first = v.scope_id().child(key_of(e.nodes[around + 1].props, 0))
+    for id in [split, first] { notes.wants.push(Want { window: spot.window, id }) }
+    let whole = m.place(split) ?? ui.Rect.new(0.0, 0.0, 0.0, 0.0)
+    let part = m.place(first) ?? whole
+    let across = spot.in_row
+    let now = if across { part.w } else { part.h }
+    let least = limits.least
+    let most = std.f32.max(least, std.f32.min(limits.most, (if across { whole.w } else { whole.h }) - REACH - limits.other))
+    let given = e.nodes[around].props.ariaLabel
+    let name = if given.len() > 0 { given.clone() } else { "Resize" }
+    let (thin, wide): (ui.Sizing, ui.Sizing) = (ui.Sizing.fixed(REACH), .Fill)
+    v.stack(key, ui.Box { w: if across { thin } else { wide }, h: if across { wide } else { thin } }) { mut v =>
+        let owner = v.scope_id().child("control")
+        let clear = v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(ui.Color.clear()) })
+        v.button_box("control", name, .Fill, .Fill, clear, Event.Size { id: split, to: now, done: .None })
+        v.on_drag { ev =>
+            if ev.kind is .Cancel { return .None }
+            let at = if across { ev.rect.x + ev.x - ev.start_x - whole.x } else { ev.rect.y + ev.y - ev.start_y - whole.y }
+            .Some(sized(e, around, split, std.f32.max(least, std.f32.min(at, most)), ev.kind is .End))
+        }
+        v.on_key(if across { .Left } else { .Up }, ui.Mods {}, sized(e, around, split, std.f32.max(least, now - NUDGE), true))
+        v.on_key(if across { .Right } else { .Down }, ui.Mods {}, sized(e, around, split, std.f32.min(now + NUDGE, most), true))
+        notes.control(spot, owner, name, .Press)
+        let hair = ui.Sizing.fixed(l.height ?? 1.0)
+        v.col("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+            v.decorative()
+            v.rect("line", ui.Box { style: v.style(ui.Style { focus_for: owner, inherit_hover: true, ..paint(l) }), w: if across { hair } else { wide }, h: if across { wide } else { hair } })
+        }
+    }
+}
+
+/// How small and how large the first part can be, and how small the other one.
+@derive(Copy, Eq) struct Limits { least: f32, most: f32, other: f32 }
+
+/// `path` leads to the line between the two parts, and `parent` is the look around them.
+fn limits<Msg>(e: Element<Msg>, sheet: oxy.style.Sheet, path: Vec<u64>, parent: Look, across: bool) -> Limits {
+    let line = path[path.len() - 1]
+    let beside = path[0..path.len() - 1].to_vec()
+    beside.push(path[path.len() - 2] + 1)
+    let first = look(e, sheet, beside, parent)
+    beside[path.len() - 1] = line + e.nodes[line].size
+    let other = look(e, sheet, beside, parent)
+    let most = if across { first.maxWidth } else { first.maxHeight }
+    Limits { least: if across { first.minWidth } else { first.minHeight }, most: if most > 0.0 { most } else { std.f32.INFINITY }, other: if across { other.minWidth } else { other.minHeight } }
+}
+
+/// The new size of the first part. The app gets it, when it wants to, after the mouse has let go.
+fn sized<Msg: std.Clone>(e: Element<Msg>, around: u64, split: ui.Id, to: f32, ends: bool) -> Event<Msg> {
+    let done: Option<Msg> = if ends && e.nodes[around].change is .Some(c) { .Some(change(e, c, "${std.f32.round(to).to_i64()}")) } else { .None }
+    Event.Size { id: split, to, done: move done }
+}

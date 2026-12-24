@@ -29,8 +29,8 @@ fn picture<Msg: std.Clone>(e: Element<Msg>, ix: u64, sheet: oxy.style.Sheet, m: 
 
 /// As on the web: a size that nobody wrote comes from the file, whose own size is `w` and `h`. One that is written alone keeps the shape.
 fn size_of(width: Option<f32>, height: Option<f32>, w: f32, h: f32) -> ui.Size {
-    let wide: Option<f32> = if width is .Some(n) && n != oxy.style.FULL { width } else { .None }
-    let high: Option<f32> = if height is .Some(n) && n != oxy.style.FULL { height } else { .None }
+    let wide: Option<f32> = if width is .Some(n) && n < oxy.style.FULL { width } else { .None }
+    let high: Option<f32> = if height is .Some(n) && n < oxy.style.FULL { height } else { .None }
     if wide is .Some(a) {
         if high is .Some(b) { return ui.Size { w: a, h: b } }
         return ui.Size { w: a, h: if w > 0.0 { a * h / w } else { 0.0 } }

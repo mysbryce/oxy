@@ -1,0 +1,151 @@
+namespace oxy.native
+
+/// The look of each component. A class that starts with `oxy-` belongs to one.
+const COMPONENTS: str = r##"
+.oxy-drawer { width: 380px }
+.oxy-drawer[size=small] { width: 280px }
+.oxy-drawer[size=large] { width: 560px }
+.oxy-drawer[side=left] { border-radius: 0 12px 12px 0 }
+.oxy-drawer[side=right] { border-radius: 12px 0 0 12px }
+.oxy-drawer[side=top] { border-radius: 0 0 12px 12px }
+.oxy-drawer[side=bottom] { border-radius: 12px 12px 0 0 }
+.oxy-alert-dialog { gap: 18px }
+.oxy-popover, .oxy-menu { background: #16191E; border-width: 1px; border-color: #2D323B; border-radius: 8px; box-shadow: 0 8px 24px #00000080 }
+.oxy-popover { width: 280px; padding: 14px; gap: 10px }
+.oxy-menu { width: 200px; padding: 4px; gap: 1px }
+.oxy-menu button { width: 100%; padding: 7px 10px; background: transparent; border-radius: 5px; text-align: left; justify-content: space-between }
+.oxy-menu button:hover { background: #23272E }
+.oxy-menu button:active { background: #12329A }
+.oxy-menu > span { padding: 6px 10px; color: #8F96A3; font-size: 12px }
+.oxy-menubar { flex-direction: row; gap: 2px; width: fit-content }
+.oxy-menubar > button { padding: 5px 10px; background: transparent; border-radius: 5px }
+.oxy-menubar > button:hover { background: #23272E }
+.oxy-tooltip { padding: 5px 9px; background: #23272E; border-radius: 5px; font-size: 12px; box-shadow: 0 4px 12px #00000080 }
+
+.oxy-title { font-weight: bold }
+.oxy-lines { gap: 3px }
+.oxy-card { padding: 18px; background: #16191E; border-width: 1px; border-color: #23272E; border-radius: 10px }
+.oxy-field { gap: 6px }
+.oxy-field[orientation=horizontal] { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px }
+.oxy-field > p, .oxy-field > .oxy-lines > p, .oxy-error { font-size: 12px }
+.oxy-field button[variant=outline] { width: 100%; justify-content: space-between }
+.oxy-error { color: #F08A98 }
+input[variant=danger], select[variant=danger], .oxy-input-group[variant=danger] { border-color: #F08A98 }
+
+.oxy-input-group { flex-direction: row; align-items: center; gap: 8px; height: 34px; padding: 1px 10px; background: #16191E; border-width: 1px; border-color: #666E7C; border-radius: 6px }
+.oxy-input-group[size=small] { height: 28px; font-size: 12px }
+.oxy-input-group[size=large] { height: 42px; font-size: 15px }
+.oxy-input-group:disabled { opacity: 0.5 }
+.oxy-input-group:disabled * { opacity: 1 }
+.oxy-starts-addon { padding-left: 1px }
+.oxy-ends-addon { padding-right: 1px }
+.oxy-starts-button { padding-left: 4px }
+.oxy-ends-button { padding-right: 4px }
+.oxy-input-group > input, .oxy-input-group > select { height: 100%; padding: 6px 0; background: transparent; border-width: 0 }
+.oxy-input-group[size=small] > input, .oxy-input-group[size=small] > select { padding: 4px 0 }
+.oxy-input-group[size=large] > input, .oxy-input-group[size=large] > select { padding: 9px 0 }
+.oxy-input-group > i, .oxy-input-group > span, .oxy-addon { color: #8F96A3 }
+.oxy-input-group > button { height: 26px; padding: 0 10px; border-radius: 4px; font-size: 12px }
+.oxy-input-group > button[size=icon] { width: 26px; padding: 0 }
+.oxy-input-group[size=small] > button { height: 20px }
+.oxy-input-group[size=small] > button[size=icon] { width: 20px }
+.oxy-addon { flex-direction: row; align-items: center; gap: 8px; height: 100%; padding: 0 12px; background: #1B1E24 }
+.oxy-addon:first-child { border-radius: 5px 0 0 5px }
+.oxy-addon:last-child { border-radius: 0 5px 5px 0 }
+
+.oxy-otp { flex-direction: row; width: fit-content; height: 44px; padding: 0; gap: 8px; background: transparent; border-width: 0 }
+.oxy-otp > span { width: 38px; height: 44px; padding: 10px 0; background: #16191E; border-width: 1px; border-color: #666E7C; border-radius: 6px; font-size: 17px; text-align: center }
+.oxy-otp > span:checked { border-color: #4A7FF2 }
+
+.oxy-button-group { width: fit-content; gap: 1px }
+.oxy-button-group > * { height: 34px; border-radius: 0 }
+.oxy-button-group > span { padding: 8px 12px; background: #16191E; color: #8F96A3 }
+.oxy-button-group[size=small] > * { height: 28px; font-size: 12px }
+.oxy-button-group[size=large] > * { height: 42px; font-size: 15px }
+.oxy-button-group[size=small] > input { padding: 5px 10px }
+.oxy-button-group[size=large] > input { padding: 10px }
+.oxy-button-group[orientation=horizontal] { flex-direction: row }
+.oxy-button-group[orientation=horizontal] > :first-child { border-top-left-radius: 6px; border-bottom-left-radius: 6px }
+.oxy-button-group[orientation=horizontal] > :last-child { border-top-right-radius: 6px; border-bottom-right-radius: 6px }
+.oxy-button-group[orientation=vertical] > * { width: 100% }
+.oxy-button-group[orientation=vertical] > :first-child { border-top-left-radius: 6px; border-top-right-radius: 6px }
+.oxy-button-group[orientation=vertical] > :last-child { border-bottom-left-radius: 6px; border-bottom-right-radius: 6px }
+.oxy-button-group[variant=outline] { padding: 1px; background: #666E7C; border-radius: 6px }
+.oxy-button-group[variant=outline] > * { background: #0F1114; border-width: 0 }
+.oxy-button-group[variant=outline] > button { padding: 8px 14px; background: #0F1114 }
+.oxy-button-group[variant=outline] > button:hover { background: #1B1E24 }
+.oxy-button-group[variant=outline] > button:active { background: #23272E }
+.oxy-button-group > button:checked { background: #12329A; color: #E6E8EC }
+.oxy-button-group > button:checked:hover { background: #1740C4 }
+
+.oxy-resizable { gap: 0 }
+.oxy-resizable[orientation=horizontal] { flex-direction: row }
+.oxy-resizable > * { flex-grow: 1 }
+.oxy-resizable[orientation=horizontal] > :first-child, .oxy-resizable[orientation=horizontal] > :last-child { height: 100% }
+.oxy-handle:hover { background: #4A7FF2 }
+.oxy-separator { flex-direction: row; align-items: center; gap: 10px; color: #8F96A3; font-size: 12px }
+.oxy-separator > hr { flex-grow: 1 }
+.oxy-choice > input:disabled { opacity: 1 }
+.oxy-choice:disabled { opacity: 0.5 }
+.oxy-choice > .oxy-lines { flex-grow: 1 }
+.oxy-choice > .oxy-lines > p { font-size: 12px }
+.oxy-choice[variant=card] { width: 100%; padding: 12px 14px; border-width: 1px; border-color: #23272E; border-radius: 8px }
+.oxy-choice[variant=card]:checked { background: #16191E; border-color: #4A7FF2 }
+.oxy-item { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; border-width: 1px; border-color: #23272E; border-radius: 8px }
+.oxy-item > .oxy-lines { flex-grow: 1 }
+.oxy-breadcrumb { flex-direction: row; align-items: center; gap: 6px }
+.oxy-breadcrumb > a, .oxy-breadcrumb > i { color: #8F96A3 }
+.oxy-breadcrumb > a:hover { color: #E6E8EC }
+
+.oxy-badge { padding: 2px 9px; background: #12329A; border-radius: 10px; font-size: 12px }
+.oxy-badge[variant=secondary] { background: #23272E }
+.oxy-badge[variant=outline] { background: transparent; border-width: 1px; border-color: #666E7C }
+.oxy-badge[variant=danger] { background: #8F1D2C }
+.oxy-alert { flex-direction: row; gap: 12px; padding: 14px; background: #16191E; border-width: 1px; border-color: #23272E; border-radius: 8px }
+.oxy-alert[variant=danger] { border-color: #8F1D2C; color: #F08A98 }
+.oxy-alert > .oxy-lines { flex-grow: 1 }
+.oxy-avatar[size=small] { width: 24px; height: 24px; padding: 5px 0; border-radius: 12px; font-size: 10px }
+.oxy-avatar[size=large] { width: 56px; height: 56px; padding: 17px 0; border-radius: 28px; font-size: 18px }
+.oxy-avatar { width: 34px; height: 34px; padding: 8px 0; background: #23272E; border-radius: 17px; font-size: 12px; font-weight: bold; text-align: center }
+.oxy-skeleton { height: 14px; background: #1B1E24; border-radius: 4px }
+.oxy-empty { align-items: center; gap: 8px; padding: 32px }
+.oxy-empty > i { color: #8F96A3; font-size: 26px }
+.oxy-empty > p { text-align: center }
+.oxy-toasts { width: 320px; padding: 0; gap: 8px; background: transparent; border-width: 0; box-shadow: none }
+.oxy-toast { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; background: #16191E; border-width: 1px; border-color: #2D323B; border-radius: 8px; box-shadow: 0 8px 24px #00000080 }
+
+.oxy-toast > .oxy-lines { flex-grow: 1 }
+
+.oxy-toggle { background: transparent; border-width: 1px; border-color: #23272E }
+.oxy-toggle:hover { background: #1B1E24 }
+.oxy-toggle:checked { background: #12329A; border-color: #4A7FF2 }
+.oxy-toggle-group { flex-direction: row; gap: 4px }
+.oxy-tabs { flex-direction: row; gap: 2px; padding: 3px; background: #16191E; border-radius: 8px }
+.oxy-tabs button { padding: 6px 14px; background: transparent; color: #8F96A3 }
+.oxy-tabs button:hover { color: #E6E8EC }
+.oxy-tabs button:checked { background: #23272E; color: #E6E8EC }
+.oxy-sidebar { width: 200px; gap: 2px }
+.oxy-sidebar button { width: 100%; background: transparent; color: #8F96A3; justify-content: start; gap: 10px }
+.oxy-sidebar button:hover { background: #16191E; color: #E6E8EC }
+.oxy-sidebar button:checked { background: #1B1E24; color: #E6E8EC }
+.oxy-accordion { gap: 0 }
+.oxy-carousel { align-items: center; gap: 10px }
+.oxy-carousel-bar { flex-direction: row; align-items: center; gap: 8px; width: fit-content }
+.oxy-dot { width: 8px; height: 8px; padding: 0; background: #2D323B; border-radius: 4px }
+.oxy-dot:hover { background: #666E7C }
+.oxy-dot:checked { background: #4A7FF2 }
+.oxy-pagination { flex-direction: row; align-items: center; gap: 4px }
+.oxy-pagination button { background: transparent }
+.oxy-pagination button:hover { background: #1B1E24 }
+.oxy-pagination button:checked { background: #23272E }
+
+.oxy-command, .oxy-calendar { gap: 8px }
+.oxy-options { gap: 1px }
+.oxy-calendar { width: 246px; gap: 4px }
+.oxy-month { flex-direction: row; align-items: center; justify-content: space-between }
+.oxy-week { flex-direction: row; gap: 2px }
+.oxy-day { width: 33px; height: 30px; padding: 5px 0; background: transparent; text-align: center; font-size: 13px }
+span.oxy-day { color: #8F96A3; font-size: 12px }
+button.oxy-day:hover { background: #23272E }
+button.oxy-day:checked { background: #12329A }
+"##

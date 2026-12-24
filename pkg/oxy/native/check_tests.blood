@@ -97,3 +97,22 @@ test "a picture gets its shape from its file, and one that is missing shows its 
         assert size.h == 64.0 && size.w == 64.0
     }
 }
+
+fn files(s: Form, o: Build<Edit>) -> Element<Edit> {
+    let list = o.div(.{ ariaLabel: "Files", height: 80.0, overflow: "auto" }, [o.p("notes.txt"), o.div(.{ height: 200.0 }, [])])
+    let off = o.context_menu(o.div(.{ ariaLabel: "Nothing" }, [o.p("Here")]), [o.button("Never").onClick(.Dark)]).disabled(true)
+    o.div(.{}, [
+        o.popover(o.button("Open"), [o.context_menu(move list, [o.button("Rename").onClick(.Like)])]),
+        move off,
+        o.div(.{ height: 60.0, overflow: "auto" }, [o.p("Anywhere")]).onClick(.Save),
+        o.p("save=${s.save} likes=${s.likes}"),
+    ])
+}
+
+test "a context menu opens on what scrolls, and leaves the popover around it open" {
+    provide { Host } {
+        check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, files, [
+            .Click("Anywhere"), .See("save=true"), .Click("Open"), .RightClick("Files"), .See("Rename"), .See("notes.txt"), .Click("Rename"), .See("likes=1"), .Gone("Rename")
+        ])?
+    }
+}

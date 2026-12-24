@@ -2,12 +2,13 @@ namespace components
 
 fn windows(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
     let toasts: Vec<oxy.native.Element<Msg>> = []
-    for i in 0..s.toasts { toasts.push(o.toast("Saved", "Message ${i + 1}", .{ key: "$i" })) }
+    for i in 0..s.toasts { toasts.push(o.toast("Saved", "Message ${i + 1}", .{ key: "$i" }, [o.button("Undo", .{ variant: "ghost", size: "small" }).onClick(.Forget)])) }
     o.div(.{}, [
         o.h1("In front of the window"),
         o.div(.{ className: "row" }, [
             o.button("Dialog", .{ title: "Asks a question" }).onClick(Msg.Dialog(true)),
             o.button("Drawer", .{ variant: "secondary" }).onClick(Msg.Drawer(true)),
+            o.button("Question", .{ variant: "secondary" }).onClick(Msg.Ask(true)),
             o.button("Search", .{ variant: "secondary" }).onClick(Msg.Search(true)),
             o.button("Toast", .{ variant: "secondary" }).onClick(.Save),
             o.popover(o.button("Popover", .{ variant: "outline" }), [o.span("Any elements").className("oxy-title"), o.p("It closes with Escape, or with a click next to it.")]),
@@ -21,7 +22,14 @@ fn windows(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
             o.p("Otherwise they are lost."),
             o.div(.{ className: "row", justifyContent: "end" }, [o.button("Cancel", .{ variant: "ghost" }).onClick(Msg.Dialog(false)), o.button("Save").onClick(.Save)]),
         ]).onClose(Msg.Dialog(false)),
-        o.dialog(.{ open: s.drawer, side: "right", ariaLabel: "Settings" }, [o.h2("Settings"), o.p("A dialog with a side.")]).onClose(Msg.Drawer(false)),
+        o.drawer(.{ open: s.drawer, ariaLabel: "Settings" }, [
+            o.header(.{}, [o.h2("Settings"), o.p("It comes from the right.")]),
+            o.div(.{ flexGrow: 1.0, overflow: "auto" }, [o.toggle_switch("Sync", .{ checked: s.sync }).onClick(.Sync)]),
+            o.footer(.{}, [o.button("Done").onClick(Msg.Drawer(false))]),
+        ]).onClose(Msg.Drawer(false)),
+        o.alert_dialog("Delete the file?", "Nobody can bring it back.", .{ open: s.asks }, [
+            o.button("Keep it", .{ variant: "secondary" }).onClick(Msg.Ask(false)), o.button("Delete it", .{ variant: "danger" }).onClick(.Save),
+        ]).onClose(Msg.Ask(false)),
         o.dialog(.{ open: s.search, ariaLabel: "Search" }, [
             o.command(s.query, [o.option("Actions", .{ value: "actions" }), o.option("Forms", .{ value: "forms" }), o.option("Content", .{ value: "content" })], Msg.Query),
         ]).onClose(Msg.Search(false)).onChange(Msg.Page),

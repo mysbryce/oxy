@@ -10,6 +10,9 @@ pub extern service NativeSys {
     priv fn set_area_count(window: u64, n: u32) = "oxy_native_set_area_count"
     @target(os = "linux", os = "windows")
     priv fn show(window: u64) = "oxy_native_show"
+    /// Where a click with the right button was: x times 65536 plus y, or -1 when there was none.
+    @target(os = "linux", os = "windows")
+    priv fn right_click(window: u64) -> i64 = "oxy_native_right_click"
     /// The full path of a file that is next to the program.
     @target(os = "linux", os = "windows")
     priv fn font_file(file: [u8], mut out: [u8]) -> i32 = "oxy_native_font_file"
@@ -125,6 +128,11 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
                 if !o.window.title_bar { show_grips(o.number, notes.grips, slot.session.scene) }
                 for want in notes.wants { if want.window == o.number && slot.session.scene.rect_of(want.id) is .Some(at) { places.push(Place { id: want.id, at }) } }
                 if s.memory.load(o.number, notes.pictures, mut slot.sh) { again = true }
+                let clicked = NativeSys.right_click(o.number)
+                if clicked >= 0 {
+                    click(slot.sh, RIGHT, (clicked / 65536).to_f32(), (clicked % 65536).to_f32())
+                    again = true
+                }
                 if testing && o.ready { more = go_on(o.window.id, o.number, notes, slot.session.scene, slot.sh) }
                 windows.restore_slot(place, move slot)
             }
@@ -164,6 +172,16 @@ fn take<S: std.Storable, Msg: std.Clone + std.Storable>(mut s: Session<S>, move 
         .Close => if s.memory.close() is .Some(id) { cmds.focus(id) }
         .Turn { id, name } => s.memory.turn(id, name)
         .Focus(id) => cmds.focus(id)
+        .OpenAt { id, within, x, y } => {
+            s.memory.point = .Some(Place { id, at: ui.Rect.new(x, y, 0.0, 0.0) })
+            while s.memory.open.len() > 0 && within != .Some(s.memory.open[s.memory.open.len() - 1]) { let _ = s.memory.close() }
+            s.memory.open.push(id)
+        }
+        .Swap(id) => s.memory.open = [id]
+        .Size { id, to, done } => {
+            s.memory.resize(id, to)
+            if move done is .Some(msg) { update(mut s.app, move msg) }
+        }
         .After { ms, msg } => cmds.after(std.time.millis(ms.to_i64()), Event.App(move msg))
         .Rest(over) => cmds.after(std.time.millis(REST), Event.Settle(over))
         .Settle(over) => if s.memory.over == over { s.memory.card = over }

@@ -13,7 +13,7 @@ struct Look {
     width: Option<f32> = Option.None
     height: Option<f32> = Option.None
     borderWidth: f32 = 0.0
-    borderRadius: f32 = 0.0
+    borderRadius: oxy.style.Corners = oxy.style.Corners {}
     fontSize: f32 = 14.0
     fontWeight: f32 = 400.0
     fontFamily: oxy.style.Families = oxy.style.Families {}
@@ -53,10 +53,22 @@ fn apply(mut look: Look, state: oxy.style.State, d: oxy.style.Decl) {
         .FlexGrow(n) => look.flexGrow = n
         .Gap(n) => look.gap = n
         .Padding(n) => look.padding = ui.Insets { top: n.top, right: n.right, bottom: n.bottom, left: n.left }
+        .OnePadding { side, size } => match side {
+            .Top => look.padding.top = size
+            .Right => look.padding.right = size
+            .Bottom => look.padding.bottom = size
+            .Left => look.padding.left = size
+        }
         .Width(n) => look.width = .Some(n)
         .Height(n) => look.height = .Some(n)
         .BorderWidth(n) => look.borderWidth = n
         .BorderRadius(n) => look.borderRadius = n
+        .OneRadius { corner, size } => match corner {
+            .TopLeft => look.borderRadius.top_left = size
+            .TopRight => look.borderRadius.top_right = size
+            .BottomRight => look.borderRadius.bottom_right = size
+            .BottomLeft => look.borderRadius.bottom_left = size
+        }
         .FontSize(n) => look.fontSize = n
         .FontWeight(n) => look.fontWeight = n
         .FontFamily(f) => look.fontFamily = f
@@ -100,10 +112,18 @@ fn look<Msg>(e: Element<Msg>, sheet: oxy.style.Sheet, path: Vec<u64>, parent: Lo
     if p.flexGrow != UNSET { out.flexGrow = p.flexGrow }
     if p.gap != UNSET { out.gap = p.gap }
     if p.padding != UNSET { out.padding = ui.Insets.all(p.padding) }
+    if p.paddingTop != UNSET { out.padding.top = p.paddingTop }
+    if p.paddingRight != UNSET { out.padding.right = p.paddingRight }
+    if p.paddingBottom != UNSET { out.padding.bottom = p.paddingBottom }
+    if p.paddingLeft != UNSET { out.padding.left = p.paddingLeft }
     if p.width != UNSET { out.width = .Some(p.width) }
     if p.height != UNSET { out.height = .Some(p.height) }
     if p.borderWidth != UNSET { out.borderWidth = p.borderWidth }
-    if p.borderRadius != UNSET { out.borderRadius = p.borderRadius }
+    if p.borderRadius != UNSET { out.borderRadius = oxy.style.Corners { top_left: p.borderRadius, top_right: p.borderRadius, bottom_right: p.borderRadius, bottom_left: p.borderRadius } }
+    if p.borderTopLeftRadius != UNSET { out.borderRadius.top_left = p.borderTopLeftRadius }
+    if p.borderTopRightRadius != UNSET { out.borderRadius.top_right = p.borderTopRightRadius }
+    if p.borderBottomRightRadius != UNSET { out.borderRadius.bottom_right = p.borderBottomRightRadius }
+    if p.borderBottomLeftRadius != UNSET { out.borderRadius.bottom_left = p.borderBottomLeftRadius }
     if p.fontSize != UNSET { out.fontSize = p.fontSize }
     if p.fontWeight != UNSET { out.fontWeight = p.fontWeight }
     if p.opacity != UNSET { apply(mut out, .Normal, .Opacity(p.opacity)) }
