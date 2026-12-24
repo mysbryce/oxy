@@ -53,8 +53,7 @@ try {
         Wait-Text 'Link: new-updates://open/?id=5' # Windows adds the slash
         Start-Process 'new-updates://second'
         Wait-Text 'Link: new-updates://second'
-        $open = @(Get-Process new-updates)
-        if ($open.Count -ne 1) { throw "$($open.Count) of them are open" }
+        $null = Wait-For 'the one that brought the link to end' { @(Get-Process new-updates).Count -eq 1 }
     } installer
     Test 'a new version that somebody has changed is refused' {
         Open-App $home1
