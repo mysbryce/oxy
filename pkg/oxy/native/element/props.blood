@@ -6,12 +6,30 @@ pub struct Props {
     id: str = ""
     /// Tells the items of a changing list apart, as in React. Without it, the position is used.
     key: str = ""
-    /// For `input`: `"text"` or `"checkbox"`. A checkbox with `role: "switch"` is drawn as a switch.
+    /// For `input`: `"text"`, `"checkbox"`, `"radio"` or `"range"`. A checkbox with `role: "switch"` is drawn as a switch.
     type: str = "text"
     role: str = ""
+    /// A kind of look, such as `"outline"`. A style file asks for it with `[variant=outline]`, and an app can have variants of its own.
+    variant: str = ""
+    /// `"small"`, `"large"` or `"icon"` for a button. A style file asks for it with `[size=small]`.
+    size: str = ""
     value: str = ""
     placeholder: str = ""
     checked: bool = false
+    /// It takes no clicks and no keys. `:disabled` in a style file says how it looks.
+    disabled: bool = false
+    /// A few words that show while the mouse is over the element.
+    title: str = ""
+    /// For a `dialog`: whether it shows. For a `details`: whether it starts open.
+    open: bool = false
+    /// Of a group of `details`, only one is open at a time.
+    name: str = ""
+    /// The edge of the window that a `dialog` comes from: `"left"`, `"right"`, `"top"` or `"bottom"`. Otherwise it is in the middle.
+    side: str = ""
+    /// For a slider and a `progress`. They go from 0 to 100, and a slider moves by 1.
+    min: f32 = UNSET
+    max: f32 = UNSET
+    step: f32 = UNSET
     /// What a screen reader says for an `input` that is not inside a `label`, or for a button that shows only a symbol.
     ariaLabel: str = ""
     flexDirection: str = ""
@@ -34,6 +52,13 @@ pub struct Props {
     fontWeight: f32 = UNSET
     fontFamily: str = ""
     opacity: f32 = UNSET
+    textAlign: str = ""
+    /// `"0 8px 24px #00000066"`: straight down, how far, how soft, and the color.
+    boxShadow: str = ""
+    minWidth: f32 = UNSET
+    maxWidth: f32 = UNSET
+    minHeight: f32 = UNSET
+    maxHeight: f32 = UNSET
 }
 /// No number here can be negative, so this marks "not written".
 const UNSET: f32 = -1.0
@@ -43,6 +68,8 @@ pub fn Element.id<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nod
 pub fn Element.key<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.key = value.clone(); move e }
 pub fn Element.type<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.type = value.clone(); move e }
 pub fn Element.role<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.role = value.clone(); move e }
+pub fn Element.variant<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.variant = value.clone(); move e }
+pub fn Element.size<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.size = value.clone(); move e }
 pub fn Element.value<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.value = value.clone(); move e }
 pub fn Element.placeholder<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.placeholder = value.clone(); move e }
 pub fn Element.ariaLabel<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.ariaLabel = value.clone(); move e }
@@ -66,3 +93,17 @@ pub fn Element.fontSize<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> {
 pub fn Element.fontWeight<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.fontWeight = value; move e }
 pub fn Element.fontFamily<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.fontFamily = value.clone(); move e }
 pub fn Element.opacity<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.opacity = value; move e }
+pub fn Element.disabled<Msg>(move e: Element<Msg>, value: bool) -> Element<Msg> { e.nodes[0].props.disabled = value; move e }
+pub fn Element.title<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.title = value.clone(); move e }
+pub fn Element.open<Msg>(move e: Element<Msg>, value: bool) -> Element<Msg> { e.nodes[0].props.open = value; move e }
+pub fn Element.name<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.name = value.clone(); move e }
+pub fn Element.side<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.side = value.clone(); move e }
+pub fn Element.min<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.min = value; move e }
+pub fn Element.max<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.max = value; move e }
+pub fn Element.step<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.step = value; move e }
+pub fn Element.textAlign<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.textAlign = value.clone(); move e }
+pub fn Element.boxShadow<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.boxShadow = value.clone(); move e }
+pub fn Element.minWidth<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.minWidth = value; move e }
+pub fn Element.maxWidth<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.maxWidth = value; move e }
+pub fn Element.minHeight<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.minHeight = value; move e }
+pub fn Element.maxHeight<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.maxHeight = value; move e }

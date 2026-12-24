@@ -1,0 +1,49 @@
+namespace oxy.native
+
+/// A button that stays pressed while it is `checked`.
+pub fn Build.toggle<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.Button, text, styled(move props, "oxy-toggle"), []) }
+
+/// One of several toggles is on: the one with the group's `value`. `onChange` gets the `value` of the next one.
+pub fn Build.toggle_group<Msg>(o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { o.group("oxy-toggle-group", move props, move children) }
+
+/// A row of `tab`s. `value` is that of the open one, `onChange` gets the next one, and the app shows what belongs to it.
+pub fn Build.tabs<Msg>(o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { o.group("oxy-tabs", move props, move children) }
+pub fn Build.tab<Msg>(_o: Build<Msg>, value: str, text: str) -> Element<Msg> { element(.Button, text, Props { value: value.clone() }, []) }
+
+/// A list of `radio`s. `value` is that of the chosen one, and `onChange` gets the next one.
+pub fn Build.radio_group<Msg>(o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { o.group("oxy-radio-group", move props, move children) }
+pub fn Build.radio<Msg>(o: Build<Msg>, value: str, text: str) -> Element<Msg> { o.label(.{}, [o.input(.{ type: "radio", value: value.clone() }), o.span(text)]) }
+
+/// The app's pages, one below the other. `value` is that of the open one, and `onChange` gets the next one.
+pub fn Build.sidebar<Msg>(o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { o.group("oxy-sidebar", move props, move children) }
+pub fn Build.sidebar_item<Msg>(o: Build<Msg>, value: str, text: str, icon: str) -> Element<Msg> {
+    element(.Button, "", Props { value: value.clone(), ariaLabel: text.clone() }, [o.i(icon), o.span(text)])
+}
+
+/// Of these `details`, only one is open at a time. Every accordion in a window needs its own name.
+pub fn Build.accordion<Msg>(_o: Build<Msg>, name: str, move children: Vec<Element<Msg>>) -> Element<Msg> {
+    let e: Element<Msg> = element(.Div, "", Props { className: "oxy-accordion" }, move children)
+    for i in 0..e.nodes.len() { if e.nodes[i].tag == .Details && e.nodes[i].props.name.len() == 0 { e.nodes[i].props.name = name.clone() } }
+    move e
+}
+
+/// Buttons for the pages of a long list, which start at 1. `onChange` gets the number of the next one, as text.
+pub fn Build.pagination<Msg>(o: Build<Msg>, page: u64, count: u64) -> Element<Msg> {
+    let parts: Vec<Element<Msg>> = [o.button("", .{ value: "${if page > 1 { page - 1 } else { 1 }}", key: "back", size: "icon", ariaLabel: "<", disabled: page <= 1 }).child(o.i("chevron.left"))]
+    let last: u64 = 0
+    for n in 1..=count {
+        // The first, the last, and those around the open one.
+        if n != 1 && n != count && (n + 1 < page || n > page + 1) { continue }
+        if n > last + 1 { parts.push(o.span("…").key("gap$n")) }
+        parts.push(o.button("$n", .{ value: "$n", key: "$n", checked: n == page }))
+        last = n
+    }
+    parts.push(o.button("", .{ value: "${page + 1}", key: "next", size: "icon", ariaLabel: ">", disabled: page >= count }).child(o.i("chevron.right")))
+    element(.Div, "", Props { className: "oxy-pagination" }, move parts)
+}
+
+fn Build.group<Msg>(_o: Build<Msg>, class: str, move props: Props, move children: Vec<Element<Msg>>) -> Element<Msg> {
+    let value = props.value.clone()
+    let e: Element<Msg> = element(.Div, "", styled(move props, class), move children)
+    e.choose(value)
+}

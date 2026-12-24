@@ -5,6 +5,9 @@ namespace oxy.webview
 pub bundle Host = { WebviewSys, oxy.WindowSys }
 
 pub extern service WebviewSys {
+    /// Sends this JSON to `update` later, for `oxy.send_after`.
+    @target(os = "linux", os = "windows")
+    priv fn send_later(ms: u64, json: [u8]) = "oxy_webview_send_later"
     /// False when the app is open already. Then this has shown that window. On Windows, `oxy.WindowSys` does this.
     @target(os = "linux", os = "windows")
     priv fn first(id: [u8]) -> bool = "oxy_webview_first"
@@ -101,6 +104,7 @@ priv fn next(w: oxy.Window, testing: bool = false) -> Option<Turn> needs { Webvi
                     if opened { oxy.WindowSys.place(w.id, more.id, more.width, more.height, true, !testing) }
                 }
                 .Close(id) => WebviewSys.close_one(id)
+                .After { ms, msg } => WebviewSys.send_later(ms, msg)
             }
         }
         let len = WebviewSys.next()

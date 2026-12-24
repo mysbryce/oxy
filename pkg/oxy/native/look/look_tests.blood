@@ -33,5 +33,5 @@ test "text color passes down, and only checked boxes match :checked" {
 }
 
 test "style files know every element" {
-    for t in [Tag.Body, Tag.Div, Tag.H1, Tag.H2, Tag.H3, Tag.P, Tag.Span, Tag.Label, Tag.Button, Tag.Input, Tag.Ul, Tag.Li, Tag.Canvas] { assert oxy.style.is_tag(t.name()) }
+    for t in [Tag.Body, Tag.Div, Tag.H1, Tag.H2, Tag.H3, Tag.P, Tag.Span, Tag.Label, Tag.Button, Tag.Input, Tag.Ul, Tag.Li, Tag.Canvas, Tag.Hr, Tag.Kbd, Tag.Code, Tag.A, Tag.I, Tag.Details, Tag.Summary, Tag.Dialog, Tag.Select, Tag.Option, Tag.Progress, Tag.Table, Tag.Tr, Tag.Th, Tag.Td] { assert oxy.style.is_tag(t.name()) }
 }

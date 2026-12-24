@@ -4,6 +4,20 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.7.7 - 2026-12-24
+
+Not published yet.
+
+### Added
+
+- Native apps have about 40 components: menus, dialogs, tabs, a combobox, a date picker, tables, short messages and more. `examples/components` shows all of them, and a `.style` file can change each part.
+- `variant` and `size` on native elements, and `[variant=...]`, `[size=...]`, `:disabled`, `text-align`, `box-shadow`, `min-width` and similar names, and `100%` for `width` and `height` in style files.
+- `oxy.send_after` sends a message to `update` later.
+
+### Fixed
+
+- The installer's window says that it failed when the old app still runs after a minute. Before, it went on and could leave the app half replaced.
+
 ## 0.7.6 - 2026-12-24
 
 Not published yet.

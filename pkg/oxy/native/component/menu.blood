@@ -1,0 +1,4 @@
+namespace oxy.native
+
+/// `control` opens these buttons as a menu. A click on one closes it, and the arrow keys move in it. An `hr` makes groups.
+pub fn Build.menu<Msg>(o: Build<Msg>, move control: Element<Msg>, move items: Vec<Element<Msg>>) -> Element<Msg> { o.popover(move control, move items, .{ role: "menu" }) }

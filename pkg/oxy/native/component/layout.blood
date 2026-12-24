@@ -1,0 +1,36 @@
+namespace oxy.native
+
+/// A box around things that belong together.
+pub fn Build.card<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Div, "", styled(move props, "oxy-card"), move children) }
+
+/// A control with its name above it, and below it some help, or what is wrong with its value.
+pub fn Build.field<Msg>(o: Build<Msg>, label: str, move control: Element<Msg>, help: str = "", error: str = "", move props: Props = Props {}) -> Element<Msg> {
+    if control.nodes[0].props.ariaLabel.len() == 0 { control.nodes[0].props.ariaLabel = label.clone() }
+    let parts: Vec<Element<Msg>> = [o.span(label).className("oxy-title"), move control]
+    if help.len() > 0 { parts.push(o.p(help)) }
+    if error.len() > 0 { parts.push(o.span(error).className("oxy-error")) }
+    element(.Div, "", styled(move props, "oxy-field"), move parts)
+}
+
+/// An `input` with a symbol, a word or a button next to it, in one border.
+pub fn Build.input_group<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Div, "", styled(move props, "oxy-input-group"), move children) }
+
+/// Buttons that belong together, next to each other.
+pub fn Build.button_group<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Div, "", styled(move props, "oxy-button-group"), move children) }
+
+/// One thing in a list or one setting: two lines of text, and the children at the end.
+pub fn Build.item<Msg>(o: Build<Msg>, title: str, text: str = "", move children: Vec<Element<Msg>> = [], move props: Props = Props {}) -> Element<Msg> {
+    let parts: Vec<Element<Msg>> = [o.two_lines(title, text)]
+    for kid in move children { parts.push(move kid) }
+    element(.Div, "", styled(move props, "oxy-item"), move parts)
+}
+
+/// The way to the current page: an `a` for each page above it, and a `span` for itself.
+pub fn Build.breadcrumb<Msg>(o: Build<Msg>, move children: Vec<Element<Msg>>) -> Element<Msg> {
+    let parts: Vec<Element<Msg>> = []
+    for kid in move children {
+        if parts.len() > 0 { parts.push(o.i("chevron.right")) }
+        parts.push(move kid)
+    }
+    element(.Div, "", Props { className: "oxy-breadcrumb" }, move parts)
+}

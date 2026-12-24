@@ -1,0 +1,8 @@
+namespace oxy.native
+
+test "a calendar knows its months" {
+    assert weekday(2026, 12) == 2 && weekday(2024, 2) == 4 && weekday(2000, 1) == 6
+    assert days_in(2024, 2) == 29 && days_in(2100, 2) == 28 && days_in(2026, 4) == 30 && days_in(2026, 12) == 31
+    assert read_month("2026-09") == (2026, 9) && read_month("2026-12-24") == (2026, 12)
+    assert read_month("") == (2000, 1) && read_month("2026-13") == (2000, 1) && read_month("0000-01") == (2000, 1)
+}

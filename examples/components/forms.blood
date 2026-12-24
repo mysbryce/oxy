@@ -1,0 +1,26 @@
+namespace components
+
+fn forms(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    o.div(.{}, [
+        o.h1("Forms"),
+        o.div(.{ className: "row", alignItems: "start", gap: 24.0 }, [
+            o.div(.{ className: "half" }, [
+                o.field("Name", o.input(.{ value: s.name.clone(), placeholder: "Ada" }).onChange(Msg.Name), "Other people see it.", if s.name.len() > 20 { "At most 20 letters" } else { "" }),
+                o.field("Country", o.select(.{ value: s.country.clone(), placeholder: "Choose a country" }, [
+                    o.option("Brazil", .{ value: "br" }), o.option("Japan", .{ value: "jp" }), o.option("Thailand", .{ value: "th" }),
+                ]).onChange(Msg.Country)),
+                o.field("Font", o.combobox(s.font, s.font_query, [
+                    o.option("Bai Jamjuree"), o.option("Fira Code"), o.option("Inter"), o.option("JetBrains Mono"), o.option("Noto Sans"), o.option("Roboto"),
+                ], Msg.FontQuery).onChange(Msg.Font)),
+                o.field("Birthday", o.date_picker(s.day, s.month, Msg.Month).onChange(Msg.Day)),
+            ]),
+            o.div(.{ className: "half" }, [
+                o.span("Size").className("oxy-title"),
+                o.radio_group(.{ value: s.size.clone() }, [o.radio("small", "Small"), o.radio("medium", "Medium"), o.radio("large", "Large")]).onChange(Msg.Size),
+                o.field("Volume: ${s.volume}", o.input(.{ type: "range", value: s.volume.clone(), step: 5.0, ariaLabel: "Volume" }).onChange(Msg.Volume)),
+                o.label(.{}, [o.input(.{ type: "checkbox", role: "switch", checked: s.sync }).onClick(.Sync), o.span("Sync")]),
+                o.input_group(.{}, [o.i("person.fill"), o.input(.{ value: s.name.clone(), placeholder: "Ada" }).onChange(Msg.Name), o.kbd("Ctrl+K")]),
+            ]),
+        ]),
+    ])
+}

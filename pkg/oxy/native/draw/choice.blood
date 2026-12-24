@@ -1,0 +1,33 @@
+namespace oxy.native
+
+/// A select while its list is closed: a button with the text of the chosen option.
+fn choice<Msg: std.Clone>(e: Element<Msg>, ix: u64, key: str, spot: Spot, l: Look, box: ui.Box, mut notes: Notes, mut v: ui.View<Event<Msg>>) {
+    let n = e.nodes[ix]
+    let text = n.props.placeholder.clone()
+    for at in ix + 1..ix + n.size { if e.nodes[at].tag == .Option && value_of(e.nodes[at]) == n.props.value { text = e.nodes[at].text.clone() } }
+    let name = if n.props.ariaLabel.len() > 0 { n.props.ariaLabel.clone() } else { spot.name.clone() }
+    notes.text(spot, text)
+    v.stack(key, ui.Box { w: box.w, h: box.h, min_w: box.min_w }) { mut v =>
+        let id = v.scope_id().child("control")
+        let sends: Option<Event<Msg>> = if n.props.disabled || n.change is .None { .None } else { .Some(Event.Open(id)) }
+        press_button("control", text, l, ui.Box { style: box.style, w: .Fill, h: .Fill }, sends, [], mut v)
+        v.describe(0, name)
+        if sends is .Some(_) { notes.control(spot, id, name, .Press) }
+        v.row("face", ui.Box { style: v.style(ui.Style { pad: l.padding }), w: .Fill, h: .Fill, align: .Center }) { mut v =>
+            v.decorative()
+            v.spacer("space", .Fill, .Fill)
+            v.system_symbol("arrow", "chevron.down", 14.0, 11.0, 1, .Color { color: color(l.color.normal) ?? ui.Color.clear() })
+        }
+    }
+}
+
+/// An `i`: one of the symbols that `ui` has, as large as the text.
+fn symbol<Msg>(key: str, name: str, l: Look, mut v: ui.View<Msg>) {
+    let size = l.width ?? (l.fontSize * 1.3)
+    if name == "spinner" {
+        ui.kit.spinner(mut v, key, size, color(l.color.normal) ?? ui.Color.clear())
+        return
+    }
+    v.system_symbol(key, name, size, size * 0.8, 1, .Color { color: color(l.color.normal) ?? ui.Color.clear() })
+    v.decorative()
+}

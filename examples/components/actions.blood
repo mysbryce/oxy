@@ -1,0 +1,34 @@
+namespace components
+
+fn actions(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    o.div(.{}, [
+        o.h1("Actions"),
+        o.p("The last one was: ${s.said}"),
+        o.div(.{ className: "row" }, [
+            o.button("Default", .{ value: "Default" }),
+            o.button("Secondary", .{ value: "Secondary", variant: "secondary" }),
+            o.button("Outline", .{ value: "Outline", variant: "outline" }),
+            o.button("Ghost", .{ value: "Ghost", variant: "ghost" }),
+            o.button("Danger", .{ value: "Danger", variant: "danger" }),
+            o.button("Link", .{ value: "Link", variant: "link" }),
+        ]).onChange(Msg.Menu),
+        o.div(.{ className: "row" }, [
+            o.button("Small", .{ value: "Small", size: "small" }),
+            o.button("Large", .{ value: "Large", size: "large" }),
+            o.button("", .{ value: "Settings", size: "icon", variant: "outline", ariaLabel: "Settings", title: "Only a symbol" }).child(o.i("gearshape.fill")),
+            o.button("Off", .{ disabled: true }),
+        ]).onChange(Msg.Menu),
+        o.hr(),
+        o.div(.{ className: "row" }, [
+            o.toggle("Bold", .{ checked: s.bold }).onClick(.Bold),
+            o.hr(),
+            o.toggle_group(.{ value: s.align.clone() }, [o.toggle("Left", .{ value: "left" }), o.toggle("Center", .{ value: "center" }), o.toggle("Right", .{ value: "right" })]).onChange(Msg.Align),
+        ]),
+        o.menu(o.button("File", .{ variant: "outline" }).child(o.i("chevron.down")), [
+            o.button("New", .{ value: "New" }).child(o.kbd("Ctrl+N")),
+            o.button("Open", .{ value: "Open" }).child(o.kbd("Ctrl+O")),
+            o.hr(),
+            o.button("Delete", .{ value: "Delete" }),
+        ]).onChange(Msg.Menu),
+    ])
+}

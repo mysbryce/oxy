@@ -1,0 +1,31 @@
+namespace components
+
+fn content(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    o.div(.{}, [
+        o.breadcrumb([o.a("Home").onClick(Msg.Page("actions")), o.span("Content")]),
+        o.tabs(.{ value: s.tab.clone() }, [o.tab("account", "Account"), o.tab("files", "Files"), o.tab("help", "Help")]).onChange(Msg.Tab),
+        match s.tab {
+            "files" => files(s, o)
+            "help" => o.div(.{}, [
+                o.accordion("help", [
+                    o.details(.{}, [o.summary("Can I change how it looks?"), o.p("Yes. Write a rule for its class in your style file.")]),
+                    o.details(.{}, [o.summary("Does it work with the keyboard?"), o.p("Yes. Tab goes to the next control.")]),
+                ]),
+                o.alert("There is more", "The website has a page for each component."),
+                o.alert("It went wrong", "The file is not there any more.", .{ variant: "danger" }),
+            ])
+            _ => o.card(.{}, [
+                o.div(.{ className: "row" }, [o.avatar("AL"), o.div(.{ gap: 2.0, flexGrow: 1.0 }, [o.span("Ada Lovelace"), o.p("ada@example.com")]), o.badge("Admin"), o.badge("New", .{ variant: "secondary" }), o.badge("Late", .{ variant: "danger" })]),
+                o.item("Storage", "12 of 20 GB", [o.progress(.{ value: "60", width: 120.0, ariaLabel: "Storage" })]),
+                o.div(.{ className: "row" }, [o.spinner(), o.skeleton(.{ width: 180.0 }), o.code("oxy dev"), o.kbd("F5")]),
+            ])
+        },
+    ])
+}
+
+fn files(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    if s.table == "3" { return o.div(.{}, [o.empty("folder.fill", "No files", "This page has none."), o.pagination(3, 3).onChange(Msg.Table)]) }
+    let rows: Vec<oxy.native.Element<Msg>> = [o.tr(.{}, [o.th("Name"), o.th("Size"), o.th("Changed")])]
+    for (name, size) in [("notes-${s.table}.txt", "2 KB"), ("photo-${s.table}.png", "840 KB")] { rows.push(o.tr(.{}, [o.td(name), o.td(size), o.td("Today")])) }
+    o.div(.{}, [o.table(.{}, move rows), o.pagination(std.json.decode<u64>(s.table) ?? 1, 3).onChange(Msg.Table)])
+}

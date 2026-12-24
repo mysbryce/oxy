@@ -25,6 +25,12 @@ struct Look {
     opacity: f32 = 1.0
     hoverOpacity: Option<f32> = Option.None
     activeOpacity: Option<f32> = Option.None
+    textAlign: ui.TextAlign = .Left
+    boxShadow: oxy.style.Shadow = oxy.style.Shadow {}
+    minWidth: f32 = 0.0
+    maxWidth: f32 = 0.0
+    minHeight: f32 = 0.0
+    maxHeight: f32 = 0.0
 }
 /// One color for each state. `None` means "same as the state before".
 @derive(Copy, Eq) struct Shades { normal: Option<u32> = Option.None, hover: Option<u32> = Option.None, active: Option<u32> = Option.None }
@@ -57,6 +63,12 @@ fn apply(mut look: Look, state: oxy.style.State, d: oxy.style.Decl) {
         .Background(c) => look.background = shade(look.background, state, c)
         .Color(c) => look.color = shade(look.color, state, c)
         .BorderColor(c) => look.borderColor = shade(look.borderColor, state, c)
+        .TextAlign(v) => look.textAlign = match v { .Left => .Left, .Center => .Center, .Right => .Right }
+        .BoxShadow(v) => look.boxShadow = v
+        .MinWidth(n) => look.minWidth = n
+        .MaxWidth(n) => look.maxWidth = n
+        .MinHeight(n) => look.minHeight = n
+        .MaxHeight(n) => look.maxHeight = n
         .Opacity(n) => match state {
             .Normal => {
                 look.opacity = n
@@ -81,7 +93,7 @@ fn align(v: oxy.style.Align) -> ui.Align {
 
 /// The finished look of the last element in `path`. As in CSS, text color, font, size and weight pass down from its parent.
 fn look<Msg>(e: Element<Msg>, sheet: oxy.style.Sheet, path: Vec<u64>, parent: Look) -> Look {
-    let out = Look { color: Shades { normal: parent.color.normal }, fontSize: parent.fontSize, fontWeight: parent.fontWeight, fontFamily: parent.fontFamily }
+    let out = Look { color: Shades { normal: parent.color.normal }, fontSize: parent.fontSize, fontWeight: parent.fontWeight, fontFamily: parent.fontFamily, textAlign: parent.textAlign }
     for rule in THEME.rules { if fits(e, rule, rule.parts.len(), path, path.len()) { for d in rule.decls { apply(mut out, rule.state, d) } } }
     for rule in sheet.rules { if fits(e, rule, rule.parts.len(), path, path.len()) { for d in rule.decls { apply(mut out, rule.state, d) } } }
     let p = e.nodes[path[path.len() - 1]].props
@@ -104,6 +116,12 @@ fn look<Msg>(e: Element<Msg>, sheet: oxy.style.Sheet, path: Vec<u64>, parent: Lo
     set(mut out, "color", p.color)
     set(mut out, "border-color", p.borderColor)
     set(mut out, "font-family", p.fontFamily)
+    set(mut out, "text-align", p.textAlign)
+    set(mut out, "box-shadow", p.boxShadow)
+    if p.minWidth != UNSET { out.minWidth = p.minWidth }
+    if p.maxWidth != UNSET { out.maxWidth = p.maxWidth }
+    if p.minHeight != UNSET { out.minHeight = p.minHeight }
+    if p.maxHeight != UNSET { out.maxHeight = p.maxHeight }
     out.face = face(out, sheet.fonts)
     out
 }

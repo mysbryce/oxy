@@ -1,16 +1,19 @@
 namespace oxy.native
 
-/// The part of a checkbox or switch that takes clicks, keys and the screen reader. The picture goes over it.
-fn press<Msg: std.Clone>(e: Element<Msg>, input: u64, name: str, mut v: ui.View<Msg>) -> ui.Id {
-    if e.nodes[input].msg is .Some(m) {
+/// The part of a checkbox, switch or radio button that takes clicks, keys and the screen reader. The picture goes over it.
+fn press<Msg: std.Clone>(e: Element<Msg>, input: u64, name: str, spot: Spot, mut notes: Notes, mut v: ui.View<Event<Msg>>) -> ui.Id {
+    let p = e.nodes[input].props
+    let id = v.scope_id().child("control")
+    if event(e, input, id, spot) is .Some(sends) {
         let clear = v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(ui.Color.clear()) })
-        v.button_box("control", name, .Fill, .Fill, clear, e.msgs[m].clone())
-        v.describe_switch(e.nodes[input].props.checked)
+        v.button_box("control", name, .Fill, .Fill, clear, move sends)
+        if p.type == "radio" { v.describe(if p.checked { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "") } else { v.describe_switch(p.checked) }
+        notes.control(spot, id, name, if p.type == "radio" && p.checked { .Chosen } else { .Press })
     }
-    v.scope_id().child("control")
+    id
 }
 
-/// The picture of a checkbox or switch.
+/// The picture of a checkbox, switch or radio button.
 fn mark<Msg>(p: Props, l: Look, owner: ui.Id, mut v: ui.View<Msg>) {
     v.stack("box", ui.Box { style: v.style(ui.Style { focus_for: owner, ..paint(l) }), w: .Fill, h: .Fill }) { mut v =>
         v.decorative()
@@ -23,14 +26,19 @@ fn mark<Msg>(p: Props, l: Look, owner: ui.Id, mut v: ui.View<Msg>) {
                 let round = v.style(ui.Style { corners: .Capsule, bg: color(l.color.normal), transition: .Curve(ui.motion.SNAP.enter) })
                 v.rect("knob", ui.Box { style: round, w: ui.Sizing.fixed(knob), h: ui.Sizing.fixed(knob) })
             }
+        } else if p.checked && p.type == "radio" {
+            let dot = height * 0.4
+            v.col("ring", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                v.rect("dot", ui.Box { style: v.style(ui.Style { corners: .Capsule, bg: color(l.color.normal) }), w: ui.Sizing.fixed(dot), h: ui.Sizing.fixed(dot) })
+            }
         } else if p.checked {
             v.system_symbol_styled("check", "checkmark", height, height * 0.65, 2, .Color { color: color(l.color.normal) ?? ui.Color.clear() }, ui.StyleId.none())
         }
     }
 }
 
-/// The first checkbox or switch inside the element at `ix`.
+/// The first checkbox, switch or radio button inside the element at `ix`.
 fn toggle_in<Msg>(e: Element<Msg>, ix: u64) -> Option<u64> {
-    for at in ix + 1..ix + e.nodes[ix].size { if e.nodes[at].tag == .Input && e.nodes[at].props.type == "checkbox" { return .Some(at) } }
+    for at in ix + 1..ix + e.nodes[ix].size { if is_toggle(e.nodes[at]) { return .Some(at) } }
     .None
 }

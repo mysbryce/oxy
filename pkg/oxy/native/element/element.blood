@@ -1,10 +1,12 @@
 namespace oxy.native
 
-@derive(Copy, Eq) pub enum Tag { Body, Div, H1, H2, H3, P, Span, Label, Button, Input, Ul, Li, Canvas }
+@derive(Copy, Eq) pub enum Tag { Body, Div, H1, H2, H3, P, Span, Label, Button, Input, Ul, Li, Canvas, Hr, Kbd, Code, A, I, Details, Summary, Dialog, Select, Option, Progress, Table, Tr, Th, Td, Popover }
 fn Tag.name(t: Tag) -> str {
     match t {
         .Body => "body", .Div => "div", .H1 => "h1", .H2 => "h2", .H3 => "h3", .P => "p", .Span => "span"
         .Label => "label", .Button => "button", .Input => "input", .Ul => "ul", .Li => "li", .Canvas => "canvas"
+        .Hr => "hr", .Kbd => "kbd", .Code => "code", .A => "a", .I => "i", .Details => "details", .Summary => "summary", .Dialog => "dialog"
+        .Select => "select", .Option => "option", .Progress => "progress", .Table => "table", .Tr => "tr", .Th => "th", .Td => "td", .Popover => ""
     }
 }
 
@@ -41,7 +43,10 @@ pub fn Element.onClick<Msg>(move e: Element<Msg>, move msg: Msg) -> Element<Msg>
     e.msgs.push(move msg)
     move e
 }
-/// Makes the message from a text field's new text: `.onChange(Msg.Name)` for a message `Name(str)`.
+/// What closing a `dialog` sends.
+pub fn Element.onClose<Msg>(move e: Element<Msg>, move msg: Msg) -> Element<Msg> { e.onClick(move msg) }
+/// Makes the message from the new value of a field, select or slider: `.onChange(Msg.Name)` for a message `Name(str)`.
+/// On anything else, it gets the `value` of the button, radio button or option in it that somebody clicks.
 pub fn Element.onChange<Msg>(move e: Element<Msg>, f: fn(move str) -> Msg) -> Element<Msg> {
     e.nodes[0].change = .Some(e.changes.len())
     e.changes.push(f.clone())

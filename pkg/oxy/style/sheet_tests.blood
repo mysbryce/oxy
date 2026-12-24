@@ -13,9 +13,9 @@ test "a mistake says where it is and what is wrong" {
     assert mistake("h1 { gap: 1px;\n  gap: big }") == "gap: big } -> `big` does not work for `gap`"
     assert mistake("h1 { gap 1px }") == "gap 1px } -> `:` is missing in `gap 1px`"
     assert mistake("h1,\n  buton { gap: 1px }") == "buton { gap: 1px } -> there is no element `buton`"
-    assert mistake("button:focus { color: red }") == "button:focus { color: red } -> `:focus` is not supported. Use `:hover`, `:active` or `:checked`"
-    assert mistake("a[href] {}").ends_with("there is no element `a`")
-    assert mistake("input[name=x] {}").ends_with("`[name=x]` is not supported. Use `[type=...]` or `[role=...]`")
+    assert mistake("button:focus { color: red }") == "button:focus { color: red } -> `:focus` is not supported. Use `:hover`, `:active`, `:checked` or `:disabled`"
+    assert mistake("b[href] {}").ends_with("there is no element `b`")
+    for bad in ["[name=x]", "[=x]", "[type]", "[type=x", "[type role=x]"] { assert mistake("input$bad {}").contains("is not supported. Use `type`, `role`, `variant`, `size` or `side`") }
     assert mistake("li:hover { gap: 1px }").ends_with("only colors and `opacity` can change in `:hover` and `:active`")
     assert mistake("li:hover p { color: red }").ends_with("`:hover` and `:active` work only on the last element of a selector")
 }
@@ -29,7 +29,7 @@ test "missing pieces are found" {
 }
 
 test "good style files have no mistake" {
-    for good in ["", "  \n", "/* only a comment */", "h1 {}", "*, .a.b > #c[type=\"checkbox\"]:checked:hover { color: red; }\r\n", "/* no end"] { assert mistake(good) == "none" }
+    for good in ["", "  \n", "/* only a comment */", "h1 {}", "dialog[side=left], button[variant=outline][size=small]:disabled { width: 100%; box-shadow: none }", "*, .a.b > #c[type=\"checkbox\"]:checked:hover { color: red; }\r\n", "/* no end"] { assert mistake(good) == "none" }
 }
 
 test "font files are read" {
@@ -42,10 +42,21 @@ test "font files are read" {
     assert mistake("@font-face { color: red }").ends_with("`color: red` does not work in `@font-face`")
 }
 
+test "sizes, shadows and values of props are read" {
+    let .Ok(s) = read("button[variant=a][size=\"b\"] { width: 100%; box-shadow: 0 8px 24px #00000066; text-align: right }") else { assert false; return }
+    let part = s.rules[0].parts[0]
+    assert part.attributes.len() == 2 && part.attributes[0].name == "variant" && part.attributes[1].value == "b"
+    let .Width(w) = s.rules[0].decls[0] else { assert false; return }
+    let .BoxShadow(b) = s.rules[0].decls[1] else { assert false; return }
+    assert w == FULL && b == Shadow { y: 8.0, blur: 24.0, color: 0x00000066 }
+    for bad in ["1px 8px 24px red", "0 8px red", "0 8px 24px", "8px"] { assert decl("box-shadow", bad) is .None }
+    assert decl("gap", "100%") is .None && decl("height", "100%") is .Some
+}
+
 test "every style name can be read" {
     for name in NAMES.split(" ") {
         if name.len() == 0 { continue }
-        let value = if name.contains("color") || name == "background" { "red" } else if name == "flex-direction" { "row" } else if name == "overflow" { "auto" } else if name == "app-region" { "drag" } else if name == "align-items" || name == "justify-content" { "center" } else { "1px" }
+        let value = if name.contains("color") || name == "background" { "red" } else if name == "flex-direction" { "row" } else if name == "overflow" { "auto" } else if name == "app-region" { "drag" } else if name == "align-items" || name == "justify-content" { "center" } else if name == "text-align" { "left" } else if name == "box-shadow" { "none" } else { "1px" }
         assert decl(name, value) is .Some
     }
 }

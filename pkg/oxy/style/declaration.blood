@@ -8,6 +8,9 @@ namespace oxy.style
 /// Where children go along the direction of their parent, and across it.
 @derive(Copy, Eq) pub enum Justify { Start, Center, End, SpaceBetween, SpaceAround, SpaceEvenly }
 @derive(Copy, Eq) pub enum Align { Start, Center, End, Baseline }
+@derive(Copy, Eq) pub enum TextAlign { Left, Center, Right }
+/// A shadow below a box, in points. `color` has how dark it is.
+@derive(Copy, Eq) pub struct Shadow { pub y: f32 = 0.0, pub blur: f32 = 0.0, pub color: u32 = 0 }
 @derive(Copy, Eq) pub struct Sides { pub top: f32 = 0.0, pub right: f32 = 0.0, pub bottom: f32 = 0.0, pub left: f32 = 0.0 }
 
 /// One line of a style file. Colors are packed `0xRRGGBBAA`.
@@ -15,11 +18,15 @@ namespace oxy.style
     FlexDirection(FlexDirection), JustifyContent(Justify), AlignItems(Align), Overflow(Overflow), FlexGrow(f32), Gap(f32)
     Padding(Sides), Width(f32), Height(f32), Background(u32), Color(u32), BorderColor(u32), BorderWidth(f32), BorderRadius(f32)
     FontSize(f32), FontWeight(f32), FontFamily(Families), Opacity(f32), AppRegion(Region)
+    TextAlign(TextAlign), MinWidth(f32), MaxWidth(f32), MinHeight(f32), MaxHeight(f32), BoxShadow(Shadow)
 }
 
 /// Every name that `decl` reads.
-const NAMES: str = " flex-direction justify-content align-items overflow flex-grow gap padding width height background background-color color border-color border-width border-radius font-size font-weight font-family opacity app-region "
+const NAMES: str = " flex-direction justify-content align-items overflow flex-grow gap padding width height background background-color color border-color border-width border-radius font-size font-weight font-family opacity app-region text-align min-width max-width min-height max-height box-shadow "
 fn is_name(name: str) -> bool { name.len() > 0 && !name.contains(" ") && NAMES.contains(" $name ") }
+
+/// The number that `100%` stands for, in `width` and `height`.
+pub const FULL: f32 = 1000000.0
 
 /// Reads one name and value. `None` when Oxy does not know the name or cannot read the value.
 pub fn decl(name: str, value: str) -> Option<Decl> {
@@ -39,13 +46,18 @@ pub fn decl(name: str, value: str) -> Option<Decl> {
         let .Some(c) = parse_color(value) else { return .None }
         return .Some(if name == "color" { .Color(c) } else if name == "border-color" { .BorderColor(c) } else { .Background(c) })
     }
+    if name == "text-align" { return if value == "center" { .Some(.TextAlign(.Center)) } else if value == "left" || value == "start" { .Some(.TextAlign(.Left)) } else if value == "right" || value == "end" { .Some(.TextAlign(.Right)) } else { .None } }
+    if name == "box-shadow" { return shadow(value) }
     if name == "padding" { return padding(value) }
     if name == "font-family" { return families(value) }
     if name == "font-weight" && value == "bold" { return .Some(.FontWeight(700.0)) }
     if name == "font-weight" && value == "normal" { return .Some(.FontWeight(400.0)) }
+    if value == "100%" { return if name == "width" { .Some(.Width(FULL)) } else if name == "height" { .Some(.Height(FULL)) } else { .None } }
     let .Some(n) = size(value) else { return .None }
     if name == "gap" { .Some(.Gap(n)) } else if name == "flex-grow" { .Some(.FlexGrow(n)) }
     else if name == "width" { .Some(.Width(n)) } else if name == "height" { .Some(.Height(n)) }
+    else if name == "min-width" { .Some(.MinWidth(n)) } else if name == "max-width" { .Some(.MaxWidth(n)) }
+    else if name == "min-height" { .Some(.MinHeight(n)) } else if name == "max-height" { .Some(.MaxHeight(n)) }
     else if name == "border-width" { .Some(.BorderWidth(n)) } else if name == "border-radius" { .Some(.BorderRadius(n)) }
     else if name == "font-size" { .Some(.FontSize(n)) } else if name == "font-weight" { .Some(.FontWeight(n)) }
     else if name == "opacity" { .Some(.Opacity(n)) } else { .None }
@@ -63,6 +75,21 @@ fn padding(value: str) -> Option<Decl> {
     let right = if n.len() > 1 { n[1] } else { top }
     let bottom = if n.len() > 2 { n[2] } else { top }
     .Some(.Padding(Sides { top, right, bottom, left: if n.len() > 3 { n[3] } else { right } }))
+}
+
+/// `none`, or `0 8px 24px #00000066`: always straight down, then how far, how soft and the color.
+fn shadow(value: str) -> Option<Decl> {
+    if value == "none" { return .Some(.BoxShadow(Shadow {})) }
+    let text = value.trim()
+    let first = text.find(" ") ?? return .None
+    let second = text.find_from(" ", first + 1) ?? return .None
+    let third = text.find_from(" ", second + 1) ?? return .None
+    let .Some(x) = size(text[0..first]) else { return .None }
+    let .Some(y) = size(text[first + 1..second]) else { return .None }
+    let .Some(blur) = size(text[second + 1..third]) else { return .None }
+    let .Some(color) = parse_color(text[third + 1..text.len()]) else { return .None }
+    if x != 0.0 { return .None }
+    .Some(.BoxShadow(Shadow { y, blur, color }))
 }
 
 /// Plain decimal numbers only; enough for sizes.

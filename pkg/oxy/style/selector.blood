@@ -7,16 +7,22 @@ pub struct Part {
     pub tag: str = ""
     pub class: Vec<str> = []
     pub id: str = ""
-    pub type: str = ""
-    pub role: str = ""
+    pub attributes: Vec<Attribute> = []
     pub checked: bool = false
+    pub disabled: bool = false
     pub child: bool = false
 }
+/// `[name=value]`
+pub struct Attribute { pub name: str, pub value: str }
 struct Selector { parts: Vec<Part>, state: State, weight: u64 }
 
 /// Every element that a selector can name.
-const TAGS: str = " body div h1 h2 h3 p span label button input ul li canvas "
+const TAGS: str = " body div h1 h2 h3 p span label button input ul li canvas hr kbd code a i details summary dialog select option progress table tr th td "
 pub fn is_tag(name: str) -> bool { name.len() > 0 && !name.contains(" ") && TAGS.contains(" $name ") }
+
+/// Every prop that `[name=value]` can ask for.
+const ATTRIBUTES: str = " type role variant size side "
+fn is_attribute(name: str) -> bool { name.len() > 0 && !name.contains(" ") && ATTRIBUTES.contains(" $name ") }
 
 /// The error is what is wrong, in words.
 fn parse_selector(selector: str) -> Result<Selector, str> {
@@ -48,15 +54,16 @@ fn parse_selector(selector: str) -> Result<Selector, str> {
                 part.id = name.clone()
                 weight = weight + 10000
             } else if kind == '[' {
-                if name.starts_with("type=") && name.ends_with("]") { part.type = name[5..name.len() - 1].clone() }
-                else if name.starts_with("role=") && name.ends_with("]") { part.role = name[5..name.len() - 1].clone() }
-                else { return .Err("`[$name` is not supported. Use `[type=...]` or `[role=...]`") }
+                let equals = name.find("=") ?? 0
+                if !name.ends_with("]") || !is_attribute(name[0..equals]) { return .Err("`[$name` is not supported. Use `type`, `role`, `variant`, `size` or `side`, such as `[type=checkbox]`") }
+                part.attributes.push(Attribute { name: name[0..equals].clone(), value: name[equals + 1..name.len() - 1].clone() })
                 weight = weight + 100
             } else if kind == ':' {
                 if name == "checked" { part.checked = true }
+                else if name == "disabled" { part.disabled = true }
                 else if name == "hover" { state = .Hover }
                 else if name == "active" { state = .Active }
-                else { return .Err("`:$name` is not supported. Use `:hover`, `:active` or `:checked`") }
+                else { return .Err("`:$name` is not supported. Use `:hover`, `:active`, `:checked` or `:disabled`") }
                 weight = weight + 100
             } else if name.len() > 0 && name != "*" {
                 if !is_tag(name) { return .Err("there is no element `$name`") }

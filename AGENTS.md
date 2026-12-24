@@ -52,7 +52,12 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **Menus:** `menu.blood` sends the lines one by one to `menu.c`, and then says where the menu goes. A menu belongs to the app's own window: the first `set_menu` finds it, and later calls keep it. In a page on Linux it goes into the box that `linux/window.c` puts around the web view.
 - **The tray icon:** on Windows it has a hidden window of its own, `OxyTray`, so `oxy_desktop_window` must skip hidden ones. On Linux it is `StatusNotifierItem` with `com.canonical.dbusmenu`, written on GLib's D-Bus, because GTK 4 has no tray and the usual libraries need GTK 3. The icon is the app's own, which `oxy build` puts into the program, or its `.deb` into the system.
 - **An app's own title bar:** `title_bar: false` in `oxy.Window`. Windows keeps its frame, so shadow, snapping and resizing still work, and only the top part goes. In a page, `data-oxy-drag` marks what moves the window: WebView2 reads it as `app-region`, and on Linux the relay sends the press to GTK. In a native app, `app-region: drag` does it: after each layout, `run` tells `native/win/frame.c` where those elements are. The buttons call `oxy.desktop.minimize`, `toggle_maximize` and `close`.
-- **End-to-end tests** (`check` and `check_serve`) run inside a plain Blood `test`, so a released app has nothing in it that could press its buttons. The webview's `check` adds a script to the page that asks for steps with `oxy.call("oxy.step")`; only `check` answers that name. The native `check` finds a control in the element tree, asks `ui` where it is, and puts real mouse and key events in the window's queue. `find` in `native/check.blood` has to build the same ids as `show_at` in `native/draw/`.
+- **End-to-end tests** (`check` and `check_serve`) run inside a plain Blood `test`, so a released app has nothing in it that could press its buttons. The webview's `check` adds a script to the page that asks for steps with `oxy.call("oxy.step")`; only `check` answers that name. The native `check` finds a control in `Notes`, where the drawing writes every control and text down during a test, asks `ui` where it is, and puts real mouse and key events in the window's queue.
+- **What a native window remembers by itself** is in `Memory` (`memory.blood`): which menu is open, which `details` are open, and where things were. So controls send an `Event<Msg>`, and only `Event.App` and `Event.Pick` have a message for the app.
+- **Things in front of a native window** (menus, popovers, dialogs, tooltips) are a list of `Front`, which `show` draws after the window. `ui` cannot place something next to a control, so `run` keeps the control's place after each turn in `Memory.places`, and the next drawing uses it. The first drawing of a menu is therefore invisible.
+- **Components** (`native/component/`) are functions of `Build` that only put elements together. Their look is in `theme.blood`, under a class that starts with `oxy-`. An element with `onChange` gets the `value` of the button, radio button or option in it that somebody clicks (`Spot.group`).
+- **`oxy.send_after`** waits in `message.c` as a `Change`. A native app gives it to `ui`'s own timer, and a webview app to `later.c`.
+- **No text field with several lines:** `ui` draws one, but its window loop sends the keyboard only to fields with one line.
 - **Attack tests:** `attack_tests.blood` in `cli/` uses [crip](https://github.com/drj613/crip), by drj613. It answers every call to the disk in every wrong way, one at a time. Code that writes files needs such a test, and all of them have to pass before every release. `crip` is in `test_deps`, so nobody who uses Oxy downloads it. It has no licence file, so never copy its code.
 - **Blood runs tests side by side**, each in its own process, and ends every program that a test started. So on Windows each webview test gets its own data folder, `%TEMP%\oxy-test-<process>`. With a shared folder the tests would share one browser and lose it.
 - **What every window does without setup** is in `pkg/oxy/window.blood`: one window per app, and the place from last time, in `window.ini` in the app's data folder, or `window-settings.ini` for the window `settings`. A place counts only while the app asks for the same size. A test does neither. `oxy dev` and `oxy test` set `OXY_DEV=1`, and then every start opens a window, because the open one can be an older version. On Linux this is in the webview's `again.c` and `place.c`, because it needs GTK, and native apps there have neither.
@@ -73,12 +78,13 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - `tests/windows.ps1`: drives the example apps through UI Automation. `.avrea/workflows/ci.yml` runs it after `check`, `lint` and `test`, on the same screen as `test`, on every pull request. Everything reaches `main` through a pull request that has passed, never through a direct push. To try something before that, push it to a branch whose name ends in `-trial`; `windows-trial` runs only Windows. [Avrea CI](https://docs.avrea.com/avrea-ci/) runs that file, not GitHub Actions, so do not add workflows under `.github/workflows/`.
 - `tests/linux.py`: the same for Linux, on a virtual screen. It reads the windows from pictures, because `pkg/ui` has no accessibility on Linux yet. `tests/linux/own_ui.sh` works around blood#229 for CI: it copies the downloaded `ui` into the workspace, where Blood accepts it. It changes the manifests, so do not run it in a folder with work in it. Delete it when Blood is fixed.
 - `examples/counter`: one app in both front ends. `app/` is shared, and `native/` and `webview/` are separate packages because Blood allows one entry point per package.
+- `examples/components`: every component of the native front end, one file for each page.
 - `examples/desktop`: every desktop feature, in one app with both front ends, laid out like `examples/counter`.
 - `examples/windows`: an app with a second window for its settings, laid out like `examples/counter`.
 - `examples/titlebar`: an app with its own title bar in a transparent window, laid out like `examples/counter`.
 - `examples/webview`: a local HTML page that calls Blood functions through `serve`.
 - `examples/plugin`: an app that uses a plugin from [oxy-plugin-example](https://github.com/mysbryce/oxy-plugin-example), pinned to a commit.
-- `examples/native`: every native component in one window, with its own style.
+- `examples/native`: a small native app with its own style.
 
 ## Code layout
 
@@ -92,9 +98,11 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
   native/            package `oxy.native`
     native.blood     the API: `run`
     check.blood      `check`, for end-to-end tests
+    memory.blood     what a window remembers by itself, and what its controls send
     element/         the tree: tags, props, and the functions that make elements
+    component/       components made of elements, one file for each kind
     look/            Oxy's theme, and which rule wins for an element
-    draw/            turns the tree into `pkg/ui` calls, with one file for each kind of control
+    draw/            turns the tree into `pkg/ui` calls, with one file for each kind of control. `front.blood` has what is in front of the window
     win/, linux/     in C: `frame.c`, the window without the system's title bar, and `font.c`, where the app's fonts are
   webview/           package `oxy.webview`
     webview.blood    the API: `run` and `serve`
@@ -102,8 +110,8 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     call.blood       one call from the page, and its answer
     script.blood     the JavaScript that every page gets
     queue.c          the calls that wait for Blood, for every system
-    win/             Windows, in C: `open.c` (what Blood calls), `window.c` (one window), `frame.c` (title bar and transparency), `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call), `rules.c` (where the page may go)
-    linux/           Linux, in C: `open.c` (what Blood calls), `window.c` (one window), `frame.c`, `again.c` (the app is open already), `place.c` (the size from last time), `page.c` (what to show, and the files of a folder), `bridge.c` (who may call), `rules.c` (where the page may go)
+    win/             Windows, in C: `open.c` (what Blood calls), `window.c` (one window), `frame.c` (title bar and transparency), `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call), `later.c` (`oxy.send_after`), `rules.c` (where the page may go)
+    linux/           Linux, in C: `open.c` (what Blood calls), `window.c` (one window), `frame.c`, `again.c` (the app is open already), `place.c` (the size from last time), `page.c` (what to show, and the files of a folder), `bridge.c` (who may call), `later.c`, `rules.c` (where the page may go)
     rules.blood      checks the app's `websites`, and makes the page's policy from them
   desktop/           package `oxy.desktop`: what an app can ask of the system, for both front ends
     desktop.blood    the API, except for the next five
@@ -242,8 +250,8 @@ o.div(.{ className: "card" }, [
 - A checkbox is `o.input(.{ type: "checkbox", checked: s.save }).onClick(.Save)`, and a switch is the same with `role: "switch"`. Put it in an `o.label` with an `o.span`, so that the words name it and a click on them works.
 - `o.canvas(draw, .{ width, height }, [...])` is a drawing with elements in front of it. `draw` is a plain function that gets a `Canvas`, whose names are those of the web: `fillStyle` and `fillRect`.
 - `font-family` takes the name of an `@font-face`, or `monospace`. Any other name is the system's font.
-- Selectors can use tags, `.class`, `#id`, `[type=...]`, `[role=...]`, `:hover`, `:active`, `:checked`, spaces, `>` and commas. `body` is the window. Text color, font, size and weight pass down to children.
-- `width` fills the space by default. Inside a row, an element is as wide as its content, unless it has `flex-grow`; a text field always fills.
+- Selectors can use tags, `.class`, `#id`, `[type=...]`, `[role=...]`, `[variant=...]`, `[size=...]`, `[side=...]`, `:hover`, `:active`, `:checked`, `:disabled`, spaces, `>` and commas. `body` is the window. Text color, font, size and weight pass down to children.
+- `width` fills the space by default. Inside a row, an element is as wide as its content, unless it has `flex-grow`; a text field always fills. `100%` is the only size that is not in points.
 - `o` is a `Build<Msg>` value that carries the app's message type. Without it, chained calls need `<Msg>` written out.
 - Store the tree as a flat list, parent first. Blood cannot build generic types that contain themselves ([blood#700](https://github.com/anomalyco/blood/issues/700)); they pass `blood check` and fail in `blood build`.
 

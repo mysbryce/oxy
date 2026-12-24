@@ -1,0 +1,24 @@
+namespace oxy.native
+
+/// A search field above the `option`s that have the text in it. `onQuery` gets the text, and `onChange` the `value` of the
+/// chosen option. In a `dialog`, it lets people find everything that an app can do.
+pub fn Build.command<Msg>(o: Build<Msg>, query: str, move options: Vec<Element<Msg>>, onQuery: fn(move str) -> Msg, placeholder: str = "Search", none: str = "Nothing found") -> Element<Msg> {
+    let found: Vec<Element<Msg>> = []
+    for one in move options { if has(words(one, 0), query) { found.push(move one) } }
+    if found.len() == 0 { found.push(o.p(none)) }
+    element(.Div, "", Props { className: "oxy-command" }, [
+        o.input(.{ value: query.clone(), placeholder: placeholder.clone() }).onChange(onQuery)
+        element(.Div, "", Props { className: "oxy-options" }, move found)
+    ])
+}
+
+/// Whether the text has this in it, also in other capitals.
+fn has(text: str, want: str) -> bool { if want.len() == 0 { true } else { try { let _ = std.text.find_fold_from(text, want, 0)?; true } catch { std.NotFound => false } } }
+
+/// A select with a search field, for a long list. `value` is that of the chosen option, and `onChange` gets the next one.
+pub fn Build.combobox<Msg>(o: Build<Msg>, value: str, query: str, move options: Vec<Element<Msg>>, onQuery: fn(move str) -> Msg, placeholder: str = "Choose", none: str = "Nothing found") -> Element<Msg> {
+    let text = placeholder.clone()
+    for one in options { if value.len() > 0 && value_of(one.nodes[0]) == value { text = words(one, 0) } }
+    let control = o.button(text, .{ variant: "outline" }).child(o.i("chevron.down"))
+    o.popover(move control, [o.command(query, move options, onQuery, "Search", none)]).choose(value)
+}

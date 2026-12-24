@@ -20,7 +20,7 @@ pub fn Canvas.fillRect(mut c: Canvas, x: f32, y: f32, width: f32, height: f32) {
     if color(c.color) is .Some(fill) { c.shapes.push(ui.PaintRect { at: ui.Rect.new(x, y, width, height), fill }) }
 }
 
-fn drawing<Msg>(e: Element<Msg>, ix: u64, l: Look, mut v: ui.View<Msg>) {
+fn drawing<Msg>(e: Element<Msg>, ix: u64, l: Look, mut v: ui.View<Event<Msg>>) {
     let .Some(draw) = e.nodes[ix].draw else { return }
     let c = Canvas { width: l.width ?? 0.0, height: l.height ?? 0.0 }
     draw(mut c)

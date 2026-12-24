@@ -1,5 +1,5 @@
 """The native components."""
-from driver import build, click, close_app, open_app, test, wait_text, write
+from driver import build, click, close_app, open_app, run as start, test, wait_text, write
 
 
 def run():
@@ -13,4 +13,15 @@ def run():
         click("Clear"), wait_text("is empty")
         close_app()
 
+    gallery = build("components.main")
+
+    def keys():
+        open_app(gallery)
+        click("File"), wait_text("Delete")
+        start("xdotool", "key", "Down", "Down", "Return"), wait_text("one was: Delete")
+        click("File"), wait_text("Ctrl+N")
+        start("xdotool", "key", "Escape", "Tab"), start("xdotool", "key", "shift+Tab", "Return"), wait_text("Ctrl+N")
+        close_app()
+
     test("the native components work", components)
+    test("the arrow keys move in a menu, Escape closes it, and its button has the keyboard again", keys)

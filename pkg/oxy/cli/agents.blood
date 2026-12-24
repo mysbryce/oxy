@@ -48,7 +48,7 @@ const AGENTS_NATIVE: str = r##"
 
 - `main.blood`: the window, the state, the messages, `update`, which changes the state, and `view`, which shows it.
 - `oxy.json`: the `title`, `publisher` and `description` that people see when they install the app. The picture is `icon.png`, 256 x 256 pixels, and the version is in `package.blood`.
-- `app.style`: how it looks. It has the names of CSS, but only a part of it. Selectors: tags, `.class`, `#id`, `:hover`, `:active`, `:checked`, spaces and `>`.
+- `app.style`: how it looks. It has the names of CSS, but only a part of it. Selectors: tags, `.class`, `#id`, `[variant=name]`, `:hover`, `:active`, `:checked`, `:disabled`, spaces and `>`.
 - `main_tests.blood`: the tests.
 - `linked.blood`: `oxy` writes it. Do not change it.
 
@@ -57,7 +57,7 @@ const AGENTS_NATIVE: str = r##"
 1. Add a field to `State`, such as `name: str = ""`.
 2. Add a message to `Msg`, such as `Clear` or `Rename(str)`. With text or a list in it, `Msg` can no longer be `Copy`: write `@derive(std.Json)`. Do not derive `Clone`, which it has already.
 3. Say in `update` what it does: `.Rename(name) => s.name = name`. The compiler shows every message that you forget.
-4. Show it in `view`, with the elements `div`, `h1`, `h2`, `h3`, `p`, `span`, `button`, `input`, `label`, `ul`, `li` and `canvas`:
+4. Show it in `view`, with elements that have the names of HTML, such as `div`, `h1`, `p`, `button` and `input`, and with the components below:
    - a button: `o.button("Clear").onClick(.Clear)`
    - a text field: `o.input(.{ value: s.name.clone(), placeholder: "Your name" }).onChange(Msg.Rename)`
    - a checkbox with words: `o.label(.{}, [o.input(.{ type: "checkbox", checked: s.done }).onClick(.Toggle), o.span("Done")])`
@@ -68,6 +68,28 @@ const AGENTS_NATIVE: str = r##"
 5. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `.Click` also ticks a checkbox, by the words of its label. Give buttons with the same words different names with `.ariaLabel("Remove Milk")`.
 
 Props have React's names (`className`, `borderRadius`), and work in `.{ ... }` or as a call: `.className("quiet")`.
+
+## Components
+
+Text comes first, then the props `.{ ... }`, then the children `[...]`. An element with `onChange` gets the `value` of the button or option in it that somebody clicks.
+
+| What | How |
+|---|---|
+| Button | `o.button("Delete", .{ variant: "danger", size: "small" }).onClick(.Delete)`. Variants: `secondary`, `outline`, `ghost`, `danger`, `link`. With a symbol: `.child(o.i("trash.fill"))` |
+| Field with a name and help | `o.field("Name", o.input(.{ value: s.name.clone() }).onChange(Msg.Name), "help", "what is wrong")` |
+| Select | `o.select(.{ value: s.size.clone() }, [o.option("Small", .{ value: "s" }), ...]).onChange(Msg.Size)`. With a search field: `o.combobox(s.size, s.query, [options], Msg.Query).onChange(Msg.Size)` |
+| Switch, slider | `o.input(.{ type: "checkbox", role: "switch", checked: s.on }).onClick(.On)`, `o.input(.{ type: "range", value: "40", max: 100.0 }).onChange(Msg.Volume)` |
+| One of several | `o.radio_group(.{ value: s.size.clone() }, [o.radio("s", "Small"), ...]).onChange(Msg.Size)`. `o.toggle_group` takes `o.toggle("Left", .{ value: "left" })` |
+| Date | `o.date_picker(s.day, s.month, Msg.Month).onChange(Msg.Day)`, with texts such as `2026-12-24` and `2026-12` |
+| Pages | `o.tabs(.{ value: s.tab.clone() }, [o.tab("a", "First"), ...]).onChange(Msg.Tab)`. `o.sidebar` takes `o.sidebar_item("a", "First", "house.fill")`. `o.pagination(1, 9).onChange(Msg.Page)` |
+| Content | `o.card(.{}, [...])`, `o.item("Title", "text", [...])`, `o.badge("New")`, `o.alert("Title", "text")`, `o.empty("folder.fill", "Title", "text", [...])`, `o.avatar("AL")`, `o.progress(.{ value: "60" })`, `o.spinner()`, `o.hr()`, `o.accordion("name", [o.details(.{}, [o.summary("Title"), o.p("text")])])` |
+| Table | `o.table(.{}, [o.tr(.{}, [o.th("Name")]), o.tr(.{}, [o.td("Ann")])])` |
+| Dialog | `o.dialog(.{ open: s.asks, ariaLabel: "Delete?" }, [...]).onClose(.Cancel)`. `side: "right"` puts it at that side |
+| Menu, popover | `o.menu(o.button("File"), [o.button("Open", .{ value: "open" }), ...]).onChange(Msg.Menu)`, `o.popover(o.button("More"), [...])`. They open and close by themselves |
+| Short message | `o.toasts([o.toast("Saved", "text")])`, with `oxy.send_after(4000, Msg.Forget)` to take it away |
+| Tooltip | `title: "text"` on any element |
+
+`blood show oxy.native.Build.select` explains one. The class of a component starts with `oxy-`, such as `.oxy-card`, and `app.style` can change it.
 
 For another font, put the file in `fonts/`, and write in a `.style` file: `@font-face { font-family: Doto; font-weight: 900; src: url("fonts/Doto-Black.ttf") }`. Then `font-family: Doto` uses it. `oxy build` packs the file.
 "##
@@ -94,7 +116,7 @@ Call these from `update`. They need no setup, and work the same in a webview app
 
 Most of them can fail, so say what happens then: `oxy.desktop.write_clipboard(s.name) catch { e => oxy.desktop.log(WINDOW, "$e") }`.
 
-`oxy.send(Msg.Start)` sends a message to `update` from anywhere. In `main`, before `run`, it does what the app needs at its start, such as a shortcut. Load settings there too: `run(WINDOW, oxy.desktop.load_settings(WINDOW, State {}), ...)`, where `State` has `@derive(std.Json)`.
+`oxy.send(Msg.Start)` sends a message to `update` from anywhere. In `main`, before `run`, it does what the app needs at its start, such as a shortcut. `oxy.send_after(1000, Msg.Tick)` sends it a second later. Load settings there too: `run(WINDOW, oxy.desktop.load_settings(WINDOW, State {}), ...)`, where `State` has `@derive(std.Json)`.
 
 `oxy.open_window(SETTINGS)` opens one more window, and `oxy.close_window("settings")` closes it. `SETTINGS` is a `const` like `WINDOW`, with the `id` `settings`. It has the same state and the same `update`. To show something else in it, a native `view` checks `o.window == "settings"`, and a page checks `oxy.window === "settings"`. In a test, `.Window("settings")` does the next steps there, and `.Window(WINDOW.id)` goes back.
 
