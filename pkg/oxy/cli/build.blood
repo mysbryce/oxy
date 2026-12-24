@@ -40,7 +40,7 @@ fn build(wanted: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.
         create_folder("$folder/${parent(font)}")?
         copy_file(font, "$folder/$font")?
     }
-    if app.web is .None && is_there(ASSETS) { copy_folder(ASSETS, "$folder/$ASSETS")? }
+    if app.web is .None && surely_there(ASSETS)? { copy_folder(ASSETS, "$folder/$ASSETS")? }
     if on_windows() { finish_program(app, "$folder/$program", icon)? }
     say("The app is in `$folder`.")
     for kind in all {

@@ -18,8 +18,12 @@ fn picture<Msg: std.Clone>(e: Element<Msg>, ix: u64, sheet: oxy.style.Sheet, m: 
     let box = ui.Box { style: v.style(ui.Style { clip_children: true, ..paint(l) }), w: if missing && size.w == 0.0 { .Hug } else { ui.Sizing.fixed(size.w) }, h: if missing && size.h == 0.0 { .Hug } else { ui.Sizing.fixed(size.h) } }
     v.stack(key, box) { mut v =>
         clickable(e, ix, id, spot, mut notes, mut v)
-        if missing { v.text_box("alt", p.alt, if size.w == 0.0 { .Hug } else { .Fill }, .Hug, v.style(ui.Style { font: font(l), color: color(l.color.normal) })) }
-        else if !image.is_none() { v.image("picture", size, image) }
+        // `ui` has no name for a picture, so a screen reader reads this text, which nobody sees behind it.
+        if known is .Some(_) && p.alt.len() > 0 {
+            let seen: Option<ui.Color> = if missing { color(l.color.normal) } else { .Some(ui.Color.clear()) }
+            v.text_box("alt", p.alt, if missing && size.w == 0.0 { .Hug } else { .Fill }, if missing { .Hug } else { .Fill }, v.style(ui.Style { font: font(l), color: seen }))
+        }
+        if !image.is_none() { v.image("picture", size, image) }
     }
 }
 
@@ -35,7 +39,8 @@ fn size_of(width: Option<f32>, height: Option<f32>, w: f32, h: f32) -> ui.Size {
     ui.Size { w, h }
 }
 
-fn is_full(path: str) -> bool { path.starts_with("/") || (path.len() > 1 && path.byte(1) == ':') }
+/// From the start of a disk, or on another computer: `\\server\folder\cat.png`.
+fn is_full(path: str) -> bool { path.starts_with("/") || path.starts_with("\\\\") || (path.len() > 1 && path.byte(1) == ':') }
 
 /// Gives a window the pictures that it shows now, and takes back the others, because a large one needs many megabytes.
 /// True when it has a new one, and has to draw again.

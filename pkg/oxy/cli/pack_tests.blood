@@ -60,3 +60,11 @@ test "the installer gets Oxy from where the app gets it" {
     }
     assert (try { installer_manifest("Package { name: \"x\" }", true)? } catch { Stop { why, .. } => why }).starts_with("package.blood has no")
 }
+
+test "a package for Linux asks for what the app opens while it runs" {
+    let native = Project { name: "my-app", version: "0.1.0", entry: "my_app.main", scope: "my_app", src: ".", settings: Settings {}, web: .None }
+    let text = control_file(native, "amd64", 1)
+    assert text.contains("libvulkan1") && text.contains("libgdk-pixbuf-2.0-0") && !text.contains("webkit")
+    let page = Project { web: .Some(Settings {}), ..native }
+    assert control_file(page, "amd64", 1).contains("Depends: libwebkitgtk-6.0-4")
+}

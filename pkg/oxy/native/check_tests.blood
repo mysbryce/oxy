@@ -54,16 +54,22 @@ test "check scrolls to a control outside the window, and back" {
 fn profile(s: Form, o: Build<Edit>) -> Element<Edit> {
     o.div(.{}, [
         o.hover_card(o.button("Ann").onClick(.Save), [o.p("Ann Lee, likes=${s.likes}"), o.button("Follow").onClick(.Like)]),
-        o.p("save=${s.save}"),
+        o.p("save=${s.save} name=${s.name}"),
         o.div(.{ height: 200.0 }, []),
         o.button("Elsewhere").onClick(.Dark),
     ])
 }
 
+/// Says something after a mouse that has left the control would have closed the card.
+fn wait_and_edit(mut s: Form, move msg: Edit) needs { oxy.WindowSys } {
+    if msg is .Like { oxy.send_after(2 * REST.to_u64(), Edit.Name("later")) }
+    edit(mut s, move msg)
+}
+
 test "a hover card comes with the mouse, stays while the mouse is on it, and goes" {
     provide { Host } {
-        check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, profile, [
-            .Gone("Ann Lee"), .Click("Ann"), .See("save=true"), .See("Ann Lee, likes=0"), .Click("Follow"), .See("likes=1"), .Click("Elsewhere"), .Gone("Ann Lee")
+        check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, wait_and_edit, profile, [
+            .Gone("Ann Lee"), .Click("Ann"), .See("save=true"), .See("Ann Lee, likes=0"), .Click("Follow"), .See("likes=1"), .See("name=later"), .See("Ann Lee"), .Click("Elsewhere"), .Gone("Ann Lee")
         ])?
     }
 }
