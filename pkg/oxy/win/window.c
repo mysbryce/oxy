@@ -1,5 +1,6 @@
 // What a window does without any setup, in both front ends: opening the app again shows the window that is open already,
 // and the window comes back where it was.
+#include "../link.h"
 #include <windows.h>
 #include <commctrl.h>
 #include <shlobj.h>
@@ -56,6 +57,7 @@ bool oxy_window_first(const uint8_t *id, size_t len) {
         HWND open = NULL;
         EnumWindows(is_marked, (LPARAM)&open);
         if (open) {
+            oxy_window_forward_link();
             if (IsIconic(open)) ShowWindowAsync(open, SW_RESTORE);
             SetForegroundWindow(open);
             return false;

@@ -45,7 +45,7 @@ void oxy_installer_open(void) {
         SUCCEEDED(SHGetKnownFolderPath(&FOLDERID_LocalAppData, 0, NULL, &data)) &&
         swprintf_s(home, ARRAYSIZE(home), L"%ls\\Programs\\%ls", data, long_name(folder)) > 0 &&
         swprintf_s(path, ARRAYSIZE(path), L"%ls\\%ls", home, long_name(program)) > 0) {
-        SetEnvironmentVariableW(L"OXY_SETUP", NULL);
+        SetEnvironmentVariableW(L"OXY_SETUP", NULL), SetEnvironmentVariableW(L"OXY_UPDATE", NULL);
         // Without a folder of its own, the app would hold the installer's, which has to go away.
         ShellExecuteW(NULL, NULL, path, NULL, home, SW_SHOWNORMAL);
     }

@@ -8,6 +8,12 @@ namespace oxy.cli
     publisher: str = ""
     /// What the app does, in one line.
     description: str = ""
+    /// The name of the app's links: with `my-app`, the installed app opens `my-app://...`.
+    links: str = ""
+    /// Where new versions are: the address of a folder with the files that `oxy build` makes.
+    updates: str = ""
+    /// The public half of the key that signs them, from `oxy key`.
+    key: str = ""
     /// Webview only: the folder with the finished page. It has an `index.html`.
     page: str = ""
     /// Starts the web tool's dev server, such as `npm run dev`.
@@ -51,8 +57,16 @@ fn read_settings(text: str) -> Settings fails { Stop } {
     if all.page.len() > 0 && (folder.len() == 0 || folder == "." || folder == "..") { fail Stop { why: "oxy.json: `page` must name a folder, such as \"web\"" } }
     if all.page.len() == 0 && (all.dev.len() > 0 || all.devUrl.len() > 0 || all.build.len() > 0) { fail Stop { why: "oxy.json: `dev`, `devUrl` and `build` need a `page`, such as \"web\"" } }
     for line in [all.title.clone(), all.publisher.clone(), all.description.clone()] { if !is_line(line) { fail Stop { why: "oxy.json: `title`, `publisher` and `description` are one line of at most 200 bytes" } } }
+    if all.links.len() > 0 && !is_scheme(all.links) { fail Stop { why: "oxy.json: `links` is a name of your own for links, with small letters, digits and `-`, such as \"my-app\"" } }
+    if (all.updates.len() > 0 || all.key.len() > 0) && (!is_update_address(all.updates) || key_bytes(all.key).len() != 32) { fail Stop { why: "oxy.json: `updates` is an `https` address without a `/` at its end, and `key` belongs to it. `oxy key` shows both" } }
     if all.dev.len() > 0 && port(all.devUrl) is .None { fail Stop { why: "oxy.json: `dev` needs a `devUrl` with a port, such as \"http://localhost:5173\"" } }
     move all
+}
+
+/// A name for links that is not one that other programs use already.
+fn is_scheme(name: str) -> bool {
+    for known in ["http", "https", "file", "ftp", "mailto", "tel", "sms", "data", "about", "blob", "javascript", "vbscript", "view-source", "ws", "wss", "app"] { if name == known { return false } }
+    good_name(name) && !name.starts_with("ms-")
 }
 
 /// The systems keep these in places where a second line would mean something else.

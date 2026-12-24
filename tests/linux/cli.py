@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 
 import driver
+import updates
 from driver import ROOT, build, click, close_app, run as shell, temp, test, wait_for, wait_text
 
 GITHUB = "https://github.com/mysbryce/oxy"
@@ -111,6 +112,7 @@ def run():
     test("oxy build makes it, and it runs from any folder", release)
     if os.environ.get("CI"):
         test("the Debian package installs, updates and leaves again", installer)
+        updates.run(oxy, GITHUB, copy)
     else:
         print("skip  the Debian package: it needs a computer that nobody uses")
     test("oxy dev starts the web tool, shows its page, and stops it", web_tool)

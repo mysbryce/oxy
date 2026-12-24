@@ -3,7 +3,7 @@ namespace oxy.cli
 /// Puts the app's style files, or the address of its page, in a Blood file that the app can use.
 fn write_linked(app: Project, code: str) needs { std.sys.Fs } fails { Stop } {
     let path = if app.src.len() > 0 { "${app.src}/linked.blood" } else { "linked.blood" }
-    write_file(path, "// Written by `oxy dev` and `oxy build`. Do not edit it.\nnamespace ${app.scope}\n\n$code\n")?
+    write_file(path, "// Written by `oxy dev` and `oxy build`. Do not edit it.\nnamespace ${app.scope}\n\n$code${update_source(app)}\n")?
 }
 
 fn link_page(app: Project, page: str) needs { std.sys.Fs } fails { Stop } {

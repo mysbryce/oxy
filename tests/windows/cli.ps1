@@ -186,6 +186,7 @@ if ($env:CI) {
         Push-Button Close
         Wait-Setup new-native
     }
+    . "$PSScriptRoot\updates.ps1"
 } else { Write-Host 'skip  the installer: it needs a computer that nobody uses' }
 
 Test 'oxy dev starts the web tool, shows its page, and stops it' {

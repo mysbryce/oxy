@@ -14,6 +14,7 @@ fn build(wanted: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.
     for kind in wanted { if kind != "folder" && !all.contains(kind) { fail Stop { why: "`oxy build` cannot make `$kind` here. It can make: folder, ${std.text.join(all, ", ")}", code: 2 } } }
     if !is_version(app.version) { fail Stop { why: "package.blood needs a version of three numbers, such as `version: \"1.0.0\"`" } }
     let icon = read_icon()?
+    let seed = own_seed(app)?
     let fonts: Vec<str> = []
     if app.web is .Some(web) {
         if overlap(full_path(web.page)?, "${full_path(".")?}/$OUT") { fail Stop { why: "oxy.json: `page` and `$OUT` cannot be inside each other, because `oxy build` replaces what is in `$OUT`" } }
@@ -44,6 +45,7 @@ fn build(wanted: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.
             _ => if on_windows() { write_zip(app, folder)? } else { write_tar(app, folder, program)? }
         }
         say("Made `$made`.")
+        if kind == "setup" || kind == "deb" { write_update(app, made, seed)? }
     }
 }
 

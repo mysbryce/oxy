@@ -1,0 +1,54 @@
+namespace oxy.update
+
+@derive(std.Json) enum AppMsg { Update(Msg) }
+
+const SEED: [u8; 32] = [7; 32]
+
+fn source() -> Source { Source { name: "my-app", version: "1.2.0", url: "http://localhost:1", key: std.enc.base64_str(std.crypto.ed25519_public(SEED), .Standard) } }
+
+/// What the server says about a version, as an event.
+fn offer(version: str, app: str) -> str needs { UpdateSys } {
+    let r = oxy.Release { version: version.clone(), file: "my-app-setup.exe", hash: "ab12" }
+    r.sign(app, system(), SEED)
+    "r${std.json.encode(r)}"
+}
+
+/// The state after some events, for an app that has just asked.
+fn after(events: Vec<str>) -> State needs { UpdateSys, oxy.WindowSys } {
+    let s = State { step: .Checking }
+    for e in events { update(mut s, .Event(e.clone()), source(), AppMsg.Update) }
+    move s
+}
+
+test "only a newer version with the right signature can be installed" {
+    provide { UpdateSys, oxy.WindowSys } {
+        let ready = after([offer("1.10.0", "my-app")])
+        assert ready.step == .Ready
+        assert ready.version == "1.10.0"
+        assert after([offer("1.2.0", "my-app")]).step == .Newest
+        assert after([offer("1.1.9", "my-app")]).step == .Newest
+        assert after([offer("1.10.0", "other-app")]).step == .Failed
+        assert after([offer("1.10.0", "my-app").replace("1.10.0", "1.11.0")]).step == .Failed
+        for bad in ["r", "r{}", "rnot json"] { assert after([bad.clone()]).step == .Failed }
+        assert after(["fThe list of new versions cannot be read."]).why == "The list of new versions cannot be read."
+    }
+}
+
+test "events that come at the wrong time do nothing" {
+    provide { UpdateSys, oxy.WindowSys } {
+        for event in ["", "d", "p50", "x"] { assert after([event.clone()]).step == .Checking }
+        let ready = after([offer("1.10.0", "my-app"), "d", "p50", "fno", offer("1.11.0", "my-app")])
+        assert ready.step == .Ready
+        assert ready.version == "1.10.0"
+        assert ready.percent == 0
+    }
+}
+
+test "a copy that is not installed does not replace itself" {
+    provide { UpdateSys, oxy.WindowSys } {
+        let s = after([offer("1.10.0", "my-app")])
+        update(mut s, .Install, source(), AppMsg.Update)
+        assert s.step == .Failed
+        assert s.why.contains("not installed")
+    }
+}

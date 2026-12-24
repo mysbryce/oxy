@@ -1,0 +1,21 @@
+namespace oxy
+
+/// Sends `update` a message when somebody opens a link of this app, such as `my-app://open?id=5`. Call it in `main` before
+/// `run`, with the same name as `links` in `oxy.json`: `oxy.on_link("my-app", Msg.Link)` for a message `Link(str)`.
+///
+/// The link that started the app comes too. An app that is open already gets the link, and no second one starts.
+/// Any website can make such a link, so check what is in it before `update` does something with it.
+pub fn on_link<Msg: std.Json>(scheme: str, message: fn(move str) -> Msg) needs { WindowSys } {
+    let (before, after) = around(std.json.encode(message(GAP.clone())))
+    WindowSys.take_links(scheme, before, after)
+}
+
+/// Stands for a text that C puts into a message later.
+pub const GAP: str = "oxy-text-comes-here"
+
+/// The two parts of `json` around the gap.
+pub fn around(json: str) -> (str, str) {
+    let at = json.find(GAP) ?? json.len()
+    let end = if at + GAP.len() > json.len() { json.len() } else { at + GAP.len() }
+    (json[0..at].clone(), json[end..json.len()].clone())
+}

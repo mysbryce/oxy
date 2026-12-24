@@ -1,0 +1,35 @@
+namespace oxy
+
+/// One version of an app for one system, as `oxy build` describes it in a file such as `update-windows.json`.
+/// `oxy.update` installs it only when the signature is right. `hash` is the SHA-256 of `file`, in hex.
+@derive(std.Json) pub struct Release { pub version: str, pub file: str, pub hash: str, pub signature: str = "" }
+
+/// What the developer's key signs. The app's name and system are in it, so that nobody can offer another app's file.
+fn Release.text(r: Release, app: str, system: str) -> str { "oxy release 1\n$app\n$system\n${r.version}\n${r.file}\n${r.hash}\n" }
+
+pub fn Release.sign(mut r: Release, app: str, system: str, seed: [u8; 32]) {
+    let signature = std.crypto.ed25519_sign_bytes(seed, std.bytes.of_str(r.text(app, system)))
+    r.signature = std.enc.base64_str(signature, .Standard)
+}
+
+pub fn Release.is_signed(r: Release, app: str, system: str, key: str) -> bool {
+    let (public, signature) = (std.enc.base64_decode_vec(key, .Standard) ?? [], std.enc.base64_decode_vec(r.signature, .Standard) ?? [])
+    if public.len() != 32 || signature.len() != 64 { return false }
+    let whole: [u8; 32] = [0; 32]
+    for i in 0..32 { whole[i] = public[i] }
+    std.crypto.ed25519_verify_bytes(whole, std.bytes.of_str(r.text(app, system)), signature) == .Valid
+}
+
+/// Whether version `a` comes after `b`. Both are three numbers, such as `1.10.0`.
+pub fn is_newer(a: str, b: str) -> bool {
+    let (left, right) = (numbers(a), numbers(b))
+    if left.len() != 3 || right.len() != 3 { return false }
+    for i in 0..3 { if left[i] != right[i] { return left[i] > right[i] } }
+    false
+}
+
+fn numbers(version: str) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for part in version.split(".") { out.push(std.text.parse_u64(part) ?? return []) }
+    move out
+}

@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: task 23.** Done: tasks 1 to 7, 10 to 22, and 24. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
+**Now: task 25.** Done: tasks 1 to 7, and 10 to 24. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.
@@ -108,9 +108,13 @@ Work from top to bottom. Finish one task before starting the next.
     Webview apps get none of this, because their developers choose their own components.
     Done when an example shows every one, and tests use them on Windows and Linux.
 
-26. **Build the docs website.**
+26. **Show a page made with Vite, React and TypeScript.**
+    `oxy` writes the TypeScript types of the app's state and messages, so that the page and the Blood code cannot disagree.
+    Done when `examples/react` runs with `oxy dev` and `oxy build`, and a mistake in a message stops its build.
+
+27. **Build the docs website.**
     Use the approved design. It is easy to read, and it is there in several languages.
     Done when it is on GitHub Pages at `oxy.bloodpkgs.org`, a free name from [bloodpkgs.org](https://bloodpkgs.org/), and covers installing Oxy, a first app, both front ends and every component.
 
-27. **Publish the first version.**
+28. **Publish the first version.**
     Done when the changelog is written and people can download Oxy.

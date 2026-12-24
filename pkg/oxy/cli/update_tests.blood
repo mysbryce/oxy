@@ -1,0 +1,26 @@
+namespace oxy.cli
+
+const KEY: str = "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+
+test "oxy.json needs a safe address and a key for updates" {
+    assert verdict("{\"updates\":\"https://example.com/my-app/latest\",\"key\":\"$KEY\"}") == "ok"
+    assert verdict("{\"updates\":\"http://localhost:8080\",\"key\":\"$KEY\"}") == "ok"
+    for url in ["", "https://", "http://example.com", "https://example.com/", "https://a.com/x y", "https://a.com/\\\"", "https://a.com/$${x}", "file:///c:/x"] {
+        assert verdict("{\"updates\":\"$url\",\"key\":\"$KEY\"}").contains("`updates`")
+    }
+    for key in ["", "abc", "${KEY}x"] { assert verdict("{\"updates\":\"https://example.com\",\"key\":\"$key\"}").contains("`updates`") }
+}
+
+test "the hash of a file is written in hex" {
+    assert hash_of(b"abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+}
+
+test "a key can be read back from its text" {
+    let seed: [u8; 32] = [7; 32]
+    assert read_seed("${std.enc.base64_str(seed, .Standard)}\n", "here")? == seed
+    let why = try {
+        let _ = read_seed("abc", "OXY_KEY")?
+        "ok"
+    } catch { Stop { why, .. } => why }
+    assert why.starts_with("OXY_KEY has no key")
+}
