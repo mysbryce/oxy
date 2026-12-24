@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { test } from "node:test";
+import { colored } from "./code.ts";
+import { articleOf, language, ORDER } from "./content.server.ts";
+import { LANGUAGES, pathOf, placeOf } from "./languages.ts";
+import { read } from "./markdown.ts";
+
+test("a page of Markdown becomes blocks", () => {
+  const a = read("# Title\n\nSay `a < b` and [more `x`](install.md#get).\n\n## One, two\n\n- first\n\n| A | B |\n|---|---|\n| `x\\|y` | [out](https://example.com/a.md) |\n\n::: windows\n\nHere.\n\n:::\n\n```sh\nls\n```\n");
+  assert.equal(a.title, "Title");
+  assert.equal(a.lead, "Say a < b and more x.");
+  assert.deepEqual(a.codes, ["```sh\nls"]);
+  assert.deepEqual(a.links, ["install.md#get", "https://example.com/a.md"]);
+  assert.deepEqual(a.blocks, [
+    { kind: "text", text: ["Say ", { code: "a < b" }, " and ", { to: "/install#get", text: ["more ", { code: "x" }] }, "."] },
+    { kind: "heading", level: 2, id: "one-two", text: ["One, two"] },
+    { kind: "list", ordered: false, items: [["first"]] },
+    { kind: "table", head: [["A"], ["B"]], rows: [[[{ code: "x|y" }], [{ to: "https://example.com/a.md", text: ["out"] }]]] },
+    { kind: "only", system: "windows", blocks: [{ kind: "text", text: ["Here."] }] },
+    { kind: "code", icon: "sh", name: "Terminal", parts: [["f", "ls"]] },
+  ]);
+});
+
+test("a translation takes its code and the ids of its headings from the English page", () => {
+  const english = read("# A\n\n## Run it\n\n```sh\nls\n```\n");
+  const a = read("# ก\n\n## เปิดแอป\n\n[code]\n\n[ต่อ](install.md)", english, "/th/");
+  assert.equal(a.headings[0].id, "run-it");
+  assert.deepEqual(a.codes, english.codes);
+  assert.deepEqual(a.blocks.at(-1), { kind: "text", text: [{ to: "/th/install", text: ["ต่อ"] }] });
+});
+
+test("every language has all the words, and its pages match the English ones", () => {
+  const wrong = [];
+  const names = Object.keys(language("en").words);
+  for (const code of LANGUAGES) {
+    const { words } = language(code);
+    for (const name of names) if (!words[name]) wrong.push(`${code}/words.json has no ${name}`);
+    for (const name of ORDER) {
+      const a = articleOf(code, name), english = articleOf("en", name);
+      for (const part of ["codes", "headings", "links"] as const) if (a[part].length !== english[part].length) wrong.push(`${code}/${name}.md has another number of ${part}`);
+      for (const link of a.links) if (!english.links.includes(link.replace("../", ""))) wrong.push(`${code}/${name}.md has a link that the English page does not have: ${link}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test("every link inside the docs leads to a page and to a heading that is there", () => {
+  const wrong = [];
+  for (const name of ORDER) {
+    for (const link of articleOf("en", name).links) {
+      if (link.includes("://") || link === "llms-full.txt") continue;
+      const [file, id] = link.split("#");
+      if (file && !existsSync(`content/en/${file}`)) wrong.push(`${name}.md: ${link}`);
+      else if (id && !articleOf("en", file.replace(".md", "") || name).headings.some((heading) => heading.id === id)) wrong.push(`${name}.md: ${link}`);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test("an address and a page belong together", () => {
+  for (const code of LANGUAGES) for (const name of ["index", ...ORDER]) assert.deepEqual(placeOf(pathOf(code, name)), { code, name });
+  assert.equal(pathOf("th", "first-app"), "/th/first-app");
+  assert.deepEqual(placeOf("/th"), { code: "th", name: "index" });
+});
+
+test("code gets a color for each kind of word", () => {
+  const shown = (code: string, name: string) => colored(code, name).map((part) => (typeof part === "string" ? part : `${part[0]}:${part[1]}`)).join("|");
+  assert.equal(shown("fn a(s: State) { b(6.0) } // x", "blood"), "k:fn| |f:a|p:(|m:s|p::| |t:State|p:)| |p:{| |f:b|p:(|n:6.0|p:)| |p:}| |c:// x");
+  assert.equal(shown('"n: ${s}!"', "blood"), 's:"n: |p:${|s|p:}|s:!"');
+  assert.equal(shown(".a:hover { gap: 8px }", "css"), "p:.|t:a|p::|k:hover| |p:{| |m:gap|p::| |n:8px| |p:}");
+  assert.equal(shown("<b data-x>y</b>", "html"), "p:<|g:b| |m:data-x|p:>|y|p:<|p:/|g:b|p:>");
+  assert.equal(shown("oxy new a --webview # x", "sh"), "f:oxy| new a |m:--webview| |c:# x");
+});

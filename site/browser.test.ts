@@ -1,0 +1,212 @@
+// Uses the finished website in `out/client` in a real browser: `npm run build && npm run test:browser`.
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { existsSync, globSync, readFileSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { after, test } from "node:test";
+import { type BrowserContextOptions, chromium, type Page } from "playwright";
+import { ORDER } from "./src/content.server.ts";
+import { ADDRESS, LANGUAGES, pathOf } from "./src/languages.ts";
+
+const TYPES: Record<string, string> = { html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css", svg: "image/svg+xml", png: "image/png", woff2: "font/woff2", txt: "text/plain; charset=utf-8" };
+
+// As GitHub Pages does it: `/first-app` shows `first-app.html`, a folder gets a slash, and anything else is `404.html`.
+const server = createServer((request, response) => {
+  const path = new URL(request.url!, "http://x").pathname;
+  let file = `out/client${path}`;
+  if (path.endsWith("/")) file += "index.html";
+  else if (existsSync(file) && statSync(file).isDirectory()) return void response.writeHead(301, { Location: `${path}/` }).end();
+  else if (!existsSync(file) && existsSync(`${file}.html`)) file += ".html";
+  const there = existsSync(file);
+  if (!there) file = "out/client/404.html";
+  response.writeHead(there ? 200 : 404, { "Content-Type": TYPES[file.split(".").pop()!] ?? "application/octet-stream", "Cache-Control": "max-age=600" }).end(readFileSync(file));
+}).listen(0, "127.0.0.1");
+await once(server, "listening");
+const { port } = server.address() as { port: number };
+const SITE = `http://127.0.0.1:${port}`;
+const browser = await chromium.launch();
+after(async () => { await browser.close(); server.close(); });
+
+/** A test in a new browser window. Without `mayFail`, it fails when the page writes a mistake to the console, as React does when its page is not the one from the file. */
+function check(name: string, body: (page: Page) => Promise<void>, { mayFail = false, ...options }: BrowserContextOptions & { mayFail?: boolean } = {}) {
+  test(name, async () => {
+    const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, reducedMotion: "reduce", baseURL: SITE, ...options });
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    const mistakes: string[] = [];
+    page.on("console", (message) => { if (["error", "warning"].includes(message.type())) mistakes.push(message.text()); });
+    page.on("pageerror", (error) => mistakes.push(String(error)));
+    await body(page);
+    if (!mayFail) assert.deepEqual(mistakes.filter((text) => !text.includes("status of 404")), []);
+    await context.close();
+  });
+}
+const heading = (page: Page, text: string) => page.locator("article h1", { hasText: text }).waitFor();
+/** Something that is gone when the browser loads the website again. */
+const mark = (page: Page) => page.evaluate(() => { Object.assign(window, { mark: true }); Object.assign(document.querySelector(".menu > div")!, { mark: true }); });
+const marked = (page: Page) => page.evaluate(() => "mark" in window && "mark" in document.querySelector(".menu > div")!);
+
+test("every page in every language is a finished file", () => {
+  const icons = new Set([...readFileSync("src/icons.svg", "utf8").matchAll(/<symbol id="([^"]+)"/g)].map((found) => found[1]));
+  const wrong = [];
+  for (const code of LANGUAGES) for (const name of ["index", ...ORDER]) {
+    const path = pathOf(code, name);
+    const html = readFileSync(`out/client${path}${name === "index" ? "index" : ""}.html`, "utf8");
+    for (const part of [`<html lang="${code}"`, `rel="canonical" href="${ADDRESS}${path}"`, `property="og:image" content="${ADDRESS}/assets/banner`, "<h1>", 'name="description" content="']) if (!html.includes(part)) wrong.push(`${path}: no ${part}`);
+    for (const [, word] of html.matchAll(/>\[(\w+)\]</g)) wrong.push(`${path}: the word ${word} is missing`);
+    for (const [, icon] of html.matchAll(/href="#(icon-[^"]+)"/g)) if (!icons.has(icon)) wrong.push(`${path}: there is no ${icon}`);
+  }
+  assert.deepEqual(wrong, []);
+  assert.equal(globSync("out/client/**/*.html").length, LANGUAGES.length * (ORDER.length + 1) + 1); // and 404.html
+});
+
+test("AI agents get the list of the pages, and all of them in one file", () => {
+  const [list, all] = ["llms.txt", "llms-full.txt"].map((name) => readFileSync(`out/client/${name}`, "utf8"));
+  assert.deepEqual([...list.matchAll(/^- \[.+?\]\((.+?)\): ./gm)].map((found) => found[1]), ORDER.map((name) => `${ADDRESS}/${name}`));
+  for (const name of ORDER) assert.ok(all.includes(readFileSync(`content/en/${name}.md`, "utf8").replaceAll("\r\n", "\n").trim()), name);
+});
+
+check("the menu changes the page without loading the website again", async (page) => {
+  await page.goto("/install");
+  await mark(page);
+  await page.click(".menu a[href='/first-app']");
+  await heading(page, "Your first app");
+  assert.equal(await page.title(), "Your first app · Oxy");
+  assert.equal(await page.getAttribute("link[rel=canonical]", "href"), "https://oxy.bloodpkgs.org/first-app");
+  await page.evaluate(() => scrollTo(0, 900));
+  await page.click(".menu a[href='/messages']"); // it is always on the screen, so nothing scrolls to it
+  await heading(page, "State and messages");
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  assert.equal(await page.textContent(".menu [aria-current]"), "State and messages");
+  await page.goBack();
+  await heading(page, "Your first app");
+  await page.waitForFunction(() => scrollY === 900);
+  assert.ok(await marked(page));
+});
+
+check("a link to a heading goes there, also after a change of page", async (page) => {
+  const go = async (link: string) => {
+    await page.click(link);
+    const id = (await page.getAttribute(link, "href"))!.split("#")[1];
+    await page.waitForFunction((id) => { const top = document.getElementById(id)!.getBoundingClientRect().top; return top >= 0 && top < 120 && document.activeElement?.id === id; }, id);
+  };
+  await page.goto("/first-app");
+  await go("aside li:nth-child(3) a");
+  await go("aside li:nth-child(2) a");
+  await page.click(".menu a[href='/components']");
+  await heading(page, "Components");
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  await go("aside li:nth-child(2) a");
+});
+
+check("the keyboard goes to the new page, and the menu shows where that is", async (page) => {
+  await page.goto("/install");
+  for (const name of ORDER.slice(1)) {
+    await page.focus(".near [rel=next]");
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`/${name}`);
+    await page.waitForFunction(() => document.activeElement?.tagName === "H1" && scrollY === 0);
+    assert.ok(await page.evaluate(() => {
+      const menu = document.querySelector(".menu > div")!.getBoundingClientRect(), current = document.querySelector(".menu [aria-current]")!.getBoundingClientRect();
+      return current.top >= menu.top && current.bottom <= menu.bottom;
+    }), name);
+  }
+}, { viewport: { width: 1400, height: 650 } });
+
+check("after the network has failed, the reader can go back", async (page) => {
+  await page.goto("/");
+  await page.check("#os [value=macos]", { force: true });
+  await page.route("**/*.data", (route) => route.abort());
+  await page.click(".pick .btn");
+  await page.getByText("This page did not load.").waitFor();
+  assert.equal(await page.getAttribute("html", "data-os"), "macos");
+  await page.unroute("**/*.data");
+  await page.goBack();
+  await page.locator(".stage").getByText("Metal").waitFor();
+  assert.ok(await page.isChecked("#os [value=macos]"));
+}, { mayFail: true });
+
+check("the Thai font is there before the reader chooses Thai", async (page) => {
+  const font = page.waitForRequest(/Anuphan/);
+  await page.goto("/install");
+  await font;
+});
+
+check("another language shows the same page at the same place", async (page) => {
+  await page.goto("/first-app");
+  await mark(page);
+  await page.evaluate(() => scrollTo(0, 900));
+  await page.click(".languages summary");
+  await page.click(".languages a[lang=th]");
+  await page.waitForURL("/th/first-app");
+  await page.waitForFunction(() => document.documentElement.lang === "th");
+  assert.ok(await marked(page));
+  assert.ok(await page.evaluate(() => scrollY > 800 && !document.querySelector<HTMLDetailsElement>(".languages")!.open));
+  await page.click(".brand");
+  await page.locator(".hero").waitFor();
+  assert.equal(page.url(), `${SITE}/th/`);
+});
+
+check("addresses from the old website still work", async (page) => {
+  for (const [old, now] of [["/first-app.html#run-it", "/first-app#run-it"], ["/th/style.html", "/th/style"], ["/th/index.html", "/th/"], ["/index.html", "/"]]) {
+    await page.goto(old);
+    await page.waitForURL(now);
+    await page.locator("#text h1").waitFor();
+  }
+});
+
+check("a page that does not exist says so", async (page) => {
+  assert.equal((await page.goto("/nothing"))!.status(), 404);
+  await page.getByText("There is no such page.").waitFor();
+});
+
+check("the reader's system stays, and shows its own parts", async (page) => {
+  await page.goto("/install");
+  for (const [system, other] of [["windows", "linux"], ["linux", "windows"]]) {
+    await page.check(`#os [value=${system}]`, { force: true });
+    await page.reload();
+    assert.ok(await page.isChecked(`#os [value=${system}]`));
+    assert.ok(await page.locator(`[data-for=${system}]`).first().isVisible());
+    assert.ok(await page.locator(`[data-for=${other}]`).first().isHidden());
+  }
+});
+
+check("the first page shows one state in two windows", async (page) => {
+  await page.goto("/");
+  await page.click(".stage .front .switch");
+  await page.locator(".stage .back").click({ position: { x: 340, y: 20 } });
+  assert.equal(await page.locator(".stage .front").getByText("Webview").count(), 1);
+  assert.equal(await page.getAttribute(".stage .front .switch", "aria-checked"), "false");
+});
+
+check("the button copies the code", async (page) => {
+  await page.goto("/install");
+  await page.locator(".code .copy").first().click();
+  await page.locator(".code .copied").waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await page.locator(".code:has(.copied) pre").textContent());
+}, { permissions: ["clipboard-read", "clipboard-write"] });
+
+check("the menu on a phone opens, and closes after a choice", async (page) => {
+  await page.goto("/install");
+  const style = page.locator(".menu a[href='/style']");
+  assert.ok(await style.isHidden());
+  await page.click(".menu .open");
+  await style.click();
+  await heading(page, "Style a native window");
+  assert.ok(await style.isHidden());
+}, { viewport: { width: 390, height: 800 } });
+
+check("the line beside the headings follows the text", async (page) => {
+  await page.goto("/install");
+  const [first, last] = [page.locator("aside a").first(), page.locator("aside a").last()];
+  await first.and(page.locator(".seen")).waitFor();
+  assert.equal(await last.getAttribute("class") || "", "");
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await last.and(page.locator(".seen")).waitFor();
+  assert.equal(await first.and(page.locator(".seen")).count(), 0);
+});
+
+check("the text is there without JavaScript", async (page) => {
+  await page.goto("/ja/style");
+  assert.ok((await page.textContent("article"))!.length > 1000);
+}, { javaScriptEnabled: false });

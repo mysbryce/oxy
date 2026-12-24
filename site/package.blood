@@ -1,6 +1,0 @@
-/// Makes the docs website from the Markdown in `content/`. Run it from the repository root: `blood run site.main`. It writes `site/out/`.
-Package {
-    name: "site"
-    version: "0.1.0"
-    caps: [.Fs, .Stdio]
-}

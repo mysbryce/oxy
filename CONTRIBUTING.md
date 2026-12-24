@@ -33,7 +33,7 @@ blood run counter.webview.main
 
    ```sh
    blood check
-   blood lint pkg examples site
+   blood lint pkg examples
    blood test
    ```
 
@@ -52,13 +52,13 @@ Keep each pull request to one topic.
 
 ## Change the docs or translate them
 
-The website [oxy.bloodpkgs.org](https://oxy.bloodpkgs.org/) comes from the Markdown files in `site/content`, one folder for each language. To see your change, run `blood run site.main` and open `site/out` with a web server, such as `python3 -m http.server -d site/out`.
+The website [oxy.bloodpkgs.org](https://oxy.bloodpkgs.org/) comes from the Markdown files in `site/content`, one folder for each language. It is made with React, and needs [Node.js](https://nodejs.org/) 24 or newer. To see your change while you write, run `npm install` and `npm run dev` in `site`.
 
 - The English page is the original. A translation has the same headings in the same order, and a line with `[code]` where the English page has a code block.
 - Correct a sentence that sounds wrong in your language, also when it says the same as the English one.
-- For a new language, copy `site/content/en/words.json` into a folder with the language's code, translate it, and add the code to `LANGUAGES` in `site/languages.blood`. A page that is not there yet shows the English text.
+- For a new language, copy `site/content/en/words.json` into a folder with the language's code, translate it, and add the code to `LANGUAGES` in `site/src/languages.ts`. A page that is not there yet shows the English text.
 
-`blood test site/site_tests.blood` finds a missing word, heading or code block.
+`npm test` in `site` finds a missing word, heading or code block, and a link that leads nowhere.
 
 ## Commit messages
 

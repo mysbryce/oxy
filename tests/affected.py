@@ -6,7 +6,7 @@
 
 It follows what the packages use. A file that no rule names needs every topic. A new version number alone needs none.
 A release still needs every topic, because the rules cannot know every way in which one part uses another.
-Blood's own tests always run on Linux, because they take only seconds."""
+Blood's own tests run on Linux for every change outside the website and the texts, because they take only seconds."""
 import json
 import os
 import re
@@ -65,6 +65,15 @@ def changed(base):
     return [x for x in files if x != "package.lock" or not any(y.endswith("package.blood") for y in files)]
 
 
+def jobs(files):
+    """Whether Blood's own tests and those of the website have to run. `None` is for every file, as before a release."""
+    website = ["site/*", "brand/*.png", ".avrea/*", "tests/affected.py"]
+    return {
+        "blood": not files or any(not fnmatch(f, "site/*") and not f.endswith(".md") for f in files),
+        "website": files is None or any(fnmatch(f, x) for f in files for x in website),
+    }
+
+
 def check():
     for folder, end in ("windows", "ps1"), ("linux", "py"):
         files = {x.stem for x in Path(__file__).parent.joinpath(folder).glob(f"*.{end}")}
@@ -75,6 +84,8 @@ def check():
     assert "system" in topics("pkg/oxy/desktop/link.blood", "linux") and topics("tests/linux/cli.py", "windows") == {"cli"}
     assert is_small('-    version: "0.7.9"') and is_small('+const VERSION: str = "0.7.9"') and is_small('+    members: ["a"]')
     assert not is_small('+    toolchain: "0.0.22"') and not is_small('+    deps: [Dep { name: "x", version: "1.0.0" }]')
+    assert jobs(["site/src/page.tsx"]) == {"blood": False, "website": True} and jobs(["pkg/oxy/link.blood"]) == {"blood": True, "website": False}
+    assert jobs([".avrea/workflows/ci.yml"]) == jobs(None) == {"blood": True, "website": True} and jobs([]) == {"blood": True, "website": False}
     assert topics("tests/linux/menu.py", "linux") == {"menu"} and topics("tests/linux.py", "windows") == set()
 
 
@@ -84,6 +95,7 @@ need = {s: [t for t in ALL if files is None or any(t in topics(f, s) for f in fi
 for system, names in need.items():
     print(f"{system}: {' '.join(names) or 'no window tests'}")
 
+
 if "GITHUB_OUTPUT" in os.environ:
     # The tests of the `oxy` command take as long as all the others together, so they get a machine of their own.
     parts = {"apps": [t for t in need["windows"] if t != "cli"], "command": [t for t in need["windows"] if t == "cli"]}
@@ -92,3 +104,4 @@ if "GITHUB_OUTPUT" in os.environ:
         machines[0]["first"] = True  # it also runs Blood's own tests
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
         out.write(f"windows={json.dumps(machines)}\nlinux={' '.join(need['linux'])}\n")
+        out.write("".join(f"{name}={str(needed).lower()}\n" for name, needed in jobs(files).items()))

@@ -44,6 +44,7 @@ code, pre { font-family: var(--mono); font-size: .875em }
 [hidden], html:not([data-os]) #os { display: none !important }
 [data-os=windows] [data-for]:not([data-for=windows]), [data-os=linux] [data-for]:not([data-for=linux]), [data-os=macos] [data-for]:not([data-for=macos]) { display: none }
 .skip { position: absolute; left: -999px }
+[tabindex="-1"]:focus-visible { outline: none } /* the script puts the keyboard there after a change of page */
 .skip:focus { left: 16px; top: 16px; z-index: 20; padding: 8px 14px; background: var(--primary); color: var(--text); border-radius: 6px }
 
 /* A window, as our apps have it. `data-os` on the page changes all of them. */
@@ -135,7 +136,7 @@ code, pre { font-family: var(--mono); font-size: .875em }
 .menu a[aria-current] .icon { color: var(--accent) }
 /* The dots of the first page, which fade in from the right. */
 .menu a[aria-current]::after { content: ""; position: absolute; inset: 1px; border-radius: 5px; background: radial-gradient(circle at 1.5px 1.5px, var(--primary-hover) 1px, transparent 1.2px) 0 0 / 4px 4px; mask-image: linear-gradient(to left, #000, transparent 45%); -webkit-mask-image: linear-gradient(to left, #000, transparent 45%); pointer-events: none }
-.menu .open { width: 100%; padding: 12px 18px; text-align: left }
+.menu .open { display: none; width: 100%; padding: 12px 18px; text-align: left }
 .menu .open::after { content: " +"; color: var(--accent) }
 .menu .open[aria-expanded=true]::after { content: " -" }
 aside { padding: 22px 10px }
@@ -236,7 +237,8 @@ pre code { font-size: inherit }
   .menu { border-right: 0; border-bottom: 1px solid var(--divider) }
   .page > header { position: static; box-shadow: none }
   .menu > div { position: static; max-height: none }
-  .menu .open:not([hidden])[aria-expanded=false] + div { display: none }
+  .menu .open { display: block }
+  .menu .open[aria-expanded=false] + div { display: none }
   article { padding: 26px 18px }
   .taskbar { gap: 8px }
   .taskbar .seg span { padding: 3px 9px }
