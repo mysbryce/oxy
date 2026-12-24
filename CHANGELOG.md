@@ -4,6 +4,25 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+### Added
+
+- Native apps have charts: `o.chart` with `o.series` draws bars, stacked bars, lines, areas, a pie or a donut, and shows the numbers under the mouse.
+- `o.navigation_menu` for the main places of an app, and `o.avatar_group`.
+- `aspect-ratio` in style files, and `aspectRatio` as a prop.
+- `dir: "rtl"` turns a native window around, for languages that start at the right. Blood does not draw their letters in the right order yet ([blood#2076](https://github.com/anomalyco/blood/issues/2076), [blood#2487](https://github.com/anomalyco/blood/issues/2487)), so only the layout is ready.
+- `o.context_menu` opens on Linux too.
+- `title` shows a tooltip on every element, and no longer only on some.
+- The symbols `chevron.forward` and `chevron.backward`, which point the right way in both directions.
+
+### Fixed
+
+- Text of several lines in the middle or at the right of an element is where it belongs, and no longer at the left.
+- The words of a button that is off and has a symbol no longer show behind it.
+
+### Security
+
+- On Windows, an app without `websites` that runs as administrator could reach the network, because WebView2 ignored our setting there. Now it cannot.
+
 ## 0.7.11 - 2026-12-25
 
 ### Added

@@ -50,13 +50,27 @@
 
 `rows` の各行は、列の数だけ `o.td` を持つ `o.tr` です。`checked: true` を付けると、選択中の行になります。
 
+### グラフ
+
+![2 種類の果物の棒グラフと、ある月の数値](pictures/charts.png)
+
+[code]
+
+`type` は `bar`、`line`、`area`、`pie` のどれかです。`variant: "stacked"` にすると、同じ月の棒を積み重ねます。円グラフは系列ごとに数値が 1 つだけで、ラベルはありません。
+
+`percent` は、`f32` を受け取って `62 %` のような文字列を返す、アプリ側の関数です。省くと数値がそのまま表示されます。値がないところには `std.f32.NAN` を書きます。
+
+マウスを月の上に置くと、その月の数値が表示されます。スクリーンリーダーはすべての数値を読み上げます。
+
 ## パネル
 
-![メニューバー、線で分けた 2 つの部分、カルーセル](pictures/panels.png)
+![開いているナビゲーションメニュー、線で分けた 2 つの部分、カルーセル](pictures/panels.png)
 
 [code]
 
 `resizable` の 2 つの部分を分ける線は、マウスで動かせます。次に起動したときも同じ大きさにするには、`onChange` で受け取って保存します。`carousel` は子要素を 1 つずつ表示し、`s.slide` は 1 から始まります。
+
+`navigation_menu` には、アプリの主な行き先を並べます。1 つ開いている間は、マウスか左右の矢印キーで隣に移れます。
 
 ## ウィンドウの手前に出るもの
 
@@ -69,7 +83,7 @@
 - `dialog` には何でも入れられます。`alert_dialog` は答えが必要な質問のためのもので、外側をクリックしても閉じません。
 - `drawer` は、`side` で指定した側 (`left`、`right`、`top`、`bottom`) から滑り出ます。`size` は `small` か `large` です。`width` で幅を指定することもできます。
 - `menubar` はメニューを横に並べたもので、独自のタイトルバーを持つウィンドウに使います。ほかのウィンドウでは、[システムの機能を使う](desktop.md)にあるシステムのメニューを使えます。
-- `context_menu` は `menu` と同じ 2 つを受け取り、1 つ目を右クリックした場所に開きます。Linux ではまだ使えません。
+- `context_menu` は `menu` と同じ 2 つを受け取り、1 つ目を右クリックした場所に開きます。
 - `hover_card` も 2 つを受け取り、1 つ目にマウスを置いている間だけ 2 つ目を表示します。
 
 コンテキストメニューとホバーカードはキーボードでは開けないので、同じ内容をほかの場所でも見られるようにしてください。
@@ -80,8 +94,8 @@
 |---|---|
 | ボタン | `button`, `button_group`, `toggle`, `toggle_group` |
 | フォーム | `field`, `input`, `input_group`, `addon`, `checkbox`, `toggle_switch`, `radio_group`, `select`, `combobox`, `number_input`, `input_otp`, `calendar`, `date_picker` |
-| ページ | `tabs`, `sidebar`, `breadcrumb`, `pagination`, `accordion`, `details`, `carousel`, `resizable`, `header`, `footer` |
-| コンテンツ | `card`, `item`, `table`, `data_table`, `badge`, `avatar`, `img`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `separator`, `kbd`, `code`, `a`, `i` |
+| ページ | `tabs`, `sidebar`, `breadcrumb`, `pagination`, `accordion`, `details`, `navigation_menu`, `carousel`, `resizable`, `header`, `footer` |
+| コンテンツ | `card`, `item`, `table`, `data_table`, `badge`, `avatar`, `avatar_group`, `chart`, `img`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `separator`, `kbd`, `code`, `a`, `i` |
 | ウィンドウの手前 | `dialog`, `alert_dialog`, `drawer`, `menu`, `menubar`, `context_menu`, `popover`, `hover_card`, `toasts`, `command` |
 
 `i` は記号を表示します。`command` は、操作の一覧が付いた検索欄です。
@@ -106,6 +120,8 @@
 | `.oxy-addon`, `.oxy-error` | `input_group` の端の部分と、`field` のエラー |
 | `.oxy-handle`, `.oxy-dot`, `.oxy-slide` | `resizable` の線と、`carousel` の点と表示中の子要素 |
 | `.oxy-sort` | `data_table` の、並べ替えに使う見出し |
+| `.oxy-navigation-panel` | `navigation_item` の下に開く部分 |
+| `.oxy-series-1` から `.oxy-series-8` | `chart` の各系列の `color`。系列の順に使われます |
 
 すべてのルールは [component_theme.blood](https://github.com/mysbryce/oxy/blob/main/pkg/oxy/native/look/component_theme.blood) にあります。参考にしたり、コピーしたりできます。
 
@@ -116,6 +132,8 @@
 [code]
 
 Linux では、Blood が普通の文字で記号を描くので、見た目が簡素なものもあります。たとえば `magnifyingglass` は `?` になります。
+
+`chevron.forward` と `chevron.backward` は Oxy が用意した名前です。文字が進む向きと、その反対の向きを指します。[右から左へ](style.md)並ぶウィンドウでも正しい向きになります。
 
 ## 自分で作る
 

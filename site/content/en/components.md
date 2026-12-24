@@ -96,6 +96,7 @@ o.card(.{}, [
 
 o.alert("No connection", "Your changes are saved here for now.")
 o.avatar("AL", .{ src: "assets/ada.png", size: "large" })
+o.avatar_group([o.avatar("AL"), o.avatar("GH"), o.avatar("+3")])
 ```
 
 `data_table` is a `table` with titles that sort it. The app gets `name`, or `-name` for the other direction, and sorts its rows itself:
@@ -109,16 +110,48 @@ o.data_table([
 
 Each of the `rows` is an `o.tr` with an `o.td` for each column. `checked: true` marks it as chosen.
 
+### Charts
+
+![Bars for two kinds of fruit, and the numbers of one month](pictures/charts.png)
+
+```blood
+o.chart(["January", "February", "March"], [
+    o.series("Web", [186.0, 305.0, 237.0]),
+    o.series("App", [80.0, 200.0, 120.0]),
+], .{ type: "line", ariaLabel: "Visitors" })
+
+o.chart([], [
+    o.series("Windows", [62.0]),
+    o.series("Linux", [38.0]),
+], .{ type: "pie", variant: "donut" }, .Some(percent))
+```
+
+The `type` is `bar`, `line`, `area` or `pie`. `variant: "stacked"` puts the bars of one month on top of each other. A pie has one number in each series, and no labels.
+
+`percent` is a function in your app that takes an `f32` and returns a text, such as `62 %`. Without one, people see the plain numbers. Write `std.f32.NAN` for a number that is missing.
+
+The numbers of a month are shown while the mouse is on it. A screen reader reads all of them.
+
 ## Panels
 
-![A menu bar, two parts with a line between them, and a carousel](pictures/panels.png)
+![A navigation menu that is open, two parts with a line between them, and a carousel](pictures/panels.png)
 
 ```blood
 o.resizable(files.width(200.0).minWidth(120.0), page)
 o.carousel(s.slide, [first, second, third]).onChange(Msg.Slide)
+
+o.navigation_menu([
+    o.navigation_item("Learn", [
+        o.navigation_link("First app", "A window with a counter.")
+            .onClick(.FirstApp),
+    ]),
+    o.button("News").onClick(.News),
+])
 ```
 
 People move the line between the two parts of a `resizable`. To keep the size for the next start, take it with `onChange` and save it. A `carousel` shows one child at a time, and `s.slide` starts at 1.
+
+A `navigation_menu` has the main places of an app. While one of them is open, the mouse and the left and right arrow keys go to the next one.
 
 ## In front of the window
 
@@ -150,7 +183,7 @@ Menus and popovers open and close by themselves. Escape closes them, and the arr
 - `dialog` can have anything in it. `alert_dialog` is for a question that needs an answer, so a click next to it does not close it.
 - `drawer` slides in from the `side`: `left`, `right`, `top` or `bottom`. Its `size` is `small` or `large`, or give it a `width`.
 - `menubar` is a row of menus, for a window with its own title bar. Other windows have the system's own menu, from [Desktop features](desktop.md).
-- `context_menu` takes the same two things as `menu`, and opens where somebody clicks the first with the right mouse button. It does not work on Linux yet.
+- `context_menu` takes the same two things as `menu`, and opens where somebody clicks the first with the right mouse button.
 - `hover_card` also takes two things, and shows the second while the mouse rests on the first.
 
 The keyboard does not reach a context menu or a hover card, so people must find what is in them somewhere else too.
@@ -161,8 +194,8 @@ The keyboard does not reach a context menu or a hover card, so people must find 
 |---|---|
 | Buttons | `button`, `button_group`, `toggle`, `toggle_group` |
 | Forms | `field`, `input`, `input_group`, `addon`, `checkbox`, `toggle_switch`, `radio_group`, `select`, `combobox`, `number_input`, `input_otp`, `calendar`, `date_picker` |
-| Pages | `tabs`, `sidebar`, `breadcrumb`, `pagination`, `accordion`, `details`, `carousel`, `resizable`, `header`, `footer` |
-| Content | `card`, `item`, `table`, `data_table`, `badge`, `avatar`, `img`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `separator`, `kbd`, `code`, `a`, `i` |
+| Pages | `tabs`, `sidebar`, `breadcrumb`, `pagination`, `accordion`, `details`, `navigation_menu`, `carousel`, `resizable`, `header`, `footer` |
+| Content | `card`, `item`, `table`, `data_table`, `badge`, `avatar`, `avatar_group`, `chart`, `img`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `separator`, `kbd`, `code`, `a`, `i` |
 | In front of the window | `dialog`, `alert_dialog`, `drawer`, `menu`, `menubar`, `context_menu`, `popover`, `hover_card`, `toasts`, `command` |
 
 `i` shows a symbol, and `command` is a search field with a list of actions.
@@ -195,6 +228,8 @@ button[variant=brand] { background: rebeccapurple }
 | `.oxy-addon`, `.oxy-error` | the end of an `input_group`, and what is wrong in a `field` |
 | `.oxy-handle`, `.oxy-dot`, `.oxy-slide` | the line of a `resizable`, and the dots and the child of a `carousel` |
 | `.oxy-sort` | a title of a `data_table` that sorts it |
+| `.oxy-navigation-panel` | what opens below a `navigation_item` |
+| `.oxy-series-1` to `.oxy-series-8` | the `color` of each series in a `chart`, in their order |
 
 [component_theme.blood](https://github.com/mysbryce/oxy/blob/main/pkg/oxy/native/look/component_theme.blood) has every rule, to read or to copy.
 
@@ -222,6 +257,8 @@ xmark.circle.fill
 ```
 
 On Linux, Blood draws them with plain characters, so some look simpler. `magnifyingglass` is a `?` there.
+
+`chevron.forward` and `chevron.backward` are ours. They point to where the text goes and where it comes from, also in a window that goes [from right to left](style.md).
 
 ## Make your own
 

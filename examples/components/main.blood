@@ -69,7 +69,7 @@ pub fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
             o.sidebar_item("groups", "Groups", "rectangle.split.2x1.fill"),
             o.sidebar_item("panels", "Panels", "sidebar.left"),
             o.sidebar_item("content", "Content", "folder.fill"),
-            o.sidebar_item("charts", "Charts", "chart.bar.fill"),
+            o.sidebar_item("charts", "Charts", "slider.horizontal.3"),
             o.sidebar_item("windows", "In front", "star.fill"),
         ]).onChange(Msg.Page),
         o.div(.{ className: "page", key: s.page.clone() }, [
