@@ -13,6 +13,7 @@ Not published yet.
 - Native apps have about 40 components: menus, dialogs, tabs, a combobox, a date picker, tables, short messages and more. `examples/components` shows all of them, and a `.style` file can change each part.
 - `variant` and `size` on native elements, and `[variant=...]`, `[size=...]`, `:disabled`, `text-align`, `box-shadow`, `min-width` and similar names, and `100%` for `width` and `height` in style files.
 - `oxy.send_after` sends a message to `update` later.
+- `oxy.native.check` turns the mouse wheel to reach a control that is outside the window.
 
 ### Fixed
 
