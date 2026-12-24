@@ -1,0 +1,26 @@
+/// File dialogs and notifications, in one app with two front ends.
+/// Run `desktop.native.main` or `desktop.webview.main` from the repository folder.
+namespace desktop
+
+@derive(std.Json) pub struct State { text: str = "Nothing yet." }
+@derive(Copy, Eq, std.Json) pub enum Msg { Open, Folder, Save, Notify }
+
+pub const WINDOW: oxy.Window = oxy.Window { id: "oxy-desktop-example", title: "Desktop", width: 520.0, height: 220.0 }
+
+pub fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
+    s.text = try { react(msg)? } catch { e => "The system refused: $e" }
+}
+
+fn react(msg: Msg) -> str needs { oxy.desktop.DesktopSys } fails { oxy.Error } {
+    match msg {
+        .Open => answer("Open", oxy.desktop.open_file(.{ extensions: ["txt", "md"] })?)
+        .Folder => answer("Folder", oxy.desktop.open_folder(.{ title: "Choose a folder" })?)
+        .Save => answer("Save", oxy.desktop.save_file(.{ name: "notes.txt", extensions: ["txt"] })?)
+        .Notify => {
+            oxy.desktop.notify(WINDOW, "Hello from Oxy", "Tom & Ann <3")?
+            "Sent."
+        }
+    }
+}
+
+fn answer(what: str, path: Option<str>) -> str { if path is .Some(p) { "$what: $p" } else { "$what: cancelled" } }

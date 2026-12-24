@@ -1,0 +1,48 @@
+namespace oxy.desktop
+
+/// The C side: flat functions that every platform must offer.
+pub extern service DesktopSys {
+    @target(os = "linux", os = "windows")
+    priv fn choose(kind: i32, title: [u8], name: [u8], extensions: [u8]) -> i64 = "oxy_desktop_choose"
+    @target(os = "linux", os = "windows")
+    priv fn take(mut out: [u8]) = "oxy_desktop_take"
+    @target(os = "linux", os = "windows")
+    priv fn show(id: [u8], app: [u8], title: [u8], body: [u8]) -> i32 = "oxy_desktop_show"
+}
+
+/// What a file dialog shows. Everything has a default, so `.{}` is enough.
+pub struct Dialog {
+    /// The system's own words when empty.
+    title: str = ""
+    /// The endings of the files to show, such as `["txt", "md"]`. Every file when empty.
+    extensions: Vec<str> = []
+    /// The name that `save_file` starts with.
+    name: str = ""
+}
+
+/// Asks the person for a file to open, and waits. `None` when they cancel.
+pub fn open_file(d: Dialog) -> Option<str> needs { DesktopSys } fails { oxy.Error } { choose(0, d)? }
+
+/// Asks the person for a folder, and waits. `None` when they cancel.
+pub fn open_folder(d: Dialog) -> Option<str> needs { DesktopSys } fails { oxy.Error } { choose(1, d)? }
+
+/// Asks the person where to save a file, and waits. The system asks before it replaces a file. `None` when they cancel.
+/// This only gives the path. The app writes the file.
+pub fn save_file(d: Dialog) -> Option<str> needs { DesktopSys } fails { oxy.Error } { choose(2, d)? }
+
+/// Shows a notification under the title of `w`. The system decides how, and the person can turn it off.
+/// A click on it does nothing yet.
+pub fn notify(w: oxy.Window, title: str, body: str) needs { DesktopSys } fails { oxy.Error } {
+    if !oxy.valid_id(w.id) { fail .BadId }
+    let code = DesktopSys.show(w.id, w.title, title, body)
+    if code != 0 { fail .Failed { code } }
+}
+
+priv fn choose(kind: i32, d: Dialog) -> Option<str> needs { DesktopSys } fails { oxy.Error } {
+    let len = DesktopSys.choose(kind, d.title, d.name, std.text.join(d.extensions, ";"))
+    if len == 0 { return .None }
+    if len < 0 { fail .Failed { code: len.to_i32() } }
+    let path = Vec.zeroed_u8(len.to_u64())
+    DesktopSys.take(mut path)
+    try { .Some(std.text.from_utf8_slice(path)?) } catch { std.Malformed { .. } => fail .Failed { code: -1 } }
+}

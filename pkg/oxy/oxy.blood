@@ -10,7 +10,7 @@ pub struct Window {
 }
 
 /// Why the window could not open, or had to close.
-@derive(Copy, Eq) pub enum Error {
+@derive(Copy, Eq, Show) pub enum Error {
     /// The `id` is empty or has a character other than letters, digits, `.`, `-` and `_`.
     BadId
     /// Webview only: the WebView2 runtime is not installed.

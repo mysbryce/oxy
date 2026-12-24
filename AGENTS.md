@@ -35,6 +35,8 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **One app, two front ends:** an app is a state struct, a message enum and `update(mut state, move msg)`. `oxy.native.run(window, state, update, view, sheet)` and `oxy.webview.run(window, state, update, page)` take the same first three arguments. Keep them equal: a new option goes in `oxy.Window` or in both functions.
 - **The `oxy` command** writes what it links into `linked.blood`, which Git ignores: `STYLE` for a native app, `PAGE` for a webview app. `oxy.json` marks a webview app and names its page folder and its web tool's commands. When you change the Blood version, also change it in `pkg/oxy/cli/template.blood`.
 - **Front ends are separate packages**, so that a native app never links WebView2. The webview can open one window per program.
+- **Desktop features** are in `oxy.desktop`, a package of its own, so that only apps that use it link it. An app's `update` calls them directly: it says `needs { oxy.desktop.DesktopSys }`, and the app's `main` provides that service. A dialog blocks `update` until the person answers, while C keeps the window alive.
+- **Windows notifications** need an app that Windows knows by name, so `notify` writes the window's title under `HKCU\Software\Classes\AppUserModelId\<id>`. An uninstaller has to remove that key.
 - **Bridge:** with `run`, the page uses `oxy.onState(fn)` and `oxy.send(msg)`, and can only send messages that the app's enum has. With `serve`, it uses `await oxy.call(name, args)`, and the names in the closure's `match` are the only functions it can reach. Blood pulls calls from a queue in C (`oxy_webview_next`), so apps have no callbacks to approve. Keep it that way.
 - **Bridge security:** a call is accepted, and a reply sent, only when the top page has the same scheme, host and port as the app's own page (on Windows `is_own_site`, on Linux the relay in `linux/bridge.c`). Other websites and foreign frames get nothing. A page on another computer must use `https`. `tests/windows.ps1` and `tests/linux.py` attack every way in; run them after any change to `pkg/oxy/webview/`.
 - **WebKitGTK does not say which site sent a message**, and it lets every frame send one. So on Linux only our relay can send. It runs in its own script world, which pages cannot reach, and it stops on any other site. Never register the message handler in the page's world.
@@ -43,6 +45,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - `tests/windows.ps1`: drives the example apps through UI Automation. `.avrea/workflows/ci.yml` runs it after `check`, `lint` and `test` on every push and pull request. [Avrea CI](https://docs.avrea.com/avrea-ci/) runs that file, not GitHub Actions, so do not add workflows under `.github/workflows/`.
 - `tests/linux.py`: the same for Linux, on a virtual screen. It reads the windows from pictures, because `pkg/ui` has no accessibility on Linux yet. `tests/linux/own_ui.sh` works around blood#229 for CI: it copies the downloaded `ui` into the workspace, where Blood accepts it. It changes the manifests, so do not run it in a folder with work in it. Delete it when Blood is fixed.
 - `examples/counter`: one app in both front ends. `app/` is shared, and `native/` and `webview/` are separate packages because Blood allows one entry point per package.
+- `examples/desktop`: every desktop feature, in one app with both front ends, laid out like `examples/counter`.
 - `examples/webview`: a local HTML page that calls Blood functions through `serve`.
 - `examples/native`: every native component in one window, with its own style.
 
@@ -63,9 +66,13 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     queue.c          the calls that wait for Blood, for every system
     win/             Windows, in C: `window.c`, `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call)
     linux/           Linux, in C: `window.c`, `page.c` (what to show, and the files of a folder), `bridge.c` (who may call)
+  desktop/           package `oxy.desktop`: file dialogs and notifications, for both front ends
+    desktop.blood    the API
+    answer.c         the path that a dialog gave, until Blood takes it, for every system
+    win/, linux/     one C file for each feature
   cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `run.blood` (`dev` and `build`), `link.blood`, `template.blood` (the files of a new app)
 examples/            one folder for each example app
-tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `native`, `webview`, `bridge`, `cli`)
+tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `native`, `webview`, `bridge`, `desktop`, `cli`)
 tests/linux.py       the same for Linux, with its files in `tests/linux/`
 ```
 
@@ -146,7 +153,7 @@ Easy to get wrong:
 - **`provide`** is allowed only in a package's own entry `main`, never inside a library, so every app writes `provide { oxy.webview.WebviewSys }` or `provide { ui.WindowHost }` itself.
 - **A closure cannot change state it captured when that state has a generic type.** Own the loop instead, as `oxy.webview.run` does.
 - **Blood cannot put a file inside a program yet:** `@include_bytes` answers `not_built_yet`. So `oxy build` puts a webview app's page in a folder next to the program, and the app finds it as `app:FOLDER`. Never look for a built app's page in the current folder: a page from there could call the app's functions.
-- **Linux packages:** the webview needs `libwebkitgtk-6.0-dev`. The native front end needs Clang 19 or newer, a Vulkan driver, `wgpu-native` v29 in `/usr/local`, and the development packages in `.avrea/workflows/ci.yml`. Fedora does not work yet: it keeps two header folders in `/usr/lib64`, which Blood does not allow in `c_flags`.
+- **Linux packages:** the webview needs `libwebkitgtk-6.0-dev`. `oxy.desktop` needs GTK 4.10 or newer, which that package brings along; without it, install `libgtk-4-dev`. The native front end needs Clang 19 or newer, a Vulkan driver, `wgpu-native` v29 in `/usr/local`, and the development packages in `.avrea/workflows/ci.yml`. Fedora does not work yet: it keeps two header folders in `/usr/lib64`, which Blood does not allow in `c_flags`.
 - **Do not run two builds of this workspace at once.** The newer one cancels the older ("source was superseded").
 - **Apps that use `oxy.native` from Git** also need `grants: [Grant { via: ["oxy.native", "ui.app"], allow_ffi: true }]` and a direct `Dep` on `ui`.
 - **Apps that depend on Oxy** must set `allow_ffi: true` on the `Dep` and list Oxy's callbacks in `allow_callbacks`. Keep that callback list short and stable, because it is part of the public API.

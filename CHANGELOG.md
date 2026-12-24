@@ -6,6 +6,7 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ### Added
 
+- `oxy.desktop`: file dialogs (`open_file`, `open_folder`, `save_file`) and notifications (`notify`), for both front ends.
 - Linux: `oxy.webview` and the `oxy` command work there, with WebKitGTK. Native apps wait for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
 
 ## 0.2.0 - 2026-12-24

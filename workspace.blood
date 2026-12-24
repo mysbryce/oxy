@@ -1,4 +1,4 @@
 Workspace {
-    members: ["pkg/oxy", "pkg/oxy/style", "pkg/oxy/native", "pkg/oxy/webview", "pkg/oxy/cli", "examples/native", "examples/webview", "examples/counter/*"]
+    members: ["pkg/oxy", "pkg/oxy/style", "pkg/oxy/native", "pkg/oxy/webview", "pkg/oxy/desktop", "pkg/oxy/cli", "examples/native", "examples/webview", "examples/counter/*", "examples/desktop/*"]
     toolchain: "0.0.21"
 }

@@ -1,0 +1,4 @@
+Package {
+    name: "desktop"
+    deps: [Dep { name: "oxy" }, Dep { name: "oxy.desktop", allow_ffi: true }]
+}

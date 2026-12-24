@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Desktop</title>
+<style>
+  body { margin: 20px; font: 14px system-ui; background: #090A0C; color: #E6E8EC }
+  button { font: inherit; padding: 8px 14px; color: inherit; background: #12329A; border: 0; border-radius: 6px }
+</style>
+<button>Open</button> <button>Folder</button> <button>Save</button> <button>Notify</button>
+<p></p>
+<script>
+  oxy.onState((state) => document.querySelector("p").textContent = state.text);
+  for (const button of document.querySelectorAll("button")) button.addEventListener("click", () => oxy.send(button.textContent));
+</script>
+</html>

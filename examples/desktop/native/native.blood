@@ -1,0 +1,17 @@
+namespace desktop.native
+
+pub fn main() fails { oxy.Error } {
+    provide { ui.WindowHost, oxy.desktop.DesktopSys } { oxy.native.run(desktop.WINDOW, desktop.State {}, desktop.update, view)? }
+}
+
+fn view(s: desktop.State, o: oxy.native.Build<desktop.Msg>) -> oxy.native.Element<desktop.Msg> {
+    o.div(.{}, [
+        o.div(.{ flexDirection: "row" }, [
+            o.button("Open").onClick(.Open),
+            o.button("Folder").onClick(.Folder),
+            o.button("Save").onClick(.Save),
+            o.button("Notify").onClick(.Notify),
+        ]),
+        o.p(s.text),
+    ])
+}

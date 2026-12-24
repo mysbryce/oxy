@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: task 10.** Done: tasks 1 to 7, and 11. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
+**Now: task 12.** Done: tasks 1 to 7, 10 and 11. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.
@@ -38,9 +38,9 @@ Work from top to bottom. Finish one task before starting the next.
 9. **Support Linux.**
    Done when the example apps run there with both front ends.
 
-10. **Add common desktop features.**
-    Menus, file dialogs, notifications and a tray icon.
-    Done when each one has an example on all three systems.
+10. **Add file dialogs and notifications.**
+    Both front ends call the same functions.
+    Done when an example shows them on Windows and Linux.
 
 11. **Make the `oxy` command.**
     `oxy new` creates an app, `oxy dev` runs it, and `oxy build` makes the release version.
@@ -48,12 +48,34 @@ Work from top to bottom. Finish one task before starting the next.
     Webview apps can use any web tools. `oxy dev` opens their dev server, and `oxy build` packs their built files.
     Done when a new user can go from nothing to a running app with it.
 
-12. **Make installers.**
+12. **Let apps draw their own title bar, and make windows transparent.**
+    An app can hide the system's title bar and mark which part of its own header moves the window.
+    A window can also show what is behind it.
+    Done when an example does both in both front ends, and the window still moves, resizes, snaps and closes.
+
+13. **Let apps test themselves.**
+    `oxy test` runs an app's unit tests, and its end-to-end tests: these open the real window, click, type and check what it shows.
+    Both kinds are written in Blood, and need no other test library.
+    Done when an example app has both kinds of test, in both front ends.
+
+14. **Add safety rules.**
+    A webview app lists what its page may do, as Tauri does: which functions, which files and folders, which websites.
+    Everything that is not listed is refused.
+    Done when tests show that a page cannot go past its rules.
+
+15. **Support plugins.**
+    A plugin is a Blood package that adds functions to an app. The safety rules also apply to it.
+    Done when an example app uses a plugin from another repository.
+
+16. **Add menus and a tray icon.**
+    Done when an example shows them on Windows and Linux.
+
+17. **Make installers.**
     Done when `oxy build` creates an installer for each system.
 
-13. **Build the docs website.**
+18. **Build the docs website.**
     Use the approved design.
     Done when it covers installing Oxy, a first app, both front ends and every component.
 
-14. **Publish the first version.**
+19. **Publish the first version.**
     Done when the changelog is written and the version is published.

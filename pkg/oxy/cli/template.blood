@@ -3,7 +3,7 @@ namespace oxy.cli
 /// One file of a new app. `{{name}}` and `{{namespace}}` are filled in.
 struct Template { path: str, text: str }
 
-// shortcut: new apps follow Oxy's main branch, use `tag: "vX.Y.Z"` once a version is published (plan task 14)
+// shortcut: new apps follow Oxy's main branch, use `tag: "vX.Y.Z"` once a version is published
 const NATIVE_MANIFEST: str = r##"Package {
     name: "{{name}}"
     version: "0.1.0"
