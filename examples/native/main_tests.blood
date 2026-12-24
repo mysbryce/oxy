@@ -1,0 +1,10 @@
+namespace native
+
+test "the switch flips on and off" {
+    let state = Prefs {}
+    let cmds = ui.Cmds.new<Msg>()
+    on(mut state, .Flip, mut cmds)
+    assert state.checked
+    on(mut state, .Flip, mut cmds)
+    assert !state.checked
+}

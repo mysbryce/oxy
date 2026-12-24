@@ -13,15 +13,21 @@ Thank you for helping. By taking part, you agree to follow the [code of conduct]
 
 Install Blood. On Windows, follow [Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md). On macOS and Linux, follow the [Blood README](https://github.com/anomalyco/blood#readme).
 
+On Windows, work in a Developer PowerShell for Visual Studio, so Blood can find the C++ headers. To check that everything works, open the example window:
+
+```sh
+blood run native.main
+```
+
 ## Make a change
 
 1. Fork the repository and create a branch.
 2. Make your change. Add a test when you add or fix behavior. If people who use Oxy will notice the change, add a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md).
-3. Once the repository has Blood code, run these and fix what they report:
+3. Run these and fix what they report:
 
    ```sh
    blood check
-   blood lint
+   blood lint examples
    blood test
    ```
 
