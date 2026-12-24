@@ -9,6 +9,8 @@ Add-Type -Namespace Menu -Name Api -UsingNamespace System.Text -MemberDefinition
 [DllImport("shell32.dll")] public static extern int Shell_NotifyIconGetRect(ref Icon icon, out Rect place);
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string kind, string title);
 [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+[DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
 [DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr window, uint message, IntPtr w, IntPtr l);
 [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr window, uint message, IntPtr w, IntPtr l);
 [DllImport("user32.dll")] public static extern IntPtr GetMenu(IntPtr window);
@@ -72,6 +74,22 @@ function Push-Icon($what = 0x400) {
 
 function Wait-End { if (-not $app.WaitForExit(10000)) { throw 'the app is still open' }; if ($app.ExitCode) { throw "exit code $($app.ExitCode)" } }
 
+function Wait-Shown { $null = Wait-For 'the window to come back' { [Menu.Api]::IsWindowVisible($window) } }
+
+# Closes the window, as its button does.
+function Hide-Window {
+    $null = [Menu.Api]::PostMessageW($window, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
+    $null = Wait-For 'the window to hide' { -not [Menu.Api]::IsWindowVisible($window) }
+    if ($app.HasExited) { throw 'the app ended' }
+}
+
+function Open-InTray($exe) {
+    Open-App $exe; Wait-Text 'Nothing yet.'
+    $script:window = $app.MainWindowHandle
+    Push-Button Tray; Wait-Text 'The tray has an icon.'
+    Hide-Window
+}
+
 foreach ($exe in (Build-App desktop.native.main), (Build-App desktop.webview.main)) {
     $kind = (Split-Path -Leaf $exe).Split('.')[1]
 
@@ -104,22 +122,33 @@ foreach ($exe in (Build-App desktop.native.main), (Build-App desktop.webview.mai
     }
 
     Test "closing the window leaves the app in the tray ($kind)" {
-        $hidden = { Wait-For 'the window to hide' { -not [Menu.Api]::IsWindowVisible($window) }; if ($app.HasExited) { throw 'the app ended' } }
-        $back = { Wait-For 'the window to come back' { [Menu.Api]::IsWindowVisible($window) } }
-        Open-App $exe; Wait-Text 'Nothing yet.'
-        $window = $app.MainWindowHandle
-        Push-Button Tray; Wait-Text 'The tray has an icon.'
-        $close = { $null = [Menu.Api]::PostMessageW($window, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
-        & $close; $null = & $hidden
-        Push-Icon; $null = & $back
-        & $close; $null = & $hidden
-        Push-Icon 0x7B; Push-Line Window; $null = & $back; Wait-Text 'Here again.'
-        & $close; $null = & $hidden
+        Open-InTray $exe
+        Push-Icon; Wait-Shown
+        Hide-Window
+        Push-Icon 0x7B; Push-Line Window; Wait-Shown; Wait-Text 'Here again.'
+        Hide-Window
         $again = Start-Process $exe -WorkingDirectory $repo -NoNewWindow -PassThru
         if (-not $again.WaitForExit(10000)) { $again.Kill(); throw 'the second start kept running' }
-        $null = & $back
-        & $close; $null = & $hidden
+        Wait-Shown
+        $null = [Menu.Api]::ShowWindow($window, 6) # minimized
+        Hide-Window
+        Push-Icon; Wait-Shown
+        if ([Menu.Api]::IsIconic($window)) { throw 'the window is still minimized' }
+        Hide-Window
         Push-Icon 0x7B; Push-Line More; Push-Line Leave
+        Wait-End
+    }
+
+    Test "a window in the tray can copy, comes back without its icon, and ends with Windows ($kind)" {
+        Open-InTray $exe
+        Set-Clipboard 'before'
+        Push-Icon 0x7B; Push-Line More; Push-Line Copy
+        $null = Wait-For 'the text on the clipboard' { (Get-Clipboard -Raw) -notmatch 'before' }
+        Push-Icon 0x7B; Push-Line More; Push-Line 'No icon'; Wait-Shown; Wait-Text 'The icon has gone.'
+        Push-Button Tray; Wait-Text 'The tray has an icon.'
+        Hide-Window
+        $null = [Menu.Api]::SendMessageW($window, 0x16, [IntPtr]1, [IntPtr]::Zero) # Windows says that it ends the app
+        $null = [Menu.Api]::PostMessageW($window, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
         Wait-End
     }
 }

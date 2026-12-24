@@ -7,6 +7,7 @@
 
 // window.c
 HWND oxy_desktop_window(void);
+HWND oxy_desktop_hidden_window(void);
 
 // text.c
 wchar_t *oxy_desktop_to_wide(const uint8_t *text, size_t len);
