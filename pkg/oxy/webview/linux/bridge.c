@@ -16,21 +16,21 @@ static const char RELAY[] =
     "%s"
     "})();";
 
-static void message_received(WebKitUserContentManager *content, JSCValue *message, gpointer unused) {
-    (void)content, (void)unused;
+static void message_received(WebKitUserContentManager *content, JSCValue *message, gpointer window) {
+    (void)content;
     char *text = jsc_value_to_string(message);
-    char *room = text ? oxy_webview_add_call(strlen(text)) : NULL;
+    char *room = text ? oxy_webview_add_call(window, strlen(text)) : NULL;
     if (room) memcpy(room, text, strlen(text));
     g_free(text);
 }
 
 // Gives every page the relay and `script`. Frames inside a page get neither.
-WebKitUserContentManager *oxy_webview_listen(const char *script) {
+WebKitUserContentManager *oxy_webview_listen(Window *w, const char *script) {
     WebKitUserContentManager *content = webkit_user_content_manager_new();
-    g_signal_connect(content, "script-message-received::oxy", G_CALLBACK(message_received), NULL);
+    g_signal_connect(content, "script-message-received::oxy", G_CALLBACK(message_received), w);
     webkit_user_content_manager_register_script_message_handler(content, "oxy", WORLD);
 
-    oxy_webview_listen_for_drag(content, WORLD);
+    oxy_webview_listen_for_drag(w, content, WORLD);
 
     char *address = g_uri_escape_string(app.address, NULL, false), *source = g_strdup_printf(RELAY, address, OXY_WEBVIEW_DRAG);
     WebKitUserScript *relay = webkit_user_script_new_for_world(source, WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, WORLD, NULL, NULL);
@@ -42,10 +42,10 @@ WebKitUserContentManager *oxy_webview_listen(const char *script) {
     return content;
 }
 
-// Waits for the next call from the page. Returns its length in bytes, or -1 once the window has closed.
+// Waits for the next call from a page. Returns its length in bytes, or -1 once the app's own window has closed.
 int64_t oxy_webview_next(void) {
     while (!oxy_webview_first_call) {
-        if (!app.window) return -1;
+        if (!app.first || !app.first->window) return -1;
         // The window goes first, so that it still works when an app keeps sending itself messages.
         bool message = oxy_window_has_message();
         if (!g_main_context_iteration(NULL, !message) && message) return -2;
@@ -53,13 +53,21 @@ int64_t oxy_webview_next(void) {
     return (int64_t)oxy_webview_first_call->len;
 }
 
-// Sends JSON to the page. Only the app's own site has `answer`, so another website cannot read it.
-void oxy_webview_reply(const uint8_t *json, size_t len) {
-    if (!app.view) return;
+// Sends JSON to the page of a window. Only the app's own site has `answer`, so another website cannot read it.
+static void send_json(const Window *w, const uint8_t *json, size_t len) {
+    if (!w || !w->view) return;
     char *text = g_strndup((const char *)json, len);
     GVariantDict arguments;
     g_variant_dict_init(&arguments, NULL);
     g_variant_dict_insert(&arguments, "json", "s", text);
-    webkit_web_view_call_async_javascript_function(app.view, "globalThis.answer?.(json)", -1, g_variant_dict_end(&arguments), WORLD, NULL, NULL, NULL, NULL);
+    webkit_web_view_call_async_javascript_function(w->view, "globalThis.answer?.(json)", -1, g_variant_dict_end(&arguments), WORLD, NULL, NULL, NULL, NULL);
     g_free(text);
+}
+
+// Answers the call that Blood took last.
+void oxy_webview_reply(const uint8_t *json, size_t len) { send_json(oxy_webview_caller, json, len); }
+
+// Sends JSON to every page, or to every page except the one that `oxy_webview_reply` answers.
+void oxy_webview_tell(const uint8_t *json, size_t len, bool all) {
+    for (const Window *w = app.first; w; w = w->next) if (all || w != oxy_webview_caller) send_json(w, json, len);
 }

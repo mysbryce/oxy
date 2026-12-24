@@ -1,4 +1,4 @@
-// Starts WebView2 in the window. It answers through callbacks: first the environment, then the controller.
+// Starts WebView2 in a window. It answers through callbacks: first the environment, then the controller.
 #include "webview.h"
 #include <shellapi.h>
 #include <shlobj.h>
@@ -23,66 +23,85 @@ static HRESULT STDMETHODCALLTYPE script_query(ICoreWebView2AddScriptToExecuteOnD
 }
 
 static HRESULT STDMETHODCALLTYPE script_ready(ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler *self, HRESULT hr, LPCWSTR unused) {
-    (void)self, (void)unused;
-    if (app.closing) return S_OK;
-    if (SUCCEEDED(hr)) hr = ICoreWebView2_Navigate(app.view, app.address);
-    return FAILED(hr) ? oxy_webview_give_up(hr) : S_OK;
+    (void)unused;
+    Window *w = OWNER(self, on_script);
+    if (!w->view) return S_OK;
+    if (SUCCEEDED(hr)) hr = ICoreWebView2_Navigate(w->view, app.address);
+    return FAILED(hr) ? oxy_webview_give_up(w, hr) : S_OK;
 }
 
-static ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler on_script = {
-    &(ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandlerVtbl){
-        script_query,
-        (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler *))keep,
-        (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler *))keep,
-        script_ready,
-    }};
+static ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandlerVtbl on_script = {
+    script_query,
+    (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler *))keep,
+    (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler *))keep,
+    script_ready,
+};
 
-static HRESULT STDMETHODCALLTYPE controller_ready(ICoreWebView2CreateCoreWebView2ControllerCompletedHandler *self, HRESULT hr, ICoreWebView2Controller *controller) {
-    (void)self;
-    if (app.closing) return S_OK;
-    if (is_taken(hr) && app.tries++ < MOST_TRIES) return SetTimer(app.window, OXY_TRY_AGAIN, 250, NULL), S_OK;
-    oxy_webview_restore_switches();
-    if (FAILED(hr)) return oxy_webview_give_up(hr);
-    ICoreWebView2Controller_AddRef(controller);
-    app.controller = controller;
-    oxy_webview_fit();
-
-    ICoreWebView2 *view = NULL;
-    hr = ICoreWebView2Controller_get_CoreWebView2(controller, &view);
-    if (FAILED(hr)) return oxy_webview_give_up(hr);
+// Gives the page its rules and its script, and then loads it.
+static HRESULT open_page(Window *w) {
+    HRESULT hr = ICoreWebView2Controller_get_CoreWebView2(w->controller, &w->view);
+    if (FAILED(hr)) return hr;
     if (app.folder) {
         ICoreWebView2_3 *view3 = NULL;
-        hr = ICoreWebView2_QueryInterface(view, &IID_ICoreWebView2_3, (void **)&view3);
-        if (SUCCEEDED(hr)) {
-            // Other websites may not read the app's files.
-            hr = ICoreWebView2_3_SetVirtualHostNameToFolderMapping(view3, L"app.localhost", app.folder, COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);
-            ICoreWebView2_3_Release(view3);
-        }
+        hr = ICoreWebView2_QueryInterface(w->view, &IID_ICoreWebView2_3, (void **)&view3);
+        if (FAILED(hr)) return hr;
+        // Other websites may not read the app's files.
+        hr = ICoreWebView2_3_SetVirtualHostNameToFolderMapping(view3, L"app.localhost", app.folder, COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);
+        ICoreWebView2_3_Release(view3);
     }
-    if (app.test_folder) {
+    if (app.test_folder && !app.test_browser) {
         UINT32 process = 0;
-        ICoreWebView2_get_BrowserProcessId(view, &process);
+        ICoreWebView2_get_BrowserProcessId(w->view, &process);
         app.test_browser = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, process);
     }
-    if (SUCCEEDED(hr)) hr = oxy_webview_choose_tools(view);
-    if (SUCCEEDED(hr)) hr = oxy_webview_start_frame(view);
-    if (SUCCEEDED(hr)) hr = oxy_webview_listen(view);
-    if (SUCCEEDED(hr)) hr = oxy_webview_start_rules(view);
-    if (SUCCEEDED(hr)) hr = ICoreWebView2_AddScriptToExecuteOnDocumentCreated(view, app.script, &on_script);
-    app.view = view;
-    oxy_webview_fit();
-    // The window often gets the keyboard before the browser is there, and then nothing would pass it on to the page.
-    if (GetFocus() == app.window) ICoreWebView2Controller_MoveFocus(controller, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
-    return FAILED(hr) ? oxy_webview_give_up(hr) : S_OK;
+    if (SUCCEEDED(hr)) hr = oxy_webview_choose_tools(w->view);
+    if (SUCCEEDED(hr)) hr = oxy_webview_start_frame(w);
+    if (SUCCEEDED(hr)) hr = oxy_webview_listen(w);
+    if (SUCCEEDED(hr)) hr = oxy_webview_start_rules(w->view);
+    if (SUCCEEDED(hr)) hr = ICoreWebView2_AddScriptToExecuteOnDocumentCreated(w->view, w->script, &w->on_script);
+    return hr;
 }
 
-static ICoreWebView2CreateCoreWebView2ControllerCompletedHandler on_controller = {
-    &(ICoreWebView2CreateCoreWebView2ControllerCompletedHandlerVtbl){
-        controller_query,
-        (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2CreateCoreWebView2ControllerCompletedHandler *))keep,
-        (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2CreateCoreWebView2ControllerCompletedHandler *))keep,
-        controller_ready,
-    }};
+static HRESULT STDMETHODCALLTYPE controller_ready(ICoreWebView2CreateCoreWebView2ControllerCompletedHandler *self, HRESULT hr, ICoreWebView2Controller *controller) {
+    Window *w = OWNER(self, on_controller);
+    if (!w->window) return controller ? ICoreWebView2Controller_Close(controller) : S_OK; // the person was faster
+    if (w == app.first) {
+        if (is_taken(hr) && app.tries++ < MOST_TRIES) return SetTimer(w->window, OXY_TRY_AGAIN, 250, NULL), S_OK;
+        oxy_webview_restore_switches();
+    }
+    if (FAILED(hr)) return oxy_webview_give_up(w, hr);
+    ICoreWebView2Controller_AddRef(controller);
+    w->controller = controller;
+    oxy_webview_fit(w);
+    hr = open_page(w);
+    if (FAILED(hr)) return oxy_webview_give_up(w, hr);
+    oxy_webview_fit(w);
+    // The window often gets the keyboard before the browser is there, and then nothing would pass it on to the page.
+    if (GetFocus() == w->window) ICoreWebView2Controller_MoveFocus(controller, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+    if (w == app.first) {
+        app.ready = true;
+        for (Window *other = w->next; other; other = other->next) oxy_webview_start_page(other);
+    }
+    return S_OK;
+}
+
+static ICoreWebView2CreateCoreWebView2ControllerCompletedHandlerVtbl on_controller = {
+    controller_query,
+    (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2CreateCoreWebView2ControllerCompletedHandler *))keep,
+    (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2CreateCoreWebView2ControllerCompletedHandler *))keep,
+    controller_ready,
+};
+
+static void ask_controller(Window *w) {
+    w->on_controller.lpVtbl = &on_controller, w->on_script.lpVtbl = &on_script;
+    HRESULT hr = ICoreWebView2Environment_CreateCoreWebView2Controller(app.environment, w->window, &w->on_controller);
+    if (FAILED(hr)) oxy_webview_give_up(w, hr);
+}
+
+// For every window but the first. One that opens before the browser is ready gets its page then.
+void oxy_webview_start_page(Window *w) {
+    if (app.ready && w->window) ask_controller(w);
+}
 
 static HRESULT STDMETHODCALLTYPE environment_query(ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler *self, REFIID id, void **out) {
     bool known = IsEqualIID(id, &IID_IUnknown) || IsEqualIID(id, &IID_ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler);
@@ -92,13 +111,13 @@ static HRESULT STDMETHODCALLTYPE environment_query(ICoreWebView2CreateCoreWebVie
 
 static HRESULT STDMETHODCALLTYPE environment_ready(ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler *self, HRESULT hr, ICoreWebView2Environment *environment) {
     (void)self;
-    if (app.closing) return S_OK;
-    if (FAILED(hr)) return oxy_webview_give_up(hr);
+    if (!app.first || !app.first->window) return S_OK;
+    if (FAILED(hr)) return oxy_webview_give_up(app.first, hr);
     ICoreWebView2Environment_AddRef(environment);
     if (app.environment) ICoreWebView2Environment_Release(app.environment);
     app.environment = environment;
-    hr = ICoreWebView2Environment_CreateCoreWebView2Controller(environment, app.window, &on_controller);
-    return FAILED(hr) ? oxy_webview_give_up(hr) : S_OK;
+    ask_controller(app.first);
+    return S_OK;
 }
 
 static ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler on_environment = {

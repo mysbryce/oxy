@@ -12,4 +12,7 @@ pub enum Step {
     See(str)
     /// Waits until the window no longer shows these words.
     Gone(str)
+    /// The next steps happen in the window with this `id`, which `open_window` opened. Waits until it is open. With the `id`
+    /// of the app's own window, they happen there again.
+    Window(str)
 }

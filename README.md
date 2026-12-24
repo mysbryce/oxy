@@ -82,6 +82,26 @@ fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
 
 On Linux, shortcuts work only with X11, because Wayland does not allow them. `examples/desktop` uses all of these except the title bar, which `examples/titlebar` has.
 
+### Open another window
+
+```blood
+const SETTINGS: oxy.Window = oxy.Window { id: "settings", title: "Settings", width: 320.0, height: 220.0 }
+
+fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys } {
+    match msg {
+        .Settings => oxy.open_window(SETTINGS)
+        .Done => oxy.close_window("settings")
+    }
+}
+```
+
+All windows show the same state, and a change in one of them shows in the others at once. Each one has the same `view` or the same page, which looks at the window's `id`:
+
+- Native: `if o.window == "settings" { ... }` in `view`.
+- Webview: `if (oxy.window === "settings")` in the page. It can also go to another file: `location.replace("settings.html")`.
+
+A window that is open already comes to the front, except in a native app on Linux. The app ends when its own window closes. In a test, `.Window("settings")` does the next steps in that window. See `examples/windows`.
+
 ### Say what a page may do
 
 A page can do nothing that the app's Blood code does not list. The lists are part of the program, so a page cannot change them.

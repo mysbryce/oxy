@@ -3,6 +3,8 @@
 #include <gtk/gtk.h>
 #include <string.h>
 
+GtkWindow *oxy_desktop_window(void); // in `window.c`
+
 typedef struct Choice {
     int32_t kind;
     bool done;
@@ -41,8 +43,7 @@ int64_t oxy_desktop_choose(int32_t kind, const uint8_t *title, size_t title_len,
     if (*endings && kind != OXY_OPEN_FOLDER) show_only(dialog, endings);
 
     // The app's window, when GTK made it. The dialog belongs to it, so the person cannot use the app until they answer.
-    GListModel *windows = gtk_window_get_toplevels();
-    GtkWindow *owner = g_list_model_get_item(windows, 0);
+    GtkWindow *owner = oxy_desktop_window();
     Choice choice = {.kind = kind};
     if (kind == OXY_OPEN_FOLDER) gtk_file_dialog_select_folder(dialog, owner, NULL, chosen, &choice);
     else if (kind == OXY_SAVE_FILE) gtk_file_dialog_save(dialog, owner, NULL, chosen, &choice);

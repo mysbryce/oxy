@@ -1,4 +1,4 @@
 Workspace {
-    members: ["pkg/oxy", "pkg/oxy/style", "pkg/oxy/native", "pkg/oxy/webview", "pkg/oxy/desktop", "pkg/oxy/files", "pkg/oxy/cli", "examples/native", "tests/attacked", "examples/webview", "examples/plugin", "examples/counter/*", "examples/desktop/*", "examples/titlebar/*"]
+    members: ["pkg/oxy", "pkg/oxy/style", "pkg/oxy/native", "pkg/oxy/webview", "pkg/oxy/desktop", "pkg/oxy/files", "pkg/oxy/cli", "examples/native", "tests/attacked", "examples/webview", "examples/plugin", "examples/counter/*", "examples/desktop/*", "examples/titlebar/*", "examples/windows/*"]
     toolchain: "0.0.21"
 }

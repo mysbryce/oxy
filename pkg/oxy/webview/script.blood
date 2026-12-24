@@ -1,6 +1,9 @@
 namespace oxy.webview
 
-/// Gives every page of the app `oxy.send`, `oxy.onState` and `oxy.call`. Frames inside a page do not get it.
+/// Gives every page of the app `oxy.send`, `oxy.onState`, `oxy.call` and `oxy.window`. Frames inside a page do not get it.
+/// `WINDOW` is the `id` of the page's window, which `valid_id` has checked.
+fn script(id: str, testing: bool) -> str { "${SCRIPT.replace("WINDOW", id)}${if testing { TESTER } else { "" }}" }
+
 const SCRIPT: str = r#"
 (() => {
   if (window.top !== window) return;
@@ -48,6 +51,6 @@ const SCRIPT: str = r#"
       [data-oxy-drag=false], [data-oxy-drag] :is(a, button, input, label, select, summary, textarea) { app-region: no-drag }`);
     document.adoptedStyleSheets.push(drag);
   }
-  Object.defineProperty(window, "oxy", { value: Object.freeze({ call, send, onState }) });
+  Object.defineProperty(window, "oxy", { value: Object.freeze({ call, send, onState, window: "WINDOW" }) });
 })();
 "#

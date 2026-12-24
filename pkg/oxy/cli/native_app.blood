@@ -26,7 +26,7 @@ pub struct State { count: u64 = 0 }
 @derive(Copy, std.Json) pub enum Msg { Add, Reset }
 
 /// Changes the state for each message from the window.
-fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
+fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys, oxy.desktop.DesktopSys } {
     match msg {
         .Add => s.count = s.count + 1
         .Reset => s.count = 0
@@ -54,7 +54,7 @@ const NATIVE_TESTS: str = r##"namespace {{namespace}}
 
 // `oxy test` runs these. A unit test calls the app's own functions.
 test "Add counts up" {
-    provide { oxy.desktop.DesktopSys } {
+    provide { oxy.WindowSys, oxy.desktop.DesktopSys } {
         let s = State {}
         update(mut s, .Add)
         assert s.count == 1

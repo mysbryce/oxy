@@ -1,7 +1,7 @@
 /// `oxy.cli`: the `oxy` command, which makes, runs and builds apps.
 Package {
     name: "oxy.cli"
-    version: "0.7.0"
+    version: "0.7.1"
     entry: "oxy.cli.main"
     ffi: Ffi {} // Blood asks for this before a program may open a network connection
     deps: [Dep { name: "oxy", allow_ffi: true }, Dep { name: "oxy.style" }]

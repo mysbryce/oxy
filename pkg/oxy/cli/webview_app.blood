@@ -23,7 +23,7 @@ const WINDOW: oxy.Window = oxy.Window { id: "{{name}}", title: "{{name}}", width
 @derive(Copy, std.Json) pub enum Msg { Add, Reset }
 
 /// Changes the state for each message from the page. The page can send only these messages.
-fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
+fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys, oxy.desktop.DesktopSys } {
     match msg {
         .Add => s.count = s.count + 1
         .Reset => s.count = 0
@@ -40,7 +40,7 @@ const WEBVIEW_TESTS: str = r##"namespace {{namespace}}
 
 // `oxy test` runs these. A unit test calls the app's own functions.
 test "Add counts up" {
-    provide { oxy.desktop.DesktopSys } {
+    provide { oxy.WindowSys, oxy.desktop.DesktopSys } {
         let s = State {}
         update(mut s, .Add)
         assert s.count == 1

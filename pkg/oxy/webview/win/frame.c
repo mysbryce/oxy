@@ -17,7 +17,7 @@ LRESULT oxy_webview_cover_title_bar(HWND window, WPARAM w, LPARAM l) {
     return result;
 }
 
-// The page covers the top edge, where the person resizes the window. So `app.edge` catches the mouse there.
+// The page covers the top edge, where the person resizes the window. So `edge` catches the mouse there.
 static LRESULT CALLBACK on_edge(HWND window, UINT message, WPARAM w, LPARAM l) {
     switch (message) {
     case WM_NCHITTEST: {
@@ -32,29 +32,29 @@ static LRESULT CALLBACK on_edge(HWND window, UINT message, WPARAM w, LPARAM l) {
     return DefWindowProcW(window, message, w, l);
 }
 
-void oxy_webview_fit_edge(int width) {
-    if (app.edge) SetWindowPos(app.edge, HWND_TOP, 0, 0, width, border(app.window) / 2, SWP_NOACTIVATE | (IsZoomed(app.window) ? SWP_HIDEWINDOW : SWP_SHOWWINDOW));
+void oxy_webview_fit_edge(Window *w, int width) {
+    if (w->edge) SetWindowPos(w->edge, HWND_TOP, 0, 0, width, border(w->window) / 2, SWP_NOACTIVATE | (IsZoomed(w->window) ? SWP_HIDEWINDOW : SWP_SHOWWINDOW));
 }
 
-HRESULT oxy_webview_start_frame(ICoreWebView2 *view) {
+HRESULT oxy_webview_start_frame(Window *w) {
     HRESULT hr = S_OK;
-    if (app.transparent) {
+    if (w->transparent) {
         // Windows shows what is behind the window only after this call. The empty region means no blur.
         HRGN none = CreateRectRgn(0, 0, -1, -1);
-        DwmEnableBlurBehindWindow(app.window, &(DWM_BLURBEHIND){.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION, .fEnable = TRUE, .hRgnBlur = none});
+        DwmEnableBlurBehindWindow(w->window, &(DWM_BLURBEHIND){.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION, .fEnable = TRUE, .hRgnBlur = none});
         DeleteObject(none);
         ICoreWebView2Controller2 *controller = NULL;
-        hr = ICoreWebView2Controller_QueryInterface(app.controller, &IID_ICoreWebView2Controller2, (void **)&controller);
+        hr = ICoreWebView2Controller_QueryInterface(w->controller, &IID_ICoreWebView2Controller2, (void **)&controller);
         if (FAILED(hr)) return hr;
         hr = ICoreWebView2Controller2_put_DefaultBackgroundColor(controller, (COREWEBVIEW2_COLOR){0});
         ICoreWebView2Controller2_Release(controller);
     }
-    if (FAILED(hr) || app.title_bar) return hr;
+    if (FAILED(hr) || w->title_bar) return hr;
 
     // Lets the page mark the part that moves the window, with `app-region: drag`.
     ICoreWebView2Settings *settings = NULL;
     ICoreWebView2Settings9 *settings9 = NULL;
-    hr = ICoreWebView2_get_Settings(view, &settings);
+    hr = ICoreWebView2_get_Settings(w->view, &settings);
     if (FAILED(hr)) return hr;
     hr = ICoreWebView2Settings_QueryInterface(settings, &IID_ICoreWebView2Settings9, (void **)&settings9);
     ICoreWebView2Settings_Release(settings);
@@ -64,8 +64,8 @@ HRESULT oxy_webview_start_frame(ICoreWebView2 *view) {
 
     WNDCLASSEXW class = {.cbSize = sizeof class, .lpfnWndProc = on_edge, .hInstance = GetModuleHandleW(NULL), .lpszClassName = L"OxyWebviewEdge"};
     RegisterClassExW(&class);
-    app.edge = CreateWindowExW(WS_EX_LAYERED, class.lpszClassName, NULL, WS_CHILD, 0, 0, 0, 0, app.window, NULL, class.hInstance, NULL);
+    w->edge = CreateWindowExW(WS_EX_LAYERED, class.lpszClassName, NULL, WS_CHILD, 0, 0, 0, 0, w->window, NULL, class.hInstance, NULL);
     // Nobody sees 1 of 255, and at 0 the mouse would go through. Without this window, only resizing at the top is missing.
-    if (app.edge) SetLayeredWindowAttributes(app.edge, 0, 1, LWA_ALPHA);
+    if (w->edge) SetLayeredWindowAttributes(w->edge, 0, 1, LWA_ALPHA);
     return S_OK;
 }

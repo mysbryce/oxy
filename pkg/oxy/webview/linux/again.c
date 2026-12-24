@@ -5,7 +5,7 @@ static GtkApplication *mine; // kept until the program ends
 
 static void show_again(GApplication *a, gpointer unused) {
     (void)a, (void)unused;
-    if (app.window) gtk_window_present(GTK_WINDOW(app.window));
+    if (app.first && app.first->window) gtk_window_present(GTK_WINDOW(app.first->window));
 }
 
 // False when the app is open already. Under `oxy dev` every start opens a window, because the open one can be an older

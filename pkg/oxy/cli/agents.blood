@@ -89,6 +89,8 @@ Most of them can fail, so say what happens then: `oxy.desktop.write_clipboard(s.
 
 `oxy.send(Msg.Start)` sends a message to `update` from anywhere. In `main`, before `run`, it does what the app needs at its start, such as a shortcut. Load settings there too: `run(WINDOW, oxy.desktop.load_settings(WINDOW, State {}), ...)`, where `State` has `@derive(std.Json)`.
 
+`oxy.open_window(SETTINGS)` opens one more window, and `oxy.close_window("settings")` closes it. `SETTINGS` is a `const` like `WINDOW`, with the `id` `settings`. It has the same state and the same `update`. To show something else in it, a native `view` checks `o.window == "settings"`, and a page checks `oxy.window === "settings"`. In a test, `.Window("settings")` does the next steps there, and `.Window(WINDOW.id)` goes back.
+
 To read a file whose name a page sends, use `oxy.files`, which keeps the name inside one folder.
 
 ## Blood

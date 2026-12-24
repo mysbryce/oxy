@@ -2,6 +2,7 @@ namespace oxy.native
 
 /// What an element needs to know about the place it is in.
 struct Spot {
+    window: u64
     /// Its position among its siblings.
     place: u64 = 0
     in_row: bool = false
@@ -12,13 +13,13 @@ struct Spot {
 }
 
 /// A place where the mouse moves a window without a title bar, or a control in front of one.
-@derive(Copy) struct Grip { id: ui.Id, moves: bool }
+@derive(Copy) struct Grip { window: u64, id: ui.Id, moves: bool }
 
-fn show<Msg: std.Clone>(move e: Element<Msg>, sheet: oxy.style.Sheet, mut grips: Vec<Grip>, mut v: ui.View<Msg>) {
-    grips.clear()
+fn show<Msg: std.Clone>(move e: Element<Msg>, sheet: oxy.style.Sheet, window: u64, mut grips: Vec<Grip>, mut v: ui.View<Msg>) {
+    grips.retain { g => g.window != window }
     let body: Element<Msg> = element(.Body, "", Props {}, [move e])
     let path: Vec<u64> = [0]
-    show_at(body, sheet, mut path, Look {}, Spot {}, mut grips, mut v)
+    show_at(body, sheet, mut path, Look {}, Spot { window }, mut grips, mut v)
 }
 
 fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Vec<u64>, parent: Look, spot: Spot, mut grips: Vec<Grip>, mut v: ui.View<Msg>) {
@@ -30,8 +31,8 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Ve
     let key = if p.key.len() > 0 { p.key.clone() } else { "${spot.place}" }
     let checkbox = tag == .Input && p.type == "checkbox"
     let control = tag == .Input || e.nodes[ix].msg is .Some(_)
-    if l.grip is .Some(grip) { grips.push(Grip { id: v.scope_id().child(key), moves: grip == .Drag }) }
-    else if control { grips.push(Grip { id: v.scope_id().child(key), moves: false }) }
+    if l.grip is .Some(grip) { grips.push(Grip { window: spot.window, id: v.scope_id().child(key), moves: grip == .Drag }) }
+    else if control { grips.push(Grip { window: spot.window, id: v.scope_id().child(key), moves: false }) }
     let hugs = tag == .Button || tag == .Span || (spot.in_row && tag != .Input)
     let w: ui.Sizing = if l.width is .Some(n) { ui.Sizing.fixed(n) } else if hugs && !(spot.in_row && l.flexGrow > 0.0) { .Hug } else { .Fill }
     let h: ui.Sizing = if l.height is .Some(n) { ui.Sizing.fixed(n) } else if tag == .Body || (!spot.in_row && l.flexGrow > 0.0) { .Fill } else { .Hug }
@@ -60,7 +61,7 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Ve
     }
 
     let name = if tag == .Label { words(e, ix) } else { spot.name.clone() }
-    let below = Spot { in_row: l.direction == .Row, name: move name, owner: spot.owner }
+    let below = Spot { window: spot.window, in_row: l.direction == .Row, name: move name, owner: spot.owner }
     if tag == .Label && spot.owner is .None && toggle_in(e, ix) is .Some(input) {
         v.stack(key, ui.Box { w, h }) { mut v =>
             let inside = Spot { owner: .Some(press(e, input, below.name, mut v)), name: below.name.clone(), ..below }

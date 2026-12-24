@@ -1,67 +1,92 @@
 // A native window without the system's title bar, or a transparent one. `pkg/ui` made the window, and this changes it.
 #include <windows.h>
+#include <commctrl.h>
 #include <dwmapi.h>
 #include <windowsx.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdlib.h>
 
-// shortcut: one window per program, and 64 areas, make both grow when Oxy opens several windows
 typedef struct Area {
     float x, y, width, height;
     bool moves;
 } Area;
 
-static HWND window;
-static WNDPROC before;
-static Area areas[64];
-static uint32_t count;
+// One window, with the number that Blood gave it.
+// shortcut: 64 areas, make them grow when a title bar needs more
+typedef struct Frame {
+    struct Frame *next;
+    uint64_t number;
+    HWND window;
+    bool title_bar;
+    Area areas[64];
+    uint32_t count;
+} Frame;
 
-static int border(void) {
+static Frame *frames;
+
+// In the package `oxy`: the window that has just opened.
+HWND oxy_window_newest(void);
+
+static Frame *find(uint64_t number) {
+    Frame *f = frames;
+    while (f && f->number != number) f = f->next;
+    return f;
+}
+
+static int border(HWND window) {
     UINT dpi = GetDpiForWindow(window);
     return GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
 }
 
-static LRESULT part_at(LPARAM l) {
+static LRESULT part_at(const Frame *f, LPARAM l) {
     POINT p = {GET_X_LPARAM(l), GET_Y_LPARAM(l)};
     RECT r;
-    ScreenToClient(window, &p);
-    GetClientRect(window, &r);
-    if (!IsZoomed(window) && p.y < border() / 2) return p.x < border() ? HTTOPLEFT : p.x >= r.right - border() ? HTTOPRIGHT : HTTOP;
-    float scale = (float)GetDpiForWindow(window) / 96, x = (float)p.x / scale, y = (float)p.y / scale;
+    ScreenToClient(f->window, &p);
+    GetClientRect(f->window, &r);
+    const int edge = border(f->window);
+    if (!IsZoomed(f->window) && p.y < edge / 2) return p.x < edge ? HTTOPLEFT : p.x >= r.right - edge ? HTTOPRIGHT : HTTOP;
+    float scale = (float)GetDpiForWindow(f->window) / 96, x = (float)p.x / scale, y = (float)p.y / scale;
     LRESULT part = HTCLIENT;
-    for (uint32_t i = 0; i < count; i++) {
-        const Area *a = &areas[i];
+    for (uint32_t i = 0; i < f->count; i++) {
+        const Area *a = &f->areas[i];
         if (x >= a->x && x < a->x + a->width && y >= a->y && y < a->y + a->height) part = a->moves ? HTCAPTION : HTCLIENT;
     }
     return part;
 }
 
-static LRESULT CALLBACK on_message(HWND w, UINT message, WPARAM wide, LPARAM l) {
-    if (message == WM_NCCALCSIZE) {
+static LRESULT CALLBACK on_message(HWND w, UINT message, WPARAM wide, LPARAM l, UINT_PTR id, DWORD_PTR data) {
+    Frame *f = (Frame *)data;
+    if (message == WM_NCDESTROY) {
+        Frame **at = &frames;
+        while (*at != f) at = &(*at)->next;
+        *at = f->next;
+        RemoveWindowSubclass(w, on_message, id);
+        free(f);
+        return DefSubclassProc(w, message, wide, l);
+    }
+    if (message == WM_NCCALCSIZE && !f->title_bar) {
         // The other edges, the shadow and snapping stay as Windows makes them.
         // shortcut: a taskbar that hides itself stays hidden behind a maximized window, leave it one pixel when someone needs it
         RECT *area = (RECT *)l; // also the first field of NCCALCSIZE_PARAMS
         LONG top = area->top;
         LRESULT result = DefWindowProcW(w, message, wide, l);
-        area->top = top + (IsZoomed(w) ? border() : 0);
+        area->top = top + (IsZoomed(w) ? border(w) : 0);
         return result;
     }
-    LRESULT result = CallWindowProcW(before, w, message, wide, l);
-    return message == WM_NCHITTEST && result == HTCLIENT ? part_at(l) : result;
+    LRESULT result = DefSubclassProc(w, message, wide, l);
+    return message == WM_NCHITTEST && result == HTCLIENT && !f->title_bar ? part_at(f, l) : result;
 }
 
-static BOOL CALLBACK is_ours(HWND w, LPARAM found) {
-    wchar_t name[32];
-    if (!GetClassNameW(w, name, ARRAYSIZE(name)) || wcscmp(name, L"BloodUiWindowClass")) return TRUE;
-    *(HWND *)found = w;
-    return FALSE;
-}
-
-// Changes this thread's window. Without a title bar, what was below it keeps its size. Returns 0, or a Windows error.
-int32_t oxy_native_change_frame(bool title_bar, bool transparent) {
-    window = NULL, count = 0;
-    EnumThreadWindows(GetCurrentThreadId(), is_ours, (LPARAM)&window);
+// Changes the newest window. Without a title bar, what was below it keeps its size. Returns 0, or a Windows error.
+int32_t oxy_native_change_frame(uint64_t number, bool title_bar, bool transparent) {
+    HWND window = oxy_window_newest();
     if (!window) return ERROR_INVALID_WINDOW_HANDLE;
+    Frame *f = calloc(1, sizeof *f);
+    if (!f) return ERROR_NOT_ENOUGH_MEMORY;
+    f->next = frames, f->number = number, f->window = window, f->title_bar = title_bar;
+    if (!SetWindowSubclass(window, on_message, 2, (DWORD_PTR)f)) return free(f), ERROR_INVALID_WINDOW_HANDLE;
+    frames = f;
     if (transparent) {
         // `pkg/ui` draws nothing behind the app, but asks Windows 11 to fill that with a color of its own.
         // Older versions of Windows do not know this setting, and do not need it.
@@ -71,8 +96,6 @@ int32_t oxy_native_change_frame(bool title_bar, bool transparent) {
 
     RECT whole, old, new;
     GetWindowRect(window, &whole), GetClientRect(window, &old);
-    before = (WNDPROC)SetWindowLongPtrW(window, GWLP_WNDPROC, (LONG_PTR)on_message);
-    if (!before) return (int32_t)GetLastError();
     const UINT keep = SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE;
     SetWindowPos(window, NULL, 0, 0, 0, 0, keep | SWP_NOSIZE | SWP_FRAMECHANGED);
     GetClientRect(window, &new);
@@ -81,12 +104,22 @@ int32_t oxy_native_change_frame(bool title_bar, bool transparent) {
 }
 
 // Replaces the areas that move the window, one at a time. A later area is in front of the earlier ones.
-void oxy_native_set_area(uint32_t index, float x, float y, float width, float height, bool moves) {
-    if (index < ARRAYSIZE(areas)) areas[index] = (Area){x, y, width, height, moves};
+void oxy_native_set_area(uint64_t number, uint32_t index, float x, float y, float width, float height, bool moves) {
+    Frame *f = find(number);
+    if (f && index < ARRAYSIZE(f->areas)) f->areas[index] = (Area){x, y, width, height, moves};
 }
 
-void oxy_native_set_area_count(uint32_t n) {
-    count = min(n, ARRAYSIZE(areas));
+void oxy_native_set_area_count(uint64_t number, uint32_t n) {
+    Frame *f = find(number);
+    if (f) f->count = min(n, ARRAYSIZE(f->areas));
+}
+
+// Brings the window to the front.
+void oxy_native_show(uint64_t number) {
+    Frame *f = find(number);
+    if (!f) return;
+    if (IsIconic(f->window)) ShowWindow(f->window, SW_RESTORE);
+    SetForegroundWindow(f->window);
 }
 
 // Ten milliseconds, for a test that waits for the window.

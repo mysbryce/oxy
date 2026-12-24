@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Windows</title>
+<style>
+  body { margin: 20px; font: 14px system-ui; background: #090A0C; color: #E6E8EC }
+  button, input { font: inherit; padding: 8px 14px; color: inherit; background: #12329A; border: 0; border-radius: 6px }
+  input { background: #16191E; border: 1px solid #666E7C }
+</style>
+<main hidden>
+  <h1></h1>
+  <button id="settings">Settings</button>
+</main>
+<form hidden>
+  <label>Name <input></label>
+  <button>Done</button>
+</form>
+<script>
+  const [main, form] = [document.querySelector("main"), document.querySelector("form")];
+  const name = document.querySelector("input");
+  // `oxy.window` says which window this is. Every window has the same page and the same state.
+  (oxy.window === "settings" ? form : main).hidden = false;
+  oxy.onState((state) => {
+    document.querySelector("h1").textContent = `Hello, ${state.name}!`;
+    if (name.value !== state.name) name.value = state.name;
+  });
+  document.querySelector("#settings").addEventListener("click", () => oxy.send("Settings"));
+  name.addEventListener("input", () => oxy.send({ Name: name.value }));
+  form.addEventListener("submit", (event) => { event.preventDefault(); oxy.send("Done"); });
+</script>
+</html>

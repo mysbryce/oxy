@@ -1,0 +1,5 @@
+namespace windows.webview
+
+pub fn main() fails { oxy.Error } {
+    provide { oxy.webview.Host } { oxy.webview.run(windows.WINDOW, windows.State {}, windows.update, "examples/windows/webview/page")? }
+}

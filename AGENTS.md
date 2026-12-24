@@ -34,7 +34,9 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 
 - **One app, two front ends:** an app is a state struct, a message enum and `update(mut state, move msg)`. `oxy.native.run(window, state, update, view, sheet)` and `oxy.webview.run(window, state, update, page)` take the same first three arguments. Keep them equal: a new option goes in `oxy.Window` or in both functions.
 - **The `oxy` command** writes what it links into `linked.blood`, which Git ignores: `STYLE` for a native app, `PAGE` for a webview app. `oxy.json` marks a webview app and names its page folder and its web tool's commands. When you change the Blood version, also change it in `pkg/oxy/cli/native_app.blood` and `webview_app.blood`.
-- **Front ends are separate packages**, so that a native app never links WebView2. The webview can open one window per program.
+- **Front ends are separate packages**, so that a native app never links WebView2.
+- **Several windows:** `oxy.open_window` and `oxy.close_window` wait in `message.c`, like messages, and both `run` functions do them after each turn. There is one state, and one `view` or page for all windows, which looks at the window's `id`. The first window is the app's own: `websites`, `one_window` and the data folder come from it, and the others close with it. In C, `App` has what all windows share, and `Window` what each one has. WebView2 can call back after a window has closed, so a `Window` is never freed.
+- **`oxy_window_newest`** finds the window that `pkg/ui` has just made, because `pkg/ui` does not give us its handle. It works only while one new window at a time has no place yet, so `show_window` opens them one by one.
 - **Desktop features** are in `oxy.desktop`, a package of its own, so that only apps that use it link it. An app's `update` calls them directly: it says `needs { oxy.desktop.DesktopSys }`, and the app's `main` provides that service. A dialog blocks `update` until the person answers, while C keeps the window alive.
 - **Messages from outside the window** (`oxy.send`, and the shortcuts of `oxy.desktop`) wait in `pkg/oxy/message.c` as JSON, and both `run` functions take them one at a time, after the window's own work. That is why every `Msg` needs `std.Json`. The webview then sends the page the new state. Use this for anything else that comes from the system, such as menus and the tray. C code sends one with `oxy_window_add_message`.
 - **`oxy.desktop` must build without a front end**, because a test of `update` has no window. So its C code knows `oxy_window_add_message` only as a weak symbol.
@@ -43,7 +45,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **An app's own title bar:** `title_bar: false` in `oxy.Window`. Windows keeps its frame, so shadow, snapping and resizing still work, and only the top part goes. In a page, `data-oxy-drag` marks what moves the window: WebView2 reads it as `app-region`, and on Linux the relay sends the press to GTK. In a native app, `app-region: drag` does it: after each layout, `run` tells `native/win/frame.c` where those elements are. The buttons call `oxy.desktop.minimize`, `toggle_maximize` and `close`.
 - **End-to-end tests** (`check` and `check_serve`) run inside a plain Blood `test`, so a released app has nothing in it that could press its buttons. The webview's `check` adds a script to the page that asks for steps with `oxy.call("oxy.step")`; only `check` answers that name. The native `check` finds a control in the element tree, asks `ui` where it is, and puts real mouse and key events in the window's queue. `find` in `native/check.blood` has to build the same ids as `show_at` in `native/draw/`.
 - **Blood runs tests side by side**, each in its own process, and ends every program that a test started. So on Windows each webview test gets its own data folder, `%TEMP%\oxy-test-<process>`. With a shared folder the tests would share one browser and lose it.
-- **What every window does without setup** is in `pkg/oxy/window.blood`: one window per app, and the place from last time, in `window.ini` in the app's data folder. A place counts only while the app asks for the same size. A test does neither. `oxy dev` and `oxy test` set `OXY_DEV=1`, and then every start opens a window, because the open one can be an older version. On Linux this is in the webview's `again.c` and `place.c`, because it needs GTK, and native apps there have neither.
+- **What every window does without setup** is in `pkg/oxy/window.blood`: one window per app, and the place from last time, in `window.ini` in the app's data folder, or `window-settings.ini` for the window `settings`. A place counts only while the app asks for the same size. A test does neither. `oxy dev` and `oxy test` set `OXY_DEV=1`, and then every start opens a window, because the open one can be an older version. On Linux this is in the webview's `again.c` and `place.c`, because it needs GTK, and native apps there have neither.
 - **Developer tools** are off when the page is `app:FOLDER`, which only `oxy build` writes.
 - **`agents.blood`** in `pkg/oxy/cli` is the `AGENTS.md` of every new app. After a change to it or to the API, let an agent that knows only a new app build something in it, and correct what it got wrong.
 - **`transparent: true`** needs a webview, or a native app on Windows. `pkg/ui` gives no way to change its window on Linux, so a native app there also keeps the system's title bar.
@@ -62,6 +64,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - `tests/linux.py`: the same for Linux, on a virtual screen. It reads the windows from pictures, because `pkg/ui` has no accessibility on Linux yet. `tests/linux/own_ui.sh` works around blood#229 for CI: it copies the downloaded `ui` into the workspace, where Blood accepts it. It changes the manifests, so do not run it in a folder with work in it. Delete it when Blood is fixed.
 - `examples/counter`: one app in both front ends. `app/` is shared, and `native/` and `webview/` are separate packages because Blood allows one entry point per package.
 - `examples/desktop`: every desktop feature, in one app with both front ends, laid out like `examples/counter`.
+- `examples/windows`: an app with a second window for its settings, laid out like `examples/counter`.
 - `examples/titlebar`: an app with its own title bar in a transparent window, laid out like `examples/counter`.
 - `examples/webview`: a local HTML page that calls Blood functions through `serve`.
 - `examples/plugin`: an app that uses a plugin from [oxy-plugin-example](https://github.com/mysbryce/oxy-plugin-example), pinned to a commit.
@@ -72,7 +75,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 ```
 pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error`, `Step`)
   window.blood       what every window does without setup, with its C code in `win/window.c`. `linux/window.c` does nothing
-  message.blood      `send`, and the queue in `message.c`
+  message.blood      `send`, `open_window` and `close_window`, and what waits in `message.c`
   style/             package `oxy.style`: reads style files and says what is wrong in them, no C code
   native/            package `oxy.native`
     native.blood     the API: `run`
@@ -87,8 +90,8 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     call.blood       one call from the page, and its answer
     script.blood     the JavaScript that every page gets
     queue.c          the calls that wait for Blood, for every system
-    win/             Windows, in C: `window.c`, `frame.c` (title bar and transparency), `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call), `rules.c` (where the page may go)
-    linux/           Linux, in C: `window.c`, `frame.c`, `again.c` (the app is open already), `place.c` (the size from last time), `page.c` (what to show, and the files of a folder), `bridge.c` (who may call), `rules.c` (where the page may go)
+    win/             Windows, in C: `open.c` (what Blood calls), `window.c` (one window), `frame.c` (title bar and transparency), `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call), `rules.c` (where the page may go)
+    linux/           Linux, in C: `open.c` (what Blood calls), `window.c` (one window), `frame.c`, `again.c` (the app is open already), `place.c` (the size from last time), `page.c` (what to show, and the files of a folder), `bridge.c` (who may call), `rules.c` (where the page may go)
     rules.blood      checks the app's `websites`, and makes the page's policy from them
   desktop/           package `oxy.desktop`: what an app can ask of the system, for both front ends
     desktop.blood    the API, except for the next three
@@ -102,7 +105,7 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
 examples/            one folder for each example app
 tests/attacked/      the app that the `bridge` and `leaks` tests attack. It takes its page and websites as arguments
 tests/leaks/         a page that tries every way to reach another website, for both systems
-tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `window`, `native`, `webview`, `bridge`, `leaks`, `desktop`, `system`, `titlebar`, `cli`)
+tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `window`, `several`, `native`, `webview`, `bridge`, `leaks`, `desktop`, `system`, `titlebar`, `cli`)
 tests/linux.py       the same for Linux, with its files in `tests/linux/`
 ```
 

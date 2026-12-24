@@ -24,13 +24,13 @@ static HRESULT STDMETHODCALLTYPE message_query(ICoreWebView2WebMessageReceivedEv
 }
 
 static HRESULT STDMETHODCALLTYPE message_received(ICoreWebView2WebMessageReceivedEventHandler *self, ICoreWebView2 *view, ICoreWebView2WebMessageReceivedEventArgs *args) {
-    (void)self, (void)view;
+    (void)view;
     LPWSTR source = NULL, text = NULL;
     // Another website shown in this window must not reach the app's functions.
     if (SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_get_Source(args, &source)) && oxy_webview_is_own_site(source)
         && SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_TryGetWebMessageAsString(args, &text))) {
         int n = WideCharToMultiByte(CP_UTF8, 0, text, (int)wcslen(text), NULL, 0, NULL, NULL);
-        char *room = n > 0 ? oxy_webview_add_call((size_t)n) : NULL;
+        char *room = n > 0 ? oxy_webview_add_call(OWNER(self, on_call), (size_t)n) : NULL;
         if (room) WideCharToMultiByte(CP_UTF8, 0, text, (int)wcslen(text), room, n, NULL, NULL);
     }
     CoTaskMemFree(source);
@@ -38,20 +38,20 @@ static HRESULT STDMETHODCALLTYPE message_received(ICoreWebView2WebMessageReceive
     return S_OK;
 }
 
-static ICoreWebView2WebMessageReceivedEventHandler on_page_message = {
-    &(ICoreWebView2WebMessageReceivedEventHandlerVtbl){
-        message_query,
-        (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2WebMessageReceivedEventHandler *))keep,
-        (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2WebMessageReceivedEventHandler *))keep,
-        message_received,
-    }};
+static ICoreWebView2WebMessageReceivedEventHandlerVtbl on_message = {
+    message_query,
+    (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2WebMessageReceivedEventHandler *))keep,
+    (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2WebMessageReceivedEventHandler *))keep,
+    message_received,
+};
 
-HRESULT oxy_webview_listen(ICoreWebView2 *view) {
+HRESULT oxy_webview_listen(Window *w) {
     EventRegistrationToken token;
-    return ICoreWebView2_add_WebMessageReceived(view, &on_page_message, &token);
+    w->on_call.lpVtbl = &on_message;
+    return ICoreWebView2_add_WebMessageReceived(w->view, &w->on_call, &token);
 }
 
-// Waits for the next call from the page. Returns its length in bytes, or -1 once the window has closed.
+// Waits for the next call from a page. Returns its length in bytes, or -1 once the app's own window has closed.
 int64_t oxy_webview_next(void) {
     MSG m;
     while (!oxy_webview_first_call) {
@@ -68,14 +68,24 @@ int64_t oxy_webview_next(void) {
     return (int64_t)oxy_webview_first_call->len;
 }
 
-// Sends JSON to the page, unless the window has closed or moved to another website since the call.
-void oxy_webview_reply(const uint8_t *json, size_t len) {
+// Sends JSON to the page of a window, unless the window has closed or moved to another website since the call.
+static void send(Window *w, const wchar_t *json) {
     LPWSTR source = NULL;
-    if (!app.view) return;
-    if (SUCCEEDED(ICoreWebView2_get_Source(app.view, &source)) && oxy_webview_is_own_site(source)) {
-        wchar_t *text = oxy_webview_to_wide(json, len);
-        if (text) ICoreWebView2_PostWebMessageAsJson(app.view, text);
-        free(text);
-    }
+    if (!w || !w->view || !json) return;
+    if (SUCCEEDED(ICoreWebView2_get_Source(w->view, &source)) && oxy_webview_is_own_site(source)) ICoreWebView2_PostWebMessageAsJson(w->view, json);
     CoTaskMemFree(source);
+}
+
+// Answers the call that Blood took last.
+void oxy_webview_reply(const uint8_t *json, size_t len) {
+    wchar_t *text = oxy_webview_to_wide(json, len);
+    send(oxy_webview_caller, text);
+    free(text);
+}
+
+// Sends JSON to every page, or to every page except the one that `oxy_webview_reply` answers.
+void oxy_webview_tell(const uint8_t *json, size_t len, bool all) {
+    wchar_t *text = oxy_webview_to_wide(json, len);
+    for (Window *w = app.first; w; w = w->next) if (all || w != oxy_webview_caller) send(w, text);
+    free(text);
 }

@@ -1,0 +1,4 @@
+Package {
+    name: "windows"
+    deps: [Dep { name: "oxy", allow_ffi: true }]
+}

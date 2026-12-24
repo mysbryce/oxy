@@ -4,75 +4,101 @@ namespace oxy.webview
 /// The page starts without the app's saved data, such as `localStorage`, and what it saves is thrown away.
 /// Each step gets five seconds. The last one may close the window.
 pub fn check<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), page: str, steps: [oxy.Step]) needs { Host, std.r#test.Asserts } fails { oxy.Error } {
-    let at = begin(w, page)?
-    while next() is .Some(turn) {
+    let p = begin(w, page)?
+    while next(w, true)? is .Some(turn) {
         match turn {
             .Call(r) => {
-                if r.call.name == "oxy.step" { if !hand_out(r, steps, mut at)? { return } }
-                else { WebviewSys.reply(r.reply(react(r.call, mut state, update))) }
+                if r.call.name == "oxy.step" { if !hand_out(r, steps, mut p)? { return } }
+                else { respond(r, mut state, update) }
             }
             .Message => take_message(mut state, update)
         }
     }
-    end(at, steps)
+    end(p, steps)
 }
 
 /// Like `check`, for an app that uses `serve`.
 pub fn check_serve(w: oxy.Window, page: str, steps: [oxy.Step], on_call: |Call| -> Answer) needs { Host, std.r#test.Asserts } fails { oxy.Error } {
-    let at = begin(w, page)?
-    while next() is .Some(turn) {
+    let p = begin(w, page)?
+    while next(w, true)? is .Some(turn) {
         match turn {
             .Call(r) => {
-                if r.call.name == "oxy.step" { if !hand_out(r, steps, mut at)? { return } }
+                if r.call.name == "oxy.step" { if !hand_out(r, steps, mut p)? { return } }
                 else { WebviewSys.reply(r.reply(on_call(r.call))) }
             }
             .Message => { let _ = oxy.next_message<std.json.Value>() }
         }
     }
-    end(at, steps)
+    end(p, steps)
 }
 
-/// Opens the window for a test, and returns how many steps the page has got.
-fn begin(w: oxy.Window, page: str) -> u64 needs { Host } fails { oxy.Error } {
-    open(w, page, "$SCRIPT$TESTER", true)?
+/// Opens the window for a test.
+fn begin(w: oxy.Window, page: str) -> Progress needs { Host } fails { oxy.Error } {
+    open(w, page, true)?
     WebviewSys.limit(LIMIT)
-    0
+    Progress { window: w.id.clone() }
 }
 
-/// The page asks for its next step, and says why the one before did not work. `false` when the test is over.
-fn hand_out(r: Request, steps: [oxy.Step], mut at: u64) -> bool needs { WebviewSys, std.r#test.Asserts } fails { oxy.Error } {
-    let why = r.call.args<Option<str>>() ?? .None
-    if why is .Some(why) {
+/// How far a test is.
+struct Progress {
+    at: u64 = 0
+    /// The `id` of the window that does the steps now.
+    window: str
+    /// Whether that window has been open, so that a window which is not there has closed.
+    opened: bool = true
+}
+
+/// A page asks for its next step, and says why the one before did not work. `false` when the test is over.
+fn hand_out(r: Request, steps: [oxy.Step], mut p: Progress) -> bool needs { WebviewSys, std.r#test.Asserts } fails { oxy.Error } {
+    let asked: Asked = r.call.args<Asked>() ?? Asked { window: "" }
+    if asked.why is .Some(why) {
         let _ = WebviewSys.close()
-        std.r#test.fail_msg("step $at: $why")
+        std.r#test.fail_msg("step ${p.at}: $why")
         return false
     }
-    if at == steps.len() {
+    let open = WebviewSys.is_open(p.window)
+    if open { p.opened = true }
+    // The window that did the last step has to finish it first, unless that step closed it.
+    let done = asked.window == p.window || (p.opened && !open)
+    if done && p.at == steps.len() {
         close()?
         return false
     }
+    let other = done && steps[p.at] is .Window(_)
+    if other {
+        if steps[p.at] is .Window(name) { p.window = name.clone() }
+        p.opened = false
+        p.at = p.at + 1
+    }
+    if other || asked.window != p.window {
+        WebviewSys.reply(r.reply(r.call.answer(Order { act: "wait" })))
+        return true
+    }
     WebviewSys.limit(LIMIT)
-    WebviewSys.reply(r.reply(r.call.answer(match steps[at] {
+    WebviewSys.reply(r.reply(r.call.answer(match steps[p.at] {
         .Click(name) => Order { act: "click", name: name.clone() }
         .Type(name, text) => Order { act: "type", name: name.clone(), text: text.clone() }
         .See(words) => Order { act: "see", text: words.clone() }
         .Gone(words) => Order { act: "gone", text: words.clone() }
+        .Window(_) => Order { act: "wait" }
     })))
-    at = at + 1
+    p.at = p.at + 1
     true
 }
 
-/// The window has closed. That is fine only when the last step did it.
-fn end(at: u64, steps: [oxy.Step]) needs { WebviewSys, std.r#test.Asserts } {
+/// The app has closed. That is fine only when the last step did it.
+fn end(p: Progress, steps: [oxy.Step]) needs { WebviewSys, std.r#test.Asserts } {
     let code = WebviewSys.close()
-    if at == steps.len() && code == 0 { return }
-    let why = if code == 0 { "the window closed" } else if at == 0 { "the page did not load" } else { "the page stopped answering" }
-    std.r#test.fail_msg("step $at: $why")
+    if p.at == steps.len() && code == 0 { return }
+    let why = if code == 0 { "the window closed" } else if p.at == 0 { "the page did not load" } else { "the page in the window \"${p.window}\" did not answer" }
+    std.r#test.fail_msg("step ${p.at}: $why")
 }
 
 /// Seconds without any answer from the page, after which the window closes.
 const LIMIT: u32 = 15
 
+/// What a page sends to get its next step.
+@derive(std.Json) struct Asked { window: str, why: Option<str> = Option.None }
 /// A step, as the page reads it.
 @derive(std.Json) struct Order { act: str, name: str = "", text: str = "" }
 
@@ -126,7 +152,12 @@ const TESTER: str = r#"
   };
   let why = null;
   for (;;) {
-    const order = await window.oxy.call("oxy.step", why);
+    const order = await window.oxy.call("oxy.step", { window: window.oxy.window, why });
+    why = null;
+    if (order.act === "wait") { // another window does the steps now
+      await new Promise((later) => setTimeout(later, 50));
+      continue;
+    }
     const end = Date.now() + 5000;
     while ((why = act[order.act](order) ?? null) && Date.now() < end) await new Promise((later) => setTimeout(later, 50));
   }

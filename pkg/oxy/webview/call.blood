@@ -73,10 +73,16 @@ fn react<S: std.Json, Msg: std.Json>(call: Call, mut state: S, update: |mut S, m
     }
 }
 
-/// Gives one message from `oxy.send` to `update`, and the new state to the page.
+/// Answers a page, and gives the other windows the new state.
+fn respond<S: std.Json, Msg: std.Json>(r: Request, mut state: S, update: |mut S, move Msg| -> ()) needs { WebviewSys } {
+    WebviewSys.reply(r.reply(react(r.call, mut state, update)))
+    if r.call.name == "oxy.send" && WebviewSys.has_more() { WebviewSys.tell("{\"state\":${std.json.encode(state)}}", false) }
+}
+
+/// Gives one message from `oxy.send` to `update`, and the new state to every window.
 fn take_message<S: std.Json, Msg: std.Json>(mut state: S, update: |mut S, move Msg| -> ()) needs { WebviewSys, oxy.WindowSys } {
     if oxy.next_message<Msg>() is .Some(msg) {
         update(mut state, move msg)
-        WebviewSys.reply("{\"state\":${std.json.encode(state)}}")
+        WebviewSys.tell("{\"state\":${std.json.encode(state)}}", true)
     }
 }

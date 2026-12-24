@@ -7,13 +7,14 @@ pub extern service WindowSys {
     /// False when the app is open already. Then this has shown that window.
     @target(os = "linux", os = "windows")
     fn first(id: [u8]) -> bool = "oxy_window_first"
-    /// Puts the window where it was when it last closed. `show` also makes it visible, and `remember` is false in a test.
+    /// Puts the newest window where it was when it last closed. `app` is the `id` of the app's own window, and `name` that of
+    /// another one, or empty. `show` also makes it visible, and `remember` is false in a test.
     @target(os = "linux", os = "windows")
-    fn place(id: [u8], width: f32, height: f32, show: bool, remember: bool) = "oxy_window_place"
+    fn place(app: [u8], name: [u8], width: f32, height: f32, show: bool, remember: bool) = "oxy_window_place"
     @target(os = "linux", os = "windows")
-    fn add_message(json: [u8]) = "oxy_window_add_message"
+    fn add(kind: u32, json: [u8]) = "oxy_window_add"
     @target(os = "linux", os = "windows")
-    fn next_message() -> i64 = "oxy_window_next_message"
+    fn next(kind: u32) -> i64 = "oxy_window_next"
     @target(os = "linux", os = "windows")
-    fn take_message(mut out: [u8]) = "oxy_window_take_message"
+    fn take(kind: u32, mut out: [u8]) = "oxy_window_take"
 }

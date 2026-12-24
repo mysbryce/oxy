@@ -1,7 +1,10 @@
 namespace oxy.native
 
 /// Makes elements. It carries the app's message type, so that apps never write `<Msg>` themselves.
-@derive(Copy) pub struct Build<Msg> {}
+pub struct Build<Msg> {
+    /// The `id` of the window that this is for. An app with one window does not need it.
+    pub window: str = ""
+}
 
 pub fn Build.div<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Div, "", move props, move children) }
 /// Names the `input` in it. A click anywhere on it flips a checkbox or switch.

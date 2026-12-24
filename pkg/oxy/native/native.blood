@@ -3,11 +3,13 @@ namespace oxy.native
 /// The C side: flat functions that every platform must offer.
 pub extern service NativeSys {
     @target(os = "linux", os = "windows")
-    priv fn change_frame(title_bar: bool, transparent: bool) -> i32 = "oxy_native_change_frame"
+    priv fn change_frame(window: u64, title_bar: bool, transparent: bool) -> i32 = "oxy_native_change_frame"
     @target(os = "linux", os = "windows")
-    priv fn set_area(index: u32, x: f32, y: f32, width: f32, height: f32, moves: bool) = "oxy_native_set_area"
+    priv fn set_area(window: u64, index: u32, x: f32, y: f32, width: f32, height: f32, moves: bool) = "oxy_native_set_area"
     @target(os = "linux", os = "windows")
-    priv fn set_area_count(n: u32) = "oxy_native_set_area_count"
+    priv fn set_area_count(window: u64, n: u32) = "oxy_native_set_area_count"
+    @target(os = "linux", os = "windows")
+    priv fn show(window: u64) = "oxy_native_show"
     @target(os = "linux", os = "windows")
     priv fn pause() = "oxy_native_pause"
     @target(os = "linux", os = "windows")
@@ -23,61 +25,106 @@ pub bundle Host = { ui.WindowHost, NativeSys, oxy.WindowSys }
 /// `sheet` is the app's own style. It is stronger than Oxy's theme and weaker than an element's own props.
 pub fn run<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet = oxy.style.Sheet {}) needs { Host } fails { oxy.Error } {
     if w.one_window && !oxy.WindowSys.first(w.id) { return }
-    show_window(w, move state, update, view, sheet, false) { _page, _scene, _window => true }?
+    show_window(w, move state, update, view, sheet, false) { _id, _page, _scene, _window => true }?
+}
+
+/// One open window. The first one is the app's own, and the app ends when it closes.
+struct Open {
+    number: u64
+    window: oxy.Window
+    /// It stays hidden until it has its frame and its place.
+    ready: bool = false
 }
 
 /// The loop that `run` and `check` share. When `testing`, a turn also comes without any event, and after each one
-/// `go_on` gets what the window shows and says whether to continue.
-fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet, testing: bool, go_on: |Element<Msg>, ui.Scene<Msg>, ui.Window| -> bool) needs { Host } fails { oxy.Error } {
+/// `go_on` gets the `id` of every window and what it shows, and says whether to continue.
+fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet, testing: bool, go_on: |str, Element<Msg>, ui.Scene<Msg>, ui.Window| -> bool) needs { Host } fails { oxy.Error } {
     if !oxy.valid_id(w.id) { fail .BadId }
-    let windows = ui.app.Runner.open<ui.app.Main, Msg>()
+    let windows = ui.app.Runner.open<u64, Msg>()
     defer windows.close()
     let s = move state
-    let styles = if w.transparent { see_through(sheet) } else { sheet.clone() }
+    let clear = see_through(sheet)
     let grips: Vec<Grip> = []
-    // The window stays hidden until it has its frame and its place.
-    let ready = false
+    let open: Vec<Open> = [Open { number: 0, window: w.clone() }]
+    let last: u64 = 0
+    // The same windows again, because Blood does not let two closures of one call read the same list.
+    let drawn = open.clone()
     while windows.next(mut s,
         { _s, mut sh =>
-            sh.window_with(ui.app.MAIN, w.title, ui.app.WindowSpec { kind: .Standard { initial_size: ui.app.Size { w: w.width, h: w.height }, visible: ready } })
-            if testing { sh.frame() }
+            for o in open {
+                sh.window_with(o.number, o.window.title, ui.app.WindowSpec { kind: .Standard { initial_size: ui.app.Size { w: o.window.width, h: o.window.height }, visible: o.ready } })
+                if testing || !o.ready { sh.frame() }
+                if !o.ready { break } // one at a time, so that C can tell which one is new
+            }
         },
-        { _id, s, mut v => show(view(s, Build {}), styles, mut grips, mut v) },
+        { number, s, mut v =>
+            for o in drawn {
+                if o.number == number { show(view(s, Build { window: o.window.id.clone() }), if o.window.transparent { clear } else { sheet }, number, mut grips, mut v) }
+            }
+        },
         { mut s, move msg, mut _cmds => update(mut s, move msg) }) {
-        if !windows.is_open(ui.app.MAIN) { fail .Failed { code: 2 } }
-        if !ready {
-            ready = true
-            let code = if w.title_bar && !w.transparent { 0 } else { NativeSys.change_frame(w.title_bar, w.transparent) }
-            if code != 0 { fail .Failed { code } }
-            oxy.WindowSys.place(w.id, w.width, w.height, false, !testing)
+        if !windows.is_open(0) {
+            if open[0].ready { return }
+            fail .Failed { code: 2 }
+        }
+        open.retain { o => !o.ready || windows.is_open(o.number) }
+        if open.find_index({ o => !o.ready }) is .Some(i) {
+            let new = open[i].window.clone()
+            let number = open[i].number
+            let code = if windows.is_open(number) { NativeSys.change_frame(number, new.title_bar, new.transparent) } else { 2 }
+            if code == 0 {
+                oxy.WindowSys.place(w.id, if number == 0 { "" } else { new.id }, new.width, new.height, false, !testing)
+                open[i].ready = true
+            } else if number == 0 { fail .Failed { code } }
+            else { let _ = open.try_remove(i) }
         }
         if oxy.next_message<Msg>() is .Some(msg) {
-            let _ = windows.send(mut s, ui.app.MAIN, move msg) { mut s, move msg, mut _cmds => update(mut s, move msg) }
+            let _ = windows.send(mut s, 0, move msg) { mut s, move msg, mut _cmds => update(mut s, move msg) }
         }
+        while oxy.next_change() is .Some(change) {
+            match change {
+                .Open(more) => {
+                    if !oxy.valid_id(more.id) { fail .BadId }
+                    if open.find_index({ o => o.window.id == more.id }) is .Some(i) { NativeSys.show(open[i].number) }
+                    else {
+                        last = last + 1
+                        open.push(Open { number: last, window: more.clone() })
+                    }
+                }
+                .Close(id) => {
+                    if id == w.id { return }
+                    open.retain { o => o.window.id != id }
+                }
+            }
+            windows.wake_now()
+        }
+        drawn = open.clone()
         // On Linux, `oxy.desktop` needs a turn now and then, also when nothing happens in the window.
         if NativeSys.share_turn() { windows.set_idle_wait_ms(100) }
-        let more = true
-        if windows.take_slot(0) is .Some(slot) {
-            if !w.title_bar { show_grips(grips, slot.session.scene) }
-            if testing {
-                let app: Element<Msg> = view(s, Build {})
-                let page: Element<Msg> = element(.Body, "", Props {}, [move app])
-                more = go_on(page, slot.session.scene, slot.sh)
+        for o in open {
+            let more = true
+            if windows.find_slot(o.number) is .Some(place) && windows.take_slot(place) is .Some(slot) {
+                if !o.window.title_bar { show_grips(o.number, grips, slot.session.scene) }
+                if testing && o.ready {
+                    let app: Element<Msg> = view(s, Build { window: o.window.id.clone() })
+                    let page: Element<Msg> = element(.Body, "", Props {}, [move app])
+                    more = go_on(o.window.id, page, slot.session.scene, slot.sh)
+                }
+                windows.restore_slot(place, move slot)
             }
-            windows.restore_slot(0, move slot)
+            if !more { return }
         }
-        if !more { return }
     }
 }
 
-/// Tells the window where its own title bar is, after the layout of this turn.
-fn show_grips<Msg>(grips: Vec<Grip>, scene: ui.Scene<Msg>) needs { NativeSys } {
+/// Tells a window where its own title bar is, after the layout of this turn.
+fn show_grips<Msg>(window: u64, grips: Vec<Grip>, scene: ui.Scene<Msg>) needs { NativeSys } {
     let n: u32 = 0
     for g in grips {
-        if scene.rect_of(g.id) is .Some(r) {
-            NativeSys.set_area(n, r.x, r.y, r.w, r.h, g.moves)
+        if g.window == window && scene.rect_of(g.id) is .Some(r) {
+            NativeSys.set_area(window, n, r.x, r.y, r.w, r.h, g.moves)
             n = n + 1
         }
     }
-    NativeSys.set_area_count(n)
+    NativeSys.set_area_count(window, n)
 }

@@ -1,0 +1,17 @@
+/// An app with a second window for its settings. Both windows show the same state, in either front end.
+/// Run `windows.native.main` or `windows.webview.main` from the repository folder.
+namespace windows
+
+@derive(std.Json) pub struct State { name: str = "Ann" }
+@derive(Eq, std.Json) pub enum Msg { Settings, Name(str), Done }
+
+pub const WINDOW: oxy.Window = oxy.Window { id: "oxy-windows-example", title: "Windows", width: 360.0, height: 200.0 }
+pub const SETTINGS: oxy.Window = oxy.Window { id: "settings", title: "Settings", width: 320.0, height: 220.0 }
+
+pub fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys } {
+    match msg {
+        .Settings => oxy.open_window(SETTINGS)
+        .Name(name) => s.name = name.clone()
+        .Done => oxy.close_window(SETTINGS.id)
+    }
+}

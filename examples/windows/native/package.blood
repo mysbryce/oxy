@@ -1,0 +1,10 @@
+Package {
+    name: "windows.native"
+    entry: "windows.native.main"
+    deps: [
+        Dep { name: "windows" }
+        Dep { name: "oxy", allow_ffi: true }
+        Dep { name: "oxy.native", allow_ffi: true }
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+    ]
+}

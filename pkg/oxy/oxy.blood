@@ -1,8 +1,8 @@
 namespace oxy
 
 /// The window an app opens, whichever front end draws it.
-pub struct Window {
-    /// Names the app's own data folder, such as `com.example.notes`.
+@derive(std.Json) pub struct Window {
+    /// Names the app's own data folder, such as `com.example.notes`. For `open_window`, a short name such as `settings`.
     id: str
     title: str
     width: f32 = 800.0

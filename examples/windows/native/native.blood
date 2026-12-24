@@ -1,0 +1,20 @@
+namespace windows.native
+
+pub fn main() fails { oxy.Error } {
+    provide { oxy.native.Host } { oxy.native.run(windows.WINDOW, windows.State {}, windows.update, view)? }
+}
+
+/// `o.window` says which window this is for.
+fn view(s: windows.State, o: oxy.native.Build<windows.Msg>) -> oxy.native.Element<windows.Msg> {
+    if o.window == "settings" {
+        o.div(.{}, [
+            o.input(.{ ariaLabel: "Name", value: s.name.clone() }).onChange(windows.Msg.Name),
+            o.button("Done").onClick(.Done),
+        ])
+    } else {
+        o.div(.{}, [
+            o.h1("Hello, ${s.name}!"),
+            o.button("Settings").onClick(.Settings),
+        ])
+    }
+}

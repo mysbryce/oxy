@@ -5,13 +5,14 @@
 #include <string.h>
 
 Call *oxy_webview_first_call;
+void *oxy_webview_caller;
 static Call *last;
 
-char *oxy_webview_add_call(size_t len) {
+char *oxy_webview_add_call(void *from, size_t len) {
     Call *call = malloc(sizeof *call + len);
     if (!call) return NULL;
     call->next = NULL;
-    call->len = len;
+    call->from = from, call->len = len;
     if (oxy_webview_first_call) last->next = call; else oxy_webview_first_call = call;
     last = call;
     return call->text;
@@ -27,9 +28,11 @@ static void drop_first(void) {
 void oxy_webview_take(uint8_t *out, size_t len) {
     if (!oxy_webview_first_call || oxy_webview_first_call->len != len) return;
     memcpy(out, oxy_webview_first_call->text, len);
+    oxy_webview_caller = oxy_webview_first_call->from;
     drop_first();
 }
 
 void oxy_webview_drop_calls(void) {
     while (oxy_webview_first_call) drop_first();
+    oxy_webview_caller = NULL;
 }

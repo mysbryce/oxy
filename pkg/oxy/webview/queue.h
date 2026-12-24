@@ -8,6 +8,7 @@ enum { OXY_OK = 0, OXY_NO_RUNTIME = 1, OXY_NO_PAGE = 2, OXY_UNSAFE_PAGE = 3, OXY
 
 typedef struct Call {
     struct Call *next;
+    void *from; // the `Window` whose page called
     size_t len;
     char text[]; // UTF-8, not NUL-terminated
 } Call;
@@ -19,5 +20,7 @@ extern Call *oxy_webview_first_call;
 bool oxy_window_has_message(void);
 
 // Adds a call with room for `len` bytes and returns that room, or NULL when there is no memory.
-char *oxy_webview_add_call(size_t len);
+char *oxy_webview_add_call(void *from, size_t len);
+// The `Window` of the call that Blood took last. `oxy_webview_reply` answers it.
+extern void *oxy_webview_caller;
 void oxy_webview_drop_calls(void);

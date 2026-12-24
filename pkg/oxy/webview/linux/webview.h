@@ -3,10 +3,21 @@
 #include "../queue.h"
 #include <webkit/webkit.h>
 
-// shortcut: one webview window per program, make this a per-window allocation when Oxy opens several
-typedef struct App {
-    GtkWidget *window; // NULL once the window has closed
+// One window. A page can still send something while its window closes, so this stays in memory until the program ends.
+typedef struct Window {
+    struct Window *next;
+    char *id;
+    GtkWidget *window; // NULL once it has closed
     WebKitWebView *view;
+    int width, height; // as the app asked for them
+} Window;
+
+// What all windows share.
+typedef struct App {
+    Window *first; // the app's own window. The others follow it, and close with it
+    WebKitWebContext *context;
+    WebKitNetworkSession *session;
+    bool testing;
     char *folder; // NULL when `address` is a web address
     char *address;
     char *sites;  // the websites that the app lists, each with a space before and after it
@@ -19,20 +30,23 @@ typedef struct App {
 #define app oxy_webview_app
 extern App app;
 
+// window.c
+Window *oxy_webview_create_window(const char *id, const char *title, const char *script, int width, int height, bool title_bar, bool transparent);
+
 // frame.c
 extern const char OXY_WEBVIEW_DRAG[];
-void oxy_webview_listen_for_drag(WebKitUserContentManager *content, const char *world);
-void oxy_webview_start_frame(bool title_bar, bool transparent);
+void oxy_webview_listen_for_drag(Window *w, WebKitUserContentManager *content, const char *world);
+void oxy_webview_start_frame(Window *w, bool title_bar, bool transparent);
 
 // page.c
 int32_t oxy_webview_find_page(const char *page);
 void oxy_webview_serve_folder(WebKitWebContext *context);
 
 // bridge.c
-WebKitUserContentManager *oxy_webview_listen(const char *script);
+WebKitUserContentManager *oxy_webview_listen(Window *w, const char *script);
 
 // place.c
-void oxy_webview_place(const char *id, int width, int height);
+void oxy_webview_place(Window *w);
 
 // rules.c
-void oxy_webview_start_rules(void);
+void oxy_webview_start_rules(Window *w);

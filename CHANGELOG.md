@@ -4,6 +4,15 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.7.1 - 2026-12-24
+
+Not published yet.
+
+### Added
+
+- An app can open more windows: `oxy.open_window` and `oxy.close_window`. All of them show the same state. A native `view` reads `o.window`, and a page reads `oxy.window`, to know which one it is.
+- A test can use every window: `.Window("settings")` does the next steps in that one.
+
 ## 0.7.0 - 2026-12-24
 
 Not published yet.

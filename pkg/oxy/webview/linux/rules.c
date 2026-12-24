@@ -36,6 +36,6 @@ static gboolean decide(WebKitWebView *view, WebKitPolicyDecision *decision, WebK
     return TRUE;
 }
 
-void oxy_webview_start_rules(void) {
-    g_signal_connect(app.view, "decide-policy", G_CALLBACK(decide), NULL);
+void oxy_webview_start_rules(Window *w) {
+    g_signal_connect(w->view, "decide-policy", G_CALLBACK(decide), NULL);
 }

@@ -3,9 +3,10 @@
 #include <stdint.h>
 #include <time.h>
 
-int32_t oxy_native_change_frame(bool title_bar, bool transparent) { (void)title_bar, (void)transparent; return 0; }
-void oxy_native_set_area(uint32_t index, float x, float y, float width, float height, bool moves) { (void)index, (void)x, (void)y, (void)width, (void)height, (void)moves; }
-void oxy_native_set_area_count(uint32_t n) { (void)n; }
+int32_t oxy_native_change_frame(uint64_t window, bool title_bar, bool transparent) { (void)window, (void)title_bar, (void)transparent; return 0; }
+void oxy_native_set_area(uint64_t window, uint32_t index, float x, float y, float width, float height, bool moves) { (void)window, (void)index, (void)x, (void)y, (void)width, (void)height, (void)moves; }
+void oxy_native_set_area_count(uint64_t window, uint32_t n) { (void)window, (void)n; }
+void oxy_native_show(uint64_t window) { (void)window; }
 
 // Ten milliseconds, for a test that waits for the window.
 void oxy_native_pause(void) { nanosleep(&(struct timespec){.tv_nsec = 10000000}, NULL); }

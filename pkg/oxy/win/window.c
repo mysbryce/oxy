@@ -5,6 +5,7 @@
 #include <shlobj.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 // The size that the app asked for is kept too, so that a new size in the app's code wins over an old place.
 typedef struct Place {
@@ -12,11 +13,16 @@ typedef struct Place {
     float width, height;
 } Place;
 
-// shortcut: one window per program, keep these for each window when Oxy opens several
+// What a window remembers until it closes.
+typedef struct Memory {
+    float width, height;
+    wchar_t file[MAX_PATH * 3]; // empty when it does not save its place
+} Memory;
+
 static wchar_t name[MAX_PATH]; // of the mutex that says the app is open, and of the mark on its window
-static wchar_t folder[MAX_PATH * 2], file[MAX_PATH * 2 + 16];
+static wchar_t folder[MAX_PATH * 2];
 static HANDLE mine;
-static float asked_width, asked_height;
+static const wchar_t PLACED[] = L"oxy-placed"; // the mark on every window that `oxy_window_place` has seen
 
 static void take_id(const uint8_t *id, size_t len) {
     wchar_t wide[MAX_PATH] = {0};
@@ -26,7 +32,6 @@ static void take_id(const uint8_t *id, size_t len) {
     folder[0] = 0;
     if (SUCCEEDED(SHGetKnownFolderPath(&FOLDERID_LocalAppData, 0, NULL, &base)) && wcslen(base) < MAX_PATH) {
         swprintf_s(folder, ARRAYSIZE(folder), L"%ls\\%ls", base, wide);
-        swprintf_s(file, ARRAYSIZE(file), L"%ls\\window.ini", folder);
     }
     CoTaskMemFree(base);
 }
@@ -60,39 +65,50 @@ bool oxy_window_first(const uint8_t *id, size_t len) {
     return true;
 }
 
-static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l, UINT_PTR id, DWORD_PTR unused) {
-    (void)id, (void)unused;
+static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l, UINT_PTR id, DWORD_PTR data) {
+    Memory *memory = (Memory *)data;
     if (message == WM_DESTROY || (message == WM_ENDSESSION && w)) {
-        Place now = {.at = {.length = sizeof now.at}, .width = asked_width, .height = asked_height};
-        if (folder[0] && GetWindowPlacement(window, &now.at)) {
+        Place now = {.at = {.length = sizeof now.at}, .width = memory->width, .height = memory->height};
+        if (memory->file[0] && GetWindowPlacement(window, &now.at)) {
             SHCreateDirectoryExW(NULL, folder, NULL);
-            WritePrivateProfileStructW(L"window", L"place", &now, sizeof now, file);
+            WritePrivateProfileStructW(L"window", L"place", &now, sizeof now, memory->file);
         }
-        RemovePropW(window, name);
+        RemovePropW(window, name), RemovePropW(window, PLACED);
     }
+    if (message == WM_NCDESTROY) RemoveWindowSubclass(window, on_message, id), free(memory);
     return DefSubclassProc(window, message, w, l);
 }
 
-static BOOL CALLBACK is_ours(HWND window, LPARAM found) {
+static BOOL CALLBACK is_new(HWND window, LPARAM found) {
     wchar_t class[32];
     if (!GetClassNameW(window, class, ARRAYSIZE(class)) || (wcscmp(class, L"OxyWebview") && wcscmp(class, L"BloodUiWindowClass"))) return TRUE;
+    if (GetPropW(window, PLACED)) return TRUE;
     *(HWND *)found = window;
     return FALSE;
 }
 
-// Puts this thread's window where it was when it last closed. Windows moves it when that place is on no screen now.
-void oxy_window_place(const uint8_t *id, size_t len, float width, float height, bool show, bool remember) {
+// This thread's window that `oxy_window_place` has not seen yet. A front end opens one at a time.
+HWND oxy_window_newest(void) {
     HWND window = NULL;
-    EnumThreadWindows(GetCurrentThreadId(), is_ours, (LPARAM)&window);
-    if (!window) return;
+    EnumThreadWindows(GetCurrentThreadId(), is_new, (LPARAM)&window);
+    return window;
+}
+
+// Puts the newest window where it was when it last closed. Windows moves it when that place is on no screen now.
+void oxy_window_place(const uint8_t *app, size_t app_len, const uint8_t *which, size_t which_len, float width, float height, bool show, bool remember) {
+    HWND window = oxy_window_newest();
+    Memory *memory = window ? calloc(1, sizeof *memory) : NULL;
+    if (!memory) return;
+    SetPropW(window, PLACED, window);
+    memory->width = width, memory->height = height;
     Place old = {0};
     if (remember) {
-        take_id(id, len);
-        asked_width = width, asked_height = height;
-        SetPropW(window, name, window);
-        SetWindowSubclass(window, on_message, 1, 0);
-        if (!folder[0] || !GetPrivateProfileStructW(L"window", L"place", &old, sizeof old, file) || old.width != width || old.height != height) old = (Place){0};
+        take_id(app, app_len);
+        if (!which_len) SetPropW(window, name, window);
+        if (folder[0]) swprintf_s(memory->file, ARRAYSIZE(memory->file), L"%ls\\window%ls%.*hs.ini", folder, which_len ? L"-" : L"", (int)min(which_len, 200), (const char *)which);
+        if (!folder[0] || !GetPrivateProfileStructW(L"window", L"place", &old, sizeof old, memory->file) || old.width != width || old.height != height) old = (Place){0};
     }
+    SetWindowSubclass(window, on_message, 1, (DWORD_PTR)memory);
     if (old.at.length == sizeof old.at) {
         bool large = old.at.showCmd == SW_SHOWMAXIMIZED || (old.at.showCmd == SW_SHOWMINIMIZED && old.at.flags & WPF_RESTORETOMAXIMIZED);
         old.at.flags = 0;
