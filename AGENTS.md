@@ -65,6 +65,14 @@ blood build <pkg>.main -o app.exe    # add --release for an optimized build
 
 `blood fmt` is not implemented.
 
+## Find code
+
+Search first, and open only the part of a file you need. This also applies after a context summary. Tell every agent you start to follow this section.
+
+- `blood map --sig 'oxy.*'` lists everything in our packages with signatures, in about 25 lines. `blood map --sig examples` does the same for the examples. It is offline and always current.
+- `blood show oxy.webview.serve` prints one definition with its docs. Add `--callers` to see what uses it.
+- Blood's index does not cover C. Our only C file is `webview/webview_win.c`; search it as text, and leave out `webview/webview2/`, which is Microsoft's.
+
 ## Blood reference
 
 Blood is pre-alpha and breaks compatibility between releases. Do not write it from memory or by analogy with Rust. Look things up offline with the installed compiler:
