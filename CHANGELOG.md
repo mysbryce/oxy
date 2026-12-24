@@ -4,6 +4,8 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.7.12 - 2026-12-25
+
 ### Added
 
 - Native apps have charts: `o.chart` with `o.series` draws bars, stacked bars, lines, areas, a pie or a donut, and shows the numbers under the mouse.
