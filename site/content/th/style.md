@@ -24,12 +24,12 @@
 | เรื่อง | ชื่อ |
 |---|---|
 | ตำแหน่ง | `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `overflow` |
-| ขนาด | `width`, `height`, `min-width`, `max-width`, `min-height`, `max-height` |
+| ขนาด | `width`, `height`, `min-width`, `max-width`, `min-height`, `max-height`, `aspect-ratio` |
 | หน้าตา | `background`, `color`, `border-color`, `border-width`, `border-radius`, `box-shadow`, `opacity` |
 | ข้อความ | `font-family`, `font-size`, `font-weight`, `text-align` |
 | หน้าต่าง | `app-region: drag` สำหรับส่วนที่ใช้ลากหน้าต่าง |
 
-ขนาดมีหน่วยเป็น `px` สำหรับ `width` และ `height` ค่า `100%` คือเต็มพื้นที่ที่มี ส่วน `fit-content` คือเท่าที่เนื้อหาต้องใช้ `padding` และ `border-radius` ใส่ได้หนึ่งถึงสี่ค่า และแต่ละด้านแต่ละมุมก็มีชื่อของตัวเอง เช่น `padding-left` และ `border-top-left-radius` ส่วน `overflow` เป็น `auto` เพื่อให้เลื่อนได้ หรือ `hidden` เพื่อตัดส่วนที่เกินทิ้ง สีเขียนแบบไหนก็ได้ที่ CSS มี ทั้ง hex, `rgb()`, `hsl()`, `oklch()` หรือชื่อสี
+ขนาดมีหน่วยเป็น `px` สำหรับ `width` และ `height` ค่า `100%` คือเต็มพื้นที่ที่มี ส่วน `fit-content` คือเท่าที่เนื้อหาต้องใช้ `padding` และ `border-radius` ใส่ได้หนึ่งถึงสี่ค่า และแต่ละด้านแต่ละมุมก็มีชื่อของตัวเอง เช่น `padding-left` และ `border-top-left-radius` `aspect-ratio: 16 / 9` คำนวณความสูงจากความกว้าง หรือคำนวณความกว้างให้ถ้ากำหนดไว้แค่ความสูง ในโค้ด Blood เขียนเป็นตัวเลข: `.aspectRatio(16.0 / 9.0)` ถ้าเป็นรูป รูปจะถูกยืดให้ได้สัดส่วนนั้น ส่วน `overflow` เป็น `auto` เพื่อให้เลื่อนได้ หรือ `hidden` เพื่อตัดส่วนที่เกินทิ้ง สีเขียนแบบไหนก็ได้ที่ CSS มี ทั้ง hex, `rgb()`, `hsl()`, `oklch()` หรือชื่อสี
 
 ## กฎไหนชนะ
 
@@ -42,6 +42,17 @@
 [code]
 
 `monospace` คือฟอนต์สำหรับโค้ดของระบบ ถ้าไม่ใส่ `font-family` ข้อความจะใช้ฟอนต์ปกติของระบบ
+
+## จากขวาไปซ้าย
+
+ภาษาอาหรับ ฮีบรู และเปอร์เซียเริ่มจากทางขวา ถ้าใส่ `dir: "rtl"` ที่ element แรก ทั้งหน้าต่างก็จะเริ่มจากทางขวาด้วย ถ้าใส่ที่ element อื่น จะมีผลเฉพาะข้างในของตัวนั้น
+
+[code]
+
+แถว เมนู สไลเดอร์ ปุ่มลูกศร และธีมของ Oxy จะกลับด้านให้ทั้งหมด แต่ในไฟล์ style ของคุณ `left` ยังเป็นซ้ายเสมอเหมือนใน CSS ส่วนกราฟกับ `code` เรียงจากซ้ายไปขวาตลอด
+
+> [!WARNING]
+> ตอนนี้ Blood ยังเขียนภาษาเหล่านี้ไม่ถูกต้อง บน Windows ตัวอักษรเรียงผิดลำดับ ส่วนบน Linux จะผิดเมื่อข้อความมีตัวเลขหรืออักษรละตินปนอยู่ หรือยาวเกินหนึ่งบรรทัด ระหว่างที่รอ Blood แก้ ([blood#2076](https://github.com/anomalyco/blood/issues/2076), [blood#2487](https://github.com/anomalyco/blood/issues/2487)) จึงพร้อมใช้แค่การจัดวางเท่านั้น
 
 ## ส่วนที่ระบบกำหนด
 

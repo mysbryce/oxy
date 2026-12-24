@@ -24,12 +24,12 @@ Un error detiene `oxy dev` y `oxy build`, que indican en qué línea está.
 | Para | Nombres |
 |---|---|
 | Posición | `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `overflow` |
-| Tamaño | `width`, `height`, `min-width`, `max-width`, `min-height`, `max-height` |
+| Tamaño | `width`, `height`, `min-width`, `max-width`, `min-height`, `max-height`, `aspect-ratio` |
 | Aspecto | `background`, `color`, `border-color`, `border-width`, `border-radius`, `box-shadow`, `opacity` |
 | Texto | `font-family`, `font-size`, `font-weight`, `text-align` |
 | Ventana | `app-region: drag` para la parte que mueve la ventana |
 
-Los tamaños van en `px`. En `width` y `height`, `100%` es todo el espacio que hay, y `fit-content` es lo que necesita el contenido. `padding` y `border-radius` admiten de uno a cuatro tamaños, y cada lado y cada esquina tiene también su nombre, como `padding-left` y `border-top-left-radius`. `overflow` es `auto` para poder desplazarse, o `hidden` para cortar lo que no cabe. Los colores se escriben de cualquier forma que admita CSS: hexadecimal, `rgb()`, `hsl()`, `oklch()` o un nombre.
+Los tamaños van en `px`. En `width` y `height`, `100%` es todo el espacio que hay, y `fit-content` es lo que necesita el contenido. `padding` y `border-radius` admiten de uno a cuatro tamaños, y cada lado y cada esquina tiene también su nombre, como `padding-left` y `border-top-left-radius`. `aspect-ratio: 16 / 9` calcula la altura a partir de la anchura, o la anchura a partir de la altura si solo esta tiene un tamaño. En Blood es un número: `.aspectRatio(16.0 / 9.0)`. Una imagen se estira hasta tener esa forma. `overflow` es `auto` para poder desplazarse, o `hidden` para cortar lo que no cabe. Los colores se escriben de cualquier forma que admita CSS: hexadecimal, `rgb()`, `hsl()`, `oklch()` o un nombre.
 
 ## Qué regla gana
 
@@ -42,6 +42,17 @@ Pon el archivo en la carpeta de la app y dale nombre una sola vez. `oxy build` l
 [code]
 
 `monospace` es la fuente del sistema para código. Sin `font-family`, el texto usa la fuente normal del sistema.
+
+## De derecha a izquierda
+
+El árabe, el hebreo y el persa empiezan por la derecha. Con `dir: "rtl"` en el primer elemento, toda la ventana también. En otro elemento, solo afecta a lo que tiene dentro.
+
+[code]
+
+Las filas, los menús, los deslizadores, las flechas del teclado y el tema de Oxy se dan la vuelta. En tus archivos de estilo, `left` sigue siendo la izquierda, como en CSS. Los gráficos y `code` van siempre de izquierda a derecha.
+
+> [!WARNING]
+> Blood todavía no escribe bien estos idiomas. En Windows las letras salen en el orden equivocado, y en Linux también si el texto tiene números o letras latinas, o más de una línea. Hasta que Blood lo corrija ([blood#2076](https://github.com/anomalyco/blood/issues/2076), [blood#2487](https://github.com/anomalyco/blood/issues/2487)), solo está listo el diseño de la ventana.
 
 ## Lo que decide el sistema
 

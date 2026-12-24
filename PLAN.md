@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: nothing.** Done: tasks 1 to 7, and 10 to 33. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)). Task 34 also waits for Blood ([blood#2249](https://github.com/anomalyco/blood/issues/2249)).
+**Now: nothing.** Done: tasks 1 to 7, 10 to 33, and 35. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)). Task 34 also waits for Blood ([blood#2249](https://github.com/anomalyco/blood/issues/2249)).
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.
@@ -24,7 +24,7 @@ Work from top to bottom. Finish one task before starting the next.
    Done when one small example app runs both ways.
 
 6. **Run tests automatically.**
-   Avrea checks, lints and tests every change, and GitHub shows the result.
+   Our own computer checks, lints and tests every change, Avrea those from other people, and GitHub shows the result.
    Done when a broken change is marked as failed.
 
 7. **Build the native components.**
@@ -139,3 +139,7 @@ Work from top to bottom. Finish one task before starting the next.
 34. **Add a text field with several lines to native apps.**
     Waits for Blood: its `ui` draws such a field, but does not send it the keyboard yet.
     Done when somebody can write a note of several lines in the components example, on Windows and Linux.
+
+35. **Add charts, a navigation menu and windows from right to left.**
+    Also groups of avatars, a fixed shape for an element, and the right mouse button on Linux.
+    Done when the components example shows each one on Windows and Linux.
