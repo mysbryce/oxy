@@ -17,12 +17,12 @@ function Start-Oxy($name, $verb, $log) {
     $extra = if ($log) { @{ RedirectStandardError = $log; RedirectStandardOutput = "$log.out" } } else { @{} }
     $run = Start-Process $oxy $verb -WorkingDirectory "$temp\$name" -NoNewWindow -PassThru @extra
     $null = $run.Handle
-    $run
+    $run | Add-Member log $log -PassThru
 }
 
 function Stop-Oxy($run, $code) {
     if (-not $run.WaitForExit(60000)) { $run.Kill(); throw 'oxy kept running' }
-    if ($run.ExitCode -ne $code) { throw "oxy ended with exit code $($run.ExitCode)" }
+    if ($run.ExitCode -ne $code) { throw "oxy ended with exit code $($run.ExitCode): $(if ($run.log) { [IO.File]::ReadAllText($run.log) })" }
 }
 
 # The window that `oxy dev` opened. The first build of a new app takes a while.

@@ -27,7 +27,8 @@ fn write_installer(app: Project, folder: str) needs { std.sys.Fs } fails { Stop 
 /// Makes `NAME-VERSION-setup.exe`: the installer's window, with the installer for Windows inside.
 fn write_setup(app: Project, msi: str) -> str needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, PackSys } fails { Stop } {
     let own = is_there("$INSTALLER/package.blood")
-    let work = if own { INSTALLER } else { ".blood/oxy-installer" }
+    // Not in `.blood`: Blood refuses to build a second time in a folder that is inside one.
+    let work = if own { INSTALLER } else { "$OUT/.installer" }
     if !own { write_installer(app, work)? }
     let name = field(read_file("$work/package.blood")?, "name")
     say("building the installer's window...")

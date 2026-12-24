@@ -47,7 +47,7 @@ try {
         Start-Process 'new-updates://open?id=5'
         $script:app = Find-Updated
         $null = $app.Handle
-        Wait-Text 'Link: new-updates://open?id=5'
+        Wait-Text 'Link: new-updates://open/?id=5' # Windows adds the slash
         Start-Process 'new-updates://second'
         Wait-Text 'Link: new-updates://second'
         $open = @(Get-Process new-updates)
