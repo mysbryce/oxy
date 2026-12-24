@@ -16,6 +16,7 @@ fn content(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
             ])
             _ => o.card(.{}, [
                 o.div(.{ className: "row" }, [o.avatar("AL", .{ src: "brand/icon.png", alt: "Ada" }), o.avatar("AL"), o.div(.{ gap: 2.0, flexGrow: 1.0 }, [o.span("Ada Lovelace"), o.p("ada@example.com")]), o.badge("Admin"), o.badge("New", .{ variant: "secondary" }), o.badge("Late", .{ variant: "danger" })]),
+                o.item("Shared with", "Everybody in your team", [o.avatar_group([o.avatar("AL"), o.avatar("GH"), o.avatar("KJ"), o.avatar("+3")])]),
                 o.item("Storage", "12 of 20 GB", [o.progress(.{ value: "60", width: 120.0, ariaLabel: "Storage" })]),
                 o.div(.{ className: "row" }, [o.spinner(), o.skeleton(.{ width: 180.0 }), o.code("oxy dev"), o.kbd("F5")]),
             ])

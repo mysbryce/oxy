@@ -129,15 +129,21 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
         l.width = thick
     }
     if tag == .Dialog && (p.side == "top" || p.side == "bottom") { l.width = .Some(oxy.style.FULL) }
+    if l.aspectRatio > 0.0 { keep_shape(mut l, spot.window, id, m, mut notes) }
     let hugs = tag == .Button || tag == .Span || tag == .A || tag == .Kbd || tag == .Code || tag == .I || (spot.in_row && tag != .Input && tag != .Select && tag != .Progress && tag != .Td && tag != .Th)
     let fits = l.width == .Some(oxy.style.FIT)
     let w: ui.Sizing = if l.width is .Some(n) && !fits { sizing(n) } else if (hugs || fits) && !(spot.in_row && grows) { .Hug } else { .Fill }
     let tall = tag == .Body || (!spot.in_row && grows) || (tag == .Dialog && (p.side == "left" || p.side == "right"))
     let h: ui.Sizing = if l.height is .Some(n) { sizing(n) } else if tall { .Fill } else { .Hug }
+    if p.title.len() > 0 {
+        notes.tips.push(Tip { window: spot.window, id, shows: true })
+        if m.tip == .Some(id) { fronts.push(Front { path: path.clone(), parent: parent.clone(), anchor: id, kind: .Tip }) }
+        // `ui` draws the `:hover` colors only of a control.
+        if m.tip == .Some(id) && l.background.hover is .Some(over) { l.background.normal = .Some(over) }
+    }
     // Otherwise a click on an empty part of a menu goes through it, and closes it.
     let style = v.style(ui.Style { overlay: spot.shows, blocks_input: spot.shows, ..paint(l) })
     let box = ui.Box { style, w, h, gap: l.gap, align: l.align, justify: l.justify, min_w: std.f32.max(l.minWidth, spot.least), max_w: l.maxWidth, min_h: l.minHeight, max_h: l.maxHeight }
-    if p.title.len() > 0 && v.hover_within(id) { fronts.push(Front { path: path.clone(), parent: parent.clone(), anchor: id, kind: .Tip }) }
 
     if is_toggle(e.nodes[ix]) {
         // Inside a label, the label is the control and this is only its picture.
@@ -159,6 +165,10 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
     }
     if tag == .Progress {
         progress(p, key, l, ui.Box { style, w, h }, mut v)
+        return
+    }
+    if e.nodes[ix].chart is .Some(c) {
+        chart(e, sheet, m, mut path, c, key, id, spot, l, box, mut notes, mut fronts, mut v)
         return
     }
     if tag == .Img {
@@ -213,6 +223,17 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
     else { v.col(key, box) { mut v => if tag == .Dialog && p.role != "status" { v.describe_dialog() }; drawing(e, ix, l, mut v); clickable(e, ix, id, spot, mut notes, mut v); show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
 }
 
+/// Makes the missing size out of the other one. A width that only the layout knows comes from the drawing before.
+fn keep_shape(mut l: Look, window: u64, id: ui.Id, m: Memory, mut notes: Notes) {
+    if l.height is .Some(h) && h < oxy.style.FULL {
+        if l.width is .None { l.width = .Some(h * l.aspectRatio) }
+        return
+    }
+    if l.width is .Some(w) && w < oxy.style.FULL { l.height = .Some(w / l.aspectRatio); return }
+    notes.wants.push(Want { window, id })
+    if m.place(id) is .Some(at) { l.height = .Some(at.w / l.aspectRatio) }
+}
+
 fn sizing(n: f32) -> ui.Sizing { if n == oxy.style.FULL { .Fill } else if n == oxy.style.FIT { .Hug } else { ui.Sizing.fixed(n) } }
 
 /// `ui` draws no background behind a text, so such a text is in a box of its own.
@@ -236,9 +257,12 @@ fn show_kids<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory,
     while at < ix + e.nodes[ix].size {
         // Of a closed `details`, only the first child shows.
         if place > 0 && spot.fold is .Some(_) && !spot.unfolded { return }
-        path.push(at)
-        show_at(e, sheet, m, mut path, parent, Spot { place, ..spot.clone() }, mut notes, mut fronts, mut v)
-        let _ = path.pop() ?? 0
+        let drawn = e.nodes[at].chart is .Some(c) && c.kind == .Series // by the chart that it is in
+        if !drawn {
+            path.push(at)
+            show_at(e, sheet, m, mut path, parent, Spot { place, ..spot.clone() }, mut notes, mut fronts, mut v)
+            let _ = path.pop() ?? 0
+        }
         at = at + e.nodes[at].size
         place = place + 1
     }

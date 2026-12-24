@@ -1,0 +1,53 @@
+namespace oxy.native
+
+test "the numbers at the side are round, and 0 is one of them" {
+    let cases: Vec<(f32, f32, Axis)> = [
+        (0.0, 305.0, Axis { low: 0.0, high: 400.0, step: 100.0 })
+        (20.0, 70.0, Axis { low: 0.0, high: 80.0, step: 20.0 })
+        (-30.0, 70.0, Axis { low: -50.0, high: 75.0, step: 25.0 })
+        (-8.0, -2.0, Axis { low: -8.0, high: 0.0, step: 2.0 })
+        (0.0, 0.0, Axis { low: 0.0, high: 1.0, step: 1.0 })
+    ]
+    for (low, high, want) in cases {
+        let got = axis(low, high)
+        assert got.low == want.low && got.high == want.high && got.step == want.step
+    }
+    let ink = ui.Color.clear()
+    let lines: Vec<Line> = [Line { name: "a", values: [3.0, -1.0], ink }, Line { name: "b", values: [4.0, -2.0, 5.0], ink }]
+    assert ends(lines, true) == (-3.0, 7.0) && ends(lines, false) == (-2.0, 5.0)
+    assert !last(lines, 0, 0) && last(lines, 0, 1)
+}
+
+fn kilos(n: f32) -> str { "${digits(n.to_f64())} kg" }
+fn plot(o: Build<Msg>, type: str, variant: str) -> Element<Msg> {
+    let series: Vec<Element<Msg>> = if type == "pie" { [o.series("Apples", [3.0]), o.series("Pears", [1.0]), o.series("None", [])] } else { [o.series("Apples", [3.0, -1.0]), o.series("Pears", [4.0, std.f32.NAN])] }
+    o.chart(["May", "June"], move series, .{ type: type.clone(), variant: variant.clone(), ariaLabel: "Fruit" }, .Some(kilos))
+}
+
+/// What `ui` draws for a chart: the marks of its frame and its bars, and the lines of the others.
+struct Drawn { type: str, variant: str = "", marks: u64 = 0, lines: u64 = 0, says: str }
+
+test "a chart draws its numbers, and says them to a screen reader" {
+    let o: Build<Msg> = Build {}
+    for t in [
+        Drawn { type: "bar", marks: 10, says: "Fruit\nMay\nApples 3 kg\nPears 4 kg\nJune\nApples -1 kg" }
+        Drawn { type: "bar", variant: "stacked", marks: 11, says: "June" }
+        Drawn { type: "line", marks: 4, lines: 2, says: "Pears 4 kg" }
+        Drawn { type: "pie", lines: 2, says: "Fruit\nApples 3 kg\nPears 1 kg\nNone 0 kg" }
+    ] {
+        let places: Vec<Place> = []
+        for turn in 0..3 {
+            let notes = Notes { testing: true }
+            let shell = ui.FakeShell {}
+            let w = ui.Scene.open<Event<Msg>>(64, 400.0, 600.0)
+            let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v => show(plot(o, t.type, t.variant), SHEET, 0, Memory { places: places.clone() }, mut notes, mut v) })
+            places = []
+            for want in notes.wants { if w.rect_of(want.id) is .Some(at) { places.push(Place { id: want.id, at }) } }
+            if turn < 2 { continue }
+            assert w.slab.v.decl.paints.len() == t.marks
+            assert w.slab.v.decl.strokes.len() == t.lines
+            assert notes.texts[0].text.contains(t.says)
+            assert notes.tips.len() == (if t.type == "pie" { 0 } else { 2 })
+        }
+    }
+}

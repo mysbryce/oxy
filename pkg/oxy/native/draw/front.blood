@@ -91,6 +91,7 @@ fn show_front<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory
     if f.kind == .Card {
         // It stays while the mouse is on it, so that a link in it can be clicked.
         if v.hover_within(panel) { notes.over = .Some(Want { window, id: f.anchor }) }
+        notes.tips.push(Tip { window, id: panel, shows: false })
         v.stack("front$number", ui.Box { style: over, w: .Fill, h: .Fill }) { mut v =>
             v.col("place", ui.Box { w: .Fill, h: .Fill, pad }) { mut v => show_at(e, sheet, m, mut path, f.parent, Spot { window, shows: true, scope: .Some(panel) }, mut notes, mut fronts, mut v) }
         }
@@ -98,6 +99,7 @@ fn show_front<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory
     }
     let spot = Spot { window, shows: true, front: .Some(notes.fronts.len()), in_menu: f.kind == .Menu, select: f.select, group: f.group, scope: .Some(panel), beside: f.beside.clone(), least: if f.select is .Some(_) { at.w } else { 0.0 } }
     notes.fronts.push(Shown { window, id: f.anchor, first: .None })
+    notes.tips.push(Tip { window, id: v.scope_id().child("front$number"), shows: false })
     let close: Option<Event<Msg>> = .Some(Event.Close)
     v.stack("front$number", ui.Box { style: over, w: .Fill, h: .Fill }) { mut v =>
         back(close, true, mut v)

@@ -1,0 +1,222 @@
+namespace oxy.native
+
+/// One series, with the color that the theme or a style file gives it.
+struct Line { name: str, values: Vec<f32>, ink: ui.Color }
+/// The value for a label, or none when it is missing. `NAN` is a missing one too.
+fn Line.at(l: Line, i: u64) -> Option<f32> { if i < l.values.len() && std.f32.is_finite(l.values[i]) { .Some(l.values[i]) } else { .None } }
+
+/// The numbers at the side of a chart.
+@derive(Copy) struct Axis { low: f32, high: f32, step: f32 }
+
+/// Round numbers around the values. There are about four steps, and 0 is always one of them.
+fn axis(low: f32, high: f32) -> Axis {
+    let (from, to) = (std.f32.min(0.0, low), std.f32.max(0.0, high))
+    if to - from <= 0.0 { return Axis { low: 0.0, high: 1.0, step: 1.0 } }
+    let ten = std.f32.pow(10.0, std.f32.floor(std.f32.log10((to - from) / 4.0)))
+    let part = (to - from) / 4.0 / ten
+    let step = ten * (if part <= 1.0 { 1.0 } else if part <= 2.0 { 2.0 } else if part <= 2.5 { 2.5 } else if part <= 5.0 { 5.0 } else { 10.0 })
+    Axis { low: std.f32.floor(from / step) * step, high: std.f32.ceil(to / step) * step, step }
+}
+
+/// The smallest and the largest sum of a label's bars, or the smallest and the largest value.
+fn ends(lines: Vec<Line>, stacked: bool) -> (f32, f32) {
+    let (low, high): (f32, f32) = (0.0, 0.0)
+    let longest: u64 = 0
+    for l in lines { longest = std.num.max<u64>(longest, l.values.len()) }
+    for i in 0..longest {
+        let (down, up): (f32, f32) = (0.0, 0.0)
+        for l in lines {
+            let n = l.at(i) ?? 0.0
+            if n < 0.0 { down = if stacked { down + n } else { std.f32.min(down, n) } } else { up = if stacked { up + n } else { std.f32.max(up, n) } }
+        }
+        low = std.f32.min(low, down)
+        high = std.f32.max(high, up)
+    }
+    (low, high)
+}
+
+/// Where the values of a chart are in it, in points.
+@derive(Copy) struct Frame { left: f32, top: f32, right: f32, bottom: f32, axis: Axis }
+fn Frame.y(f: Frame, value: f32) -> f32 { f.bottom - (value - f.axis.low) / (f.axis.high - f.axis.low) * (f.bottom - f.top) }
+
+fn chart<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, mut path: Vec<u64>, c: Chart, key: str, id: ui.Id, spot: Spot, l: Look, box: ui.Box, mut notes: Notes, mut fronts: Vec<Front>, mut v: ui.View<Event<Msg>>) {
+    let ix = path[path.len() - 1]
+    let lines: Vec<Line> = []
+    let told = e.nodes[ix].props.ariaLabel.clone()
+    let at = ix + 1
+    while at < ix + e.nodes[ix].size {
+        if e.nodes[at].chart is .Some(own) {
+            path.push(at)
+            lines.push(Line { name: e.nodes[at].text.clone(), values: own.values.clone(), ink: color(look(e, sheet, path, l).color.normal) ?? ui.Color.clear() })
+            let _ = path.pop() ?? 0
+        } else { told = "$told\n${e.nodes[at].props.title}" }
+        at = at + e.nodes[at].size
+    }
+    let inner = Spot { window: spot.window, in_row: true, front: spot.front, scope: spot.scope }
+    notes.wants.push(Want { window: spot.window, id: id.child("plot") })
+    let place = m.place(id.child("plot")) ?? ui.Rect.new(0.0, 0.0, 0.0, 0.0)
+    if c.kind == .Pie || c.kind == .Donut {
+        for line in lines { told = "$told\n${slice_name(line, c)}" }
+        notes.text(spot, told.trim())
+        v.row(key, ui.Box { align: .Center, ..box }) { mut v =>
+            v.stack("plot", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                say(told.trim(), mut v)
+                slices(lines, c.kind == .Donut, place, mut v)
+            }
+            v.col("names", ui.Box { w: .Hug, gap: 8.0 }) { mut v => legend(lines, c, l, mut v) }
+        }
+        return
+    }
+    notes.text(spot, told.trim())
+    v.col(key, box) { mut v =>
+        v.stack("plot", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            if place.w > 0.0 && place.h > 0.0 {
+                // `ui` paints only on something that has no children yet, so the frame and the bars come first.
+                let f = frame(c, lines, l, place, mut v)
+                if c.kind == .Bars || c.kind == .Stacked { bars(lines, c.kind == .Stacked, c.labels.len(), f, mut v) }
+                say(told.trim(), mut v)
+                if c.kind == .Lines || c.kind == .Areas {
+                    for k in 0..lines.len() { trace(lines[k], k, c.kind == .Areas, c.labels.len(), f, place, mut v) }
+                }
+                let pad = ui.Insets { left: f.left, top: f.top, right: 0.0, bottom: place.h - f.bottom }
+                v.row("parts", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { pad }) }) { mut v => show_kids(e, sheet, m, mut path, l, inner, mut notes, mut fronts, mut v) }
+            }
+        }
+        if lines.len() > 1 { v.row("names", ui.Box { w: .Fill, gap: 16.0, justify: .Center }) { mut v => legend(lines, c, l, mut v) } }
+    }
+}
+
+/// All the numbers as a text that nobody sees, for a screen reader.
+fn say<Msg>(told: str, mut v: ui.View<Msg>) { v.text_box("told", told, .Fill, .Fill, v.style(ui.Style { color: .Some(ui.Color.clear()) })) }
+
+fn slice_name(line: Line, c: Chart) -> str { "${line.name} ${c.text(line.at(0) ?? 0.0)}" }
+
+fn legend<Msg>(lines: Vec<Line>, c: Chart, l: Look, mut v: ui.View<Msg>) {
+    v.decorative()
+    for k in 0..lines.len() {
+        v.row("name$k", ui.Box { w: .Hug, gap: 6.0, align: .Center }) { mut v =>
+            v.rect("dot", ui.Box { style: v.style(ui.Style { bg: .Some(lines[k].ink), radius: 2.0 }), w: ui.Sizing.fixed(9.0), h: ui.Sizing.fixed(9.0) })
+            let name = if c.kind == .Pie || c.kind == .Donut { slice_name(lines[k], c) } else { lines[k].name.clone() }
+            v.text_box("text", name, .Hug, .Hug, v.style(ui.Style { font: font(l), color: color(l.color.normal) }))
+        }
+    }
+}
+
+/// Draws the numbers at the side, a thin line for each, and the labels that have enough space.
+fn frame<Msg>(c: Chart, lines: Vec<Line>, l: Look, place: ui.Rect, mut v: ui.View<Msg>) -> Frame {
+    let (low, high) = ends(lines, c.kind == .Stacked)
+    let a = axis(low, high)
+    let (ink, high_line) = (color(l.color.normal) ?? ui.Color.clear(), l.fontSize * 1.4)
+    let count = std.f32.round((a.high - a.low) / a.step).to_i64()
+    let left: f32 = 0.0
+    for i in 0..=count { left = std.f32.max(left, v.measure_text(c.text(a.low + i.to_f32() * a.step), font(l)) + 10.0) }
+    let f = Frame { left, top: high_line / 2.0, right: place.w, bottom: place.h - (if c.labels.len() > 0 { high_line + 6.0 } else { high_line / 2.0 }), axis: a }
+    for i in 0..=count {
+        let value = a.low + i.to_f32() * a.step
+        let text = c.text(value)
+        let (y, wide) = (f.y(value), v.measure_text(text, font(l)))
+        let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(left, std.f32.round(y), place.w - left, 1.0), fill: color(l.borderColor.normal) ?? ui.Color.clear() })
+        let _ = v.paint_text(text, ui.PaintText { at: ui.Rect.new(left - 10.0 - wide, y - high_line / 2.0, wide + 1.0, high_line), color: ink, font: font(l) })
+    }
+    let band = (f.right - left) / std.num.max<u64>(c.labels.len(), 1).to_f32()
+    let free = left
+    for i in 0..c.labels.len() {
+        let wide = v.measure_text(c.labels[i], font(l))
+        let x = left + band * (i.to_f32() + 0.5) - wide / 2.0
+        if x < free || x + wide > place.w { continue }
+        free = x + wide + 8.0
+        let _ = v.paint_text(c.labels[i], ui.PaintText { at: ui.Rect.new(x, place.h - high_line, wide + 1.0, high_line), color: ink, font: font(l) })
+    }
+    f
+}
+
+/// The space between two bars, and between two parts of one.
+const APART: f32 = 2.0
+const ROUND: f32 = 4.0
+
+fn bars<Msg>(lines: Vec<Line>, stacked: bool, count: u64, f: Frame, mut v: ui.View<Msg>) {
+    let band = (f.right - f.left) / std.num.max<u64>(count, 1).to_f32()
+    let many = if stacked { 1.0 } else { lines.len().to_f32() }
+    let wide = std.f32.max(1.0, std.f32.floor(std.f32.min(24.0, (band * 0.7 - APART * (many - 1.0)) / many)))
+    let start = (band - wide * many - APART * (many - 1.0)) / 2.0
+    for i in 0..count {
+        let (down, up): (f32, f32) = (0.0, 0.0)
+        for k in 0..lines.len() {
+            let n = lines[k].at(i) ?? 0.0
+            if n == 0.0 { continue }
+            let from = if !stacked { 0.0 } else if n < 0.0 { down } else { up }
+            if n < 0.0 { down = down + n } else { up = up + n }
+            // Only the end of a bar is round, and not that of a part with another one after it.
+            let ends = !stacked || last(lines, i, k)
+            let x = f.left + band * i.to_f32() + start + (if stacked { 0.0 } else { k.to_f32() * (wide + APART) })
+            bar(x, wide, f.y(from) + (if from == 0.0 { 0.0 } else if n < 0.0 { APART } else { -APART }), f.y(from + n), if ends { ROUND } else { 0.0 }, lines[k].ink, mut v)
+        }
+    }
+}
+/// Whether no later series has a part on the same side of 0.
+fn last(lines: Vec<Line>, i: u64, k: u64) -> bool {
+    let mine = lines[k].at(i) ?? 0.0
+    for o in k + 1..lines.len() { if (lines[o].at(i) ?? 0.0) * mine > 0.0 { return false } }
+    true
+}
+fn bar<Msg>(left: f32, wide: f32, start: f32, end: f32, round: f32, fill: ui.Color, mut v: ui.View<Msg>) {
+    let (x, from, to) = (std.f32.round(left), std.f32.round(start), std.f32.round(end)) // so that its sides are sharp
+    let (top, high) = (std.f32.min(from, to), std.f32.max(1.0, (to - from).abs()))
+    let radius = std.f32.min(round, std.f32.min(wide / 2.0, high / 2.0))
+    let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(x, top, wide, high), fill, radius })
+    if radius > 0.0 { let _ = v.paint_rect(ui.PaintRect { at: ui.Rect.new(x, if to < from { top + radius } else { top }, wide, high - radius), fill }) }
+}
+
+/// `ui` draws at most 128 triangles in one canvas, and a part of an area needs two.
+const PARTS: u64 = 64
+
+fn trace<Msg>(line: Line, number: u64, area: bool, count: u64, f: Frame, place: ui.Rect, mut v: ui.View<Msg>) {
+    let band = (f.right - f.left) / std.num.max<u64>(count, 1).to_f32()
+    // From each value to the next one, or a point for a value alone.
+    let parts: Vec<(ui.canvas.Pt, ui.canvas.Pt)> = []
+    let before: Option<ui.canvas.Pt> = .None
+    for i in 0..count {
+        let here: Option<ui.canvas.Pt> = if line.at(i) is .Some(n) { .Some(ui.canvas.Pt.new(f.left + band * (i.to_f32() + 0.5), f.y(n))) } else { .None }
+        if here is .Some(b) {
+            if before is .Some(a) { parts.push((a, b)) } else if line.at(i + 1) is .None { parts.push((b, b)) }
+        }
+        before = here
+    }
+    let (from, zero): (u64, f32) = (0, f.y(0.0))
+    while from < parts.len() {
+        let to = std.num.min<u64>(from + PARTS, parts.len())
+        v.canvas_static("line$number-$from", ui.Size { w: place.w, h: place.h }) { mut c =>
+            for i in from..to {
+                let (a, b) = parts[i]
+                if area {
+                    let (ink, sharp) = (line.ink.scale_alpha(0.14), ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA)
+                    let (under_a, under_b) = (ui.canvas.Pt.new(a.x, zero), ui.canvas.Pt.new(b.x, zero))
+                    c.tri_solid(a, b, under_a, ink, sharp)
+                    c.tri_solid(b, under_b, under_a, ink, sharp)
+                }
+                c.line(a, b, ui.canvas.StrokeStyle { width: 2.0, ink: line.ink, caps: ui.CAP_ROUND })
+            }
+        }
+        from = to
+    }
+}
+
+/// The first slice starts at the top, and they go around like the hands of a clock.
+fn slices<Msg>(lines: Vec<Line>, donut: bool, place: ui.Rect, mut v: ui.View<Msg>) {
+    let total: f32 = 0.0
+    for line in lines { total = total + std.f32.max(0.0, line.at(0) ?? 0.0) }
+    if total <= 0.0 || place.w <= 0.0 || place.h <= 0.0 { return }
+    let side = std.f32.min(place.w, place.h)
+    let wide = if donut { side * 0.18 } else { side / 2.0 }
+    let radius = (side - wide) / 2.0
+    v.canvas_static("slices", ui.Size { w: place.w, h: place.h }) { mut c =>
+        let at = -std.f32.HALF_PI
+        for line in lines {
+            let part = std.f32.max(0.0, line.at(0) ?? 0.0) / total
+            let turn = part * 2.0 * std.f32.PI
+            let gap = if part < 1.0 { std.f32.min(APART / 2.0 / radius, turn / 3.0) } else { 0.0 }
+            if part > 0.0 { c.arc(ui.canvas.Pt.new(place.w / 2.0, place.h / 2.0), radius, at + gap, at + turn - gap, ui.canvas.StrokeStyle { width: wide, ink: line.ink }) }
+            at = at + turn
+        }
+    }
+}

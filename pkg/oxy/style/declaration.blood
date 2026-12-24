@@ -22,11 +22,11 @@ namespace oxy.style
     FlexDirection(FlexDirection), JustifyContent(Justify), AlignItems(Align), Overflow(Overflow), FlexGrow(f32), Gap(f32)
     Padding(Sides), OnePadding { side: Side, size: f32 }, Width(f32), Height(f32), Background(u32), Color(u32), BorderColor(u32), BorderWidth(f32), BorderRadius(Corners), OneRadius { corner: Corner, size: f32 }
     FontSize(f32), FontWeight(f32), FontFamily(Families), Opacity(f32), AppRegion(Region)
-    TextAlign(TextAlign), MinWidth(f32), MaxWidth(f32), MinHeight(f32), MaxHeight(f32), BoxShadow(Shadow)
+    TextAlign(TextAlign), MinWidth(f32), MaxWidth(f32), MinHeight(f32), MaxHeight(f32), AspectRatio(f32), BoxShadow(Shadow)
 }
 
 /// Every name that `decl` reads.
-const NAMES: str = " flex-direction justify-content align-items overflow flex-grow gap padding padding-top padding-right padding-bottom padding-left width height background background-color color border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-right-radius border-bottom-left-radius font-size font-weight font-family opacity app-region text-align min-width max-width min-height max-height box-shadow "
+const NAMES: str = " flex-direction justify-content align-items overflow flex-grow gap padding padding-top padding-right padding-bottom padding-left width height background background-color color border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-right-radius border-bottom-left-radius font-size font-weight font-family opacity app-region text-align min-width max-width min-height max-height aspect-ratio box-shadow "
 fn is_name(name: str) -> bool { name.len() > 0 && !name.contains(" ") && NAMES.contains(" $name ") }
 
 /// The number that `100%` stands for, in `width` and `height`.
@@ -54,6 +54,7 @@ pub fn decl(name: str, value: str) -> Option<Decl> {
     }
     if name == "text-align" { return if value == "center" { .Some(.TextAlign(.Center)) } else if value == "left" || value == "start" { .Some(.TextAlign(.Left)) } else if value == "right" || value == "end" { .Some(.TextAlign(.Right)) } else { .None } }
     if name == "box-shadow" { return shadow(value) }
+    if name == "aspect-ratio" { return ratio(value) }
     if name == "padding" || name == "border-radius" {
         let .Some(n) = four(value) else { return .None }
         return .Some(if name == "padding" { .Padding(Sides { top: n[0], right: n[1], bottom: n[2], left: n[3] }) } else { .BorderRadius(Corners { top_left: n[0], top_right: n[1], bottom_right: n[2], bottom_left: n[3] }) })
@@ -91,6 +92,15 @@ fn four(value: str) -> Option<Vec<f32>> {
     let right = if n.len() > 1 { n[1] } else { top }
     let bottom = if n.len() > 2 { n[2] } else { top }
     .Some([top, right, bottom, if n.len() > 3 { n[3] } else { right }])
+}
+
+/// `16 / 9`, or one number: how much wider than high.
+fn ratio(value: str) -> Option<Decl> {
+    let slash = value.find("/") ?? value.len()
+    let .Some(w) = number(value[0..slash].trim()) else { return .None }
+    let high = if slash < value.len() { value[slash + 1..value.len()].trim() } else { "1" }
+    let .Some(h) = number(high) else { return .None }
+    if w > 0.0 && h > 0.0 { .Some(.AspectRatio((w / h).to_f32())) } else { .None }
 }
 
 /// `none`, or `0 8px 24px #00000066`: always straight down, then how far, how soft and the color.

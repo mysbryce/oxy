@@ -7,6 +7,14 @@ fn panels(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
             o.menu(o.button("Edit"), [o.span("Clipboard"), o.button("Cut").onClick(Msg.Menu("Cut")), o.button("Paste").onClick(Msg.Menu("Paste"))]),
             o.menu(o.button("View"), [o.button("Zoom in").onClick(Msg.Menu("Zoom in"))]).width(160.0),
         ]),
+        o.navigation_menu([
+            o.navigation_item("Learn", [
+                o.navigation_link("First app", "A window with a counter.").onClick(Msg.Menu("First app")),
+                o.navigation_link("Style", "How your app looks.").onClick(Msg.Menu("Style")),
+            ]),
+            o.navigation_item("Build", [o.navigation_link("Installer", "One file for your users.").onClick(Msg.Menu("Installer"))]),
+            o.button("News").onClick(Msg.Menu("News")),
+        ]),
         o.resizable(
             o.div(.{ className: "part", width: 200.0, minWidth: 120.0 }, [o.span("Files").className("oxy-title"), o.p("Move the line on the right.")]),
             o.context_menu(o.div(.{ className: "part", ariaLabel: "Paper" }, [o.p("Click here with the right mouse button.")]), [

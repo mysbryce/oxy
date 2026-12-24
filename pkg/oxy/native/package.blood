@@ -12,7 +12,7 @@ Package {
     ]
     ffi: .Some { value: Ffi {
         symbols: ["oxy_native_*"]
-        linux: Link { c_sources: ["linux/frame.c", "linux/font.c", "linux/picture.c"], c_flags: ["-std=gnu23"] }
+        linux: Link { c_sources: ["linux/frame.c", "linux/font.c", "linux/mouse.c", "linux/picture.c"], c_flags: ["-std=gnu23"] }
         windows: Link {
             c_sources: ["win/frame.c", "win/font.c", "win/picture.c"]
             c_flags: ["-std=c23", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE"]

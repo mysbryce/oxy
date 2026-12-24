@@ -60,6 +60,25 @@ test "fields and buttons in a group work like the ones outside of it" {
     }
 }
 
+test "a navigation menu shows its links, and goes when somebody has chosen one" {
+    provide { oxy.native.Host } {
+        oxy.native.check(WINDOW, State { page: "panels" }, update, view, [
+            .Click("Learn"), .See("How your app looks."), .Click("Style How your app looks."), .Gone("How your app looks."), .See("one was: Style"),
+            .Click("Build"), .See("One file for your users."), .Click("Build"), .Gone("One file for your users."), .Click("Learn"), .See("A window with a counter."),
+            .Click("First app A window with a counter."), .See("one was: First app"), .Click("News"), .See("one was: News")
+        ], STYLE)?
+    }
+}
+
+test "a chart changes its kind, and shows the numbers of the label with the mouse on it" {
+    provide { oxy.native.Host } {
+        oxy.native.check(WINDOW, State { page: "charts" }, update, view, [
+            .See("February\nApples 305 kg\nPears 200 kg"), .Click("Pie"), .See("Plums 187 kg"), .Gone("February"),
+            .Click("Donut"), .See("Plums 187 kg"), .Click("Lines"), .See("February"), .Gone("Plums")
+        ], STYLE)?
+    }
+}
+
 test "a menu opens with the right mouse button, and a carousel turns" {
     provide { oxy.native.Host } {
         oxy.native.check(WINDOW, State { page: "panels" }, update, view, [

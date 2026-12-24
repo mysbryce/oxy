@@ -12,10 +12,14 @@ fn picture<Msg: std.Clone>(e: Element<Msg>, ix: u64, sheet: oxy.style.Sheet, m: 
     let (image, w, h): (ui.ImageId, f32, f32) = if known is .Some(i) { (m.pictures[i].image, m.pictures[i].w, m.pictures[i].h) } else { (ui.ImageId.none(), 0.0, 0.0) }
     notes.pictures.push(File { window: spot.window, path: move path })
     notes.text(spot, p.alt)
-    let size = size_of(l.width, l.height, w, h)
+    // `100%` is as wide as its place was in the drawing before.
+    let full = l.width == .Some(oxy.style.FULL)
+    if full { notes.wants.push(Want { window: spot.window, id }) }
+    let wide: Option<f32> = if !full { l.width } else if m.place(id) is .Some(at) { .Some(at.w) } else { .Some(0.0) }
+    let size = size_of(wide, l.height, w, h)
     // Not in the first drawing, when the window has not read the file yet.
     let missing = known is .Some(_) && image.is_none() && p.alt.len() > 0
-    let box = ui.Box { style: v.style(ui.Style { clip_children: true, ..paint(l) }), w: if missing && size.w == 0.0 { .Hug } else { ui.Sizing.fixed(size.w) }, h: if missing && size.h == 0.0 { .Hug } else { ui.Sizing.fixed(size.h) } }
+    let box = ui.Box { style: v.style(ui.Style { clip_children: true, ..paint(l) }), w: if full { .Fill } else if missing && size.w == 0.0 { .Hug } else { ui.Sizing.fixed(size.w) }, h: if missing && size.h == 0.0 { .Hug } else { ui.Sizing.fixed(size.h) } }
     v.stack(key, box) { mut v =>
         clickable(e, ix, id, spot, mut notes, mut v)
         // `ui` has no name for a picture, so a screen reader reads this text, which nobody sees behind it.

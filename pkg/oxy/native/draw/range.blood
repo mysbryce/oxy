@@ -45,9 +45,13 @@ fn Range.part(r: Range) -> f32 { if r.max > r.min { ((r.value - r.min) / (r.max 
 fn Range.text(r: Range, value: f64) -> str {
     let near = r.base + std.f64.round((value - r.base) / r.step) * r.step
     let kept = std.f64.max(r.min, std.f64.min(near, r.max))
-    if std.f64.abs(kept) < 1.0e11 { kept = std.f64.round(kept * 10000.0) / 10000.0 }
-    if std.f64.round(kept) == kept { return "${kept.to_i64()}" }
-    let text = std.text.fmt_f64_fixed(kept, 4)
+    digits(kept)
+}
+/// A number as people write it, with at most four digits after the point.
+fn digits(n: f64) -> str {
+    let near = if std.f64.abs(n) < 1.0e11 { std.f64.round(n * 10000.0) / 10000.0 } else { n }
+    if std.f64.round(near) == near { return "${near.to_i64()}" }
+    let text = std.text.fmt_f64_fixed(near, 4)
     let end = text.len()
     while end > 0 && text.byte(end - 1) == '0' { end = end - 1 }
     text[0..end].clone()

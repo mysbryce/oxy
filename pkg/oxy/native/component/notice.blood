@@ -18,6 +18,16 @@ pub fn Build.avatar<Msg>(_o: Build<Msg>, letters: str, move props: Props = Props
     element(.Img, "", styled(move props, "oxy-avatar"), [])
 }
 
+/// Avatars that lie over one another, such as the people in a project. The last one can be a number: `o.avatar("+3")`.
+pub fn Build.avatar_group<Msg>(_o: Build<Msg>, move avatars: Vec<Element<Msg>>, move props: Props = Props {}) -> Element<Msg> {
+    let places: Vec<Element<Msg>> = []
+    for a in move avatars { // each one is in a place that is not as wide as itself
+        let size = a.nodes[0].props.size.clone()
+        places.push(element(.Div, "", Props { className: "oxy-avatar-place", size: move size }, [move a]))
+    }
+    element(.Div, "", styled(move props, "oxy-avatar-group"), move places)
+}
+
 /// Keeps the place of something that is still loading. Give it that thing's `width` and `height`.
 pub fn Build.skeleton<Msg>(_o: Build<Msg>, move props: Props = Props {}) -> Element<Msg> { element(.Div, "", styled(move props, "oxy-skeleton"), []) }
 

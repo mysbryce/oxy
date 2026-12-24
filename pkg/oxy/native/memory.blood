@@ -45,6 +45,8 @@ struct Memory {
     /// The control of a hover card that the mouse is on now, and the one whose card shows.
     over: Option<ui.Id> = Option.None
     card: Option<ui.Id> = Option.None
+    /// The element with a `title` that the mouse is on.
+    tip: Option<ui.Id> = Option.None
     /// What every window has of its `img` elements.
     pictures: Vec<Picture> = []
 }
@@ -112,6 +114,8 @@ struct Notes {
     /// The menus and dialogs that show, and the control in each that gets the keyboard first.
     fronts: Vec<Shown> = []
     over: Option<Want> = Option.None
+    /// The elements with a `title`, and what lies in front of them, from the back to the front.
+    tips: Vec<Tip> = []
     pictures: Vec<File> = []
     /// Only for tests: every control and every text.
     testing: bool = false
@@ -119,6 +123,7 @@ struct Notes {
     texts: Vec<Text> = []
 }
 @derive(Copy) struct Want { window: u64, id: ui.Id }
+@derive(Copy) struct Tip { window: u64, id: ui.Id, shows: bool }
 @derive(Copy) struct Shown { window: u64, id: ui.Id, first: Option<ui.Id> }
 struct Control { window: u64, id: ui.Id, name: str, field: bool }
 struct Text { window: u64, text: str }
@@ -128,6 +133,7 @@ fn Notes.clear(mut n: Notes, window: u64) {
     n.wants.retain { w => w.window != window }
     n.fronts.retain { f => f.window != window }
     n.pictures.retain { p => p.window != window }
+    n.tips.retain { t => t.window != window }
     if n.over is .Some(o) && o.window == window { n.over = .None }
     n.controls.retain { c => c.window != window }
     n.texts.retain { t => t.window != window }

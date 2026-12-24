@@ -1,0 +1,45 @@
+namespace oxy.native
+
+@derive(Copy, Eq) enum Plot { Series, Bars, Stacked, Lines, Areas, Pie, Donut }
+/// What a node has when it is a chart, or one of the series in it.
+struct Chart { kind: Plot, values: Vec<f32> = [], labels: Vec<str> = [], format: Option<fn(f32) -> str> = Option.None }
+
+fn Chart.text(c: Chart, n: f32) -> str { if c.format is .Some(write) { write(n) } else { digits(n.to_f64()) } }
+
+/// Numbers as a picture: `o.chart(["May", "June"], [o.series("Web", [186.0, 305.0]), o.series("App", [80.0, 200.0])])`.
+/// `type` is `"bar"`, `"line"`, `"area"` or `"pie"`. `variant: "stacked"` puts the bars of a label on top of one another.
+///
+/// A slice of a pie is a series with one value, so a pie has no labels, and `variant: "donut"` takes out its middle.
+/// The last argument is a function that writes the numbers, such as `12 kg`: `.Some(kilos)`.
+pub fn Build.chart<Msg>(_o: Build<Msg>, labels: Vec<str>, move series: Vec<Element<Msg>>, move props: Props = Props {}, format: Option<fn(f32) -> str> = Option.None) -> Element<Msg> {
+    let kind: Plot = match props.type {
+        "line" => .Lines
+        "area" => .Areas
+        "pie" => if props.variant == "donut" { .Donut } else { .Pie }
+        _ => if props.variant == "stacked" { .Stacked } else { .Bars }
+    }
+    let all = Chart { kind, labels: labels.clone(), format }
+    let texts = labels.clone()
+    let kids: Vec<Element<Msg>> = []
+    for one in move series {
+        let number = kids.len() + 1
+        let name = one.nodes[0].props.className.clone()
+        one.nodes[0].props.className = if name.len() > 0 { "oxy-series-$number $name" } else { "oxy-series-$number" }
+        if one.nodes[0].chart is .Some(c) {
+            for i in 0..texts.len() { if i < c.values.len() && std.f32.is_finite(c.values[i]) { texts[i] = "${texts[i]}\n${one.nodes[0].text} ${all.text(c.values[i])}" } }
+        }
+        kids.push(move one)
+    }
+    // Each label has a part of the chart, which says its numbers while the mouse is on it.
+    if kind != .Pie && kind != .Donut { for t in move texts { kids.push(element(.Div, "", Props { className: "oxy-chart-part", title: move t }, [])) } }
+    let e: Element<Msg> = element(.Div, "", styled(move props, "oxy-chart"), move kids)
+    e.nodes[0].chart = .Some(move all)
+    move e
+}
+
+/// The numbers of one line, or of the bars with one color. `std.f32.NAN` stands for a missing one. There is a color for each of the first eight, and `color` is another one.
+pub fn Build.series<Msg>(_o: Build<Msg>, name: str, values: Vec<f32>, move props: Props = Props {}) -> Element<Msg> {
+    let e: Element<Msg> = element(.Div, name, move props, [])
+    e.nodes[0].chart = .Some(Chart { kind: .Series, values: values.clone() })
+    move e
+}
