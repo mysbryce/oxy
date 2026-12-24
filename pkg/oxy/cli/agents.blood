@@ -117,11 +117,11 @@ Text comes first, then the props `.{ ... }`, then the children `[...]`. Values h
 | Two parts with a line to move | `o.resizable(left.width(200.0).minWidth(120.0), right)` |
 | One at a time | `o.carousel(s.slide, [first, second]).onChange(Msg.Slide)`. `s.slide` starts at 1, and the message takes the new one as a `str` |
 | The app's main places | `o.navigation_menu([o.navigation_item("Learn", [o.navigation_link("Title", "text").onClick(.Learn), ...]), o.button("News").onClick(.News)])` |
-| Chart | `o.chart(["May", "June"], [o.series("Web", [186.0, 305.0]), o.series("App", [80.0, 200.0])], .{ type: "line", ariaLabel: "Visitors" })`. `type` is `bar`, `line`, `area` or `pie`, and `variant` is `stacked` or, for a pie, `donut`. A pie has `[]` for the labels and one number in each series. A plain function of yours can write the numbers, as the last argument: `.Some(percent)` for `fn percent(n: f32) -> str` |
+| Chart | `o.chart(["May", "June"], [o.series("Web", [186.0, 305.0]), o.series("App", [80.0, 200.0])], .{ type: "line", ariaLabel: "Visitors" })`. `type` is `bar`, `line`, `area` or `pie`, and `variant` can be `stacked` for bars, or `donut` for a pie. A pie has `[]` for the labels and one number in each series. A plain function of yours can write the numbers, as the last argument: `.Some(percent)` for `fn percent(n: f32) -> str` |
 | Dialog | `o.dialog(.{ open: s.asks, ariaLabel: "Edit" }, [...]).onClose(.Cancel)`. For a question that needs an answer: `o.alert_dialog("Delete it?", "text", .{ open: s.asks }, [buttons]).onClose(.Cancel)` |
 | Drawer | `o.drawer(.{ open: s.settings, side: "right", ariaLabel: "Settings" }, [o.header(.{}, [o.h2("Settings")]), ..., o.footer(.{}, [buttons])]).onClose(.Close)`. `side` can also be `left`, `top` or `bottom` |
 | Menu, popover | `o.menu(o.button("File"), [o.button("Open", .{ value: "open" }), ...]).onChange(Msg.Menu)`, `o.popover(o.button("More"), [...])`. They open and close by themselves. `o.hover_card(o.a("@ann"), [...])` shows more while the mouse rests on something, but the keyboard does not reach it |
-| More menus | `o.context_menu(o.div(.{}, [...]), [lines])` opens with the right mouse button. It does not choose what is under the mouse. `o.menubar([o.menu(o.button("File"), [lines]), ...])` is a row of menus for a window with its own title bar, and other windows have `oxy.desktop.set_menu`. A line has a `value` for the `onChange` of its menu, or its own `onClick` |
+| More menus | `o.context_menu(o.div(.{}, [...]), [lines])` opens with the right mouse button. The lines are buttons, as in `o.menu`. It does not choose what is under the mouse. `o.menubar([o.menu(o.button("File"), [lines]), ...])` is a row of menus for a window with its own title bar, and other windows have `oxy.desktop.set_menu`. A line has a `value` for the `onChange` of its menu, or its own `onClick` |
 | Short message | `o.toasts([o.toast("Saved", "text")])`, with `oxy.send_after(4000, Msg.Forget)` to take it away |
 | Tooltip | `title: "text"` on any element |
 | Shape | `.aspectRatio(16.0 / 9.0)`, or `aspect-ratio: 16 / 9` in a style file |
@@ -137,7 +137,9 @@ For another font, put the file in `fonts/`, and write in a `.style` file: `@font
 const AGENTS_END: str = r##"
 ## Tests
 
-- `.See` and `.Gone` look for the words anywhere in the window, also inside a longer text. `.Click` needs the whole name.
+- `.See` and `.Gone` look for the words anywhere in the window, also inside a longer text. `.Click` needs the whole name: the `ariaLabel`, or all texts of the control, so `.Click("Sales What we sold")` for a `navigation_link`. What is in a menu, a popover or a navigation item is there only after a click on its button, and goes when somebody chooses something.
+- A chart gives a test all of its numbers, one label after the other: `.See("June\nWeb 305\nApp 200")`.
+- A test clicks only what the window shows, and no window is larger than the screen. When the content can be higher than the window, give the element around it `overflow: auto`, and then the test scrolls to a control by itself.
 - In a native app, the name of a table row is all of its texts: `.Click("notes.txt 2 KB")`. The words of the whole window are in one text, so `.See("notes.txt 2 KB plan.md")` checks the order of rows. `.RightClick` needs the `ariaLabel` of the area with the menu, or all of its texts.
 - `check` starts with the state that you give it. What `main` does before `run` does not happen.
 - With `oxy test`, each test has its own data. It starts without settings, and never changes what the installed app has saved.
