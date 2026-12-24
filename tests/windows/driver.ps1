@@ -79,7 +79,8 @@ function Close-App {
 }
 
 function Test($name, $body) {
-    try { & $body; Write-Host "ok    $name" }
+    $began = Get-Date
+    try { & $body; Write-Host "ok    $name ($([int]((Get-Date) - $began).TotalSeconds) s)" }
     catch { Write-Host "FAIL  $name`: $_"; $script:failed++ }
     finally { if ($app -and -not $app.HasExited) { $app.Kill() } }
 }
