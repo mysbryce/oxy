@@ -1,26 +1,21 @@
 """File dialogs and notifications, in both front ends."""
 import subprocess
 
-from driver import build, click, close_app, open_app, press, run as shell, temp, test, wait_for, wait_text, windows, words, write
+from driver import build, click, close_app, open_app, run as shell, temp, test, wait_for, wait_text, windows
 
 
-def answer(path, title=None):
-    """Types `path` in the dialog that the app opened, or cancels it. GTK shows a box for the path after the first `/`."""
+def answer(*buttons, title=None):
+    """Clicks these words in the dialog that the app opened. The last one closes it.
+
+    No keys: GTK sends them to its search, its list of matching files or its box for a path, depending on the last dialog.
+    """
     dialog = wait_for("the dialog", lambda: windows()[-1] if len(windows()) == 2 else None)
     name = shell("xdotool", "getwindowname", dialog).strip()
     if title and name != title:
         raise Exception(f"the title is '{name}'")
-    wait_for("the dialog to take the keyboard", lambda: shell("xdotool", "getactivewindow").strip() == dialog)
-    wait_text("Cancel")  # keys that arrive before the dialog is drawn get lost
-    if path:
-        write(str(path)), wait_text(path.name)
-    for _ in range(4):  # the first Enter can go to GTK's list of matching files
-        press("Return" if path else "Escape")
-        try:
-            return wait_for("the dialog to close", lambda: len(windows()) == 1, 3)
-        except Exception as error:
-            problem = error
-    raise Exception(f"{problem} after '{path or 'Escape'}', and it shows '{' '.join(word for word, _, _ in words())}'")
+    for button in buttons:
+        click(button)
+    wait_for("the dialog to close", lambda: len(windows()) == 1)
 
 
 def run():
@@ -32,12 +27,12 @@ def run():
         program = build(f"desktop.{kind}.main")
 
         def dialogs():
-            open_app(program)
+            open_app(program, HOME=str(folder))
             wait_text("Nothing yet.")
-            click("Open"), answer(folder / "letter.txt"), wait_text("some files/letter.txt")
-            click("Open"), answer(None), wait_text("Open: cancelled")
-            click("Folder"), answer(folder, "Choose a folder"), wait_text("some files")
-            click("Save"), answer(folder / "new"), wait_text("some files/new.txt")
+            click("Open"), answer("Home", "letter.txt", "Open"), wait_text("some files/letter.txt")
+            click("Open"), answer("Cancel"), wait_text("Open: cancelled")
+            click("Folder"), answer("Home", "Select", title="Choose a folder"), wait_text("some files")
+            click("Save"), answer("Home", "Save"), wait_text("some files/notes.txt")
             close_app()
 
         def notification():
