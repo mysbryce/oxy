@@ -7,12 +7,25 @@ static BOOL CALLBACK first_visible(HWND window, LPARAM found) {
     return FALSE;
 }
 
+static BOOL CALLBACK in_tray(HWND window, LPARAM found) {
+    if (!GetPropW(window, L"oxy-in-tray")) return TRUE;
+    *(HWND *)found = window;
+    return FALSE;
+}
+
+// The app's window when closing it has only hidden it (`close_to_tray`), or NULL.
+HWND oxy_desktop_hidden_window(void) {
+    HWND window = NULL;
+    EnumThreadWindows(GetCurrentThreadId(), in_tray, (LPARAM)&window);
+    return window;
+}
+
 // The app's window, whichever front end made it.
 HWND oxy_desktop_window(void) {
     HWND window = GetActiveWindow();
     // The tray icon has a window too, which nobody sees.
     if (!window || !IsWindowVisible(window)) window = NULL, EnumThreadWindows(GetCurrentThreadId(), first_visible, (LPARAM)&window);
-    return window;
+    return window ? window : oxy_desktop_hidden_window();
 }
 
 void oxy_desktop_minimize(void) {

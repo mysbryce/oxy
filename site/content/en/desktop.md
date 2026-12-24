@@ -62,7 +62,11 @@ oxy.desktop.set_menu([
 With `close_to_tray: true` in `oxy.Window`, closing the window only hides it, and the app keeps running:
 
 ```blood
-const WINDOW: oxy.Window = oxy.Window { id: "notes", title: "Notes", close_to_tray: true }
+const WINDOW: oxy.Window = oxy.Window {
+    id: "notes"
+    title: "Notes"
+    close_to_tray: true
+}
 
 // In `update`
 .Start => oxy.desktop.set_tray(WINDOW, [

@@ -166,6 +166,10 @@ static const GDBusInterfaceVTable ANSWERS = {.method_call = called, .get_propert
 static void mark(bool shown) {
     GdkDisplay *display = gtk_is_initialized() ? gdk_display_get_default() : NULL;
     if (display) g_object_set_data(G_OBJECT(display), "oxy-tray-icon", GINT_TO_POINTER(shown));
+    if (!display || shown) return;
+    // Nobody could open a window again that `close_to_tray` has hidden, so it comes back.
+    g_autoptr(GList) windows = gtk_window_list_toplevels();
+    for (GList *at = windows; at; at = at->next) if (g_object_get_data(at->data, "oxy-in-tray")) gtk_window_present(at->data);
 }
 
 // A tray is there now. This also runs when it starts later, or again.

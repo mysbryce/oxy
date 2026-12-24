@@ -9,9 +9,17 @@ static NOTIFYICONDATAW icon = {.cbSize = sizeof icon, .uID = 1};
 static Menu *tray; // NULL when there is no icon
 static UINT restarted; // what Windows sends when its taskbar starts again, without the icons it had
 
-// The mark says that the tray has the icon, for `close_to_tray` in `pkg/oxy/win/window.c`.
+static bool show_window(void) {
+    HWND window = oxy_desktop_hidden_window();
+    if (!window) return false;
+    ShowWindow(window, SW_SHOW);
+    if (IsIconic(window)) ShowWindow(window, SW_RESTORE);
+    return SetForegroundWindow(window), true;
+}
+
+// The mark says that the tray has the icon, for `close_to_tray` in `pkg/oxy/win/window.c`. Without the icon, a hidden window comes back.
 static bool show_icon(void) {
-    if (!Shell_NotifyIconW(NIM_ADD, &icon)) return RemovePropW(icon.hWnd, L"oxy-tray-icon"), false;
+    if (!Shell_NotifyIconW(NIM_ADD, &icon)) return RemovePropW(icon.hWnd, L"oxy-tray-icon"), show_window(), false;
     SetPropW(icon.hWnd, L"oxy-tray-icon", icon.hWnd);
     icon.uVersion = NOTIFYICON_VERSION_4;
     Shell_NotifyIconW(NIM_SETVERSION, &icon);
@@ -23,22 +31,12 @@ static void hide_icon(void) {
     if (tray) Shell_NotifyIconW(NIM_DELETE, &icon), RemovePropW(icon.hWnd, L"oxy-tray-icon");
 }
 
-// The app's window, when closing it has only hidden it.
-static BOOL CALLBACK in_tray(HWND window, LPARAM found) {
-    if (!GetPropW(window, L"oxy-in-tray")) return TRUE;
-    *(HWND *)found = window;
-    return FALSE;
-}
-
 static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l) {
     static bool open;
     if (message == restarted && tray) show_icon();
     bool clicked = message == FROM_ICON && (LOWORD(l) == NIN_SELECT || LOWORD(l) == NIN_KEYSELECT || LOWORD(l) == WM_CONTEXTMENU);
-    HWND hidden = NULL;
-    if (clicked && LOWORD(l) != WM_CONTEXTMENU) EnumThreadWindows(GetCurrentThreadId(), in_tray, (LPARAM)&hidden);
-    if (hidden) {
-        ShowWindow(hidden, SW_SHOW), SetForegroundWindow(hidden);
-    } else if (clicked && tray && !open) {
+    bool shown = clicked && LOWORD(l) != WM_CONTEXTMENU && show_window();
+    if (clicked && !shown && tray && !open) {
         open = true;
         oxy_desktop_pop_up(window, tray, (POINT){GET_X_LPARAM(w), GET_Y_LPARAM(w)});
         open = false;
@@ -69,7 +67,7 @@ int32_t oxy_desktop_set_tray(const uint8_t *id, size_t id_len, const uint8_t *ti
         return code;
     }
     bool had = tray;
-    if (!menu) hide_icon();
+    if (!menu) hide_icon(), show_window();
     oxy_desktop_free_menu(tray);
     tray = menu;
     if (!menu) return 0;

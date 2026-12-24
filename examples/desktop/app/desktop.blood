@@ -5,7 +5,7 @@ namespace desktop
 @derive(std.Json) pub struct State { text: str = "Nothing yet.", settings: Settings = Settings {}, loud: bool = false, bar: bool = false, tray: bool = false }
 /// What stays after the app closes.
 @derive(Copy, std.Json) pub struct Settings { pressed: u64 = 0 }
-@derive(Copy, Eq, std.Json) pub enum Msg { Begin, Pressed, Open, Folder, Save, Notify, Link, Show, Copy, Paste, Autostart, Keep, Look, Forget, Bar, Menu, Tray, Wave, Loud, Front, Leave }
+@derive(Copy, Eq, std.Json) pub enum Msg { Begin, Pressed, Open, Folder, Save, Notify, Link, Show, Copy, Paste, Autostart, Keep, Look, Forget, Bar, Menu, Tray, Wave, Loud, Front, NoIcon, Leave }
 
 pub const WINDOW: oxy.Window = oxy.Window { id: "oxy-desktop-example", title: "Desktop", width: 520.0, height: 340.0, close_to_tray: true }
 
@@ -93,6 +93,12 @@ fn react(mut s: State, msg: Msg) -> str needs { oxy.WindowSys, oxy.desktop.Deskt
             oxy.open_window(WINDOW)
             "Here again."
         }
+        .NoIcon => {
+            let none: Vec<oxy.desktop.Item> = []
+            oxy.desktop.set_tray(WINDOW, none)?
+            s.tray = false
+            "The icon has gone."
+        }
         .Leave => {
             oxy.close_window(WINDOW.id)
             "Bye."
@@ -108,7 +114,11 @@ fn actions(s: State) -> Vec<oxy.desktop.Item> {
         oxy.desktop.item("Later", Msg.Wave).disabled(true)
         oxy.desktop.item("Window", Msg.Front)
         oxy.desktop.separator()
-        oxy.desktop.submenu("More", [oxy.desktop.item("Leave", Msg.Leave)])
+        oxy.desktop.submenu("More", [
+            oxy.desktop.item("Copy", Msg.Copy)
+            oxy.desktop.item("No icon", Msg.NoIcon)
+            oxy.desktop.item("Leave", Msg.Leave)
+        ])
     ]
 }
 

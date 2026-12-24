@@ -7,6 +7,7 @@ bool oxy_window_closes_to_tray(void);
 // With `close_to_tray`, the app's own window only hides while its icon is in the tray. `tray.c` in `oxy.desktop` leaves the mark.
 static gboolean hide_instead(GtkWindow *window, gpointer data) {
     bool hide = data == app.first && oxy_window_closes_to_tray() && g_object_get_data(G_OBJECT(gtk_widget_get_display(GTK_WIDGET(window))), "oxy-tray-icon");
+    g_object_set_data(G_OBJECT(window), "oxy-in-tray", GINT_TO_POINTER(hide));
     if (hide) gtk_widget_set_visible(GTK_WIDGET(window), false);
     return hide;
 }

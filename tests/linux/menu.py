@@ -5,7 +5,7 @@ import re
 import subprocess
 
 import driver
-from driver import build, click, click_at, close_app, open_app, plain, run as shell, temp, test, wait_for, wait_text, windows, words
+from driver import ROOT, build, click, click_at, close_app, open_app, plain, run as shell, temp, test, wait_for, wait_text, windows, words
 
 PANEL = """<?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfce4-panel" version="1.0">
@@ -70,6 +70,11 @@ def start_tray():
     return subprocess.Popen(["xfce4-panel", "--disable-wm-check"], **options), settings
 
 
+def stop(programs):
+    for program in programs:
+        program.kill(), program.wait()
+
+
 def click_icon():
     """Clicks the only icon in the panel, which is at its left end."""
     panel = wait_for("the panel", lambda: shell("xdotool", "search", "--onlyvisible", "--class", "xfce4-panel").split())[-1]
@@ -120,19 +125,32 @@ def run():
                     close_app()  # it has no way to hide its window yet
                 else:
                     window = windows()[-1]
-                    for _ in range(2):
+
+                    def hide():
                         shell("wmctrl", "-i", "-c", window), wait_for("the window to hide", lambda: not windows())
-                        click_icon(), choose("Window"), wait_for("the window to come back", windows), wait_text("Here again")
-                    shell("wmctrl", "-i", "-c", window), wait_for("the window to hide", lambda: not windows())
-                    click_icon(), choose("More"), choose("Leave")
+
+                    for _ in range(2):
+                        hide(), click_icon(), choose("Window"), wait_for("the window to come back", windows), wait_text("Here again")
+                    hide()
+                    if subprocess.run([program], cwd=ROOT, timeout=15).returncode != 0:
+                        raise Exception("the second start did not end well")
+                    wait_for("the window to come back for the second start", windows)
+                    # Without an icon, nobody could open the window again.
+                    hide(), click_icon(), choose("More"), choose("icon")
+                    wait_for("the window to come back without its icon", windows), wait_text("The icon has gone")
+                    click("Tray"), wait_text("The tray has an icon"), wait_for("the icon again", lambda: icons() == 1)
+                    hide(), stop(running)
+                    wait_for("the window to come back without a tray", windows)
+                    running = start_tray()
+                    wait_for("the icon in the next tray", lambda: icons() == 1)
+                    hide(), click_icon(), choose("More"), choose("Leave")
                     if driver.app.wait(10) != 0:
                         raise Exception(f"the app ended with exit code {driver.app.returncode}")
                 wait_for("the icon to go", lambda: icons() == 0)
             except Exception as error:
                 raise Exception(f"{error}; the panel said: {(temp / 'panel.txt').read_text()[-300:]}") from None
             finally:
-                for program_of_xfce in running:
-                    program_of_xfce.kill(), program_of_xfce.wait()
+                stop(running)
 
         test(f"a menu bar sends messages ({kind})", bar)
         test(f"a menu opens at the mouse ({kind})", mouse)
