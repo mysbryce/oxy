@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: nothing.** Done: tasks 1 to 7, and 10 to 32. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
+**Now: nothing.** Done: tasks 1 to 7, and 10 to 33. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)). Task 34 also waits for Blood ([blood#2249](https://github.com/anomalyco/blood/issues/2249)).
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.
@@ -132,3 +132,10 @@ Work from top to bottom. Finish one task before starting the next.
 
 32. **Search the docs on the website.**
     Done when a reader finds a page in every language, with the mouse or only the keyboard.
+
+33. **Complete the native components.**
+    Done when the example shows drawers, groups of fields and buttons, menu bars, tables that sort and the rest, and a style file can change every one of them.
+
+34. **Add a text field with several lines to native apps.**
+    Waits for Blood: its `ui` draws such a field, but does not send it the keyboard yet.
+    Done when somebody can write a note of several lines in the components example, on Windows and Linux.

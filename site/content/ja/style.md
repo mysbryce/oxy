@@ -11,8 +11,9 @@
 | 書き方 | 対象 |
 |---|---|
 | `button`, `.card`, `#save` | タグ、クラス、id |
-| `[variant=outline]`, `[type=...]`, `[role=...]`, `[size=...]`, `[side=...]` | props |
+| `[variant=outline]`, `[type=...]`, `[role=...]`, `[size=...]`, `[side=...]`, `[orientation=...]` | props |
 | `:hover`, `:active`, `:checked`, `:disabled` | 状態 |
+| `:first-child`, `:last-child` | 親の中で最初または最後の要素 |
 | `.card p`, `.card > p` | 内側すべて、直接の子だけ |
 | `h1, h2` | 両方 |
 
@@ -28,7 +29,7 @@
 | テキスト | `font-family`, `font-size`, `font-weight`, `text-align` |
 | ウィンドウ | `app-region: drag` (ドラッグでウィンドウを動かせる部分) |
 
-大きさの単位は `px` です。`width` と `height` には `100%` も使えます。色は、16 進数、`rgb()`、`hsl()`、`oklch()`、色名など、CSS にあるどの書き方でもかまいません。
+大きさの単位は `px` です。`width` と `height` では、`100%` は空いている幅や高さのすべて、`fit-content` は内容に必要な分だけになります。`padding` と `border-radius` には 1 つから 4 つの値を書けます。`padding-left` や `border-top-left-radius` のように、辺や角ごとの名前もあります。`overflow` は、`auto` でスクロールし、`hidden` で収まらない部分を切り取ります。色は、16 進数、`rgb()`、`hsl()`、`oklch()`、色名など、CSS にあるどの書き方でもかまいません。
 
 ## 優先順位
 

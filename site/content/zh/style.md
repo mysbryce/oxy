@@ -11,8 +11,9 @@
 | 写法 | 对象 |
 |---|---|
 | `button`, `.card`, `#save` | 标签、类、id |
-| `[variant=outline]`, `[type=...]`, `[role=...]`, `[size=...]`, `[side=...]` | 属性 |
+| `[variant=outline]`, `[type=...]`, `[role=...]`, `[size=...]`, `[side=...]`, `[orientation=...]` | 属性 |
 | `:hover`, `:active`, `:checked`, `:disabled` | 状态 |
+| `:first-child`, `:last-child` | 父元素里的第一个或最后一个 |
 | `.card p`, `.card > p` | 内部所有层级，只限直接子元素 |
 | `h1, h2` | 两者都选 |
 
@@ -28,7 +29,7 @@
 | 文字 | `font-family`, `font-size`, `font-weight`, `text-align` |
 | 窗口 | `app-region: drag`，用于可以拖动窗口的部分 |
 
-尺寸的单位是 `px`，`width` 和 `height` 也可以用 `100%`。颜色可以用 CSS 的任何写法：十六进制、`rgb()`、`hsl()`、`oklch()` 或颜色名。
+尺寸的单位是 `px`。对 `width` 和 `height` 来说，`100%` 是全部可用空间，`fit-content` 是内容所需的大小。`padding` 和 `border-radius` 可以写一到四个尺寸，每条边和每个角也有自己的名字，例如 `padding-left` 和 `border-top-left-radius`。`overflow` 设为 `auto` 可以滚动，设为 `hidden` 会裁掉放不下的部分。颜色可以用 CSS 的任何写法：十六进制、`rgb()`、`hsl()`、`oklch()` 或颜色名。
 
 ## 哪条规则生效
 

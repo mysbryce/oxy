@@ -1,6 +1,6 @@
 # 组件
 
-原生应用大约有 40 个组件。它们支持键盘和屏幕阅读器，不写任何样式也很好看。
+原生应用有 50 多个组件。它们支持键盘和屏幕阅读器，不写任何样式也很好看。
 
 ## 按钮
 
@@ -8,7 +8,11 @@
 
 [code]
 
-`variant` 可以是 `secondary`、`outline`、`ghost`、`danger` 和 `link`。`button_group` 把几个按钮连在一起。
+`variant` 可以是 `secondary`、`outline`、`ghost`、`danger` 和 `link`。
+
+`button_group` 把几个按钮连成一体，里面也可以放文字、输入框或菜单。`orientation: "vertical"` 让它们上下排列。加上 `value`，值相同的按钮会显示为已选中：
+
+[code]
 
 ## 表单
 
@@ -16,17 +20,43 @@
 
 [code]
 
-`input` 可以是文本框、`checkbox`、开关（`role: "switch"`）或滑块（`type: "range"`）。`field` 在控件上方显示名称，在下方显示说明或错误。
+`field` 在控件上方显示名称，在下方显示说明或错误。加上 `orientation: "horizontal"`，控件就在右边。滑块是 `type: "range"` 的 `input`。
+
+[code]
+
+`variant: "card"` 给复选框、开关或单选按钮加上边框，属性后面的文字是第二行。
+
+### 组合
+
+![组合在一起的输入框和按钮](pictures/groups.png)
+
+`input_group` 用一个边框把输入框和它的附属内容围在一起。各部分按显示的顺序写。`addon` 是有自己背景的部分，放在两端：
+
+[code]
+
+`search`、`address`、`email` 和 `price` 都是 input，也可以放 `select` 或 `menu`。给整组加上 `disabled: true`，里面的一切都会停用。
 
 带有 `onChange` 的元素会收到其中被点击项的 `value`。因此列表、单选按钮组、标签页和菜单都只需要一条消息。
 
 ## 内容
 
-![标签页、表格、消息和卡片](pictures/content.png)
+![标签页，以及带有人物、标签和进度条的卡片](pictures/content.png)
 
 [code]
 
-还有 `sidebar`、`breadcrumb`、`pagination`、`accordion`、`avatar`、`empty`、`spinner`、`skeleton`、`hr` 和 `kbd`。
+`data_table` 是可以点击表头排序的 `table`。应用会收到 `name`，反方向则是 `-name`，然后自己给各行排序：
+
+[code]
+
+`rows` 里的每一行都是一个 `o.tr`，每一列对应一个 `o.td`。`checked: true` 表示这一行已选中。
+
+## 面板
+
+![菜单栏、中间有分隔线的两个部分和轮播](pictures/panels.png)
+
+[code]
+
+`resizable` 两个部分之间的线可以拖动。想在下次启动时保持大小，就用 `onChange` 接收并保存它。`carousel` 一次显示一个子元素，`s.slide` 从 1 开始。
 
 ## 窗口前面的内容
 
@@ -34,31 +64,58 @@
 
 [code]
 
-菜单和弹出层会自己打开和关闭。按 Escape 键关闭，在菜单里用方向键移动。`o.hover_card` 和 `o.popover` 一样接收两样东西，鼠标停在第一样上时显示第二样。键盘打不开它，所以里面的内容也要能在别处找到。`side: "right"` 让对话框靠右显示。在任何元素上写 `title: "text"`，就会成为它的提示文字。
+菜单和弹出层会自己打开和关闭。按 Escape 键关闭，在菜单里用方向键移动。菜单里的 `span` 是下面几行的标题，`hr` 是分隔线。在任何元素上写 `title: "text"`，就会成为它的提示文字。
+
+- `dialog` 里可以放任何内容。`alert_dialog` 用于必须回答的问题，点击它旁边不会关闭。
+- `drawer` 从 `side` 指定的一侧滑出：`left`、`right`、`top` 或 `bottom`。`size` 是 `small` 或 `large`，也可以用 `width` 指定宽度。
+- `menubar` 是一排菜单，适合有自己标题栏的窗口。其他窗口可以用系统自带的菜单，见[使用系统功能](desktop.md)。
+- `context_menu` 和 `menu` 一样接收两样东西，在第一样上点击鼠标右键时，就在那个位置打开。目前在 Linux 上还不能用。
+- `hover_card` 也接收两样东西，鼠标停在第一样上时显示第二样。
+
+键盘打不开右键菜单和悬停卡片，所以里面的内容也要能在别处找到。
 
 ## 全部组件
 
 | 用途 | 组件 |
 |---|---|
 | 按钮 | `button`, `button_group`, `toggle`, `toggle_group` |
-| 表单 | `field`, `input`, `input_group`, `select`, `combobox`, `radio_group`, `calendar`, `date_picker` |
-| 页面 | `tabs`, `sidebar`, `breadcrumb`, `pagination`, `accordion`, `details` |
-| 内容 | `card`, `item`, `table`, `badge`, `avatar`, `img`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `kbd`, `code`, `a`, `i` |
-| 窗口前面 | `dialog`, `menu`, `popover`, `hover_card`, `toasts`, `command` |
+| 表单 | `field`, `input`, `input_group`, `addon`, `checkbox`, `toggle_switch`, `radio_group`, `select`, `combobox`, `number_input`, `input_otp`, `calendar`, `date_picker` |
+| 页面 | `tabs`, `sidebar`, `breadcrumb`, `pagination`, `accordion`, `details`, `carousel`, `resizable`, `header`, `footer` |
+| 内容 | `card`, `item`, `table`, `data_table`, `badge`, `avatar`, `img`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `separator`, `kbd`, `code`, `a`, `i` |
+| 窗口前面 | `dialog`, `alert_dialog`, `drawer`, `menu`, `menubar`, `context_menu`, `popover`, `hover_card`, `toasts`, `command` |
 
 `i` 显示图标，`command` 是带有操作列表的搜索框。
 
 ## 改变外观
 
-每个组件都有一个以 `oxy-` 开头的类。你可以在 `.style` 文件里修改它，也可以添加自己的 variant：
+组件由你也在用的那些元素组成，外观则是 Oxy 自己的样式文件里的规则。你的规则优先级更高，所以什么都可以改。
+
+只改一处时，用属性，或者在后面接上同名的调用。对菜单和弹出层来说，它们作用于打开的面板：
 
 [code]
+
+要改整个应用，就在 `.style` 文件里写规则。每个组件都有一个以 `oxy-` 开头的类，它的各个部分也有。`variant` 和 `size` 可以用任何名字：
+
+[code]
+
+| 部分 | 位置 |
+|---|---|
+| `.oxy-lines`, `.oxy-title` | `item`、`alert`、`toast` 或带说明的选项里的两行文字，以及其中的第一行 |
+| `.oxy-choice` | `checkbox`、`toggle_switch` 或 `radio` 的标签，也可以加 `:checked` |
+| `.oxy-menu`, `.oxy-popover` | 菜单或 select 的面板，以及弹出层的面板 |
+| `.oxy-addon`, `.oxy-error` | `input_group` 的两端，以及 `field` 里的错误 |
+| `.oxy-handle`, `.oxy-dot`, `.oxy-slide` | `resizable` 的线，以及 `carousel` 的圆点和当前的子元素 |
+| `.oxy-sort` | `data_table` 里可以点击排序的表头 |
+
+所有规则都在 [component_theme.blood](https://github.com/mysbryce/oxy/blob/main/pkg/oxy/native/look/component_theme.blood) 里，可以查看，也可以复制。
 
 ## 符号
 
 `o.i("star")` 显示一个符号，`.child(o.i("star"))` 把它放进按钮里。可用的名字如下：
 
 [code]
+
+在 Linux 上，Blood 用普通字符绘制符号，所以有些会比较简单，例如 `magnifyingglass` 显示为 `?`。
 
 ## 自己写组件
 
@@ -68,4 +125,4 @@
 
 `blood map --sig 'oxy.native.*'` 会列出所有组件和它们的参数，[examples/components](https://github.com/mysbryce/oxy/tree/main/examples/components) 里有每个组件的示例。
 
-目前还没有多行文本框，也没有图片元素。
+目前还没有多行文本框，要等 Blood 先支持（[blood#2249](https://github.com/anomalyco/blood/issues/2249)）。

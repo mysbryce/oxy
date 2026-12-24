@@ -4,6 +4,30 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.7.11 - 2026-12-25
+
+### Added
+
+- More components for native apps: `drawer`, `alert_dialog`, `context_menu`, `menubar`, `button_group` with fields, menus and a chosen button in it, `input_group` with icons, texts and buttons, `addon`, `checkbox`, `toggle_switch`, `number_input`, `input_otp`, `data_table`, `resizable`, `carousel` and `separator`.
+- A checkbox, a switch and a radio button can have a second line of help, and a border around them with `variant: "card"`. An `avatar` can have a picture, and an `alert` or a `toast` buttons.
+- `field` puts the control on the right with `orientation: "horizontal"`.
+- Style files know `:first-child`, `:last-child`, `[orientation=...]`, `fit-content`, `overflow: hidden`, and one to four sizes for `padding` and `border-radius`, or one side or corner such as `padding-left`.
+- `.RightClick("name")` in a test, for both front ends.
+- The docs list the class of every part of a component, and link to the file with all of Oxy's own rules.
+
+### Changed
+
+- `.className()` on a component keeps the component's own class, so its look stays and yours comes on top.
+- Props after a menu or a popover, such as `.width(260.0)`, are for the panel that opens.
+- A dialog with a `side` slides in.
+- The control in a `field` gets a red border while the field shows a mistake.
+- `disabled` on an element is for everything in it, like a `fieldset` on the web.
+
+### Fixed
+
+- An element with `overflow: auto` takes clicks.
+- A slider with a `step` such as 0.1 no longer jumps back to its start at a whole number.
+
 ## 0.7.10 - 2026-12-24
 
 ### Added
