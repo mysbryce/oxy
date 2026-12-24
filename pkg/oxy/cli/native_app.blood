@@ -1,7 +1,6 @@
 namespace oxy.cli
 
 /// The files of a new native app.
-// shortcut: new apps follow Oxy's main branch, use `tag: "vX.Y.Z"` once a version is published
 const NATIVE_MANIFEST: str = r##"Package {
     name: "{{name}}"
     version: "0.1.0"
@@ -9,10 +8,10 @@ const NATIVE_MANIFEST: str = r##"Package {
     toolchain: "0.0.22"
     grants: [Grant { via: ["oxy.native", "ui.app"], allow_ffi: true }]
     deps: [
-        Dep { name: "oxy", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy" }, allow_ffi: true }
-        Dep { name: "oxy.desktop", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy/desktop" }, allow_ffi: true }
-        Dep { name: "oxy.style", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy/style" } }
-        Dep { name: "oxy.native", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy/native" }, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+        Dep { name: "oxy", source: .Git { url: "https://github.com/mysbryce/oxy", tag: "v{{version}}", path: "pkg/oxy" }, allow_ffi: true }
+        Dep { name: "oxy.desktop", source: .Git { url: "https://github.com/mysbryce/oxy", tag: "v{{version}}", path: "pkg/oxy/desktop" }, allow_ffi: true }
+        Dep { name: "oxy.style", source: .Git { url: "https://github.com/mysbryce/oxy", tag: "v{{version}}", path: "pkg/oxy/style" } }
+        Dep { name: "oxy.native", source: .Git { url: "https://github.com/mysbryce/oxy", tag: "v{{version}}", path: "pkg/oxy/native" }, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
     ]
 }

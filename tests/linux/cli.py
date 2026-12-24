@@ -3,6 +3,7 @@
 shortcut: no native app, because Blood 0.0.22 cannot build a downloaded `ui` on Linux (blood#229), add it when Blood can
 """
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -18,6 +19,10 @@ APP = temp / "new-web"
 SIDE = APP / "src-oxy"
 
 
+def version():
+    return re.search(r'version: "(.+?)"', (ROOT / "pkg/oxy/package.blood").read_text())[1]
+
+
 def copy_repository():
     """New apps get Oxy from GitHub. This one gets this working copy instead, from a Git repository made of its files."""
     copy = temp / "oxy-copy"
@@ -25,7 +30,7 @@ def copy_repository():
     copy.mkdir()
     subprocess.run(["tar", "cf", temp / "copy.tar", *(f for f in files if f and (ROOT / f).is_file())], cwd=ROOT, check=True)
     subprocess.run(["tar", "xf", temp / "copy.tar"], cwd=copy, check=True)
-    for command in ["init -q -b main", "add -A", "-c user.name=test -c user.email=test@localhost commit -q -m copy"]:
+    for command in ["init -q -b main", "add -A", "-c user.name=test -c user.email=test@localhost commit -q -m copy", f"tag v{version()}"]:
         subprocess.run(["git", *command.split()], cwd=copy, check=True)
     return copy
 

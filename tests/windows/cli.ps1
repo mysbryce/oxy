@@ -11,6 +11,7 @@ git ls-files --cached --others --exclude-standard | Where-Object { Test-Path $_ 
 git -C $copy init -q -b main
 git -C $copy -c core.safecrlf=false add -A
 git -C $copy -c user.name=test -c user.email=test@localhost commit -q -m copy
+git -C $copy tag "v$([regex]::Match([IO.File]::ReadAllText('pkg\oxy\package.blood'), 'version: "(.+?)"').Groups[1].Value)"
 $env:BLOOD_PKG_ALLOW_LOCAL = '1'
 
 function Start-Oxy($name, $verb, $log) {

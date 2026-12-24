@@ -1,16 +1,22 @@
 # Changelog
 
-Changes that matter to people who use Oxy, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+Changes that matter to people who use Oxy, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). 0.7.9 is the first version that people can download.
 
 ## Unreleased
 
+## 0.7.9 - 2026-12-24
+
 ### Added
 
+- The `oxy` command is ready to download, for Windows and Linux.
 - The docs have a website, [oxy.bloodpkgs.org](https://oxy.bloodpkgs.org/), in English, Thai, Japanese, Chinese and Spanish.
+- `oxy --version` says which version it is.
+
+### Changed
+
+- A new app uses the version of Oxy that made it, and stays with it. Before, it followed `main`. The [reference](https://oxy.bloodpkgs.org/reference.html) says how to get a newer one.
 
 ## 0.7.8 - 2026-12-24
-
-Not published yet.
 
 ### Added
 
@@ -27,8 +33,6 @@ Not published yet.
 
 ## 0.7.7 - 2026-12-24
 
-Not published yet.
-
 ### Added
 
 - Native apps have about 40 components: menus, dialogs, tabs, a combobox, a date picker, tables, short messages and more. `examples/components` shows all of them, and a `.style` file can change each part.
@@ -42,8 +46,6 @@ Not published yet.
 
 ## 0.7.6 - 2026-12-24
 
-Not published yet.
-
 ### Added
 
 - Installed apps can update themselves with `oxy.update`. `oxy key` makes a key, `oxy build` signs each version with it, and an app installs only what that key has signed.
@@ -54,8 +56,6 @@ Not published yet.
 - `oxy build setup` works more than once in the same app. Before, only the first build made a `setup.exe`.
 
 ## 0.7.5 - 2026-12-24
-
-Not published yet.
 
 ### Added
 
@@ -68,8 +68,6 @@ Not published yet.
 - `oxy new` can be asked again after the disk was full. Before, a half-made folder stood in its way.
 
 ## 0.7.4 - 2026-12-24
-
-Not published yet.
 
 ### Changed
 
@@ -85,15 +83,11 @@ Not published yet.
 
 ## 0.7.3 - 2026-12-24
 
-Not published yet.
-
 ### Added
 
 - `oxy.desktop` has menus: `set_menu` shows a bar in the window, `show_menu` opens one at the mouse, and `set_tray` puts an icon with a menu in the tray. A native app on Linux has only the tray icon for now.
 
 ## 0.7.2 - 2026-12-24
-
-Not published yet.
 
 ### Added
 
@@ -101,16 +95,12 @@ Not published yet.
 
 ## 0.7.1 - 2026-12-24
 
-Not published yet.
-
 ### Added
 
 - An app can open more windows: `oxy.open_window` and `oxy.close_window`. All of them show the same state. A native `view` reads `o.window`, and a page reads `oxy.window`, to know which one it is.
 - A test can use every window: `.Window("settings")` does the next steps in that one.
 
 ## 0.7.0 - 2026-12-24
-
-Not published yet.
 
 ### Changed
 
@@ -124,8 +114,6 @@ Not published yet.
 - New apps from `oxy new` can use `oxy.desktop` at once.
 
 ## 0.6.0 - 2026-12-24
-
-Not published yet.
 
 ### Changed
 
@@ -145,16 +133,12 @@ Not published yet.
 
 ## 0.5.1 - 2026-12-24
 
-Not published yet.
-
 ### Added
 
 - Plugins: an app can use functions from any Blood package, and names the ones that its page may call. `examples/plugin` shows one from another repository.
 - `call.attempt`: like `call.handle`, for functions that can fail. The page gets the error as text.
 
 ## 0.5.0 - 2026-12-24
-
-Not published yet.
 
 ### Added
 
@@ -173,16 +157,12 @@ Not published yet.
 
 ## 0.4.0 - 2026-12-24
 
-Not published yet.
-
 ### Added
 
 - `oxy test`: runs an app's tests, with no other test library. `oxy new` makes a unit test and an end-to-end test.
 - End-to-end tests in Blood: `oxy.native.check`, `oxy.webview.check` and `oxy.webview.check_serve` open the app's real window, and click, type and read in it with a list of `oxy.Step`.
 
 ## 0.3.0 - 2026-12-24
-
-Not published yet.
 
 ### Added
 
@@ -198,8 +178,6 @@ Not published yet.
 
 ## 0.2.0 - 2026-12-24
 
-Not published yet.
-
 ### Added
 
 - The `oxy` command: `oxy new` makes an app, `oxy dev` runs it, and `oxy build` makes the release version.
@@ -212,8 +190,6 @@ Not published yet.
 - Style files are read by the new package `oxy.style`: write `oxy.style.sheet` and `oxy.style.Sheet` in place of `oxy.native.style` and `oxy.native.Sheet`.
 
 ## 0.1.0 - 2026-12-24
-
-Not published yet.
 
 ### Added
 
