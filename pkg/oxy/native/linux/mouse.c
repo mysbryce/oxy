@@ -6,6 +6,7 @@
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <wayland-client.h>
 #include <xcb/xcb.h>
 
@@ -13,39 +14,46 @@
 #define RIGHT 0x111 // BTN_RIGHT in linux/input-event-codes.h
 
 // Each window has a connection of its own. `shell` is what `ui` keeps of a window on Wayland, and `number` is ours.
-typedef struct {
+typedef struct Mouse {
+    struct Mouse *before;
     void *connection, *shell;
     const struct wl_pointer_listener *next;
     wl_fixed_t x, y;
     uint64_t number;
     _Atomic bool clicked;
 } Mouse;
-static Mouse mice[256];
-static unsigned count;
+static Mouse *mice, *newest;
 
-static Mouse *new_mouse(void *connection) {
-    Mouse *m = &mice[count++ % 256];
-    m->connection = connection, m->shell = NULL, m->number = UINT64_MAX, m->clicked = false;
-    return m;
+// Of a closed window, the mouse stays here until another connection has the same address.
+static void *new_mouse(void *connection) {
+    Mouse *m = mice;
+    while (m && m->connection != connection) m = m->before;
+    if (!m) {
+        m = calloc(1, sizeof *m);
+        if (!m) return connection;
+        m->before = mice, m->connection = connection, mice = m;
+    }
+    m->shell = NULL, m->number = UINT64_MAX, m->clicked = false;
+    newest = m;
+    return connection;
 }
-static unsigned known(void) { return count < 256 ? count : 256; }
 
 // The window that has just opened gets its number. Only one opens at a time.
 void oxy_native_name_mouse(uint64_t number) {
-    if (count) mice[(count - 1) % 256].number = number;
+    if (newest) newest->number = number;
 }
 
 // Whether somebody has clicked with the right button since the last question: -2, and then `ui` knows where, or -1.
 int64_t oxy_native_right_click(uint64_t number) {
-    for (unsigned i = 0; i < known(); i++) {
-        if (mice[i].number == number && atomic_exchange(&mice[i].clicked, false)) return -2;
+    for (Mouse *m = mice; m; m = m->before) {
+        if (m->number == number && atomic_exchange(&m->clicked, false)) return -2;
     }
     return -1;
 }
 
 OURS xcb_connection_t *xcb_connect(const char *display, int *screen) {
     xcb_connection_t *(*real)(const char *, int *) = dlsym(RTLD_NEXT, "xcb_connect");
-    return new_mouse(real(display, screen))->connection;
+    return new_mouse(real(display, screen));
 }
 
 OURS xcb_generic_event_t *xcb_poll_for_event(xcb_connection_t *connection) {
@@ -53,8 +61,8 @@ OURS xcb_generic_event_t *xcb_poll_for_event(xcb_connection_t *connection) {
     if (!real) real = dlsym(RTLD_NEXT, "xcb_poll_for_event");
     xcb_generic_event_t *event = real(connection);
     if (!event || (event->response_type & 0x7f) != XCB_BUTTON_PRESS || ((xcb_button_press_event_t *)event)->detail != 3) return event;
-    for (unsigned i = 0; i < known(); i++) {
-        if (mice[i].connection == connection) mice[i].clicked = true;
+    for (Mouse *m = mice; m; m = m->before) {
+        if (m->connection == connection) m->clicked = true;
     }
     event->response_type = XCB_MOTION_NOTIFY; // which has the same fields
     ((xcb_motion_notify_event_t *)event)->detail = XCB_MOTION_NORMAL;
@@ -63,14 +71,13 @@ OURS xcb_generic_event_t *xcb_poll_for_event(xcb_connection_t *connection) {
 
 OURS struct wl_display *wl_display_connect(const char *name) {
     struct wl_display *(*real)(const char *) = dlsym(RTLD_NEXT, "wl_display_connect");
-    return new_mouse(real(name))->connection;
+    return new_mouse(real(name));
 }
 
 static Mouse *mouse_of(void *shell) {
-    for (unsigned i = 0; i < known(); i++) {
-        if (mice[i].shell == shell) return &mice[i];
-    }
-    return NULL;
+    Mouse *m = mice;
+    while (m && m->shell != shell) m = m->before;
+    return m;
 }
 static void enter(void *shell, struct wl_pointer *p, uint32_t serial, struct wl_surface *surface, wl_fixed_t x, wl_fixed_t y) {
     Mouse *m = mouse_of(shell);
@@ -94,9 +101,9 @@ OURS int wl_proxy_add_listener(struct wl_proxy *proxy, void (**functions)(void),
     static int (*real)(struct wl_proxy *, void (**)(void), void *);
     if (!real) real = dlsym(RTLD_NEXT, "wl_proxy_add_listener");
     const char *kind = wl_proxy_get_class(proxy);
-    if (!count || !data || __builtin_strcmp(kind, "wl_pointer")) return real(proxy, functions, data);
+    if (!newest || !data || __builtin_strcmp(kind, "wl_pointer")) return real(proxy, functions, data);
     // Another mouse of a window that we know, or the first one of the newest window. An older window can have been at the same address.
-    Mouse *newest = &mice[(count - 1) % 256], *m = newest->shell ? mouse_of(data) : newest;
+    Mouse *m = newest->shell ? mouse_of(data) : newest;
     if (!m) return real(proxy, functions, data);
     Mouse *old = mouse_of(data);
     if (old) old->shell = NULL;

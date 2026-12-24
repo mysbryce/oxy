@@ -2,6 +2,8 @@ namespace oxy.native
 
 /// What one element ends up looking like after the theme, the app's style file and its own props.
 struct Look {
+    /// It goes from right to left.
+    rtl: bool = false
     direction: oxy.style.FlexDirection = .Column
     justify: ui.Justify = .Start
     align: ui.Align = .Start
@@ -108,8 +110,12 @@ fn align(v: oxy.style.Align) -> ui.Align {
 
 /// The finished look of the last element in `path`. As in CSS, text color, font, size and weight pass down from its parent.
 fn look<Msg>(e: Element<Msg>, sheet: oxy.style.Sheet, path: Vec<u64>, parent: Look) -> Look {
-    let out = Look { color: Shades { normal: parent.color.normal }, fontSize: parent.fontSize, fontWeight: parent.fontWeight, fontFamily: parent.fontFamily, textAlign: parent.textAlign }
-    for rule in THEME.rules { if fits(e, rule, rule.parts.len(), path, path.len()) { for d in rule.decls { apply(mut out, rule.state, d) } } }
+    let n = e.nodes[path[path.len() - 1]]
+    let rtl = if n.props.dir.len() > 0 { n.props.dir == "rtl" } else { parent.rtl }
+    let out = Look { rtl, color: Shades { normal: parent.color.normal }, fontSize: parent.fontSize, fontWeight: parent.fontWeight, fontFamily: parent.fontFamily, textAlign: if rtl == parent.rtl { parent.textAlign } else { other_side(parent.textAlign) } }
+    // A dialog stays at the side of the window that the app has chosen, so its corners stay too.
+    let turns = rtl && n.tag != .Dialog
+    for rule in THEME.rules { if fits(e, rule, rule.parts.len(), path, path.len()) { for d in rule.decls { apply(mut out, rule.state, if turns { mirrored(d) } else { d }) } } }
     for rule in sheet.rules { if fits(e, rule, rule.parts.len(), path, path.len()) { for d in rule.decls { apply(mut out, rule.state, d) } } }
     let p = e.nodes[path[path.len() - 1]].props
     if p.flexGrow != UNSET { out.flexGrow = p.flexGrow }

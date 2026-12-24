@@ -7,7 +7,7 @@ fn show_dialog<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memor
     let path = f.path.clone()
     if p.role == "status" {
         v.stack("front$number", ui.Box { style: v.style(ui.Style { overlay: true, blocks_input: false }), w: .Fill, h: .Fill }) { mut v =>
-            v.col("place", ui.Box { w: .Fill, h: .Fill, align: .End, justify: .End, pad: ui.Insets.all(16.0) }) { mut v => show_at(e, sheet, m, mut path, f.parent, Spot { window, shows: true }, mut notes, mut fronts, mut v) }
+            v.col("place", ui.Box { w: .Fill, h: .Fill, align: if f.parent.rtl { .Start } else { .End }, justify: .End, pad: ui.Insets.all(16.0) }) { mut v => show_at(e, sheet, m, mut path, f.parent, Spot { window, shows: true }, mut notes, mut fronts, mut v) }
         }
         return
     }
@@ -39,5 +39,6 @@ fn show_dialog<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memor
         v.row("room", ui.Box { style: out, h: if moving && p.side == "top" { ui.Sizing.fixed(h * come) } else { .Fill }, align: .End }) { mut v =>
             v.col("place", box) { mut v => show_at(e, sheet, m, mut path, f.parent, spot, mut notes, mut fronts, mut v) }
         }
+        tab_keys(window, notes, mut v)
     }
 }

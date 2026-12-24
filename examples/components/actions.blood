@@ -24,6 +24,7 @@ fn actions(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
             o.hr(),
             o.toggle_group(.{ value: s.align.clone() }, [o.toggle("Left", .{ value: "left" }), o.toggle("Center", .{ value: "center" }), o.toggle("Right", .{ value: "right" })]).onChange(Msg.Align),
         ]),
+        o.toggle_switch("Right to left", .{ checked: s.rtl }).onClick(.Direction),
         o.menu(o.button("File", .{ variant: "outline" }).child(o.i("chevron.down")), [
             o.button("New", .{ value: "New" }).child(o.kbd("Ctrl+N")),
             o.button("Open", .{ value: "Open" }).child(o.kbd("Ctrl+O")),

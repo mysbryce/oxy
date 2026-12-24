@@ -121,6 +121,8 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
         // On Linux, `oxy.desktop` needs a turn now and then, also when nothing happens in the window.
         if NativeSys.share_turn() { windows.set_idle_wait_ms(100) }
         let places: Vec<Place> = []
+        s.memory.tabs = []
+        s.memory.focused = []
         let tip: Option<ui.Id> = .None
         let again = false
         for o in open {
@@ -128,6 +130,10 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
             if windows.find_slot(o.number) is .Some(place) && windows.take_slot(place) is .Some(slot) {
                 if !o.window.title_bar { show_grips(o.number, notes.grips, slot.session.scene) }
                 for want in notes.wants { if want.window == o.number && slot.session.scene.rect_of(want.id) is .Some(at) { places.push(Place { id: want.id, at }) } }
+                if notes.turned.contains(o.number) {
+                    for id in tabs(o.number, notes.stops, slot.session.scene) { s.memory.tabs.push(Want { window: o.number, id }) }
+                    s.memory.focused.push(Want { window: o.number, id: slot.session.scene.focused() })
+                }
                 if under_mouse(o.number, notes.tips, slot.session.scene) is .Some(id) { tip = .Some(id) }
                 if s.memory.load(o.number, notes.pictures, mut slot.sh) { again = true }
                 let clicked = NativeSys.right_click(o.number)
@@ -181,6 +187,7 @@ fn take<S: std.Storable, Msg: std.Clone + std.Storable>(mut s: Session<S>, move 
         .Close => if s.memory.close() is .Some(id) { cmds.focus(id) }
         .Turn { id, name } => s.memory.turn(id, name)
         .Focus(id) => cmds.focus(id)
+        .Step { window, back } => if s.memory.next(window, back) is .Some(id) { cmds.focus(id) }
         .OpenAt { id, within, x, y } => {
             s.memory.point = .Some(Place { id, at: ui.Rect.new(x, y, 0.0, 0.0) })
             while s.memory.open.len() > 0 && within != .Some(s.memory.open[s.memory.open.len() - 1]) { let _ = s.memory.close() }
@@ -205,6 +212,16 @@ const AT_MOUSE: i64 = -2
 fn new_front(m: Memory, fronts: Vec<Shown>) -> Option<Shown> {
     for f in fronts { if f.first is .Some(_) && !m.seen.contains(f.id) { return .Some(f) } }
     .None
+}
+
+/// The controls that `ui` lets the Tab key reach now, in the order of the tree and not in that of the drawing.
+fn tabs<Msg>(window: u64, stops: Vec<Stop>, scene: ui.Scene<Msg>) -> Vec<ui.Id> {
+    let own: Vec<Stop> = []
+    for s in stops { if s.window == window && scene.routing.displayed.tabs.find_index({ t => t.owner.key == s.id.bits }) is .Some(_) { own.push(s) } }
+    own.sort_by_key({ s => s.at })
+    let out: Vec<ui.Id> = []
+    for s in own { out.push(s.id) }
+    move out
 }
 
 /// The frontmost element with a `title` at the mouse. `ui` itself knows only which control is there.

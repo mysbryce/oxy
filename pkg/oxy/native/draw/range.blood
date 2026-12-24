@@ -50,11 +50,15 @@ fn Range.text(r: Range, value: f64) -> str {
 /// A number as people write it, with at most four digits after the point.
 fn digits(n: f64) -> str {
     let near = if std.f64.abs(n) < 1.0e11 { std.f64.round(n * 10000.0) / 10000.0 } else { n }
-    if std.f64.round(near) == near { return "${near.to_i64()}" }
-    let text = std.text.fmt_f64_fixed(near, 4)
+    if std.f64.round(near) == near { "${near.to_i64()}" } else { short_text(near, 4) }
+}
+/// At most so many digits after the point, and no zeros at the end.
+fn short_text(n: f64, places: u64) -> str {
+    let text = std.text.fmt_f64_fixed(n, places)
+    if !text.contains(".") { return text }
     let end = text.len()
     while end > 0 && text.byte(end - 1) == '0' { end = end - 1 }
-    text[0..end].clone()
+    text[0..if text.byte(end - 1) == '.' { end - 1 } else { end }].clone()
 }
 
 const THUMB: f32 = 16.0
@@ -75,25 +79,26 @@ fn slider<Msg: std.Clone>(e: Element<Msg>, ix: u64, key: str, spot: Spot, l: Loo
             v.describe(0, r.text(r.value))
             v.on_drag { ev =>
                 if ev.kind is .Cancel || ev.rect.w <= THUMB { return .None }
-                let part = std.f32.max(0.0, std.f32.min((ev.x - ev.rect.x - THUMB / 2.0) / (ev.rect.w - THUMB), 1.0))
+                let along = std.f32.max(0.0, std.f32.min((ev.x - ev.rect.x - THUMB / 2.0) / (ev.rect.w - THUMB), 1.0))
+                let part = if l.rtl { 1.0 - along } else { along }
                 let next = r.text(r.min + (r.max - r.min) * part.to_f64())
                 if next == r.text(r.value) { .None } else { .Some(Event.App(change(e, c, next))) }
             }
-            v.on_key(.Right, ui.Mods {}, more.clone())
+            v.on_key(if l.rtl { .Left } else { .Right }, ui.Mods {}, more.clone())
             v.on_key(.Up, ui.Mods {}, move more)
-            v.on_key(.Left, ui.Mods {}, less.clone())
+            v.on_key(if l.rtl { .Right } else { .Left }, ui.Mods {}, less.clone())
             v.on_key(.Down, ui.Mods {}, move less)
             v.on_key(.Home, ui.Mods {}, Event.App(change(e, c, r.text(r.min))))
             v.on_key(.End, ui.Mods {}, Event.App(change(e, c, r.text(r.max))))
             notes.control(spot, owner, name, .Press)
         }
-        let part = r.part()
+        let part = if l.rtl { 1.0 - r.part() } else { r.part() }
         v.grid("face", ui.Box { w: .Fill, h: .Fill, align: .Center }, [.Fr { n: part + 0.0001 }, .Fixed { pt: THUMB }, .Fr { n: 1.0001 - part }]) { mut v =>
             v.decorative()
             let (full, empty) = (color(l.color.normal), color(l.background.normal))
-            rail("full", full, mut v)
+            rail("full", if l.rtl { empty } else { full }, mut v)
             v.rect("knob", ui.Box { style: v.style(ui.Style { corners: .Capsule, bg: full, focus_for: owner }), w: ui.Sizing.fixed(THUMB), h: ui.Sizing.fixed(THUMB) })
-            rail("empty", empty, mut v)
+            rail("empty", if l.rtl { full } else { empty }, mut v)
         }
     }
 }
@@ -106,9 +111,11 @@ fn rail<Msg>(key: str, ink: Option<ui.Color>, mut v: ui.View<Msg>) {
 fn progress<Msg>(p: Props, key: str, l: Look, box: ui.Box, mut v: ui.View<Msg>) {
     let r = range(p)
     let style = v.style(ui.Style { clip_children: true, ..paint(l) })
-    v.grid(key, ui.Box { style, ..box }, [.Fr { n: r.part() + 0.0001 }, .Fr { n: 1.0001 - r.part() }]) { mut v =>
+    let part = if l.rtl { 1.0 - r.part() } else { r.part() }
+    v.grid(key, ui.Box { style, ..box }, [.Fr { n: part + 0.0001 }, .Fr { n: 1.0001 - part }]) { mut v =>
         v.describe(0, "${p.ariaLabel} ${r.text(r.value)}")
+        if l.rtl { v.rect("empty", ui.Box { w: .Fill, h: ui.Sizing.fixed(l.height ?? 8.0) }) }
         v.rect("full", ui.Box { style: v.style(ui.Style { bg: color(l.color.normal), radii: paint(l).radii }), w: .Fill, h: ui.Sizing.fixed(l.height ?? 8.0) })
-        v.rect("empty", ui.Box { w: .Fill, h: ui.Sizing.fixed(l.height ?? 8.0) })
+        if !l.rtl { v.rect("empty", ui.Box { w: .Fill, h: ui.Sizing.fixed(l.height ?? 8.0) }) }
     }
 }

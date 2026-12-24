@@ -31,6 +31,8 @@ pub struct Props {
     side: str = ""
     /// `"vertical"` or `"horizontal"`, for a component that can be both.
     orientation: str = ""
+    /// `"rtl"` for a language that goes from right to left, such as Arabic. Everything inside is then the other way around, until a `"ltr"`.
+    dir: str = ""
     /// For a slider and a `progress`. They go from 0 to 100, and a slider moves by 1.
     min: f32 = UNSET
     max: f32 = UNSET
@@ -99,6 +101,7 @@ pub fn Element.variant<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { 
 pub fn Element.size<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.size = value.clone(); move e }
 pub fn Element.value<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.control(); e.nodes[i].props.value = value.clone(); move e }
 pub fn Element.placeholder<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.control(); e.nodes[i].props.placeholder = value.clone(); move e }
+pub fn Element.dir<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.dir = value.clone(); move e }
 pub fn Element.src<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.control(); e.nodes[i].props.src = value.clone(); move e }
 pub fn Element.alt<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.control(); e.nodes[i].props.alt = value.clone(); move e }
 pub fn Element.ariaLabel<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.control(); e.nodes[i].props.ariaLabel = value.clone(); move e }

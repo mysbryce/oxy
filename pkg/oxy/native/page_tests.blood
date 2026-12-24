@@ -29,3 +29,18 @@ fn page(o: Build<Msg>) -> Element<Msg> {
         o.label(.{}, [o.span("Name"), o.input(.{ value: "Bob", placeholder: "Ann" }).onChange(text)]),
     ])
 }
+
+/// An element as the window shows it after a few drawings, when every place is known. It starts with this memory.
+fn settled(make: |Build<Msg>| -> Element<Msg> from {}, start: Memory) -> (ui.Scene<Event<Msg>>, Notes) {
+    let (places, turn): (Vec<Place>, u32) = ([], 0)
+    loop {
+        let notes = Notes { testing: true }
+        let shell = ui.FakeShell {}
+        let w = ui.Scene.open<Event<Msg>>(64, 400.0, 600.0)
+        let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v => show(make(Build {}), SHEET, 0, Memory { places: places.clone(), ..start.clone() }, mut notes, mut v) })
+        if turn == 3 { return (move w, move notes) }
+        places = []
+        for want in notes.wants { if w.rect_of(want.id) is .Some(at) { places.push(Place { id: want.id, at }) } }
+        turn = turn + 1
+    }
+}

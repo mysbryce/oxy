@@ -17,9 +17,9 @@ pub fn Build.calendar<Msg>(o: Build<Msg>, day: str, month: str, onMonth: fn(move
     for i in 0..7 { names.push(o.span(part(words.days, (i + words.first) % 7)).className("oxy-day")) }
     let rows: Vec<Element<Msg>> = [
         o.div(.{ className: "oxy-month" }, [
-            o.button("", .{ value: before.clone(), variant: "ghost", size: "icon", ariaLabel: before }).child(o.i("chevron.left")).onChange(onMonth)
+            o.button("", .{ value: before.clone(), variant: "ghost", size: "icon", ariaLabel: before }).child(o.i("chevron.backward")).onChange(onMonth)
             o.span("${part(words.months, number - 1)} $year").className("oxy-title")
-            o.button("", .{ value: after.clone(), variant: "ghost", size: "icon", ariaLabel: after }).child(o.i("chevron.right")).onChange(onMonth)
+            o.button("", .{ value: after.clone(), variant: "ghost", size: "icon", ariaLabel: after }).child(o.i("chevron.forward")).onChange(onMonth)
         ])
         o.div(.{ className: "oxy-week" }, move names)
     ]

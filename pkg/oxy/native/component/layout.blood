@@ -39,7 +39,7 @@ pub fn Build.item<Msg>(o: Build<Msg>, title: str, text: str = "", move children:
 pub fn Build.breadcrumb<Msg>(o: Build<Msg>, move children: Vec<Element<Msg>>) -> Element<Msg> {
     let parts: Vec<Element<Msg>> = []
     for kid in move children {
-        if parts.len() > 0 { parts.push(o.i("chevron.right")) }
+        if parts.len() > 0 { parts.push(o.i("chevron.forward")) }
         parts.push(move kid)
     }
     element(.Div, "", Props { className: "oxy-breadcrumb" }, move parts)

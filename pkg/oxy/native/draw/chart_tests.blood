@@ -51,3 +51,61 @@ test "a chart draws its numbers, and says them to a screen reader" {
         }
     }
 }
+
+fn above_and_below(o: Build<Msg>) -> Element<Msg> { plot(o, "bar", "") }
+fn area(o: Build<Msg>) -> Element<Msg> { o.chart(["a", "b", "c", "d"], [o.series("Area", [3.0, -1.0, std.f32.NAN, 2.0])], .{ type: "area" }) }
+fn donut(o: Build<Msg>) -> Element<Msg> { plot(o, "pie", "donut") }
+fn many_bars(o: Build<Msg>) -> Element<Msg> {
+    let series: Vec<Element<Msg>> = []
+    for n in 0..9 { series.push(o.series("$n", Vec.filled(31, 5.0))) }
+    o.chart([], move series)
+}
+fn long_line(o: Build<Msg>) -> Element<Msg> { o.chart([], [o.series("Long", Vec.filled(130, 1.0))], .{ type: "line", height: 20.0 }) }
+
+test "bars start at 0, go up or down, and stand next to one another" {
+    let (w, _notes) = settled(above_and_below, Memory {})
+    let marks = w.slab.v.decl.paints
+    let zero = marks[1].mark.at.y // the lines are at -2, 0, 2 and 4
+    let (apples, pears, below) = (marks[4].mark, marks[6].mark, marks[8].mark)
+    assert apples.at.y + apples.at.h == zero && pears.at.y + pears.at.h == zero && below.at.y == zero
+    assert pears.at.y < apples.at.y && marks[3].mark.at.y == pears.at.y && below.at.y + below.at.h > zero
+    assert apples.at.x + apples.at.w + APART == pears.at.x && below.at.x > pears.at.x + pears.at.w
+    assert apples.fill == below.fill && apples.fill != pears.fill
+}
+
+test "a chart stays in its place with many bars, and with little space" {
+    let (w, _notes) = settled(many_bars, Memory {})
+    let marks = w.slab.v.decl.paints
+    let axis = marks[0].mark.at
+    for i in 0..marks.len() { assert marks[i].mark.at.x >= axis.x && marks[i].mark.at.x + marks[i].mark.at.w <= axis.x + axis.w + 1.0 }
+    let (w, _notes) = settled(long_line, Memory {})
+    assert w.slab.v.decl.canvases.len() == 3 && w.slab.v.decl.strokes.len() == 129 // `ui` takes only so many in one canvas
+    let lines = w.slab.v.decl.paints
+    assert lines[0].mark.at.y > lines[lines.len() - 1].mark.at.y
+}
+
+test "an area changes its side at 0, has a gap for a missing value, and shows a value alone as a point" {
+    let (w, _notes) = settled(area, Memory {})
+    assert w.slab.v.decl.tris.len() == 4 && w.slab.v.decl.strokes.len() == 2
+    let (pie, _notes) = settled(donut, Memory {})
+    assert pie.slab.v.decl.strokes.len() == 2
+}
+
+test "the label at the mouse shows its numbers" {
+    let (w, notes) = settled(above_and_below, Memory {})
+    let .Some(at) = w.rect_of(notes.tips[1].id) else { assert false; return }
+    w.eph.pointer = .Hovers
+    w.eph.pointer_x = at.x + 1.0
+    w.eph.pointer_y = at.y + 1.0
+    let tip = under_mouse(0, notes.tips, w)
+    assert tip == .Some(notes.tips[1].id)
+    let (_w, notes) = settled(above_and_below, Memory { tip })
+    assert notes.texts[notes.texts.len() - 1].text == "June\nApples -1 kg"
+}
+
+test "numbers have no noise at their end" {
+    let cases: Vec<(f32, str)> = [(1234.56, "1234.56"), (12345.6, "12345.6"), (2500.1, "2500.1"), (0.00002, "0.00002"), (-0.5, "-0.5"), (305.0, "305"), (0.1 + 0.2, "0.3"), (10000000.0, "10000000"), (0.0, "0"), (100.0, "100")]
+    for (n, text) in cases { assert written(n) == text }
+    let ink = ui.Color.clear()
+    assert ends([Line { name: "a", values: [std.f32.MAX, std.f32.INFINITY, std.f32.NAN], ink }], true) == (0.0, 0.0)
+}

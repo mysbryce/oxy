@@ -79,6 +79,17 @@ test "a chart changes its kind, and shows the numbers of the label with the mous
     }
 }
 
+test "the whole window works from right to left" {
+    provide { oxy.native.Host } {
+        oxy.native.check(WINDOW, State {}, update, view, [
+            .Click("Right to left"), .Click("File"), .See("Ctrl+N"), .Click("Open"), .See("one was: Open"), .Click("Settings"), .See("Only a symbol"),
+            .Click("Forms"), .Click("Volume"), .See("Volume: 50"), .Click("Country"), .Click("Japan"), .See("Japan"), .Type("Name", "Ada"), .See("Ada"),
+            .Click("Panels"), .RightClick("Paper"), .Click("Copy"), .See("one was: Copy"), .Click(">"), .See("any of them"),
+            .Click("In front"), .Click("Dialog"), .Click("Save"), .See("Message 1")
+        ], STYLE)?
+    }
+}
+
 test "a menu opens with the right mouse button, and a carousel turns" {
     provide { oxy.native.Host } {
         oxy.native.check(WINDOW, State { page: "panels" }, update, view, [

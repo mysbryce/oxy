@@ -4,7 +4,14 @@ namespace oxy.native
 /// What a node has when it is a chart, or one of the series in it.
 struct Chart { kind: Plot, values: Vec<f32> = [], labels: Vec<str> = [], format: Option<fn(f32) -> str> = Option.None }
 
-fn Chart.text(c: Chart, n: f32) -> str { if c.format is .Some(write) { write(n) } else { digits(n.to_f64()) } }
+fn Chart.text(c: Chart, n: f32) -> str { if c.format is .Some(write) { write(n) } else { written(n) } }
+
+/// Without the noise at the end of an `f32`, which knows about seven digits: `1234.56`, and not `1234.5601`.
+fn written(n: f32) -> str {
+    if n == 0.0 || !std.f32.is_finite(n) { return if n == 0.0 { "0" } else { "?" } }
+    let whole = std.f32.floor(std.f32.log10(n.abs()))
+    short_text(n.to_f64(), std.f32.max(0.0, std.f32.min(5.0 - whole, 12.0)).to_u64())
+}
 
 /// Numbers as a picture: `o.chart(["May", "June"], [o.series("Web", [186.0, 305.0]), o.series("App", [80.0, 200.0])])`.
 /// `type` is `"bar"`, `"line"`, `"area"` or `"pie"`. `variant: "stacked"` puts the bars of a label on top of one another.
@@ -18,15 +25,17 @@ pub fn Build.chart<Msg>(_o: Build<Msg>, labels: Vec<str>, move series: Vec<Eleme
         "pie" => if props.variant == "donut" { .Donut } else { .Pie }
         _ => if props.variant == "stacked" { .Stacked } else { .Bars }
     }
-    let all = Chart { kind, labels: labels.clone(), format }
     let texts = labels.clone()
+    // A value without a label gets an empty one, so a chart without any labels works too.
+    if kind != .Pie && kind != .Donut { for one in series { if one.nodes[0].chart is .Some(c) { while texts.len() < c.values.len() { texts.push("") } } } }
+    let all = Chart { kind, labels: texts.clone(), format }
     let kids: Vec<Element<Msg>> = []
     for one in move series {
         let number = kids.len() + 1
         let name = one.nodes[0].props.className.clone()
         one.nodes[0].props.className = if name.len() > 0 { "oxy-series-$number $name" } else { "oxy-series-$number" }
         if one.nodes[0].chart is .Some(c) {
-            for i in 0..texts.len() { if i < c.values.len() && std.f32.is_finite(c.values[i]) { texts[i] = "${texts[i]}\n${one.nodes[0].text} ${all.text(c.values[i])}" } }
+            for i in 0..texts.len() { if i < c.values.len() && std.f32.is_finite(c.values[i]) { texts[i] = "${texts[i]}${if texts[i].len() > 0 { "\n" } else { "" }}${one.nodes[0].text} ${all.text(c.values[i])}" } }
         }
         kids.push(move one)
     }

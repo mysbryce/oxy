@@ -16,7 +16,9 @@ fn picture<Msg: std.Clone>(e: Element<Msg>, ix: u64, sheet: oxy.style.Sheet, m: 
     let full = l.width == .Some(oxy.style.FULL)
     if full { notes.wants.push(Want { window: spot.window, id }) }
     let wide: Option<f32> = if !full { l.width } else if m.place(id) is .Some(at) { .Some(at.w) } else { .Some(0.0) }
-    let size = size_of(wide, l.height, w, h)
+    // With an `aspect-ratio`, the file only says how wide it is, and only when nobody else says a size.
+    let own = if w == 0.0 && (wide is .Some(_) || l.height is .Some(_)) { l.aspectRatio } else { w }
+    let size = if l.aspectRatio > 0.0 { size_of(wide, l.height, own, own / l.aspectRatio) } else { size_of(wide, l.height, w, h) }
     // Not in the first drawing, when the window has not read the file yet.
     let missing = known is .Some(_) && image.is_none() && p.alt.len() > 0
     let box = ui.Box { style: v.style(ui.Style { clip_children: true, ..paint(l) }), w: if full { .Fill } else if missing && size.w == 0.0 { .Hug } else { ui.Sizing.fixed(size.w) }, h: if missing && size.h == 0.0 { .Hug } else { ui.Sizing.fixed(size.h) } }

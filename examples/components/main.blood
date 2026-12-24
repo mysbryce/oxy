@@ -4,7 +4,7 @@ namespace components
 const WINDOW: oxy.Window = oxy.Window { id: "oxy-components-example", title: "Oxy components", width: 860.0, height: 620.0 }
 
 @derive(std.Json) pub enum Msg {
-    Page(str), Menu(str), Bold, Align(str)
+    Page(str), Menu(str), Bold, Align(str), Direction
     Name(str), Size(str), Volume(str), Country(str), Font(str), FontQuery(str), Day(str), Month(str), Sync
     Price(str), Count(str), Code(str), Plan(str)
     Tab(str), Table(str), Order(str), Slide(str), Left(str), Chart(str)
@@ -13,7 +13,7 @@ const WINDOW: oxy.Window = oxy.Window { id: "oxy-components-example", title: "Ox
 
 /// `toasts` is how many messages show.
 pub struct State {
-    page: str = "actions", said: str = "Nothing yet", bold: bool = false, align: str = "left"
+    page: str = "actions", said: str = "Nothing yet", bold: bool = false, align: str = "left", rtl: bool = false
     name: str = "", size: str = "medium", volume: str = "40", country: str = "", font: str = "", font_query: str = "", day: str = "", month: str = "2026-12", sync: bool = true
     price: str = "12", count: str = "2", code: str = "", plan: str = "free"
     tab: str = "account", table: str = "1", order: str = "name", slide: str = "1", left: str = "200", chart: str = "bar"
@@ -26,6 +26,7 @@ pub fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys } {
         .Menu(name) => s.said = move name
         .Bold => s.bold = !s.bold
         .Align(side) => s.align = move side
+        .Direction => s.rtl = !s.rtl
         .Name(name) => s.name = move name
         .Size(size) => s.size = move size
         .Volume(volume) => s.volume = move volume
@@ -61,7 +62,7 @@ pub fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys } {
 }
 
 pub fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
-    o.div(.{ className: "app" }, [
+    o.div(.{ className: "app", dir: if s.rtl { "rtl" } else { "" } }, [
         o.sidebar(.{ value: s.page.clone() }, [
             o.sidebar_item("actions", "Actions", "play.fill"),
             o.sidebar_item("forms", "Forms", "doc.text"),

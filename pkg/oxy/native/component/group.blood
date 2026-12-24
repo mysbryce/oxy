@@ -25,7 +25,7 @@ pub fn Build.accordion<Msg>(_o: Build<Msg>, name: str, move children: Vec<Elemen
 
 /// Buttons for the pages of a long list, which start at 1. `onChange` gets the number of the next one, as text.
 pub fn Build.pagination<Msg>(o: Build<Msg>, page: u64, count: u64) -> Element<Msg> {
-    let parts: Vec<Element<Msg>> = [o.button("", .{ value: "${if page > 1 { page - 1 } else { 1 }}", key: "back", size: "icon", ariaLabel: "<", disabled: page <= 1 }).child(o.i("chevron.left"))]
+    let parts: Vec<Element<Msg>> = [o.button("", .{ value: "${if page > 1 { page - 1 } else { 1 }}", key: "back", size: "icon", ariaLabel: "<", disabled: page <= 1 }).child(o.i("chevron.backward"))]
     let last: u64 = 0
     for n in 1..=count {
         // The first, the last, and those around the open one.
@@ -34,7 +34,7 @@ pub fn Build.pagination<Msg>(o: Build<Msg>, page: u64, count: u64) -> Element<Ms
         parts.push(o.button("$n", .{ value: "$n", key: "$n", checked: n == page }))
         last = n
     }
-    parts.push(o.button("", .{ value: "${page + 1}", key: "next", size: "icon", ariaLabel: ">", disabled: page >= count }).child(o.i("chevron.right")))
+    parts.push(o.button("", .{ value: "${page + 1}", key: "next", size: "icon", ariaLabel: ">", disabled: page >= count }).child(o.i("chevron.forward")))
     element(.Div, "", Props { className: "oxy-pagination" }, move parts)
 }
 
@@ -42,14 +42,14 @@ pub fn Build.pagination<Msg>(o: Build<Msg>, page: u64, count: u64) -> Element<Ms
 pub fn Build.carousel<Msg>(o: Build<Msg>, page: u64, move children: Vec<Element<Msg>>, move props: Props = Props {}) -> Element<Msg> {
     let count = children.len()
     let slide: Vec<Element<Msg>> = []
-    let bar: Vec<Element<Msg>> = [o.button("", .{ value: "${if page > 1 { page - 1 } else { 1 }}", key: "back", variant: "ghost", size: "icon", ariaLabel: "<", disabled: page <= 1 }).child(o.i("chevron.left"))]
+    let bar: Vec<Element<Msg>> = [o.button("", .{ value: "${if page > 1 { page - 1 } else { 1 }}", key: "back", variant: "ghost", size: "icon", ariaLabel: "<", disabled: page <= 1 }).child(o.i("chevron.backward"))]
     let n: u64 = 0
     for kid in move children {
         n = n + 1
         if n == page { slide.push(move kid) } else { let _ = move kid }
         bar.push(o.button("", .{ className: "oxy-dot", value: "$n", key: "$n", ariaLabel: "$n", checked: n == page }))
     }
-    bar.push(o.button("", .{ value: "${page + 1}", key: "next", variant: "ghost", size: "icon", ariaLabel: ">", disabled: page >= count }).child(o.i("chevron.right")))
+    bar.push(o.button("", .{ value: "${page + 1}", key: "next", variant: "ghost", size: "icon", ariaLabel: ">", disabled: page >= count }).child(o.i("chevron.forward")))
     element(.Div, "", styled(move props, "oxy-carousel"), [o.div(.{ className: "oxy-slide", key: "slide$page" }, move slide), o.div(.{ className: "oxy-carousel-bar" }, move bar)])
 }
 

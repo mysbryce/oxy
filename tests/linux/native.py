@@ -38,10 +38,24 @@ def run():
         click("Panels"), wait_text("200 wide")
         run_mouse(560, 165, "3"), wait_text("Select all")
         click("Select all"), wait_text("one was: Select all")
+        run_mouse(560, 165, "3"), wait_text("Copy"), start("xdotool", "key", "Escape"), wait_gone("Copy")
         drag(425, 200, 100, 0), wait_text("300 wide")
         start("xdotool", "key", "Left"), wait_text("284 wide"), start("xdotool", "key", "Left"), wait_text("268 wide")
         drag(493, 200, -260, 0), wait_text("120 wide")  # no smaller than its minWidth
         start("xdotool", "key", "Left"), wait_text("120 wide")
+        close_app()
+
+    def right_to_left():
+        open_app(gallery)
+        wait_text("Right to left"), click_at(245, 261), time.sleep(0.5)  # another button says "Right" too
+        click("Outline"), wait_text("one was: Outline")
+        for keys, name in (("Tab",), "Ghost"), (("shift+Tab",), "Outline"), (("shift+Tab",), "Secondary"):
+            start("xdotool", "key", *keys), time.sleep(0.3), start("xdotool", "key", "Return"), wait_text(f"one was: {name}")
+        click("Panels"), click("File"), wait_text("Ctrl+N")
+        start("xdotool", "key", "Left"), wait_text("Clipboard")
+        start("xdotool", "key", "Escape"), wait_gone("Clipboard")
+        drag(435, 200, -100, 0), wait_text("300 wide")
+        start("xdotool", "key", "Right"), wait_text("284 wide")
         close_app()
 
     def dialogs():
@@ -75,6 +89,7 @@ def run():
     test("the native components work", components)
     test("the arrow keys move in a menu, Escape closes it, and its button has the keyboard again", keys)
     test("the line between two parts moves with the mouse and the arrow keys", panels)
+    test("the keys and the mouse work from right to left", right_to_left)
     test("a click beside a question does not close it, and one beside a drawer does", dialogs)
     test("the up and down keys count in a number field", number)
     test("the mouse and the arrow keys go from one menu of a menu bar to the next", menubar)

@@ -2,8 +2,8 @@ namespace oxy.native
 
 /// One series, with the color that the theme or a style file gives it.
 struct Line { name: str, values: Vec<f32>, ink: ui.Color }
-/// The value for a label, or none when it is missing. `NAN` is a missing one too.
-fn Line.at(l: Line, i: u64) -> Option<f32> { if i < l.values.len() && std.f32.is_finite(l.values[i]) { .Some(l.values[i]) } else { .None } }
+/// The value for a label, or none when it is missing. `NAN` is a missing one too, and so is a number that is too large to add up.
+fn Line.at(l: Line, i: u64) -> Option<f32> { if i < l.values.len() && l.values[i].abs() < 1.0e30 { .Some(l.values[i]) } else { .None } }
 
 /// The numbers at the side of a chart.
 @derive(Copy) struct Axis { low: f32, high: f32, step: f32 }
@@ -39,8 +39,9 @@ fn ends(lines: Vec<Line>, stacked: bool) -> (f32, f32) {
 @derive(Copy) struct Frame { left: f32, top: f32, right: f32, bottom: f32, axis: Axis }
 fn Frame.y(f: Frame, value: f32) -> f32 { f.bottom - (value - f.axis.low) / (f.axis.high - f.axis.low) * (f.bottom - f.top) }
 
-fn chart<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, mut path: Vec<u64>, c: Chart, key: str, id: ui.Id, spot: Spot, l: Look, box: ui.Box, mut notes: Notes, mut fronts: Vec<Front>, mut v: ui.View<Event<Msg>>) {
+fn chart<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, mut path: Vec<u64>, c: Chart, key: str, id: ui.Id, spot: Spot, around: Look, box: ui.Box, mut notes: Notes, mut fronts: Vec<Front>, mut v: ui.View<Event<Msg>>) {
     let ix = path[path.len() - 1]
+    let l = Look { rtl: false, ..around } // also in Arabic, time and numbers go from left to right
     let lines: Vec<Line> = []
     let told = e.nodes[ix].props.ariaLabel.clone()
     let at = ix + 1
@@ -110,7 +111,7 @@ fn frame<Msg>(c: Chart, lines: Vec<Line>, l: Look, place: ui.Rect, mut v: ui.Vie
     let count = std.f32.round((a.high - a.low) / a.step).to_i64()
     let left: f32 = 0.0
     for i in 0..=count { left = std.f32.max(left, v.measure_text(c.text(a.low + i.to_f32() * a.step), font(l)) + 10.0) }
-    let f = Frame { left, top: high_line / 2.0, right: place.w, bottom: place.h - (if c.labels.len() > 0 { high_line + 6.0 } else { high_line / 2.0 }), axis: a }
+    let f = Frame { left, top: high_line / 2.0, right: place.w, bottom: std.f32.max(high_line / 2.0 + 1.0, place.h - high_line - 6.0), axis: a }
     for i in 0..=count {
         let value = a.low + i.to_f32() * a.step
         let text = c.text(value)
@@ -137,8 +138,11 @@ const ROUND: f32 = 4.0
 fn bars<Msg>(lines: Vec<Line>, stacked: bool, count: u64, f: Frame, mut v: ui.View<Msg>) {
     let band = (f.right - f.left) / std.num.max<u64>(count, 1).to_f32()
     let many = if stacked { 1.0 } else { lines.len().to_f32() }
-    let wide = std.f32.max(1.0, std.f32.floor(std.f32.min(24.0, (band * 0.7 - APART * (many - 1.0)) / many)))
-    let start = (band - wide * many - APART * (many - 1.0)) / 2.0
+    // Without the space for them, the bars touch, and get thinner than a point.
+    let apart = if band * 0.7 >= many * (APART + 2.0) { APART } else { 0.0 }
+    let room = (band * 0.7 - apart * (many - 1.0)) / many
+    let wide = if room > 1.0 { std.f32.floor(std.f32.min(24.0, room)) } else { room }
+    let start = (band - wide * many - apart * (many - 1.0)) / 2.0
     for i in 0..count {
         let (down, up): (f32, f32) = (0.0, 0.0)
         for k in 0..lines.len() {
@@ -148,7 +152,7 @@ fn bars<Msg>(lines: Vec<Line>, stacked: bool, count: u64, f: Frame, mut v: ui.Vi
             if n < 0.0 { down = down + n } else { up = up + n }
             // Only the end of a bar is round, and not that of a part with another one after it.
             let ends = !stacked || last(lines, i, k)
-            let x = f.left + band * i.to_f32() + start + (if stacked { 0.0 } else { k.to_f32() * (wide + APART) })
+            let x = f.left + band * i.to_f32() + start + (if stacked { 0.0 } else { k.to_f32() * (wide + apart) })
             bar(x, wide, f.y(from) + (if from == 0.0 { 0.0 } else if n < 0.0 { APART } else { -APART }), f.y(from + n), if ends { ROUND } else { 0.0 }, lines[k].ink, mut v)
         }
     }
@@ -191,8 +195,14 @@ fn trace<Msg>(line: Line, number: u64, area: bool, count: u64, f: Frame, place: 
                 if area {
                     let (ink, sharp) = (line.ink.scale_alpha(0.14), ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA)
                     let (under_a, under_b) = (ui.canvas.Pt.new(a.x, zero), ui.canvas.Pt.new(b.x, zero))
-                    c.tri_solid(a, b, under_a, ink, sharp)
-                    c.tri_solid(b, under_b, under_a, ink, sharp)
+                    if (a.y - zero) * (b.y - zero) < 0.0 { // one is above 0 and the other below
+                        let cross = ui.canvas.Pt.new(a.x + (b.x - a.x) * (zero - a.y) / (b.y - a.y), zero)
+                        c.tri_solid(a, cross, under_a, ink, sharp)
+                        c.tri_solid(cross, b, under_b, ink, sharp)
+                    } else {
+                        c.tri_solid(a, b, under_a, ink, sharp)
+                        c.tri_solid(b, under_b, under_a, ink, sharp)
+                    }
                 }
                 c.line(a, b, ui.canvas.StrokeStyle { width: 2.0, ink: line.ink, caps: ui.CAP_ROUND })
             }
