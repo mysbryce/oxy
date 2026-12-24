@@ -37,8 +37,17 @@
 
 `show_menu` 接收同样的行，在鼠标位置打开菜单。`set_tray(WINDOW, lines)` 把它们放到托盘图标上。勾选状态变化后，要再调用一次。
 
+## 留在托盘里
+
+在 `oxy.Window` 里写上 `close_to_tray: true`，关闭窗口就只是把它隐藏，应用会继续运行：
+
+[code]
+
+应用必须先有托盘图标。没有图标的话，窗口关闭后就没有办法再打开，所以应用会直接退出。在 Windows 上，点击图标也会显示窗口。
+
 ## Linux 上的差别
 
 - 快捷键只能在 X11 上使用，因为 Wayland 不允许。
 - 保存机密需要密钥环，例如 GNOME Keyring 或 KWallet。没有密钥环时，`save_secret` 会失败，而且什么都不保存。
 - GNOME 要有 AppIndicator 扩展才会显示托盘图标。Ubuntu 已经自带。
+- 原生应用即使写了 `close_to_tray`，关闭窗口后也会退出。

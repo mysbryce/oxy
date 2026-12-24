@@ -87,6 +87,7 @@ const AGENTS_NATIVE: str = r##"
    - a checkbox with words: `o.label(.{}, [o.input(.{ type: "checkbox", checked: s.done }).onClick(.Toggle), o.span("Done")])`
    - one element for each item: make a `Vec` with a loop, and give it to `o.ul(.{}, items)`
    - a drawing: `o.canvas(draw, .{ width: 200.0, height: 80.0 }, [])`, with `fn draw(mut c: oxy.native.Canvas) { c.fillStyle = "#4a7ff2"; c.fillRect(0.0, 0.0, 50.0, 80.0) }`. The elements in the list are in front of it
+   - a picture: `o.img(.{ src: "assets/cat.png", alt: "A grey cat", width: 240.0 })`, with the PNG or JPEG file in the folder `assets`
 
    `view` only reads the state, so text inside `.{ ... }` needs `.clone()`. The first text of an element does not: `o.span(s.name)`.
 
@@ -111,7 +112,7 @@ Text comes first, then the props `.{ ... }`, then the children `[...]`. Values h
 | Content | `o.card(.{}, [...])`, `o.item("Title", "text", [...])`, `o.badge("New")`, `o.alert("Title", "text")`, `o.empty("folder.fill", "Title", "text", [...])`, `o.avatar("AL")`, `o.progress(.{ value: "60" })`, `o.spinner()`, `o.hr()`, `o.accordion("name", [o.details(.{}, [o.summary("Title"), o.p("text")])])` |
 | Table | `o.table(.{}, [o.tr(.{}, [o.th("Name")]), o.tr(.{}, [o.td("Ann")])])` |
 | Dialog | `o.dialog(.{ open: s.asks, ariaLabel: "Delete?" }, [...]).onClose(.Cancel)`. `side: "right"` puts it at that side |
-| Menu, popover | `o.menu(o.button("File"), [o.button("Open", .{ value: "open" }), ...]).onChange(Msg.Menu)`, `o.popover(o.button("More"), [...])`. They open and close by themselves |
+| Menu, popover | `o.menu(o.button("File"), [o.button("Open", .{ value: "open" }), ...]).onChange(Msg.Menu)`, `o.popover(o.button("More"), [...])`. They open and close by themselves. `o.hover_card(o.a("@ann"), [...])` shows more while the mouse rests on something, but the keyboard does not reach it |
 | Short message | `o.toasts([o.toast("Saved", "text")])`, with `oxy.send_after(4000, Msg.Forget)` to take it away |
 | Tooltip | `title: "text"` on any element |
 
@@ -145,7 +146,7 @@ Call these from `update`. They need no setup, and work the same in a webview app
 | `notify(WINDOW, "Title", "Text")` | shows a notification |
 | `open_link("https://...")`, `open_path(path)` | opens it in the person's own program |
 | `write_clipboard(text)`, `read_clipboard()` | text on the clipboard |
-| `set_menu([submenu("File", [item("Save", Msg.Save)])])`, `show_menu([item("Save", Msg.Save)])`, `set_tray(WINDOW, [item("Save", Msg.Save)])` | shows a menu at the top of the window, at the mouse, or on an icon in the tray. `separator()`, `.checked(on)` and `.disabled(on)` also work. After a change to a check mark, call it again |
+| `set_menu([submenu("File", [item("Save", Msg.Save)])])`, `show_menu([item("Save", Msg.Save)])`, `set_tray(WINDOW, [item("Save", Msg.Save)])` | shows a menu at the top of the window, at the mouse, or on an icon in the tray. `separator()`, `.checked(on)` and `.disabled(on)` also work. After a change to a check mark, call it again. With `close_to_tray: true` in `WINDOW` and a tray icon, closing the window only hides it: `oxy.open_window(WINDOW)` shows it again, and `oxy.close_window(WINDOW.id)` ends the app |
 | `shortcut("Ctrl+Shift+K", Msg.Add)` | sends a message when the person presses these keys in any program |
 | `start_with_computer(WINDOW, true)` | starts the app after the person signs in |
 | `log(WINDOW, text)` | adds a line to `app.log` in the app's data folder |

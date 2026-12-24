@@ -46,11 +46,12 @@
 | `title_bar` | `true` | 设为 `false` 会隐藏系统的标题栏 |
 | `transparent` | `false` | 露出窗口后面的内容 |
 | `one_window` | `true` | 设为 `false` 时，再次启动应用会打开另一个窗口 |
+| `close_to_tray` | `false` | 设为 `true` 时，关闭窗口后应用会[留在托盘里](desktop.md#stay-in-the-tray) |
 | `websites` | 无 | 网页可以访问的网站 |
 
 ## 升级 Oxy
 
-应用会一直使用原来的 Oxy 版本，直到你自己修改。先按[安装 Oxy](install.md) 下载新的 `oxy` 命令，再把 `package.blood` 里 Oxy 的每个 `tag` 都改成这个版本，例如 `tag: "v0.7.9"`。然后在该文件所在的文件夹运行：
+应用会一直使用原来的 Oxy 版本，直到你自己修改。先按[安装 Oxy](install.md) 下载新的 `oxy` 命令，再把 `package.blood` 里 Oxy 的每个 `tag` 都改成这个版本，例如 `tag: "v0.7.10"`。然后在该文件所在的文件夹运行：
 
 [code]
 

@@ -46,11 +46,12 @@ Los cinco últimos son solo para apps con webview.
 | `title_bar` | `true` | `false` oculta la barra de título del sistema |
 | `transparent` | `false` | deja ver lo que hay detrás de la ventana |
 | `one_window` | `true` | `false` abre otra ventana cuando se abre la app de nuevo |
+| `close_to_tray` | `false` | `true` mantiene la app [en la bandeja](desktop.md#stay-in-the-tray) cuando se cierra su ventana |
 | `websites` | ninguno | los sitios web a los que puede llegar una página |
 
 ## Pasa a un Oxy más nuevo
 
-Una app conserva su versión de Oxy hasta que la cambias. Descarga el nuevo comando `oxy` como en [Instala Oxy](install.md) y escribe su versión en cada `tag` de Oxy en `package.blood`, por ejemplo `tag: "v0.7.9"`. Después ejecuta esto en la carpeta de ese archivo:
+Una app conserva su versión de Oxy hasta que la cambias. Descarga el nuevo comando `oxy` como en [Instala Oxy](install.md) y escribe su versión en cada `tag` de Oxy en `package.blood`, por ejemplo `tag: "v0.7.10"`. Después ejecuta esto en la carpeta de ese archivo:
 
 [code]
 

@@ -26,7 +26,7 @@ o.button("Add").className("quiet").borderRadius(6.0).onClick(.Add)
 | Text | `h1`, `h2`, `h3`, `p`, `span`, `label`, `code`, `kbd`, `a` |
 | Controls | `button`, `input`, `select`, `option` |
 | Tables | `table`, `tr`, `th`, `td` |
-| More | `details`, `summary`, `dialog`, `popover`, `progress`, `i` for symbols, `canvas` |
+| More | `details`, `summary`, `dialog`, `popover`, `progress`, `img`, `i` for symbols, `canvas` |
 
 [Components](components.md) has everything that is made of these.
 
@@ -60,6 +60,16 @@ fn draw(mut c: oxy.native.Canvas) {
 ```
 
 `o.canvas(draw, .{ width: 200.0, height: 80.0 }, [])` shows it, and the elements in its list are in front of it.
+
+## Pictures
+
+Put the files in a folder `assets` in your app, and write their path in `src`:
+
+```blood
+o.img(.{ src: "assets/cat.png", alt: "A grey cat", width: 240.0 })
+```
+
+PNG and JPEG work, up to 8192 pixels on each side. With only a `width` or only a `height`, the picture keeps its shape. Without both, it has the size of the file. `alt` says what the picture shows: a button with only a picture gets its name from it, and people read it when the file is missing. `oxy build` copies `assets` next to the program.
 
 ## Screen readers
 

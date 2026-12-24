@@ -83,7 +83,7 @@ o.popover(o.button("More"), [o.p("Anything can be in here.")])
 o.toasts([o.toast("Saved", "The file is in your folder.")])
 ```
 
-Menus and popovers open and close by themselves. Escape closes them, and the arrow keys move in a menu. `side: "right"` puts a dialog at that side. `title: "text"` on any element is its tooltip.
+Menus and popovers open and close by themselves. Escape closes them, and the arrow keys move in a menu. `o.hover_card` takes the same two things as `o.popover`, and shows the second while the mouse rests on the first. The keyboard does not reach it, so people must find what is in it somewhere else too. `side: "right"` puts a dialog at that side. `title: "text"` on any element is its tooltip.
 
 ## All of them
 
@@ -92,8 +92,8 @@ Menus and popovers open and close by themselves. Escape closes them, and the arr
 | Buttons | `button`, `button_group`, `toggle`, `toggle_group` |
 | Forms | `field`, `input`, `input_group`, `select`, `combobox`, `radio_group`, `calendar`, `date_picker` |
 | Pages | `tabs`, `sidebar`, `breadcrumb`, `pagination`, `accordion`, `details` |
-| Content | `card`, `item`, `table`, `badge`, `avatar`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `kbd`, `code`, `a`, `i` |
-| In front of the window | `dialog`, `menu`, `popover`, `toasts`, `command` |
+| Content | `card`, `item`, `table`, `badge`, `avatar`, `img`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `kbd`, `code`, `a`, `i` |
+| In front of the window | `dialog`, `menu`, `popover`, `hover_card`, `toasts`, `command` |
 
 `i` shows a symbol, and `command` is a search field with a list of actions.
 
