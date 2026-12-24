@@ -7,7 +7,7 @@ const WINDOW: oxy.Window = oxy.Window { id: "oxy-components-example", title: "Ox
     Page(str), Menu(str), Bold, Align(str)
     Name(str), Size(str), Volume(str), Country(str), Font(str), FontQuery(str), Day(str), Month(str), Sync
     Price(str), Count(str), Code(str), Plan(str)
-    Tab(str), Table(str), Order(str), Slide(str), Left(str)
+    Tab(str), Table(str), Order(str), Slide(str), Left(str), Chart(str)
     Dialog(bool), Drawer(bool), Ask(bool), Search(bool), Query(str), Save, Forget
 }
 
@@ -16,7 +16,7 @@ pub struct State {
     page: str = "actions", said: str = "Nothing yet", bold: bool = false, align: str = "left"
     name: str = "", size: str = "medium", volume: str = "40", country: str = "", font: str = "", font_query: str = "", day: str = "", month: str = "2026-12", sync: bool = true
     price: str = "12", count: str = "2", code: str = "", plan: str = "free"
-    tab: str = "account", table: str = "1", order: str = "name", slide: str = "1", left: str = "200"
+    tab: str = "account", table: str = "1", order: str = "name", slide: str = "1", left: str = "200", chart: str = "bar"
     dialog: bool = false, drawer: bool = false, asks: bool = false, search: bool = false, query: str = "", toasts: u64 = 0
 }
 
@@ -44,6 +44,7 @@ pub fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys } {
         .Order(by) => s.order = move by
         .Slide(n) => s.slide = move n
         .Left(size) => s.left = move size
+        .Chart(kind) => s.chart = move kind
         .Dialog(open) => s.dialog = open
         .Ask(open) => s.asks = open
         .Drawer(open) => s.drawer = open
@@ -67,6 +68,7 @@ pub fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
             o.sidebar_item("groups", "Groups", "rectangle.split.2x1.fill"),
             o.sidebar_item("panels", "Panels", "sidebar.left"),
             o.sidebar_item("content", "Content", "folder.fill"),
+            o.sidebar_item("charts", "Charts", "chart.bar.fill"),
             o.sidebar_item("windows", "In front", "star.fill"),
         ]).onChange(Msg.Page),
         o.div(.{ className: "page", key: s.page.clone() }, [
@@ -75,6 +77,7 @@ pub fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
                 "groups" => groups(s, o)
                 "panels" => panels(s, o)
                 "content" => content(s, o)
+                "charts" => charts(s, o)
                 "windows" => windows(s, o)
                 _ => actions(s, o)
             },

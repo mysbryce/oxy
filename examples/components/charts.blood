@@ -1,0 +1,18 @@
+namespace components
+
+fn kilos(n: f32) -> str { "${n.to_i64()} kg" }
+
+fn charts(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    let picker = o.toggle_group(.{ value: s.chart.clone() }, [o.toggle("Bars", .{ value: "bar" }), o.toggle("Stacked", .{ value: "stacked" }), o.toggle("Lines", .{ value: "line" }), o.toggle("Areas", .{ value: "area" }), o.toggle("Pie", .{ value: "pie" }), o.toggle("Donut", .{ value: "donut" })]).onChange(Msg.Chart)
+    let round = s.chart == "pie" || s.chart == "donut"
+    let labels: Vec<str> = if round { [] } else { ["January", "February", "March", "April", "May", "June"] }
+    let series: Vec<oxy.native.Element<Msg>> = if round { [o.series("Apples", [275.0]), o.series("Pears", [200.0]), o.series("Plums", [187.0]), o.series("Cherries", [173.0]), o.series("Others", [90.0])] }
+        else { [o.series("Apples", [186.0, 305.0, 237.0, 73.0, 209.0, 214.0]), o.series("Pears", [80.0, 200.0, 120.0, 190.0, 130.0, 140.0])] }
+    o.div(.{}, [
+        move picker,
+        o.card(.{}, [
+            o.span("Fruit this year").className("oxy-title"),
+            o.chart(labels, move series, .{ type: if round { "pie" } else { s.chart.clone() }, variant: s.chart.clone(), ariaLabel: "Fruit this year" }, .Some(kilos)),
+        ]),
+    ])
+}

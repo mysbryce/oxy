@@ -8,6 +8,10 @@ def wait_gone(text):
     wait_for(f"the window without '{text}'", lambda: plain(text) not in plain("".join(word for word, _, _ in words())))
 
 
+def run_mouse(x, y, button):
+    start("xdotool", "mousemove", "--window", app_window(), str(x), str(y), "click", button)
+
+
 def run():
     program = build("native.main")
 
@@ -24,17 +28,19 @@ def run():
     def keys():
         open_app(gallery)
         click("File"), wait_text("Delete")
-        start("xdotool", "key", "Down", "Down", "Return"), wait_text("one was: Delete")
+        start("xdotool", "key", "--delay", "200", "Down", "Down", "Return"), wait_text("one was: Delete")
         click("File"), wait_text("Ctrl+N")
-        start("xdotool", "key", "Escape", "Tab"), start("xdotool", "key", "shift+Tab", "Return"), wait_text("Ctrl+N")
+        start("xdotool", "key", "--delay", "200", "Escape", "Tab"), start("xdotool", "key", "--delay", "200", "shift+Tab", "Return"), wait_text("Ctrl+N")
         close_app()
 
     def panels():
         open_app(gallery)
         click("Panels"), wait_text("200 wide")
-        drag(425, 150, 100, 0), wait_text("300 wide")
-        start("xdotool", "key", "Left", "Left"), wait_text("268 wide")
-        drag(493, 150, -260, 0), wait_text("120 wide")  # no smaller than its minWidth
+        run_mouse(560, 165, "3"), wait_text("Select all")
+        click("Select all"), wait_text("one was: Select all")
+        drag(425, 200, 100, 0), wait_text("300 wide")
+        start("xdotool", "key", "Left"), wait_text("284 wide"), start("xdotool", "key", "Left"), wait_text("268 wide")
+        drag(493, 200, -260, 0), wait_text("120 wide")  # no smaller than its minWidth
         start("xdotool", "key", "Left"), wait_text("120 wide")
         close_app()
 
@@ -61,7 +67,7 @@ def run():
         open_app(gallery)
         click("Panels"), click("File"), wait_text("Ctrl+N")
         start("xdotool", "key", "Right"), wait_text("Clipboard")
-        start("xdotool", "key", "Left", "Left"), wait_text("Zoom in")
+        start("xdotool", "key", "--delay", "200", "Left", "Left"), wait_text("Zoom in")
         start("xdotool", "mousemove", "--window", app_window(), "290", "38"), wait_text("Clipboard")
         start("xdotool", "key", "Return"), wait_text("one was: Cut")
         close_app()

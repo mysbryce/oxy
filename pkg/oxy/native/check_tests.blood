@@ -74,6 +74,22 @@ test "a hover card comes with the mouse, stays while the mouse is on it, and goe
     }
 }
 
+fn tips(s: Form, o: Build<Edit>) -> Element<Edit> {
+    o.div(.{}, [
+        if s.save { o.p("Saved").title("It is on your disk") } else { o.button("Save").title("Ctrl+S").onClick(.Save) },
+        o.p("likes=${s.likes}"),
+        o.button("Like").title("One more").onClick(.Like),
+    ])
+}
+
+test "a title shows with the mouse on it, also on what takes no clicks" {
+    provide { Host } {
+        check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, tips, [
+            .Gone("Ctrl+S"), .Gone("One more"), .Click("Like"), .See("likes=1"), .See("One more"), .Click("Save"), .See("Saved"), .See("It is on your disk"), .Gone("One more")
+        ])?
+    }
+}
+
 fn gallery(_s: Form, o: Build<Edit>) -> Element<Edit> {
     o.div(.{}, [
         o.img(.{ src: "brand/icon.png", alt: "Icon", height: 64.0 }).onClick(.Save),

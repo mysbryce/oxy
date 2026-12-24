@@ -121,22 +121,31 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
         // On Linux, `oxy.desktop` needs a turn now and then, also when nothing happens in the window.
         if NativeSys.share_turn() { windows.set_idle_wait_ms(100) }
         let places: Vec<Place> = []
+        let tip: Option<ui.Id> = .None
         let again = false
         for o in open {
             let more = true
             if windows.find_slot(o.number) is .Some(place) && windows.take_slot(place) is .Some(slot) {
                 if !o.window.title_bar { show_grips(o.number, notes.grips, slot.session.scene) }
                 for want in notes.wants { if want.window == o.number && slot.session.scene.rect_of(want.id) is .Some(at) { places.push(Place { id: want.id, at }) } }
+                if under_mouse(o.number, notes.tips, slot.session.scene) is .Some(id) { tip = .Some(id) }
                 if s.memory.load(o.number, notes.pictures, mut slot.sh) { again = true }
                 let clicked = NativeSys.right_click(o.number)
                 if clicked >= 0 {
                     click(slot.sh, RIGHT, (clicked / 65536).to_f32(), (clicked % 65536).to_f32())
+                    again = true
+                } else if clicked == AT_MOUSE {
+                    click(slot.sh, RIGHT, slot.session.scene.eph.pointer_x, slot.session.scene.eph.pointer_y)
                     again = true
                 }
                 if testing && o.ready { more = go_on(o.window.id, o.number, notes, slot.session.scene, slot.sh) }
                 windows.restore_slot(place, move slot)
             }
             if !more { return }
+        }
+        if tip != s.memory.tip {
+            s.memory.tip = tip
+            again = true
         }
         // A menu shows only when the place of its control is known, so the window is drawn again then.
         if s.memory.moved(places) {
@@ -189,12 +198,31 @@ fn take<S: std.Storable, Msg: std.Clone + std.Storable>(mut s: Session<S>, move 
 }
 /// How long the mouse has to stay on something, or away from it, before a hover card comes or goes. In milliseconds.
 const REST: i64 = 300
+/// What C says on Linux instead of a place, which only `ui` knows there.
+const AT_MOUSE: i64 = -2
 
 /// A menu or dialog that has come since the last turn, and has a control that can take the keyboard.
 fn new_front(m: Memory, fronts: Vec<Shown>) -> Option<Shown> {
     for f in fronts { if f.first is .Some(_) && !m.seen.contains(f.id) { return .Some(f) } }
     .None
 }
+
+/// The frontmost element with a `title` at the mouse. `ui` itself knows only which control is there.
+fn under_mouse<Msg>(window: u64, tips: Vec<Tip>, scene: ui.Scene<Msg>) -> Option<ui.Id> {
+    if !(scene.eph.pointer is .Hovers) { return .None }
+    let (x, y) = (scene.eph.pointer_x, scene.eph.pointer_y)
+    let out: Option<ui.Id> = .None
+    for t in tips {
+        if t.window != window { continue }
+        let .Some(at) = scene.slab.v.decl.find(t.id) else { continue }
+        // The part of an element that is scrolled away has no mouse on it. What lies in front of the window has no clip.
+        let clip = scene.slab.shown.clip[at.to_u64()]
+        if scene.rect_of(t.id) is .Some(r) && within(r, x, y) && (clip == ui.Rect.zero() || within(clip, x, y)) { out = if t.shows { .Some(t.id) } else { .None } }
+    }
+    out
+}
+
+fn within(r: ui.Rect, x: f32, y: f32) -> bool { x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h }
 
 /// Tells a window where its own title bar is, after the layout of this turn.
 fn show_grips<Msg>(window: u64, grips: Vec<Grip>, scene: ui.Scene<Msg>) needs { NativeSys } {

@@ -72,6 +72,8 @@ pub struct Props {
     maxWidth: f32 = UNSET
     minHeight: f32 = UNSET
     maxHeight: f32 = UNSET
+    /// How much wider than high it is, such as `16.0 / 9.0`. The height follows from the width then, or the width from the height.
+    aspectRatio: f32 = UNSET
 }
 /// No number here can be negative, so this marks "not written".
 const UNSET: f32 = -1.0
@@ -147,3 +149,4 @@ pub fn Element.minWidth<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> {
 pub fn Element.maxWidth<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.maxWidth = value; move e }
 pub fn Element.minHeight<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.minHeight = value; move e }
 pub fn Element.maxHeight<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.maxHeight = value; move e }
+pub fn Element.aspectRatio<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.aspectRatio = value; move e }

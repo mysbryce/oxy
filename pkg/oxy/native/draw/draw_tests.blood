@@ -51,3 +51,62 @@ test "a drawer is at the side that it is for" {
         assert (r.y == 0.0) == (side != "bottom") && (r.y + r.h == 600.0) == (side != "top")
     }
 }
+
+test "the frontmost title at the mouse shows, and nothing behind a dialog does" {
+    let o: Build<Msg> = Build {}
+    let cases: Vec<(bool, f32, Option<u64>)> = [(false, 30.0, .Some(0)), (false, 75.0, .Some(1)), (false, 125.0, .None), (false, 300.0, .None), (true, 30.0, .None)]
+    for (open, y, want) in cases {
+        let notes = Notes { testing: true }
+        let shell = ui.FakeShell {}
+        let w = ui.Scene.open<Event<Msg>>(64, 400.0, 600.0)
+        let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v =>
+            let long = o.div(.{ height: 60.0, overflow: "auto" }, [o.div(.{ height: 200.0 }, []).title("Two")])
+            show(o.div(.{ gap: 0.0 }, [o.p("Text").height(40.0).title("One"), move long, o.dialog(.{ open }, [o.p("In front")])]), SHEET, 0, Memory {}, mut notes, mut v)
+        })
+        assert under_mouse(0, notes.tips, w) is .None
+        w.eph.pointer = .Hovers
+        w.eph.pointer_x = 50.0
+        w.eph.pointer_y = y
+        assert notes.tips.len() == (if open { 3 } else { 2 })
+        assert under_mouse(0, notes.tips, w) == (if want is .Some(i) { .Some(notes.tips[i].id) } else { .None })
+        assert under_mouse(1, notes.tips, w) is .None
+    }
+}
+
+/// Something to draw, and where a part of it is after a third drawing. The path starts at the element.
+struct Laid { what: str, path: Vec<str>, x: f32 = 0.0, w: f32, h: f32 }
+/// Blood lets no closure keep an element, so each drawing makes it again.
+fn thing(o: Build<Msg>, what: str) -> Element<Msg> {
+    match what {
+        "shapes" => o.div(.{ width: 320.0 }, [o.div(.{ aspectRatio: 16.0 / 9.0 }), o.div(.{ aspectRatio: 2.0, height: 50.0 }), o.div(.{ aspectRatio: 0.5, width: 30.0 }), o.img(.{ src: "a.png", aspectRatio: 4.0, width: oxy.style.FULL })])
+        _ => o.avatar_group([o.avatar("A"), o.avatar("B"), o.avatar("+3")])
+    }
+}
+
+test "elements keep their shape, and the avatars of a group lie over one another" {
+    let o: Build<Msg> = Build {}
+    for t in [
+        Laid { what: "shapes", path: ["0"], w: 320.0, h: 180.0 }
+        Laid { what: "shapes", path: ["1"], w: 100.0, h: 50.0 }
+        Laid { what: "shapes", path: ["2"], w: 30.0, h: 60.0 }
+        Laid { what: "shapes", path: ["3"], w: 320.0, h: 80.0 }
+        Laid { what: "people", path: ["0", "0"], w: 34.0, h: 34.0 }
+        Laid { what: "people", path: ["1", "0"], x: 26.0, w: 34.0, h: 34.0 }
+        Laid { what: "people", path: ["2", "0"], x: 52.0, w: 34.0, h: 34.0 }
+        Laid { what: "people", path: [], w: 86.0, h: 34.0 }
+    ] {
+        let places: Vec<Place> = []
+        for turn in 0..3 {
+            let notes = Notes { testing: true }
+            let shell = ui.FakeShell {}
+            let w = ui.Scene.open<Event<Msg>>(64, 400.0, 600.0)
+            let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v => show(thing(o, t.what), SHEET, 0, Memory { places: places.clone() }, mut notes, mut v) })
+            places = []
+            for want in notes.wants { if w.rect_of(want.id) is .Some(at) { places.push(Place { id: want.id, at }) } }
+            let id = ui.key("window0").child("0").child("0")
+            for step in t.path { id = id.child(step) }
+            let .Some(r) = w.rect_of(id) else { assert false; return }
+            assert turn < 2 || (r.x == 20.0 + t.x && r.w == t.w && r.h == t.h) // the window has a padding of 20
+        }
+    }
+}

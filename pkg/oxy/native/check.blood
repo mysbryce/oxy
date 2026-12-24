@@ -42,7 +42,7 @@ const COMMAND: u32 = 1
 const RIGHT: u32 = 65536
 
 /// The mouse of a test: where it is, and `aim`, where the control for the next press was in the turn before.
-struct Hand { is_in: bool = false, x: f32 = 0.0, y: f32 = 0.0, aim: f32 = 0.0 }
+@derive(Copy) struct Hand { is_in: bool = false, x: f32 = 0.0, y: f32 = 0.0, aim: f32 = 0.0 }
 
 /// Does one step, or says why it does not work yet.
 fn act<Msg>(step: oxy.Step, number: u64, notes: Notes, scene: ui.Scene<Event<Msg>>, window: ui.Window, mut hand: Hand) -> Option<str> needs { ui.WindowHost } {

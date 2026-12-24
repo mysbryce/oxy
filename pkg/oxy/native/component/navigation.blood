@@ -1,0 +1,18 @@
+namespace oxy.native
+
+/// The main places of an app, in a row. Each is an `o.navigation_item`, or a button that goes there at once. While one is open,
+/// the mouse and the left and right arrow keys go to the next one, as in an `o.menubar`.
+pub fn Build.navigation_menu<Msg>(_o: Build<Msg>, move items: Vec<Element<Msg>>, move props: Props = Props {}) -> Element<Msg> {
+    props.role = BAR
+    element(.Div, "", styled(move props, "oxy-navigation"), move items)
+}
+
+/// A button that opens its links below it.
+pub fn Build.navigation_item<Msg>(o: Build<Msg>, text: str, move links: Vec<Element<Msg>>) -> Element<Msg> {
+    o.popover(o.button(text).child(o.i("chevron.down")), move links, .{ role: "menu", className: "oxy-navigation-panel" })
+}
+
+/// A link, and below its title a line about what is there. A click on it closes the panel.
+pub fn Build.navigation_link<Msg>(o: Build<Msg>, title: str, text: str = "", move props: Props = Props {}) -> Element<Msg> {
+    element(.Button, "", styled(move props, "oxy-navigation-link"), [o.two_lines(title, text)])
+}

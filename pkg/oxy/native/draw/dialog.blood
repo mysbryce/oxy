@@ -14,6 +14,7 @@ fn show_dialog<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memor
     let scope = v.scope_id().child("front$number").child("room").child("place")
     let spot = Spot { window, shows: true, front: .Some(notes.fronts.len()), scope: .Some(scope) }
     notes.fronts.push(Shown { window, id: f.anchor, first: .None })
+    notes.tips.push(Tip { window, id: v.scope_id().child("front$number"), shows: false })
     let panel = scope.child(key_of(p, 0))
     notes.wants.push(Want { window, id: panel })
     let size = v.vp()
