@@ -98,9 +98,14 @@ def run():
         (SIDE / "oxy.json").write_text('{ "page": "../src-webview", "dev": "python3 serve.py", "devUrl": "http://localhost:5179" }')
         (APP / "src-webview/serve.py").write_text(SERVE)
         dev("Served: ")
-        with socket.socket() as probe:
-            if probe.connect_ex(("127.0.0.1", 5179)) == 0:
-                raise Exception("the web tool still runs")
+
+        def ended():
+            with socket.socket() as probe:
+                probe.settimeout(1)
+                return probe.connect_ex(("127.0.0.1", 5179)) != 0
+
+        # `oxy` ends the tool together with the shell that started it, but waits only for the shell.
+        wait_for("the web tool to end", ended, 5)
 
     test("oxy new makes a webview app", new)
     test("oxy dev runs it", dev)
