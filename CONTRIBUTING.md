@@ -1,0 +1,44 @@
+# Contributing to Oxy
+
+Thank you for helping. By taking part, you agree to follow the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Before you start
+
+- Look at the [plan](PLAN.md). Work on the current task is the most useful.
+- For anything bigger than a small fix, open an issue first so we can agree on the idea.
+- Use the words in the [glossary](GLOSSARY.md).
+- Report security problems privately. See [SECURITY.md](SECURITY.md).
+
+## Set up
+
+Install Blood. On Windows, follow [Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md). On macOS and Linux, follow the [Blood README](https://github.com/anomalyco/blood#readme).
+
+## Make a change
+
+1. Fork the repository and create a branch.
+2. Make your change. Add a test when you add or fix behavior. If people who use Oxy will notice the change, add a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md).
+3. Once the repository has Blood code, run these and fix what they report:
+
+   ```sh
+   blood check
+   blood lint
+   blood test
+   ```
+
+4. Open a pull request. Say what changed, why, and which systems you tested on.
+
+Keep each pull request to one topic.
+
+## Commit messages
+
+Write one line in the [Conventional Commits](https://www.conventionalcommits.org/) format:
+
+```
+feat(webview): open a window with a local page
+fix(native): keep focus when a window is resized
+docs: explain how to install Blood
+```
+
+## License
+
+Oxy is licensed under [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE-2.0), at the user's choice. Unless you say otherwise, any contribution you submit is licensed the same way, with no extra terms.

@@ -1,0 +1,35 @@
+# Glossary
+
+Words we use in Oxy's code and docs. Use the same word for the same thing everywhere.
+
+## Oxy
+
+- **App:** a desktop program that someone builds with Oxy.
+- **Front end:** the part of an app that people see. An app uses one of two: native or webview.
+- **Native front end:** a front end made of Oxy components and drawn by `pkg/ui`. It uses no HTML.
+- **Webview front end:** a front end made of HTML, CSS and JavaScript and shown in a webview.
+- **Component:** a ready-made piece of native interface, such as a button or a switch.
+- **Bridge:** the connection that lets JavaScript in a webview call Blood functions and get answers back.
+- **Installer:** the file people run to install an app.
+- **Color token:** a named color, such as `primary` or `surface`. Use the name in code, not the hex value.
+
+## Webviews
+
+- **Webview:** a browser view that the operating system provides and an app can show inside its window.
+- **WebView2:** the webview on Windows.
+- **WKWebView:** the webview on macOS.
+- **WebKitGTK:** the webview on Linux.
+
+## Blood
+
+- **Blood:** the programming language Oxy is written in. See [blood-lang.org](https://blood-lang.org/).
+- **`pkg/ui`:** Blood's library for native windows. It draws on the graphics card.
+- **Package:** a folder of Blood code with a `package.blood` file.
+- **Workspace:** a group of packages listed in a `workspace.blood` file.
+- **Capability:** permission for a package to use something, such as files or the network. Packages have none by default.
+- **FFI (foreign function interface):** the way Blood code calls C code, and C code calls Blood.
+
+## Windows
+
+- **COM (Component Object Model):** the Windows system for using objects across languages. WebView2 uses it.
+- **HWND:** the Windows handle that identifies one window.
