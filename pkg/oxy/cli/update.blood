@@ -1,0 +1,95 @@
+namespace oxy.cli
+
+/// `oxy key`: makes the key that signs the new versions of this app, or shows again what belongs to it.
+fn show_key() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.sys.Random } fails { Stop } {
+    let app = Project.open()?
+    let path = key_path(app.name)?
+    create_folder(parent(path))?
+    if !on_windows() { run_shell("chmod 700 '${parent(path)}'")? }
+    let seed = first_seed(path)?
+    say("The key of ${app.name} is in $path\nKeep a copy in a safe place, and never publish it. Without it, the apps that people have installed cannot update any more.")
+    say("\nWrite this into oxy.json. The address is where you put the files that `oxy build` makes:\n  \"updates\": \"https://github.com/ME/${app.name}/releases/latest/download\",\n  \"key\": \"${public_key(seed)}\"")
+    say("\nOn another computer that builds the app, put the text in that file into the environment variable OXY_KEY.")
+}
+
+/// The key in this file. When there is none, it makes one, and never puts another in its place.
+fn first_seed(path: str) -> [u8; 32] needs { std.sys.Fs, std.sys.Random } fails { Stop } {
+    if !is_there(path) {
+        let seed = try { std.crypto.ed25519_keygen()? } catch { std.os.Errno { .. } => fail Stop { why: "the system has no random numbers for a key" } }
+        write_file("$path.part", "${std.enc.base64_str(seed, .Standard)}\n")?
+        finish("$path.part", path)?
+    }
+    read_seed(read_file(path)?, path)?
+}
+
+/// Keys are outside the app's folder, so that nobody commits one.
+fn key_path(name: str) -> str needs { std.sys.Env } fails { Stop } {
+    let home = std.sys.Env.var_non_empty("HOME") ?? ""
+    let folder = if on_windows() { std.sys.Env.var_non_empty("APPDATA") ?? "" } else { std.sys.Env.var_non_empty("XDG_CONFIG_HOME") ?? "$home/.config" }
+    if folder.len() == 0 || folder == "/.config" { fail Stop { why: "there is no folder for settings: APPDATA or HOME is empty" } }
+    "${folder.replace("\\", "/")}/oxy/keys/$name"
+}
+
+fn public_key(seed: [u8; 32]) -> str { std.enc.base64_str(std.crypto.ed25519_public(seed), .Standard) }
+
+fn read_seed(text: str, place: str) -> [u8; 32] fails { Stop } {
+    let bytes = key_bytes(text.trim())
+    if bytes.len() != 32 { fail Stop { why: "$place has no key from `oxy key`" } }
+    let seed: [u8; 32] = [0; 32]
+    for i in 0..32 { seed[i] = bytes[i] }
+    seed
+}
+
+fn key_bytes(text: str) -> Vec<u8> { std.enc.base64_decode_vec(text, .Standard) ?? [] }
+
+/// The app's key, or nothing when it is not on this computer.
+fn own_seed(app: Project) -> Option<[u8; 32]> needs { std.sys.Fs, std.sys.Env } fails { Stop } {
+    if app.settings.updates.len() == 0 { return .None }
+    let path = key_path(app.name)?
+    let seed = match std.sys.Env.var_non_empty("OXY_KEY") {
+        .Some(text) => read_seed(text, "OXY_KEY")?
+        .None => if is_there(path) { read_seed(read_file(path)?, path)? } else { return .None }
+    }
+    if public_key(seed) != app.settings.key { fail Stop { why: "the key on this computer does not belong to `key` in oxy.json, so installed apps would refuse the new version" } }
+    .Some(seed)
+}
+
+/// Writes `update-SYSTEM.json`, which says to installed apps what the newest version is.
+fn write_update(app: Project, installer: str, own: Option<[u8; 32]>) needs { std.sys.Fs, std.sys.Stdio, std.sys.Env, std.sys.Process } fails { Stop } {
+    if app.settings.updates.len() == 0 { return }
+    let .Some(seed) = own else {
+        say("The app's key is not on this computer, so nothing here is signed, and installed apps cannot update to it. See `oxy key`.")
+        return
+    }
+    let system = if on_windows() { "windows" } else { "linux-${architecture()?}" }
+    let r = oxy.Release { version: app.version.clone(), file: leaf(installer), hash: hash_of(read_bytes(installer)?) }
+    r.sign(app.name, system, seed)
+    let target = "$OUT/update-$system.json"
+    write_file(target, "${std.json.encode(r)}\n")?
+    say("Made `$target`. Put it next to `${r.file}` at ${app.settings.updates}")
+}
+
+fn hash_of(bytes: [u8]) -> str {
+    let all = std.crypto.Sha256.new()
+    all.update(bytes)
+    let out: Vec<u8> = []
+    for b in all.finish() {
+        out.push(std.enc.hex_digit_lower((b / 16).to_u64()))
+        out.push(std.enc.hex_digit_lower((b % 16).to_u64()))
+    }
+    std.text.from_utf8_lossy(out)
+}
+
+/// What the app gives to `oxy.update.update`, as Blood code.
+fn update_source(app: Project) -> str {
+    if app.settings.updates.len() == 0 { return "" }
+    "\n\npub const UPDATES: oxy.update.Source = oxy.update.Source { name: \"${app.name}\", version: \"${app.version}\", url: \"${app.settings.updates}\", key: \"${app.settings.key}\" }"
+}
+
+/// An address with only the characters that addresses have, because it goes into Blood code. `http` is only for a test on this computer.
+fn is_update_address(url: str) -> bool {
+    for i in 0..url.len() { if !is_address_byte(url.byte(i)) { return false } }
+    !url.ends_with("/") && ((url.starts_with("https://") && url.len() > 8) || url.starts_with("http://localhost:"))
+}
+
+fn is_address_byte(b: u8) -> bool { (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || "-._~:/%+@".contains(std.text.from_utf8_lossy([b])) }

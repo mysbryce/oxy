@@ -1,0 +1,31 @@
+namespace oxy
+
+const SEED: [u8; 32] = [7; 32]
+
+fn signed() -> Release {
+    let r = Release { version: "1.10.0", file: "my-app-1.10.0-setup.exe", hash: "ab12" }
+    r.sign("my-app", "windows", SEED)
+    move r
+}
+
+test "a release is only good with the developer's signature" {
+    let key = std.enc.base64_str(std.crypto.ed25519_public(SEED), .Standard)
+    let r = signed()
+    assert r.is_signed("my-app", "windows", key)
+    assert !r.is_signed("other-app", "windows", key)
+    assert !r.is_signed("my-app", "linux-amd64", key)
+    for bad in ["", "x", std.enc.base64_str(std.crypto.ed25519_public([8; 32]), .Standard)] { assert !r.is_signed("my-app", "windows", bad) }
+
+    assert !Release { version: "1.11.0", ..signed() }.is_signed("my-app", "windows", key)
+    assert !Release { file: "other.exe", ..signed() }.is_signed("my-app", "windows", key)
+    assert !Release { hash: "ab13", ..signed() }.is_signed("my-app", "windows", key)
+    assert !Release { signature: "", ..signed() }.is_signed("my-app", "windows", key)
+}
+
+test "versions are compared as numbers" {
+    for (a, b) in [("1.10.0", "1.9.9"), ("2.0.0", "1.99.99"), ("0.0.2", "0.0.1")] {
+        assert is_newer(a, b)
+        assert !is_newer(b, a)
+    }
+    for a in ["1.0.0", "1.0", "", "1.0.x", "1.0.0.1", "-1.0.0"] { assert !is_newer(a, "1.0.0") }
+}

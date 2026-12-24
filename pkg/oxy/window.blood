@@ -14,6 +14,9 @@ pub extern service WindowSys {
     /// Call it before C code sends a message from another thread. It does nothing on Linux, where that code uses GLib.
     @target(os = "linux", os = "windows")
     fn listen() = "oxy_window_listen"
+    /// The name before `:` in the app's links, and the message around each one.
+    @target(os = "linux", os = "windows")
+    fn take_links(scheme: [u8], before: [u8], after: [u8]) = "oxy_window_take_links"
     @target(os = "linux", os = "windows")
     fn add(kind: u32, json: [u8]) = "oxy_window_add"
     @target(os = "linux", os = "windows")

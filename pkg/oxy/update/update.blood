@@ -1,0 +1,94 @@
+/// Lets an installed app replace itself with a newer version. The developer's key signs each version, and `oxy build` does that.
+namespace oxy.update
+
+/// The C side. It works on a thread of its own, and tells `update` with an `Event`.
+pub extern service UpdateSys {
+    /// 1 on Windows, 2 on Linux, 3 on Linux with an ARM processor.
+    @target(os = "linux", os = "windows")
+    priv fn system() -> u32 = "oxy_update_system"
+    /// Whether this is the installed app `name`, and not a portable one.
+    @target(os = "linux", os = "windows")
+    priv fn is_installed(name: [u8]) -> bool = "oxy_update_is_installed"
+    /// Reads a small text. `before` and `after` are the message around an event.
+    @target(os = "linux", os = "windows")
+    priv fn read(url: [u8], before: [u8], after: [u8]) = "oxy_update_read"
+    /// Loads the installer, and checks its hash.
+    @target(os = "linux", os = "windows")
+    priv fn load(url: [u8], name: [u8], hash: [u8], before: [u8], after: [u8]) = "oxy_update_load"
+    /// Starts the installer that `load` has checked. It waits until this app has ended.
+    @target(os = "linux", os = "windows")
+    priv fn start(name: [u8]) -> bool = "oxy_update_start"
+}
+
+/// Where the app's new versions are. `oxy build` writes it into `linked.blood` as `UPDATES`, from `updates` in `oxy.json`.
+pub struct Source { pub name: str = "", pub version: str = "", pub url: str = "", pub key: str = "" }
+
+/// Keep it in the app's own state, to show what happens. `version` is the new one.
+@derive(std.Json) pub struct State {
+    pub step: Step = .Idle
+    pub version: str = ""
+    /// How much of the installer is here, from 0 to 100.
+    pub percent: u64 = 0
+    /// What went wrong, when `step` is `Failed`.
+    pub why: str = ""
+    /// The signed name and hash of the installer. Only this package needs them.
+    pub file: str = ""
+    pub hash: str = ""
+}
+
+/// `Newest` means that there is nothing to do, and `Ready` that `Install` can start.
+@derive(Copy, Eq, Show, std.Json) pub enum Step { Idle, Checking, Newest, Ready, Loading, Failed }
+
+/// The app sends `Check` and `Install`. The events come from the download.
+@derive(std.Json) pub enum Msg { Check, Install, Event(str) }
+
+/// Handles a message for updates. `message` is the app's own message around it: `Msg.Update` for `Update(oxy.update.Msg)`.
+pub fn update<M: std.Json>(mut s: State, move msg: Msg, from: Source, message: fn(move Msg) -> M) needs { UpdateSys, oxy.WindowSys } {
+    let (before, after) = oxy.around(std.json.encode(message(.Event(oxy.GAP.clone()))))
+    match msg {
+        .Check => {
+            if s.step == .Checking || s.step == .Loading || from.url.len() == 0 { return }
+            s.step = .Checking
+            oxy.WindowSys.listen()
+            UpdateSys.read("${from.url}/update-${system()}.json", before, after)
+        }
+        .Install => {
+            if s.version.len() == 0 || s.step == .Checking || s.step == .Loading { return }
+            if !UpdateSys.is_installed(from.name) {
+                stop(mut s, "This copy was not installed, so it cannot replace itself. Download the new version instead.")
+                return
+            }
+            s.step = .Loading
+            s.percent = 0
+            UpdateSys.load("${from.url}/${s.file}", s.file, s.hash, before, after)
+        }
+        .Event(text) => if text.len() > 0 { take(mut s, move text, from) }
+    }
+}
+
+/// The first letter of an event says what it is. A page could send one too, so nothing here trusts the text.
+fn take(mut s: State, move event: str, from: Source) needs { UpdateSys, oxy.WindowSys } {
+    let (kind, text) = (event[0..1].clone(), event[1..event.len()].clone())
+    if kind == "r" && s.step == .Checking {
+        let r = std.json.decode<oxy.Release>(text) ?? oxy.Release { version: "", file: "", hash: "" }
+        if !r.is_signed(from.name, system(), from.key) { stop(mut s, "The list of new versions does not have the developer's signature.") }
+        else if !oxy.is_newer(r.version, from.version) { s.step = .Newest }
+        else {
+            s = State { step: .Ready, version: r.version.clone(), file: r.file.clone(), hash: r.hash.clone() }
+        }
+    }
+    else if kind == "p" && s.step == .Loading { s.percent = std.text.parse_u64(text) ?? s.percent }
+    else if kind == "d" && s.step == .Loading {
+        if UpdateSys.start(from.name) { oxy.close_window(from.name) } else { stop(mut s, "The installer does not start.") }
+    }
+    else if kind == "f" && (s.step == .Checking || s.step == .Loading) { stop(mut s, text) }
+}
+
+fn stop(mut s: State, why: str) {
+    s.step = .Failed
+    s.why = why.clone()
+}
+
+fn system() -> str needs { UpdateSys } {
+    match UpdateSys.system() { 1 => "windows", 3 => "linux-arm64", _ => "linux-amd64" }
+}

@@ -30,7 +30,7 @@ fn write_deb(app: Project, folder: str, program: str, icon: [u8]) -> str needs {
 
 fn control_file(app: Project, arch: str, kilobytes: u64) -> str {
     // shortcut: it does not say which version of glibc the program needs, read that from the program when people ask for it
-    let needs_page = if app.web is .Some(_) { "Depends: libwebkitgtk-6.0-4\nRecommends: libsecret-1-0\n" } else { "Depends: libvulkan1\n" }
+    let needs_page = if app.web is .Some(_) { "Depends: libwebkitgtk-6.0-4\nRecommends: libsecret-1-0\n" } else if app.settings.updates.len() > 0 { "Depends: libvulkan1, libsoup-3.0-0\n" } else { "Depends: libvulkan1\n" }
     let maker = if app.settings.publisher.len() > 0 { app.settings.publisher.clone() } else { app.settings.title.clone() }
     let what = if app.settings.description.len() > 0 { app.settings.description.clone() } else { app.settings.title.clone() }
     "Package: ${app.name.replace("_", "-")}\nVersion: ${app.version}\nArchitecture: $arch\nMaintainer: $maker\nInstalled-Size: $kilobytes\n${needs_page}Section: misc\nPriority: optional\nDescription: $what\n"
@@ -40,7 +40,7 @@ fn control_file(app: Project, arch: str, kilobytes: u64) -> str {
 fn desktop_file(app: Project, icon: bool) -> str {
     let look = if icon { "Icon=${app.name}\n" } else { "" }
     let what = if app.settings.description.len() > 0 { "Comment=${app.settings.description.replace("\\", "\\\\")}\n" } else { "" }
-    "[Desktop Entry]\nType=Application\nName=${app.settings.title.replace("\\", "\\\\")}\n${what}Exec=/usr/bin/${app.name}\n${look}Terminal=false\nStartupWMClass=${app.name}\n"
+    "[Desktop Entry]\nType=Application\nName=${app.settings.title.replace("\\", "\\\\")}\n${what}Exec=/usr/bin/${app.name}${if app.settings.links.len() > 0 { " %u\nMimeType=x-scheme-handler/${app.settings.links};" } else { "" }}\n${look}Terminal=false\nStartupWMClass=${app.name}\n"
 }
 
 /// Adds one file to the outer archive of a `.deb`, which has the format of `ar`.

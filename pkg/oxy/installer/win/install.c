@@ -53,6 +53,23 @@ static void send_failure(UINT code) {
     oxy_window_send(json);
 }
 
+// `oxy.update` names the process of the app that this replaces.
+static DWORD old_app(void) {
+    wchar_t text[16];
+    DWORD n = GetEnvironmentVariableW(L"OXY_UPDATE", text, ARRAYSIZE(text));
+    return n && n < ARRAYSIZE(text) ? wcstoul(text, NULL, 10) : 0;
+}
+
+bool oxy_installer_is_update(void) { return old_app() != 0; }
+
+// Windows cannot replace a program that runs.
+static void wait_for_old_app(void) {
+    HANDLE app = old_app() ? OpenProcess(SYNCHRONIZE, FALSE, old_app()) : NULL;
+    if (!app) return;
+    WaitForSingleObject(app, 60000);
+    CloseHandle(app);
+}
+
 static DWORD WINAPI install(void *unused) {
     (void)unused;
     wchar_t path[MAX_PATH * 2];
@@ -60,6 +77,7 @@ static DWORD WINAPI install(void *unused) {
         for (int i = 4; i < 100; i += 4) send_percent(i), Sleep(40);
         return oxy_window_send("\"Done\""), 0;
     }
+    wait_for_old_app();
     MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
     MsiSetExternalUIRecord(on_message, INSTALLLOGMODE_PROGRESS | INSTALLLOGMODE_ERROR | INSTALLLOGMODE_FATALEXIT, NULL, NULL);
     UINT code = MsiInstallProductW(path, L"REBOOT=ReallySuppress");

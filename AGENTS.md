@@ -36,6 +36,8 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **The `oxy` command** writes what it links into `linked.blood`, which Git ignores: `STYLE` for a native app, `PAGE` for a webview app. `oxy.json` has what people see of the app (`title`, `publisher`, `description`). An app is a webview app when it has a `page` there, the page's folder; the web tool's commands are there too. When you change the Blood version, also change it in `pkg/oxy/cli/native_app.blood` and `webview_app.blood`.
 - **`oxy build`** makes everything without other tools, so that a new app can be packed at once. On Windows, `win/program.c` hides the console and adds the icon and the version, because Blood cannot ([blood#353](https://github.com/anomalyco/blood/issues/353)). `msi.blood` says what is in the `.msi`, as a list of steps, and `win/msi.c` does them with Windows' own `msi.dll`. The text in an `.msi` is UTF-8, except its summary, where Windows allows only a code page. `deb.blood`, `tar.blood` and `zip.blood` write their files byte by byte.
 - **The installer's window** is an Oxy app with `oxy.installer`. `setup.blood` builds it, and `win/files.c` puts the `.msi` and the app's other files into its program. When somebody starts that program, `unpack.c` writes them to a folder in `%TEMP%`, starts itself again from there, and deletes the folder at the end. `oxy installer` writes the same app into `installer/`, where a developer changes it. Without a packed `.msi`, as under `oxy dev`, it only acts.
+- **Links:** `oxy.json` names them in `links`. The `.msi` writes that name into the registry, and the `.deb` into the `.desktop` file. Windows starts the app again for each link, so `win/link.c` sends the link to the open app's hidden window, `OxyMailbox`. On Linux, GTK does this. Only a text that starts with the app's own name becomes a message.
+- **Updates:** `release.blood` has what is signed: the app's name, the system, the version, the file and its hash. `oxy build` signs it, and `oxy.update` checks it, so neither the server nor the page has to be trusted. A page can send the events of a download too, so C keeps the path of an installer only after its hash was right. On Windows, the app starts the new `setup.exe` with `OXY_UPDATE=<process>`, and `oxy.installer` waits for that process, installs and opens the app. On Linux, `pkexec dpkg -i` runs while the old app is open. The developer's key is in the folder for settings, never in the app.
 - **Fonts** of a native app are files that a style file names in `@font-face`. `Look.face` has the number that `pkg/ui` knows a font by: 16 is the first `@font-face`. `link.blood` gives the sheet the app's folder under `oxy dev`, and nothing in `oxy build`, so that a built app reads only the files next to it.
 - **An installed app** is in `%LOCALAPPDATA%\Programs\<name>` or `/usr/lib/<name>`. `UpgradeCode` comes from the package's name, so a new name is another app. Keep `id` in `oxy.Window` equal to that name: the desktop on Linux finds the icon with it, and the uninstaller on Windows the key of the notifications.
 - **Front ends are separate packages**, so that a native app never links WebView2.
@@ -84,6 +86,8 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error`, `Step`)
   window.blood       what every window does without setup, with its C code in `win/window.c`. `linux/window.c` does nothing. `win/thread.c` takes messages from other threads
   message.blood      `send`, `open_window` and `close_window`, and what waits in `message.c`
+  link.blood         links that open the app, with `link.c`, `win/link.c` and `linux/link.c`
+  release.blood      one signed version of an app: what the `oxy` command writes and `oxy.update` reads
   style/             package `oxy.style`: reads style files and says what is wrong in them, no C code
   native/            package `oxy.native`
     native.blood     the API: `run`
@@ -109,12 +113,14 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     data.c, shortcut.c, menu.c, message.c   settings and log, the list of shortcuts, the lines of a menu, and messages for `update`, for every system
     answer.c         the path that a dialog gave, until Blood takes it, for every system
     win/, linux/     one C file for each feature
+  update/            package `oxy.update`: an app that replaces itself. In C, for each system: `load.c` (loads and checks) and `start.c` (starts the new version)
   installer/         package `oxy.installer`: what the window of an installer does. In C: `unpack.c`, `install.c` and `app.c` (what the `.msi` says about the app), and `linux/preview.c`, which only acts
   files/             package `oxy.files`: keeps file names from a page inside a folder, no C code
-  cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `run.blood` (`dev` and `test`), `build.blood`, one file for each kind of package (`msi`, `setup`, `deb`, `tar`, `zip`), `pack.blood` (what they share), `link.blood`, `template.blood` (the files of a new app, with `native_app.blood`, `webview_app.blood` and `agents.blood`)
+  cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `run.blood` (`dev` and `test`), `build.blood`, one file for each kind of package (`msi`, `setup`, `deb`, `tar`, `zip`), `update.blood` (`oxy key`, and signing), `pack.blood` (what they share), `link.blood`, `template.blood` (the files of a new app, with `native_app.blood`, `webview_app.blood` and `agents.blood`)
 examples/            one folder for each example app
 tests/attacked/      the app that the `bridge` and `leaks` tests attack. It takes its page and websites as arguments
 brand/               draws the logo and the banner: `blood run brand.main`. It also writes the icon of new apps into `pkg/oxy/cli/icon.blood`
+tests/updates/       the app that updates itself in the tests, for both systems
 tests/leaks/         a page that tries every way to reach another website, for both systems
 tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `window`, `several`, `native`, `webview`, `bridge`, `leaks`, `desktop`, `system`, `menu`, `titlebar`, `cli`)
 tests/linux.py       the same for Linux, with its files in `tests/linux/`

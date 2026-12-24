@@ -128,6 +128,11 @@ fn msi_steps(app: Project, all: [Part], program: str, work: str, product: str, i
     row(mut s, "Shortcut", "Shortcut, Directory_, Name, Component_, Target, Description, WkDir", [.Text("Start"), .Text("ProgramMenuFolder"), .Text("APP|${file_name(app.settings.title)}"), .Text("C0"), .Text("[#F0]"), .Text(app.settings.description.clone()), .Text("App")])
     // `oxy.desktop.notify` writes this key. It goes when the app goes.
     row(mut s, "Registry", "Registry, Root, Key, Name, Component_", [.Text("Notify"), .Number(1), .Text("Software\\Classes\\AppUserModelId\\${app.name}"), .Text("-"), .Text("C0")])
+    if app.settings.links.len() > 0 {
+        let key = "Software\\Classes\\${app.settings.links}"
+        let lines = [("Link1", key.clone(), "", "URL:${app.settings.title}"), ("Link2", key.clone(), "URL Protocol", ""), ("Link3", "$key\\shell\\open\\command", "", "\"[#F0]\" \"%1\"")]
+        for (id, path, name, value) in lines { row(mut s, "Registry", "Registry, Root, Key, Name, Value, Component_", [.Text(id.clone()), .Number(1), .Text(path.clone()), .Text(name.clone()), .Text(value.clone()), .Text("C0")]) }
+    }
 
     row(mut s, "Upgrade", "UpgradeCode, VersionMin, VersionMax, Attributes, ActionProperty", [.Text(family.clone()), .Text("0.0.0"), .Text(app.version.clone()), .Number(0x300), .Text("OLDER")])
     row(mut s, "Upgrade", "UpgradeCode, VersionMin, Attributes, ActionProperty", [.Text(move family), .Text(app.version.clone()), .Number(2), .Text("NEWER")])

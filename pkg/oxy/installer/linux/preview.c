@@ -17,3 +17,4 @@ int32_t oxy_installer_about(uint32_t which, uint8_t *out, size_t room) {
 
 void oxy_installer_start(void) { oxy_window_add_message((const uint8_t *)"\"Done\"", 6); }
 void oxy_installer_open(void) {}
+bool oxy_installer_is_update(void) { return false; }

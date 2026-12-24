@@ -1,0 +1,10 @@
+namespace oxy
+
+@derive(std.Json) enum Msg { Link(str) }
+
+test "a text can be put into a message later" {
+    let (before, after) = around(std.json.encode(Msg.Link(GAP.clone())))
+    let whole = "${before}my-app://open?id=5$after"
+    let link = match std.json.decode<Msg>(whole)? { .Link(text) => text }
+    assert link == "my-app://open?id=5"
+}

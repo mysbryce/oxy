@@ -98,6 +98,10 @@ Most of them can fail, so say what happens then: `oxy.desktop.write_clipboard(s.
 
 `oxy.open_window(SETTINGS)` opens one more window, and `oxy.close_window("settings")` closes it. `SETTINGS` is a `const` like `WINDOW`, with the `id` `settings`. It has the same state and the same `update`. To show something else in it, a native `view` checks `o.window == "settings"`, and a page checks `oxy.window === "settings"`. In a test, `.Window("settings")` does the next steps there, and `.Window(WINDOW.id)` goes back.
 
+`oxy.on_link("my-app", Msg.Link)` in `main`, before `run`, sends `Link(str)` when somebody opens a link such as `my-app://open`. `oxy.json` needs `"links": "my-app"`, and only an installed app gets links.
+
+`oxy.update` lets an installed app replace itself with a newer version. Run `oxy key` and follow what it says. Then add a `Dep` on `oxy.update`, written like the one on `oxy.desktop`, `updates: oxy.update.State = oxy.update.State {}` to `State`, `Update(oxy.update.Msg)` to `Msg`, and `.Update(m) => oxy.update.update(mut s.updates, move m, UPDATES, Msg.Update)` to `update`. `update` needs `oxy.WindowSys` and `oxy.update.UpdateSys`, and `main` provides the second one. The messages are `.Update(.Check)` and `.Update(.Install)`.
+
 To read a file whose name a page sends, use `oxy.files`, which keeps the name inside one folder.
 
 ## Blood

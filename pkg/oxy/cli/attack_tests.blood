@@ -68,3 +68,27 @@ test "a new package takes the place of the old one, or leaves it alone" {
         }.assert_survived()
     }
 }
+
+test "a key that oxy key has shown is on the disk, and stays the same" {
+    provide { crip.Plot.Live } {
+        crip.assault("make a key", .{}) {
+            provide { std.sys.MemFs, std.sys.Random.Live } {
+                create_folder("keys") ?? ()
+                let shown = provide { Foe.Fs } {
+                    let shown = try first_seed("keys/my-app")
+                    crip.Plot.restart()
+                    move shown
+                }
+                let crashed = crip.Plot.crashed()
+                crip.Plot.truce()
+                match try first_seed("keys/my-app") {
+                    .Err(e) => .Some("there can never be a key again: ${e.why}")
+                    .Ok(now) => match shown {
+                        .Ok(before) => if before == now || crashed { .None } else { .Some("it showed a key that is not on the disk") }
+                        .Err(_) => .None
+                    }
+                }
+            }
+        }.assert_survived()
+    }
+}

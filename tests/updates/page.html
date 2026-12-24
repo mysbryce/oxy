@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>new-updates</title>
+<style>
+  body { font: 16px system-ui; background: #0F1114; color: #E6E8EC }
+  button { font: inherit; padding: 8px 14px; color: inherit; background: #12329A; border: 0 }
+</style>
+<p id="version"></p>
+<p id="link"></p>
+<p id="updates"></p>
+<button id="check">Check</button>
+<button id="install">Update</button>
+<script>
+  const show = (id, text) => document.getElementById(id).textContent = text;
+  oxy.onState(({ version, link, updates }) => {
+    show("version", `This is ${version}`);
+    show("link", `Link: ${link}`);
+    show("updates", `Updates: ${updates.step} ${updates.version} ${updates.why}`);
+  });
+  document.getElementById("check").onclick = () => oxy.send({ Update: "Check" });
+  document.getElementById("install").onclick = () => oxy.send({ Update: "Install" });
+</script>
+</html>

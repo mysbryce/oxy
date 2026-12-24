@@ -11,6 +11,9 @@ pub extern service InstallerSys {
     priv fn start() = "oxy_installer_start"
     @target(os = "linux", os = "windows")
     priv fn open() = "oxy_installer_open"
+    /// Whether an open app has started this to replace itself.
+    @target(os = "linux", os = "windows")
+    priv fn is_update() -> bool = "oxy_installer_is_update"
 }
 
 /// What the window shows. `title`, `version` and `publisher` are those of the app that it installs.
@@ -24,6 +27,7 @@ pub extern service InstallerSys {
     /// What went wrong, when `step` is `Failed`.
     why: str = ""
     priv window: str
+    priv is_update: bool = false
 }
 
 @derive(Copy, Eq, Show, std.Json) pub enum Step { Ready, Working, Done, Failed }
@@ -38,9 +42,11 @@ pub fn unpack(w: oxy.Window) -> bool needs { InstallerSys } { InstallerSys.unpac
 pub fn window(w: oxy.Window) -> oxy.Window needs { InstallerSys } { oxy.Window { title: "${about(0)} Setup", ..w.clone() } }
 
 /// The state at the start. When nothing is packed into this program, as under `oxy dev`, it shows an app that does not
-/// exist, and only acts as if it installed something.
-pub fn first(w: oxy.Window) -> State needs { InstallerSys } {
-    State { title: about(0), version: about(1), publisher: about(2), window: w.id.clone() }
+/// exist, and only acts as if it installed something. When the app updates itself, it installs without a question.
+pub fn first(w: oxy.Window) -> State needs { oxy.WindowSys, InstallerSys } {
+    let s = State { title: about(0), version: about(1), publisher: about(2), window: w.id.clone(), is_update: InstallerSys.is_update() }
+    if s.is_update { update(mut s, .Install) }
+    move s
 }
 
 pub fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys, InstallerSys } {
@@ -56,6 +62,7 @@ pub fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys, InstallerSys }
         .Done => {
             s.step = .Done
             s.percent = 100
+            if s.is_update { update(mut s, .Open) }
         }
         .Failed(why) => {
             s.step = .Failed

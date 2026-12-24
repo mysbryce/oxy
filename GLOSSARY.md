@@ -41,6 +41,11 @@ Words we use in Oxy's code and docs. Use the same word for the same thing everyw
 - **Rule:** a line in the app's Blood code that lets a page do something: a function, a website or a folder. Everything else is refused.
 - **Content Security Policy (CSP):** the browser's own list of what a page may load. Oxy makes it from the app's websites.
 
+## Updates
+
+- **Key:** what a developer signs new versions with. `oxy key` makes it. The private half stays with the developer, and the public half is in `oxy.json`.
+- **Release:** one signed version of an app for one system. `oxy build` describes it in a file such as `update-windows.json`.
+
 ## Tests
 
 - **Unit test:** calls an app's own functions, with no window.
