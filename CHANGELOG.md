@@ -4,6 +4,10 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-24
+
+Not published yet.
+
 ### Added
 
 - Native components: headings, text, buttons, text fields, checkboxes, switches and lists. They use HTML tag names, React prop names and style files.

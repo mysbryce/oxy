@@ -89,6 +89,17 @@ blood build <pkg>.main -o app.exe    # add --release for an optimized build
 
 `blood fmt` is not implemented.
 
+## Versions
+
+The rules are in `CONTRIBUTING.md`. Raise the version yourself, without asking, when a finished task changes something that people who use Oxy will notice:
+
+1. Pick the new number from the largest change under "Unreleased" in `CHANGELOG.md`.
+2. Write it in `version` in all three manifests: `pkg/oxy/package.blood`, `pkg/oxy/native/package.blood` and `pkg/oxy/webview/package.blood`.
+3. In `CHANGELOG.md`, move the "Unreleased" lines under a new heading with the number and the date.
+4. Commit it with the task, or as `chore: bump version to X.Y.Z`.
+
+Ask the user before 1.0.0, and before making a Git tag or a GitHub release. Apps get Oxy by its Git tag, so a pushed tag publishes that version for good.
+
 ## Find code
 
 Search first, and open only the part of a file you need. This also applies after a context summary. Tell every agent you start to follow this section.

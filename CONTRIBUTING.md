@@ -55,6 +55,16 @@ fix(native): keep focus when a window is resized
 docs: explain how to install Blood
 ```
 
+## Versions
+
+Versions are `MAJOR.MINOR.PATCH`, as in [Semantic Versioning](https://semver.org/):
+
+- **MAJOR:** a change that breaks existing apps.
+- **MINOR:** a new feature that breaks nothing.
+- **PATCH:** a fix that breaks nothing.
+
+Before 1.0.0, a change that breaks apps raises MINOR. Docs, tests and code that only moves do not change the version. All packages share one version. Pull requests do not change it: a maintainer does that after the merge.
+
 ## License
 
 Oxy is licensed under [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE-2.0), at the user's choice. Unless you say otherwise, any contribution you submit is licensed the same way, with no extra terms.

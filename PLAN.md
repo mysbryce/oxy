@@ -55,5 +55,5 @@ Work from top to bottom. Finish one task before starting the next.
     Use the approved design.
     Done when it covers installing Oxy, a first app, both front ends and every component.
 
-14. **Release version 0.1.0.**
+14. **Publish the first version.**
     Done when the changelog is written and the version is published.
