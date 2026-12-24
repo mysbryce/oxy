@@ -16,7 +16,7 @@
 | 文字 | `h1`, `h2`, `h3`, `p`, `span`, `label`, `code`, `kbd`, `a` |
 | 控件 | `button`, `input`, `select`, `option` |
 | 表格 | `table`, `tr`, `th`, `td` |
-| 其他 | `details`, `summary`, `dialog`, `popover`, `progress`，用于图标的 `i`，以及 `canvas` |
+| 其他 | `details`, `summary`, `dialog`, `popover`, `progress`, `img`，用于图标的 `i`，以及 `canvas` |
 
 由这些元素组成的内容，见[组件](components.md)。
 
@@ -39,6 +39,14 @@
 [code]
 
 用 `o.canvas(draw, .{ width: 200.0, height: 80.0 }, [])` 显示它。放进列表里的元素会出现在图的前面。
+
+## 图片
+
+把文件放进应用的 `assets` 文件夹，然后在 `src` 里写上路径：
+
+[code]
+
+支持 PNG 和 JPEG，每边最多 8192 像素。只写 `width` 或只写 `height` 时，图片保持原来的比例。两个都不写，就用文件本身的大小。`alt` 说明图片的内容：只有图片的按钮用它作名称，文件找不到时也会显示它。`oxy build` 会把 `assets` 复制到程序旁边。
 
 ## 屏幕阅读器
 

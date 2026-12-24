@@ -34,7 +34,7 @@
 
 [code]
 
-メニューとポップオーバーは、自動で開閉します。Escape キーで閉じ、メニューの中は矢印キーで移動できます。`side: "right"` を付けると、ダイアログは右側に出ます。どの要素でも、`title: "text"` を付けるとツールチップになります。
+メニューとポップオーバーは、自動で開閉します。Escape キーで閉じ、メニューの中は矢印キーで移動できます。`o.hover_card` は `o.popover` と同じ 2 つを受け取り、1 つ目にマウスを置いている間だけ 2 つ目を表示します。キーボードでは開けないので、同じ内容をほかの場所でも見られるようにしてください。`side: "right"` を付けると、ダイアログは右側に出ます。どの要素でも、`title: "text"` を付けるとツールチップになります。
 
 ## コンポーネント一覧
 
@@ -43,8 +43,8 @@
 | ボタン | `button`, `button_group`, `toggle`, `toggle_group` |
 | フォーム | `field`, `input`, `input_group`, `select`, `combobox`, `radio_group`, `calendar`, `date_picker` |
 | ページ | `tabs`, `sidebar`, `breadcrumb`, `pagination`, `accordion`, `details` |
-| コンテンツ | `card`, `item`, `table`, `badge`, `avatar`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `kbd`, `code`, `a`, `i` |
-| ウィンドウの手前 | `dialog`, `menu`, `popover`, `toasts`, `command` |
+| コンテンツ | `card`, `item`, `table`, `badge`, `avatar`, `img`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `kbd`, `code`, `a`, `i` |
+| ウィンドウの手前 | `dialog`, `menu`, `popover`, `hover_card`, `toasts`, `command` |
 
 `i` は記号を表示します。`command` は、操作の一覧が付いた検索欄です。
 

@@ -46,11 +46,12 @@ The last five are only for webview apps.
 | `title_bar` | `true` | `false` hides the system's title bar |
 | `transparent` | `false` | shows what is behind the window |
 | `one_window` | `true` | `false` opens another window when the app starts again |
+| `close_to_tray` | `false` | `true` keeps the app [in the tray](desktop.md#stay-in-the-tray) when its window closes |
 | `websites` | none | the websites that a page may reach |
 
 ## Get a newer Oxy
 
-An app keeps its version of Oxy until you change it. Download the new `oxy` command as on [Install Oxy](install.md), and write its version in every `tag` of Oxy in `package.blood`, such as `tag: "v0.7.9"`. Then run this in the folder of that file:
+An app keeps its version of Oxy until you change it. Download the new `oxy` command as on [Install Oxy](install.md), and write its version in every `tag` of Oxy in `package.blood`, such as `tag: "v0.7.10"`. Then run this in the folder of that file:
 
 ```sh
 blood pkg update

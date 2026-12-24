@@ -34,7 +34,7 @@ También están `sidebar`, `breadcrumb`, `pagination`, `accordion`, `avatar`, `e
 
 [code]
 
-Los menús y los popovers se abren y se cierran solos. Escape los cierra, y las flechas mueven la selección en un menú. `side: "right"` coloca un diálogo en ese lado. `title: "text"` en cualquier elemento es su tooltip.
+Los menús y los popovers se abren y se cierran solos. Escape los cierra, y las flechas mueven la selección en un menú. `o.hover_card` recibe las mismas dos cosas que `o.popover`, y muestra la segunda mientras el ratón está sobre la primera. El teclado no llega a ella, así que lo que contiene debe estar también en otro sitio. `side: "right"` coloca un diálogo en ese lado. `title: "text"` en cualquier elemento es su tooltip.
 
 ## Todos los componentes
 
@@ -43,8 +43,8 @@ Los menús y los popovers se abren y se cierran solos. Escape los cierra, y las 
 | Botones | `button`, `button_group`, `toggle`, `toggle_group` |
 | Formularios | `field`, `input`, `input_group`, `select`, `combobox`, `radio_group`, `calendar`, `date_picker` |
 | Páginas | `tabs`, `sidebar`, `breadcrumb`, `pagination`, `accordion`, `details` |
-| Contenido | `card`, `item`, `table`, `badge`, `avatar`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `kbd`, `code`, `a`, `i` |
-| Delante de la ventana | `dialog`, `menu`, `popover`, `toasts`, `command` |
+| Contenido | `card`, `item`, `table`, `badge`, `avatar`, `img`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `kbd`, `code`, `a`, `i` |
+| Delante de la ventana | `dialog`, `menu`, `popover`, `hover_card`, `toasts`, `command` |
 
 `i` muestra un símbolo, y `command` es un campo de búsqueda con una lista de acciones.
 

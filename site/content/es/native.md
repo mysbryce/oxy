@@ -16,7 +16,7 @@ Los elementos se llaman como en HTML y las props como en React. Primero va el te
 | Texto | `h1`, `h2`, `h3`, `p`, `span`, `label`, `code`, `kbd`, `a` |
 | Controles | `button`, `input`, `select`, `option` |
 | Tablas | `table`, `tr`, `th`, `td` |
-| Otros | `details`, `summary`, `dialog`, `popover`, `progress`, `i` para símbolos y `canvas` |
+| Otros | `details`, `summary`, `dialog`, `popover`, `progress`, `img`, `i` para símbolos y `canvas` |
 
 En [Componentes](components.md) está todo lo que se construye con ellos.
 
@@ -39,6 +39,14 @@ Crea los hijos en un bucle. Da a cada uno una `key`, para que Oxy sepa cuál es 
 [code]
 
 `o.canvas(draw, .{ width: 200.0, height: 80.0 }, [])` lo muestra, y los elementos de su lista quedan por delante.
+
+## Imágenes
+
+Pon los archivos en una carpeta `assets` de tu app y escribe su ruta en `src`:
+
+[code]
+
+Funcionan PNG y JPEG, de hasta 8192 píxeles por lado. Si solo escribes `width` o solo `height`, la imagen conserva su proporción. Sin ninguno de los dos, tiene el tamaño del archivo. `alt` dice lo que muestra la imagen: un botón que solo tiene una imagen toma de ahí su nombre, y es lo que se lee cuando falta el archivo. `oxy build` copia `assets` junto al programa.
 
 ## Lectores de pantalla
 

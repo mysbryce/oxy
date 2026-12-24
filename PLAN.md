@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: nothing.** Done: tasks 1 to 7, and 10 to 29. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
+**Now: nothing.** Done: tasks 1 to 7, and 10 to 32. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.
@@ -123,3 +123,12 @@ Work from top to bottom. Finish one task before starting the next.
 
 29. **Publish the first version.**
     Done when the changelog is written and people can download Oxy.
+
+30. **Keep an app in the tray when its window closes.**
+    Done when the example in `examples/desktop` stays open without a window and comes back, in both front ends on Windows and in the webview on Linux.
+
+31. **Show pictures and hover cards in native apps.**
+    Done when an installed app finds its pictures, and the components example shows a card with one.
+
+32. **Search the docs on the website.**
+    Done when a reader finds a page in every language, with the mouse or only the keyboard.

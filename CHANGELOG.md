@@ -4,6 +4,19 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.7.10 - 2026-12-24
+
+### Added
+
+- `close_to_tray: true` in `oxy.Window`: closing the window only hides it while the app has an icon in the tray. A native app on Linux still ends.
+- Native apps show pictures: `o.img(.{ src: "assets/cat.png", alt: "A grey cat" })`, from PNG and JPEG files. `oxy build` copies the folder `assets` next to the program.
+- `o.hover_card` shows more about something while the mouse rests on it.
+- The docs have a search, in every language. Ctrl+K opens it.
+
+### Changed
+
+- On Windows, a click on the tray icon shows the window when it is hidden.
+
 ## 0.7.9 - 2026-12-24
 
 ### Added

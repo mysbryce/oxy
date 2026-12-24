@@ -57,8 +57,27 @@ oxy.desktop.set_menu([
 
 `show_menu` takes the same lines and opens them at the mouse. `set_tray(WINDOW, lines)` puts them on an icon in the tray. After a change to a check mark, call the function again.
 
+## Stay in the tray
+
+With `close_to_tray: true` in `oxy.Window`, closing the window only hides it, and the app keeps running:
+
+```blood
+const WINDOW: oxy.Window = oxy.Window { id: "notes", title: "Notes", close_to_tray: true }
+
+// In `update`
+.Start => oxy.desktop.set_tray(WINDOW, [
+    oxy.desktop.item("Open", Msg.Open)
+    oxy.desktop.item("Quit", Msg.Quit)
+])?
+.Open => oxy.open_window(WINDOW)
+.Quit => oxy.close_window(WINDOW.id)
+```
+
+The app needs an icon in the tray for this. Without one, closing the window ends the app, because nobody could open it again. On Windows, a click on the icon also shows the window.
+
 ## Differences on Linux
 
 - Shortcuts work only with X11, because Wayland does not allow them.
 - Secrets need a keyring, such as GNOME Keyring or KWallet. Without one, `save_secret` fails and saves nothing.
 - GNOME shows tray icons only with its AppIndicator extension. Ubuntu has it.
+- A native app ends when its window closes, also with `close_to_tray`.

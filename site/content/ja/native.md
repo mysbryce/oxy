@@ -16,7 +16,7 @@
 | テキスト | `h1`, `h2`, `h3`, `p`, `span`, `label`, `code`, `kbd`, `a` |
 | コントロール | `button`, `input`, `select`, `option` |
 | 表 | `table`, `tr`, `th`, `td` |
-| その他 | `details`, `summary`, `dialog`, `popover`, `progress`, 記号用の `i`, `canvas` |
+| その他 | `details`, `summary`, `dialog`, `popover`, `progress`, `img`, 記号用の `i`, `canvas` |
 
 これらを組み合わせたものは、[コンポーネント](components.md)にまとめてあります。
 
@@ -39,6 +39,14 @@
 [code]
 
 `o.canvas(draw, .{ width: 200.0, height: 80.0 }, [])` で表示します。リストに入れた要素は、絵の手前に出ます。
+
+## 画像
+
+ファイルをアプリの `assets` フォルダーに置き、そのパスを `src` に書きます。
+
+[code]
+
+PNG と JPEG が使えます。大きさは縦横それぞれ 8192 ピクセルまでです。`width` か `height` の片方だけを書くと、縦横の比率はそのままです。どちらも書かなければ、ファイルの大きさになります。`alt` には画像の内容を書きます。画像だけのボタンはこれが名前になり、ファイルがないときは代わりに表示されます。`oxy build` は `assets` をプログラムの隣にコピーします。
 
 ## スクリーンリーダー
 

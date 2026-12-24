@@ -37,8 +37,17 @@ Un menú es una lista de líneas, y cada una envía un mensaje:
 
 `show_menu` recibe las mismas líneas y las abre donde está el ratón. `set_tray(WINDOW, lines)` las pone en un icono de la bandeja. Cuando cambie una marca de verificación, vuelve a llamar a la función.
 
+## Seguir en la bandeja
+
+Con `close_to_tray: true` en `oxy.Window`, cerrar la ventana solo la oculta, y la app sigue en marcha:
+
+[code]
+
+Para esto, la app necesita un icono en la bandeja. Sin él, cerrar la ventana termina la app, porque nadie podría volver a abrirla. En Windows, un clic en el icono también muestra la ventana.
+
 ## Diferencias en Linux
 
 - Los atajos solo funcionan con X11, porque Wayland no los permite.
 - Los secretos necesitan un llavero, como GNOME Keyring o KWallet. Sin él, `save_secret` falla y no guarda nada.
 - GNOME solo muestra iconos en la bandeja con su extensión AppIndicator. Ubuntu ya la incluye.
+- Una app nativa termina al cerrar su ventana, también con `close_to_tray`.

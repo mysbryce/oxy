@@ -34,7 +34,7 @@
 
 [code]
 
-菜单和弹出层会自己打开和关闭。按 Escape 键关闭，在菜单里用方向键移动。`side: "right"` 让对话框靠右显示。在任何元素上写 `title: "text"`，就会成为它的提示文字。
+菜单和弹出层会自己打开和关闭。按 Escape 键关闭，在菜单里用方向键移动。`o.hover_card` 和 `o.popover` 一样接收两样东西，鼠标停在第一样上时显示第二样。键盘打不开它，所以里面的内容也要能在别处找到。`side: "right"` 让对话框靠右显示。在任何元素上写 `title: "text"`，就会成为它的提示文字。
 
 ## 全部组件
 
@@ -43,8 +43,8 @@
 | 按钮 | `button`, `button_group`, `toggle`, `toggle_group` |
 | 表单 | `field`, `input`, `input_group`, `select`, `combobox`, `radio_group`, `calendar`, `date_picker` |
 | 页面 | `tabs`, `sidebar`, `breadcrumb`, `pagination`, `accordion`, `details` |
-| 内容 | `card`, `item`, `table`, `badge`, `avatar`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `kbd`, `code`, `a`, `i` |
-| 窗口前面 | `dialog`, `menu`, `popover`, `toasts`, `command` |
+| 内容 | `card`, `item`, `table`, `badge`, `avatar`, `img`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `kbd`, `code`, `a`, `i` |
+| 窗口前面 | `dialog`, `menu`, `popover`, `hover_card`, `toasts`, `command` |
 
 `i` 显示图标，`command` 是带有操作列表的搜索框。
 
