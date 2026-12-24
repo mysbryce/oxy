@@ -1,0 +1,14 @@
+/// The smallest webview Oxy window: one local HTML page. Run it from the repository folder.
+namespace webview
+
+pub fn main() fails { oxy.webview.Error } {
+    provide { oxy.webview.WebviewSys } {
+        oxy.webview.run(oxy.webview.Window {
+            id: "oxy-webview-example",
+            title: "Oxy",
+            page: "examples/webview/page",
+            width: 480.0,
+            height: 320.0,
+        })?
+    }
+}

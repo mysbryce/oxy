@@ -6,3 +6,4 @@
 *.exp
 *.o
 *.obj
+!webview/webview2/x64/*.lib

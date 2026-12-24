@@ -1,1 +1,3 @@
 * text=auto eol=lf
+webview/webview2/** -text linguist-vendored
+webview/webview2/README.md text

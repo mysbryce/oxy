@@ -30,7 +30,12 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 
 `PLAN.md` lists the work in order; do the current task before later ones, move its **Now** line when a task is done, and keep it a plain numbered list. Use the terms in `GLOSSARY.md`. Commit messages follow `CONTRIBUTING.md`.
 
-**Status (2026-12-24):** the framework itself has no code yet. `examples/native` is a plain `pkg/ui` window that proves the native path works on Windows. Update this file when the workspace layout, entry points and decisions below become real.
+**Status (2026-12-24):** Windows only so far. Update this file when the layout or a decision below changes.
+
+- `webview/`: the package `oxy.webview`. `webview.blood` is the API (`oxy.webview.run`), and `webview_win.c` holds the window and all WebView2 calls. It can open one window per program. It is separate from the native components so that a native app never links WebView2.
+- `webview/webview2/`: Microsoft's WebView2 SDK files, unchanged. They stay in the repository because Blood has no build hooks, so app developers would otherwise need a setup step. Its `README.md` has the version and the update steps.
+- `examples/webview`: a local HTML page in a webview window.
+- `examples/native`: a plain `pkg/ui` window. Oxy's own native components do not exist yet.
 
 ## Commands
 
@@ -38,12 +43,13 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 
 ```sh
 blood check                          # typecheck and ownership
-blood lint examples                  # without a path it also lints downloaded packages; --fix applies fixes
+blood lint webview examples          # without a path it also lints downloaded packages; --fix applies fixes
 blood test                           # all tests
 blood test path/to/foo_tests.blood   # one file
 blood test -k "part of test name"    # one test, by name filter; no match exits 2
 blood test --failed                  # rerun failures
 blood run native.main                # run an entry point; this one opens the native example
+blood run webview.main               # opens the webview example; run it from the repository root
 blood build <pkg>.main -o app.exe    # add --release for an optimized build
 ```
 
@@ -108,9 +114,3 @@ o.div(.{ className: "card" }, [
 - Store the tree as a flat list, parent first. Blood cannot build generic types that contain themselves ([blood#700](https://github.com/anomalyco/blood/issues/700)); they pass `blood check` and fail in `blood build`.
 
 A prototype of this passed `check`, `test` and `build` on Windows with Blood v0.0.21. It is not in the repository yet.
-
-## Not decided yet
-
-Ask before settling this in code:
-
-- How to obtain the WebView2 SDK header and loader (Microsoft's `Microsoft.Web.WebView2` NuGet package).

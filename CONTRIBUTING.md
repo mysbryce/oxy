@@ -13,10 +13,11 @@ Thank you for helping. By taking part, you agree to follow the [code of conduct]
 
 Install Blood. On Windows, follow [Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md). On macOS and Linux, follow the [Blood README](https://github.com/anomalyco/blood#readme).
 
-On Windows, work in a Developer PowerShell for Visual Studio, so Blood can find the C++ headers. To check that everything works, open the example window:
+On Windows, work in a Developer PowerShell for Visual Studio, so Blood can find the C++ headers. To check that everything works, open the example windows:
 
 ```sh
 blood run native.main
+blood run webview.main
 ```
 
 ## Make a change
@@ -27,7 +28,7 @@ blood run native.main
 
    ```sh
    blood check
-   blood lint examples
+   blood lint webview examples
    blood test
    ```
 

@@ -1,0 +1,52 @@
+namespace oxy.webview
+
+/// The C side: one flat function per platform.
+pub extern service WebviewSys {
+    @target(os = "windows")
+    priv fn run(id: [u8], title: [u8], page: [u8], width: f32, height: f32, mut code: i32) -> i32 = "oxy_webview_run"
+}
+
+pub struct Window {
+    /// Names the app's own data folder, such as `com.example.notes`.
+    id: str
+    title: str
+    /// A folder that contains `index.html`, or the address of a running dev server.
+    /// A relative folder starts at the folder the app is run from.
+    page: str
+    width: f32 = 800.0
+    height: f32 = 600.0
+}
+
+@derive(Copy, Eq) pub enum Error {
+    /// The `id` is empty or has a character other than letters, digits, `.`, `-` and `_`.
+    BadId
+    /// The WebView2 runtime is not installed.
+    NoRuntime
+    /// The folder has no `index.html`.
+    NoPage
+    /// Windows refused, with this error code.
+    Failed { code: i32 }
+}
+
+/// The `id` becomes a folder name, so it must not be able to point somewhere else.
+pub fn valid_id(id: str) -> bool {
+    if id.len() == 0 || id.starts_with(".") || id.ends_with(".") { return false }
+    for i in 0..id.len() {
+        let b = id.byte(i)
+        let letter = (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9')
+        if !letter && b != '.' && b != '-' && b != '_' { return false }
+    }
+    true
+}
+
+/// Shows the window and returns after the person closes it.
+pub fn run(w: Window) needs { WebviewSys } fails { Error } {
+    if !valid_id(w.id) { fail .BadId }
+    let code: i32 = 0
+    match WebviewSys.run(w.id, w.title, w.page, w.width, w.height, mut code) {
+        0 => ()
+        1 => fail .NoRuntime
+        2 => fail .NoPage
+        _ => fail .Failed { code }
+    }
+}

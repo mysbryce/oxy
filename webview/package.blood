@@ -1,0 +1,17 @@
+/// `oxy.webview`: a window that shows a web page in the operating system's webview.
+/// `webview2/` holds Microsoft's WebView2 SDK files, unchanged. See `webview2/README.md`.
+Package {
+    name: "oxy.webview"
+    caps: []
+    ffi: .Some { value: Ffi {
+        symbols: ["oxy_webview_run"]
+        windows: Link {
+            c_sources: ["webview_win.c"]
+            include_dirs: ["webview2"]
+            c_flags: ["-std=c23", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS"]
+            // shortcut: 64-bit Intel and AMD only, add arm64 when Blood can build for Windows on ARM
+            lib_dirs: ["webview2/x64"]
+            libs: ["WebView2LoaderStatic", "user32", "gdi32", "ole32", "advapi32", "shell32", "version"]
+        }
+    } }
+}

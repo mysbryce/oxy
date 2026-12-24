@@ -4,4 +4,6 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
-Nothing to use yet. See the [plan](PLAN.md).
+### Added
+
+- `oxy.webview`: open a window on Windows that shows a local HTML folder or a running dev server.
