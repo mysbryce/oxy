@@ -4,6 +4,7 @@ import type { Language } from "./content.server.ts";
 import { Icon } from "./icon.tsx";
 import { pathOf, SOURCE } from "./languages.ts";
 import { plain } from "./markdown.ts";
+import { Search } from "./search.tsx";
 import { setSystem, SYSTEMS, type System, useSystem } from "./system.ts";
 import { Say, To } from "./words.tsx";
 
@@ -21,6 +22,7 @@ export function Taskbar({ language, name }: { language: Language; name: string }
         <To to={pathOf(code, "components")}><Say words={words} name="components" /></To>
         <a href={SOURCE}><Say words={words} name="source" /></a>
       </nav>
+      <Search key={code} language={language} />
       <fieldset className="seg" id="os">
         <legend><Say words={words} name="system" /></legend>
         {(Object.keys(SYSTEMS) as System[]).map((each) => (

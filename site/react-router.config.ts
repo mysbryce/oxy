@@ -8,5 +8,5 @@ export default {
   appDirectory: "src",
   buildDirectory: "out",
   ssr: false,
-  prerender: { paths: ["/llms.txt", "/llms-full.txt", ...LANGUAGES.flatMap((code) => pages.map((name) => pathOf(code, name)))], concurrency: 8 },
+  prerender: { paths: ["/llms.txt", "/llms-full.txt", ...LANGUAGES.map((code) => `${pathOf(code, "search")}.json`), ...LANGUAGES.flatMap((code) => pages.map((name) => pathOf(code, name)))], concurrency: 8 },
 } satisfies Config;

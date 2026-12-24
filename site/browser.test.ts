@@ -8,7 +8,7 @@ import { type BrowserContextOptions, chromium, type Page } from "playwright";
 import { ORDER } from "./src/content.server.ts";
 import { ADDRESS, LANGUAGES, pathOf } from "./src/languages.ts";
 
-const TYPES: Record<string, string> = { html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css", svg: "image/svg+xml", png: "image/png", woff2: "font/woff2", txt: "text/plain; charset=utf-8" };
+const TYPES: Record<string, string> = { json: "application/json", html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css", svg: "image/svg+xml", png: "image/png", woff2: "font/woff2", txt: "text/plain; charset=utf-8" };
 
 // As GitHub Pages does it: `/first-app` shows `first-app.html`, a folder gets a slash, and anything else is `404.html`.
 const server = createServer((request, response) => {
@@ -30,7 +30,7 @@ after(async () => { await browser.close(); server.close(); });
 /** A test in a new browser window. Without `mayFail`, it fails when the page writes a mistake to the console, as React does when its page is not the one from the file. */
 function check(name: string, body: (page: Page) => Promise<void>, { mayFail = false, ...options }: BrowserContextOptions & { mayFail?: boolean } = {}) {
   test(name, async () => {
-    const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, reducedMotion: "reduce", baseURL: SITE, ...options });
+    const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, reducedMotion: "reduce", userAgent: "Linux", baseURL: SITE, ...options });
     const page = await context.newPage();
     page.setDefaultTimeout(8000);
     const mistakes: string[] = [];
@@ -210,3 +210,72 @@ check("the text is there without JavaScript", async (page) => {
   await page.goto("/ja/style");
   assert.ok((await page.textContent("article"))!.length > 1000);
 }, { javaScriptEnabled: false });
+
+const search = (page: Page) => page.getByRole("combobox", { name: "Search" });
+
+check("the search opens a page at the right heading", async (page) => {
+  await page.goto("/install");
+  await mark(page);
+  await page.click(".find");
+  await search(page).fill("tray");
+  const first = page.getByRole("option").first();
+  await first.waitFor();
+  assert.equal(await first.locator("mark").first().textContent().then((text) => text!.toLowerCase()), "tray");
+  const place = await first.locator("a").getAttribute("href");
+  await search(page).press("Enter");
+  await page.waitForURL(SITE + place);
+  await page.waitForFunction(() => document.activeElement!.id === decodeURIComponent(location.hash.slice(1)));
+  assert.ok(await search(page).isHidden());
+  assert.ok(await marked(page));
+});
+
+check("the search works with the keyboard, in the reader's language", async (page) => {
+  await page.goto("/th/install");
+  await page.locator(".find").focus();
+  await page.keyboard.press("Control+k");
+  const field = page.getByRole("combobox");
+  await field.fill("หน้าต่าง");
+  const options = page.getByRole("option");
+  await options.nth(2).waitFor();
+  const chosen = () => page.locator("[aria-selected=true]").getAttribute("id");
+  assert.equal(await chosen(), "found-0");
+  await field.press("ArrowDown");
+  assert.equal(await chosen(), "found-1");
+  assert.equal(await field.getAttribute("aria-activedescendant"), "found-1");
+  await field.press("ArrowUp");
+  await field.press("ArrowUp");
+  assert.equal(await chosen(), `found-${await options.count() - 1}`);
+  await field.fill("หน้าต่าง zzz");
+  await page.getByRole("status").getByText("ไม่พบอะไรเลย").waitFor();
+  await field.press("Enter");
+  await field.press("Escape");
+  assert.ok(await field.isHidden());
+  assert.ok(await page.evaluate(() => document.activeElement!.className === "find" && location.pathname === "/th/install"));
+  await page.keyboard.press("Control+k");
+  assert.equal(await field.inputValue(), "");
+  await field.fill("หน้าต่าง");
+  await options.nth(1).click();
+  await page.waitForURL(/\/th\/(?!install)/);
+});
+
+check("the search says when it cannot load, and tries again", async (page) => {
+  await page.route("**/search.json", (route) => route.abort());
+  await page.goto("/");
+  await page.click(".find");
+  await page.getByText("The search could not load.").waitFor();
+  await page.mouse.click(5, 5);
+  assert.ok(await search(page).isHidden());
+  await page.unroute("**/search.json");
+  await page.click(".find");
+  await search(page).fill("install");
+  await page.getByRole("option").first().waitFor();
+  assert.equal(await page.getByText("The search could not load.").count(), 0);
+}, { mayFail: true });
+
+check("the search fits on a phone", async (page) => {
+  await page.goto("/es/style");
+  await page.click(".find");
+  await page.getByRole("combobox").fill("color");
+  await page.getByRole("option").first().waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector("dialog")!.getBoundingClientRect().right <= innerWidth));
+}, { viewport: { width: 390, height: 700 } });
