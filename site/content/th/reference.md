@@ -4,8 +4,10 @@
 
 | คำสั่ง | ทำอะไร |
 |---|---|
-| `oxy new NAME` | สร้างแอป native ในโฟลเดอร์ `NAME` |
-| `oxy new NAME --webview` | สร้างแอปที่แสดงหน้าเว็บ |
+| `oxy create` | ถามว่าจะสร้างอะไร แล้วสร้างแอปใหม่ให้ `oxy new` คือคำสั่งเดียวกัน |
+| `oxy create NAME --native` | สร้างแอป native ในโฟลเดอร์ `NAME` โดยไม่ถาม |
+| `oxy create NAME --webview` | สร้างแอปที่แสดงหน้าเว็บ |
+| `oxy create NAME --vite TEMPLATE` | สร้างหน้าเว็บด้วย Vite เช่น `react-ts` |
 | `oxy dev` | เปิดแอป และทำงานไปจนกว่าหน้าต่างจะปิด |
 | `oxy test` | รัน test ทั้งหมด ถ้าใช้ `oxy test -k NAME` จะรันแค่บางตัว |
 | `oxy build` | ทำเวอร์ชันสำหรับปล่อยจริงพร้อมตัวติดตั้ง |

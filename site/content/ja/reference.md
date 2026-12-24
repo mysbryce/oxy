@@ -4,8 +4,10 @@
 
 | コマンド | 動作 |
 |---|---|
-| `oxy new NAME` | `NAME` フォルダーにネイティブアプリを作ります |
-| `oxy new NAME --webview` | Web ページを表示するアプリを作ります |
+| `oxy create` | 何を作るかを聞いて、新しいアプリを作ります。`oxy new` も同じコマンドです |
+| `oxy create NAME --native` | 質問なしで、`NAME` フォルダーにネイティブアプリを作ります |
+| `oxy create NAME --webview` | Web ページを表示するアプリを作ります |
+| `oxy create NAME --vite TEMPLATE` | `react-ts` などのテンプレートを使い、Vite でページを作ります |
 | `oxy dev` | ウィンドウが閉じるまでアプリを動かします |
 | `oxy test` | テストを実行します。`oxy test -k NAME` で一部だけ実行できます |
 | `oxy build` | リリース版とインストーラーを作ります |

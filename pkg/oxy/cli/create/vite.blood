@@ -1,0 +1,108 @@
+namespace oxy.cli
+
+/// The version of Vite's own maker of new apps. `starter_tests.blood` and the window tests run with this one.
+const CREATE_VITE: str = "9.4.2"
+
+/// One of Vite's templates. `app` is the file that Oxy's starter replaces, with its name in TypeScript, and `style` is the
+/// style file that the template loads. `demo` is what only the template's own page used.
+struct Framework { id: str, name: str, note: str, color: u32, app: str = "", style: str = "src/index.css", demo: Vec<str> = [], text: str = "" }
+
+fn frameworks() -> Vec<Framework> {
+    [
+        Framework { id: "react", name: "React", note: "The most used, with the most libraries", color: 0x61DAFB, app: "src/App.tsx", demo: ["src/App.css"], text: REACT.clone() }
+        Framework { id: "react-compiler", name: "React + Compiler", note: "React, kept fast by its own compiler", color: 0x61DAFB, app: "src/App.tsx", demo: ["src/App.css"], text: REACT.clone() }
+        Framework { id: "vue", name: "Vue", note: "Template, script and style in one file", color: 0x42B883, app: "src/App.vue", style: "src/style.css", demo: ["src/components"], text: VUE.clone() }
+        Framework { id: "svelte", name: "Svelte", note: "Little code, and a compiler behind it", color: 0xFF3E00, app: "src/App.svelte", style: "src/app.css", demo: ["src/lib"], text: SVELTE.clone() }
+        Framework { id: "solid", name: "Solid", note: "Like React, updates only what changed", color: 0x4F88C6, app: "src/App.tsx", demo: ["src/App.css"], text: SOLID.clone() }
+        Framework { id: "preact", name: "Preact", note: "React's way of working, in 4 kB", color: 0x9A6BE0, app: "src/app.tsx", demo: ["src/app.css"], text: PREACT.clone() }
+        Framework { id: "lit", name: "Lit", note: "Small web components, for any page", color: 0x4D7CFF, app: "src/my-element.ts", text: LIT.clone() }
+        Framework { id: "qwik", name: "Qwik", note: "Loads code only when it is needed", color: 0xAC7EF4, app: "src/app.tsx", demo: ["src/app.css"], text: QWIK.clone() }
+        Framework { id: "vanilla", name: "Vanilla", note: "Vite without a framework", color: 0xF7DF1E, app: "src/main.ts", style: "src/style.css", demo: ["src/counter.ts"], text: VANILLA.clone() }
+        Framework { id: "", name: "No tools", note: "An HTML file, without Vite or Node.js", color: 0x8F96A3 }
+    ]
+}
+
+/// A web page made with Vite.
+struct Web { framework: Framework, typescript: bool, manager: str }
+
+/// Vite's name for it, such as `react-ts`.
+fn Web.template(w: Web) -> str { "${w.framework.id}${if w.typescript { "-ts" } else { "" }}" }
+
+/// The framework and language in a name such as `react-ts`.
+fn find_template(name: str) -> Option<(Framework, bool)> {
+    let typescript = name.ends_with("-ts")
+    let id = if typescript { name[0..name.len() - 3] } else { name }
+    for f in frameworks() { if f.id.len() > 0 && f.id == id { return .Some((f.clone(), typescript)) } }
+    .None
+}
+
+/// The package managers on this computer, `npm` first.
+fn managers() -> Vec<str> needs { std.sys.Fs, std.sys.Env } {
+    let windows = std.sys.Env.var_non_empty("ComSpec") is .Some(_)
+    let path = std.sys.Env.var_non_empty("PATH") ?? std.sys.Env.var_non_empty("Path") ?? ""
+    let found: Vec<str> = []
+    for name in ["npm", "pnpm", "yarn", "bun"] {
+        for folder in path.split(if windows { ";" } else { ":" }) {
+            if folder.len() == 0 { continue }
+            let here = if windows { is_there("$folder/$name.cmd") || is_there("$folder/$name.exe") } else { is_there("$folder/$name") }
+            if here {
+                found.push(name.clone())
+                break
+            }
+        }
+    }
+    move found
+}
+
+/// The command that makes the page in `src-webview`, in the folder where it runs.
+fn Web.command(w: Web) -> str {
+    let runner = if w.manager == "pnpm" { "pnpm dlx" } else if w.manager == "bun" { "bunx" } else { "npm exec --yes --" }
+    "$runner create-vite@$CREATE_VITE $PAGE_SIDE --no-interactive --template ${w.template()}"
+}
+
+fn Web.run(w: Web, script: str) -> str { "${w.manager} run $script" }
+
+/// Changes the page that Vite made in `folder` into the page of an Oxy app.
+fn Web.start(w: Web, folder: str, name: str) needs { std.sys.Fs } fails { Stop } {
+    let f = w.framework
+    delete_folder("$folder/public")?
+    delete_folder("$folder/src/assets")?
+    for path in f.demo { delete_folder("$folder/${w.file(path)}")? }
+    write_file("$folder/${w.file(f.app)}", w.starter(name))?
+    write_file("$folder/${f.style}", STARTER_STYLE)?
+    if w.typescript { write_file("$folder/src/oxy.d.ts", starter_types())? }
+    // Qwik 1 asks for an older Vite than the one in Vite's own template, and npm refuses that. The two work together.
+    if f.id == "qwik" && w.manager == "npm" { write_file("$folder/.npmrc", "legacy-peer-deps=true\n")? }
+    write_file("$folder/index.html", own_page(read_file("$folder/index.html")?, name))?
+    write_file("$folder/package.json", read_file("$folder/package.json")?.replace("\"name\": \"$PAGE_SIDE\"", "\"name\": \"$name\""))?
+}
+
+/// A path of the template with TypeScript, or the same file in the one with JavaScript.
+fn Web.file(w: Web, path: str) -> str { if w.typescript { path.clone() } else { path.replace(".tsx", ".jsx").replace(".ts", ".js") } }
+
+/// The starter in the app's language. What only TypeScript has is between ⟦ and ⟧.
+fn Web.starter(w: Web, name: str) -> str {
+    let out = ""
+    let parts = w.framework.text.split("⟦")
+    for i in 0..parts.len() {
+        if i == 0 {
+            out.push(parts[0])
+            continue
+        }
+        let end = parts[i].find("⟧") ?? 0
+        if w.typescript { out.push(parts[i][0..end]) }
+        out.push(parts[i][end + "⟧".len()..parts[i].len()])
+    }
+    out.replace("{{name}}", name).replace("{{app}}", "$PAGE_SIDE/${w.file(w.framework.app)}")
+}
+
+/// Vite's `index.html` with the app's title, and without the demo's icon and heading.
+fn own_page(html: str, name: str) -> str {
+    let out = ""
+    for line in html.lines() {
+        let text = line.trim()
+        if text.starts_with("<link rel=\"icon\"") || text.starts_with("<h1>") { continue }
+        if text.starts_with("<title>") { out.push("    <title>$name</title>\n") } else { out.push("$line\n") }
+    }
+    move out
+}

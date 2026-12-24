@@ -48,6 +48,16 @@ def run():
             raise Exception("the app does not get Oxy from GitHub")
         manifest.write_text(text.replace(GITHUB, f"file://{copy}"))
 
+    def vite():
+        subprocess.run([oxy, "create", "new-vite", "--vite", "svelte-ts"], cwd=temp, check=True, capture_output=True, timeout=120)
+        app = temp / "new-vite"
+        manifest, types = app / "src-oxy/package.blood", app / "src-webview/src/oxy.d.ts"
+        manifest.write_text(manifest.read_text().replace(GITHUB, f"file://{copy}"))
+        before = types.read_text()
+        subprocess.run([oxy, "test"], cwd=app, check=True, capture_output=True, timeout=120)
+        if types.read_text() != before:
+            raise Exception("the types of the starter are not the ones that oxy writes")
+
     def dev(text="Count: "):
         log = open(temp / "oxy.txt", "w")
         command = subprocess.Popen([oxy, "dev"], cwd=APP, stdout=log, stderr=log, start_new_session=True)
@@ -74,7 +84,7 @@ def run():
         wrong = subprocess.run([oxy, "test"], cwd=APP, capture_output=True, text=True, timeout=90)
         code.write_text(good)
         said = wrong.stdout + wrong.stderr
-        if wrong.returncode != 1 or 'step 3: the window shows "Count: 2' not in said:
+        if wrong.returncode != 1 or 'step 3: the window shows "new-web Count: 2' not in said:
             raise Exception(f"exit code {wrong.returncode}: {said[-600:]}")
 
     def apart():
@@ -128,6 +138,7 @@ def run():
                 raise Exception("the web tool still runs")
 
     test("oxy new makes a webview app", new)
+    test("oxy create makes an app with Vite, and its tests pass", vite)
     test("oxy dev runs it", dev)
     test("oxy test runs its tests, and says which step failed", tests)
     test("a test cannot change what the app has saved, or wait for a dialog, and it can use a select", apart)

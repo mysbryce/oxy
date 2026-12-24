@@ -1,0 +1,26 @@
+namespace oxy.cli
+
+test "every framework has a starter in both languages" {
+    for f in frameworks() {
+        if f.id.len() == 0 { continue }
+        for typescript in [true, false] {
+            let web = Web { framework: f.clone(), typescript, manager: "npm" }
+            let (text, app) = (web.starter("my-app"), web.file(f.app))
+            assert text.contains("<h1>my-app</h1>") && text.contains("<code>src-webview/$app</code>")
+            assert !text.contains("⟦") && !text.contains("⟧") && !text.contains("{{app}}")
+            assert text.contains("import type") == (typescript && f.id != "vanilla") && !(!typescript && (app.ends_with(".ts") || app.ends_with(".tsx")))
+            assert find_template(web.template()) is .Some((found, same)) && found.id == f.id && same == typescript
+        }
+    }
+    assert find_template("angular") is .None && find_template("") is .None && find_template("-ts") is .None
+}
+
+test "the page of Vite becomes the page of the app" {
+    let html = "<head>\n    <link rel=\"icon\" type=\"image/svg+xml\" href=\"/favicon.svg\" />\n    <title>Vite + Lit</title>\n</head>\n<my-element>\n      <h1>Get started</h1>\n</my-element>\n"
+    assert own_page(html, "my-app") == "<head>\n    <title>my-app</title>\n</head>\n<my-element>\n</my-element>\n"
+}
+
+test "the types of the starter are the ones that oxy writes" {
+    let types = starter_types()
+    assert types.contains("export interface State {\n  count: number;\n}\n\nexport type Msg =\n  | \"Add\"\n  | \"Reset\";\n") && !types.contains("unknown")
+}

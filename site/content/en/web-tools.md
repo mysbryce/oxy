@@ -15,9 +15,21 @@ my-app/
 
 ## Set it up
 
-1. Make an app: `oxy new my-app --webview`.
-2. Delete `src-webview/`, and make a Vite project with that name: `npm create vite@latest src-webview`. Then run `npm install` in it.
-3. Name the tool's commands in `src-oxy/oxy.json`:
+You need [Node.js](https://nodejs.org). Run `oxy create`, choose Webview, and then a framework. Oxy gets that template from [Vite](https://vite.dev/), puts a small app in it that uses your state and messages, and installs the packages. `oxy create my-app --vite react-ts` does the same without questions. These are the names of the templates:
+
+| Framework | TypeScript | JavaScript |
+|---|---|---|
+| React | `react-ts` | `react` |
+| React + React Compiler | `react-compiler-ts` | `react-compiler` |
+| Vue | `vue-ts` | `vue` |
+| Svelte | `svelte-ts` | `svelte` |
+| Solid | `solid-ts` | `solid` |
+| Preact | `preact-ts` | `preact` |
+| Lit | `lit-ts` | `lit` |
+| Qwik | `qwik-ts` | `qwik` |
+| No framework | `vanilla-ts` | `vanilla` |
+
+The tool's commands are in `src-oxy/oxy.json`:
 
 ```json src-oxy/oxy.json
 {
@@ -31,6 +43,8 @@ my-app/
 ```
 
 Paths start at `src-oxy/`, and the commands run in `src-webview/`. Now `oxy dev` starts Vite and shows its page, which changes as you save. `oxy build` runs `build` and packs the folder that `page` names.
+
+For another tool, or a page that you have already, put it in `src-webview/` and change these commands.
 
 ## Types from Blood
 
@@ -58,7 +72,7 @@ src/App.tsx(31,71): error TS2345: Argument of type '"RemoveAll"' is not assignab
 
 ## Use the state in React
 
-```tsx useOxyState.ts
+```tsx src/App.tsx
 import { useEffect, useState } from "react";
 import type { State } from "./oxy";
 
@@ -69,4 +83,4 @@ export function useOxyState(): State | undefined {
 }
 ```
 
-A component calls `useOxyState()` and sends messages with `oxy.send({ Toggle: task.id })`. [examples/react](https://github.com/mysbryce/oxy/tree/main/examples/react) is the whole app, with tests.
+A new app has this in `src/App.tsx`, and the other frameworks have the same in their own way. A component calls `useOxyState()` and sends messages with `oxy.send({ Toggle: task.id })`. [examples/react](https://github.com/mysbryce/oxy/tree/main/examples/react) is the whole app, with tests.

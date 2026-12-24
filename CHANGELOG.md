@@ -10,11 +10,14 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 - The `oxy` command is ready to download, for Windows and Linux.
 - The docs have a website, [oxy.bloodpkgs.org](https://oxy.bloodpkgs.org/), in English, Thai, Japanese, Chinese and Spanish.
+- `oxy create` asks what to make, one question at a time in the terminal: native or webview, and for a web page the framework, the language and the package manager. It has all of [Vite](https://vite.dev/)'s own templates, from React, Vue and Svelte to plain TypeScript, each with a small app that uses the state and messages.
+- `--native`, `--webview` and `--vite TEMPLATE` answer the questions in the command, for scripts and AI agents.
 - `oxy --version` says which version it is.
 - In a test of a webview app, `.Type` also chooses in a `<select>`.
 
 ### Changed
 
+- `oxy new` is now the same command as `oxy create`. A native app without questions is `oxy create NAME --native`.
 - A new app uses the version of Oxy that made it, and stays with it. Before, it followed `main`. The [reference](https://oxy.bloodpkgs.org/reference.html) says how to get a newer one.
 - Under `oxy test`, settings, secrets and files go into a folder for tests, which is deleted afterwards. A file dialog answers `.None` there instead of waiting for a person.
 

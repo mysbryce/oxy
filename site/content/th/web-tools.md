@@ -6,13 +6,27 @@ Oxy ใช้กับเครื่องมือเว็บอะไรก�
 
 ## ตั้งค่า
 
-1. สร้างแอปด้วย `oxy new my-app --webview`
-2. ลบ `src-webview/` แล้วสร้างโปรเจกต์ Vite ในชื่อเดิมด้วย `npm create vite@latest src-webview` จากนั้นรัน `npm install` ข้างในนั้น
-3. ใส่คำสั่งของเครื่องมือเว็บใน `src-oxy/oxy.json`:
+ต้องมี [Node.js](https://nodejs.org) ก่อน จากนั้นรัน `oxy create` เลือก Webview แล้วเลือก framework ทีนี้ Oxy จะดึง template นั้นมาจาก [Vite](https://vite.dev/) ใส่แอปเล็ก ๆ ที่ใช้ state กับ message ของคุณไว้ให้ แล้วติดตั้งแพ็กเกจให้ด้วย ถ้าไม่อยากให้ถาม ใช้ `oxy create my-app --vite react-ts` ได้เลย ชื่อ template มีดังนี้:
+
+| Framework | TypeScript | JavaScript |
+|---|---|---|
+| React | `react-ts` | `react` |
+| React + React Compiler | `react-compiler-ts` | `react-compiler` |
+| Vue | `vue-ts` | `vue` |
+| Svelte | `svelte-ts` | `svelte` |
+| Solid | `solid-ts` | `solid` |
+| Preact | `preact-ts` | `preact` |
+| Lit | `lit-ts` | `lit` |
+| Qwik | `qwik-ts` | `qwik` |
+| ไม่ใช้ framework | `vanilla-ts` | `vanilla` |
+
+คำสั่งของเครื่องมือเว็บอยู่ใน `src-oxy/oxy.json`:
 
 [code]
 
 ที่อยู่ไฟล์นับจาก `src-oxy/` ส่วนคำสั่งรันใน `src-webview/` ทีนี้ `oxy dev` จะเปิด Vite แล้วแสดงหน้าเว็บให้ พอคุณบันทึกไฟล์ หน้าก็เปลี่ยนตาม ส่วน `oxy build` จะรันคำสั่งใน `build` แล้วแพ็กโฟลเดอร์ที่ระบุไว้ใน `page`
+
+ถ้าใช้เครื่องมืออื่น หรือมีหน้าเว็บอยู่แล้ว ก็วางไว้ใน `src-webview/` แล้วแก้คำสั่งพวกนี้
 
 ## Type จาก Blood
 
@@ -32,4 +46,4 @@ Oxy ใช้กับเครื่องมือเว็บอะไรก�
 
 [code]
 
-ใน component ให้เรียก `useOxyState()` และส่ง message ด้วย `oxy.send({ Toggle: task.id })` แอปเต็ม ๆ พร้อม test อยู่ที่ [examples/react](https://github.com/mysbryce/oxy/tree/main/examples/react)
+แอปใหม่มีโค้ดนี้อยู่แล้วใน `src/App.tsx` ส่วน framework อื่นก็มีแบบเดียวกันในวิธีของตัวเอง ใน component ให้เรียก `useOxyState()` และส่ง message ด้วย `oxy.send({ Toggle: task.id })` แอปเต็ม ๆ พร้อม test อยู่ที่ [examples/react](https://github.com/mysbryce/oxy/tree/main/examples/react)

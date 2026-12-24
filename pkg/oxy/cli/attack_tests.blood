@@ -15,9 +15,9 @@ fn is_whole(folder: str) -> bool needs { std.sys.Fs } {
 test "oxy new makes a whole app, or nothing that stands in the way of the next try" {
     provide { crip.Plot.Live } {
         crip.assault("oxy new", .{}) {
-            provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+            provide { std.sys.MemFs, std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.SystemEnv, std.sys.Clock.Test, std.os.Libc } {
                 let made = provide { Foe.Fs } {
-                    let made = (try new("my-app", false)) is .Ok(_)
+                    let made = (try make_app(Plan { path: "my-app", front: .Native })) is .Ok(_)
                     crip.Plot.restart()
                     made
                 }
@@ -25,7 +25,7 @@ test "oxy new makes a whole app, or nothing that stands in the way of the next t
                 crip.Plot.truce()
                 if is_whole("my-app") { return .None }
                 if made && !crashed { return .Some("it said that the app is there, but the app is not whole") }
-                if (try new("my-app", false)) is .Err(e) { return .Some("it can never make the app again: ${e.why}") }
+                if (try make_app(Plan { path: "my-app", front: .Native })) is .Err(e) { return .Some("it can never make the app again: ${e.why}") }
                 if is_whole("my-app") { .None } else { .Some("the second try did not make the whole app") }
             }
         }.assert_survived()

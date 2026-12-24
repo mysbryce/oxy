@@ -1,6 +1,6 @@
 # Tu primera app
 
-En unos minutos crearás un contador, lo cambiarás y lo probarás. Decide antes cómo será la ventana, porque de eso depende lo que crea `oxy new`.
+En unos minutos crearás un contador, lo cambiarás y lo probarás. Decide antes cómo será la ventana, porque de eso depende lo que crea `oxy create`.
 
 | | Nativa | Webview |
 |---|---|---|
@@ -13,7 +13,11 @@ En unos minutos crearás un contador, lo cambiarás y lo probarás. Decide antes
 
 [code]
 
-Una app nativa tiene todos sus archivos en una carpeta. Una app con webview separa el código Blood de la página:
+Pregunta el nombre y cómo se hace la ventana. Para una página web pregunta también el framework, el lenguaje y el gestor de paquetes. En un script, o cuando lo hace un agente de IA, dilo en el comando y no preguntará nada:
+
+[code]
+
+`oxy new` es el mismo comando. Una app nativa tiene todos sus archivos en una carpeta. Una app con webview separa el código Blood de la página:
 
 [code]
 

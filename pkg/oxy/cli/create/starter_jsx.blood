@@ -1,0 +1,98 @@
+namespace oxy.cli
+
+/// The starters of the frameworks with JSX. What only TypeScript has is between ⟦ and ⟧.
+const REACT: str = r##"import { useEffect, useState } from 'react'
+⟦import type { State } from './oxy'
+⟧
+/** The app's state, which lives in `src-oxy/main.blood`. It is undefined until the first answer. */
+function useOxyState()⟦: State | undefined⟧ {
+  const [state, setState] = useState⟦<State>⟧()
+  useEffect(() => oxy.onState(setState), [])
+  return state
+}
+
+export default function App() {
+  const state = useOxyState()
+  if (!state) return null
+
+  return (
+    <main>
+      <h1>{{name}}</h1>
+      <p>Count: <output>{state.count}</output></p>
+      <button className="primary" onClick={() => oxy.send('Add')}>Add</button>
+      <button onClick={() => oxy.send('Reset')}>Reset</button>
+      <small>Change <code>{{app}}</code> and <code>src-oxy/main.blood</code></small>
+    </main>
+  )
+}
+"##
+
+const PREACT: str = r##"import { useEffect, useState } from 'preact/hooks'
+⟦import type { State } from './oxy'
+⟧
+/** The app's state, which lives in `src-oxy/main.blood`. It is undefined until the first answer. */
+function useOxyState()⟦: State | undefined⟧ {
+  const [state, setState] = useState⟦<State>⟧()
+  useEffect(() => oxy.onState(setState), [])
+  return state
+}
+
+export function App() {
+  const state = useOxyState()
+  if (!state) return null
+
+  return (
+    <main>
+      <h1>{{name}}</h1>
+      <p>Count: <output>{state.count}</output></p>
+      <button class="primary" onClick={() => oxy.send('Add')}>Add</button>
+      <button onClick={() => oxy.send('Reset')}>Reset</button>
+      <small>Change <code>{{app}}</code> and <code>src-oxy/main.blood</code></small>
+    </main>
+  )
+}
+"##
+
+const SOLID: str = r##"import { createSignal, Show } from 'solid-js'
+⟦import type { State } from './oxy'
+⟧
+/** The app's state, which lives in `src-oxy/main.blood`. It is undefined until the first answer. */
+const [state, setState] = createSignal⟦<State | undefined>⟧()
+oxy.onState((now) => setState(() => now))
+
+export default function App() {
+  return (
+    <Show when={state()}>
+      <main>
+        <h1>{{name}}</h1>
+        <p>Count: <output>{state()⟦!⟧.count}</output></p>
+        <button class="primary" onClick={() => oxy.send('Add')}>Add</button>
+        <button onClick={() => oxy.send('Reset')}>Reset</button>
+        <small>Change <code>{{app}}</code> and <code>src-oxy/main.blood</code></small>
+      </main>
+    </Show>
+  )
+}
+"##
+
+const QWIK: str = r##"import { component$, useSignal, useVisibleTask$ } from '@builder.io/qwik'
+⟦import type { State } from './oxy'
+⟧
+export const App = component$(() => {
+  // The app's state, which lives in `src-oxy/main.blood`. It is undefined until the first answer.
+  const state = useSignal⟦<State>⟧()
+  useVisibleTask$(({ cleanup }) => {
+    cleanup(oxy.onState((now) => (state.value = now)))
+  })
+
+  return (
+    <main>
+      <h1>{{name}}</h1>
+      <p>Count: <output>{state.value?.count}</output></p>
+      <button class="primary" onClick$={() => oxy.send('Add')}>Add</button>
+      <button onClick$={() => oxy.send('Reset')}>Reset</button>
+      <small>Change <code>{{app}}</code> and <code>src-oxy/main.blood</code></small>
+    </main>
+  )
+})
+"##

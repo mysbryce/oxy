@@ -1,17 +1,41 @@
 namespace oxy.cli
 
-/// `oxy new`: makes an app in a new folder.
-fn new(folder: str, webview: bool) needs { std.sys.Fs, std.sys.Stdio } fails { Stop } {
-    let path = folder.replace("\\", "/")
-    let name = leaf(path)
-    if !good_name(name) { fail Stop { why: "An app's name starts with a small letter, and has only small letters, digits and `-`: my-app" } }
-    if is_there(path) && list(path)?.len() > 0 { fail Stop { why: "$path already has files in it" } }
+/// Makes the app in a new folder. Whatever goes wrong before the packages, the folder is not there afterwards.
+fn make_app(plan: Plan) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.sys.Clock, std.os.Libc } fails { Stop } {
+    let (path, name) = (plan.path.clone(), leaf(plan.path))
+    check_folder(path)?
     let work = "$path.part"
+    say("")
     delete_folder(work)?
-    for t in if webview { webview_app() } else { native_app() } { write_template(work, t, name)? }
-    write_bytes("$work/${if webview { "$SIDE/" } else { "" }}icon.png", first_icon())?
-    finish(work, path)?
-    say("Made $path. Next:\n  cd $path\n  oxy dev")
+    let web = !(plan.front is .Native)
+    for t in match plan.front { .Native => native_app(), .Page => webview_app(), .Vite(web) => vite_app(web) } { write_template(work, t, name)? }
+    write_bytes("$work/${if web { "$SIDE/" } else { "" }}icon.png", first_icon())?
+    if plan.front is .Vite(web) {
+        working("Get ${web.template()} from Vite", web.command(), work)?
+        web.start("$work/$PAGE_SIDE", name)?
+    }
+    finish_patiently(work, path)?
+    if plan.front is .Vite(web) {
+        working("Install the packages with ${web.manager}", "${web.manager} install", "$path/$PAGE_SIDE") catch {
+            Stop { why, code } => fail Stop { why: "$why. The app is in $path. To try again, run `${web.manager} install` in $path/$PAGE_SIDE.", code }
+        }
+    }
+    say_ready(path)
+}
+
+/// On Windows, a virus scanner or the end of the last command can hold the folder for a moment, and then it cannot move.
+fn finish_patiently(from: str, to: str) needs { std.sys.Fs, std.sys.Clock } fails { Stop } {
+    for _ in 0..20 {
+        if (try finish(from, to)) is .Ok(_) { return }
+        std.time.sleep(std.time.millis(150))
+    }
+    finish(from, to)?
+}
+
+/// Stops when an app cannot have this name or this folder.
+fn check_folder(path: str) needs { std.sys.Fs } fails { Stop } {
+    if !good_name(leaf(path)) { fail Stop { why: "An app's name starts with a small letter, and has only small letters, digits and `-`: my-app" } }
+    if is_there(path) && list(path)?.len() > 0 { fail Stop { why: "$path already has files in it" } }
 }
 
 fn write_template(folder: str, t: Template, name: str) needs { std.sys.Fs } fails { Stop } {

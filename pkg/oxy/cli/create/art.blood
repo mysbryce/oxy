@@ -1,0 +1,70 @@
+namespace oxy.cli
+
+/// The colors of the design, from the darkest to the lightest. The first one is the page.
+const LIGHTS: [u32; 7] = [0x090A0C, 0x0E2775, 0x12329A, 0x1740C4, 0x4A7FF2, 0xA9C1F5, 0xE6E8EC]
+
+/// How many rows the picture has. Each row has two rows of dots, because a dot is half as high as a letter.
+const ART_ROWS: u64 = 8
+
+const LETTER_X: [str; 7] = ["##   ##", " ## ## ", "  ###  ", "  ###  ", "  ###  ", " ## ## ", "##   ##"]
+const LETTER_Y: [str; 9] = ["##   ##", "##   ##", " ## ## ", " ## ## ", "  ###  ", "  ###  ", "  ##   ", " ###   ", "###    "]
+
+/// The logo and the air over a planet, as on the website. `words` stand in the last row.
+fn art(mut v: tui.View<u64>, words: str) {
+    let wide = v.width().to_i64()
+    for row in 0..ART_ROWS {
+        let y = row.to_i64() * 2
+        v.rich(.{ width: .Fill }) { mut v =>
+            let x: i64 = 0
+            if row + 1 == ART_ROWS {
+                v.span("   $words", .{ foreground: tui.Color.hex(LIGHTS[5]), background: tui.Color.hex(LIGHTS[0]) })
+                x = 3 + words.len().to_i64()
+            }
+            // Dots of the same colors next to each other are one piece of text.
+            while x < wide {
+                let (top, bottom) = (dot(x, y, wide), dot(x, y + 1, wide))
+                let run = ""
+                while x < wide && dot(x, y, wide) == top && dot(x, y + 1, wide) == bottom {
+                    run.push("▀")
+                    x += 1
+                }
+                v.span(run, .{ foreground: tui.Color.hex(LIGHTS[top]), background: tui.Color.hex(LIGHTS[bottom]) })
+            }
+        }
+    }
+}
+
+/// The number of the color at a dot.
+fn dot(x: i64, y: i64, wide: i64) -> u64 {
+    let name = name_dot(x - 3, y - 1)
+    if name > 0 { name } else { sky_dot(x, y, wide) }
+}
+
+/// `Oxy`: the O is the logo, a planet with the sun at its top right.
+fn name_dot(x: i64, y: i64) -> u64 {
+    let (dx, dy) = (x.to_f64() - 5.5, y.to_f64() - 5.5)
+    let from = std.f64.hypot(dx, dy)
+    if from >= 3.2 && from <= 6.1 { return dither(0.6 + 0.4 * (dx - dy) / (from * 1.4142), 6.0, x, y, 2, 6) }
+    let letter = if x >= 14 && x < 21 && y >= 4 && y < 11 { LETTER_X[(y - 4).to_u64()].byte((x - 14).to_u64()) }
+        else if x >= 23 && x < 30 && y >= 4 && y < 13 { LETTER_Y[(y - 4).to_u64()].byte((x - 23).to_u64()) }
+        else { ' ' }
+    if letter == '#' { dither(1.02 - (y - 4).to_f64() / 14.0, 6.0, x, y, 3, 6) } else { 0 }
+}
+
+fn sky_dot(x: i64, y: i64, wide: i64) -> u64 {
+    let radius = 90.0
+    let (dx, dy) = (x.to_f64() - std.f64.max(wide.to_f64() * 0.8, 70.0), y.to_f64() - 12.0 - radius)
+    let up = std.f64.hypot(dx, dy) - radius // below 0 is the ground
+    let side = std.f64.exp(-(dx / 24.0) * (dx / 24.0))
+    let light = if up < 0.0 { std.f64.exp(up / 1.2) * 0.5 * side } else { std.f64.exp(-up / 4.2) * side }
+    dither(light, 4.6, x, y, 0, 4)
+}
+
+/// How many of `steps` a light from 0 to 1 gets at this dot, from `least` to `most`. Neighbors round differently, so that few
+/// colors look like many.
+fn dither(light: f64, steps: f64, x: i64, y: i64, least: i64, most: i64) -> u64 {
+    let order: [u8; 16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+    let at = ((y & 3) * 4 + (x & 3)).to_u64()
+    let level = std.f64.floor(light * steps + order[at].to_f64() / 16.0 - 0.04).to_i64()
+    (if level < least { least } else if level > most { most } else { level }).to_u64()
+}

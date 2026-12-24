@@ -4,8 +4,10 @@
 
 | Comando | Qué hace |
 |---|---|
-| `oxy new NAME` | crea una app nativa en la carpeta `NAME` |
-| `oxy new NAME --webview` | crea una app que muestra una página web |
+| `oxy create` | pregunta qué quieres hacer y crea una app nueva. `oxy new` es el mismo comando |
+| `oxy create NAME --native` | crea una app nativa en la carpeta `NAME`, sin preguntas |
+| `oxy create NAME --webview` | crea una app que muestra una página web |
+| `oxy create NAME --vite TEMPLATE` | crea una página web con Vite, por ejemplo `react-ts` |
 | `oxy dev` | ejecuta la app hasta que se cierra su ventana |
 | `oxy test` | ejecuta las pruebas, y `oxy test -k NAME` solo algunas |
 | `oxy build` | genera la versión final y sus instaladores |

@@ -51,13 +51,22 @@ $side = @{ 'new-native' = "$temp\new-native"; 'new-web' = "$temp\new-web\src-oxy
 
 Test 'oxy new makes an app of each kind' {
     Push-Location $temp
-    try { & $oxy new new-native; & $oxy new new-web --webview } finally { Pop-Location }
+    try { & $oxy new new-native --native; & $oxy new new-web --webview } finally { Pop-Location }
     foreach ($made in $apps) {
         $file = "$($side[$made])\package.blood"
         $text = [IO.File]::ReadAllText($file)
         if (-not $text.Contains('https://github.com/mysbryce/oxy')) { throw "$made does not get Oxy from GitHub" }
         [IO.File]::WriteAllText($file, $text.Replace('https://github.com/mysbryce/oxy', "file:///$($copy.Replace('\', '/'))"))
     }
+}
+
+# The Linux tests also run such an app. Here it is about the names of the programs, such as `npm.cmd`.
+Test 'oxy create makes an app with Vite, and npm installs its packages' {
+    Push-Location $temp
+    try { & $oxy create new-vite --vite vue-ts; if ($LASTEXITCODE) { throw "exit code $LASTEXITCODE" } } finally { Pop-Location }
+    $page = "$temp\new-vite\src-webview"
+    foreach ($file in 'src\App.vue', 'src\oxy.d.ts', 'node_modules\vite\package.json') { if (-not (Test-Path "$page\$file")) { throw "there is no $file" } }
+    if (-not [IO.File]::ReadAllText("$page\src\App.vue").Contains('oxy.onState')) { throw 'the page is not Oxy''s starter' }
 }
 
 Test 'a mistake in a style file stops oxy dev and shows the line' {
@@ -114,7 +123,7 @@ foreach ($made in $apps) {
     Test "oxy test says which step failed in $made" {
         Stop-Oxy $runs[$made] 1
         $said = [IO.File]::ReadAllText("$temp\$made.txt") + [IO.File]::ReadAllText("$temp\$made.txt.out")
-        if (-not $said.Contains('step 3: the window shows "Count: 2')) { throw $said }
+        if ($said -notmatch 'step 3: the window shows "(new-web )?Count: 2') { throw $said }
     }
     $code = "$($side[$made])\main.blood"
     [IO.File]::WriteAllText($code, [IO.File]::ReadAllText($code).Replace('s.count + 2', 's.count + 1'))
