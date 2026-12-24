@@ -1,0 +1,69 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: avrea-windows-2025-4-vcpu
+    timeout-minutes: 20
+    env:
+      # Keep the version equal to `toolchain` in workspace.blood. The hash is in the release's SHA256SUMS.txt.
+      BLOOD_VERSION: 0.0.21
+      BLOOD_SHA256: 14a9f40f751ad9c623b910f37febeb1b6077b25432b237b0650890751e27f664
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Avrea runs jobs in session 0, where windows cannot be used. This logs the job's own user in to the machine's
+      # screen. The machine is deleted after the job, and the random password with it.
+      - name: Log in to the screen
+        shell: powershell
+        run: |
+          $pass = "$([guid]::NewGuid())Aa1!"
+          Set-LocalUser $env:USERNAME -Password (ConvertTo-SecureString $pass -AsPlainText -Force)
+          $winlogon = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+          $values = @{ AutoAdminLogon = '1'; ForceAutoLogon = '1'; DefaultUserName = $env:USERNAME; DefaultDomainName = $env:COMPUTERNAME; DefaultPassword = $pass }
+          foreach ($v in $values.GetEnumerator()) { Set-ItemProperty $winlogon $v.Key $v.Value }
+          logoff 1 # Windows starts a new screen session, which logs in by itself
+          for ($i = 0; $i -lt 60 -and -not (Get-Process explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+          if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { throw 'nobody is logged in to the screen' }
+
+      - name: Install Blood
+        run: |
+          $zip = "$env:RUNNER_TEMP\blood.zip"
+          curl.exe -fsSL --retry 3 -o $zip "https://github.com/anomalyco/blood/releases/download/v$env:BLOOD_VERSION/blood-$env:BLOOD_VERSION-windows-x86_64.zip"
+          if ((Get-FileHash $zip).Hash -ne $env:BLOOD_SHA256) { throw 'the Blood download does not match its hash' }
+          Expand-Archive $zip "$env:RUNNER_TEMP\blood"
+          "$env:RUNNER_TEMP\blood\bin" >> $env:GITHUB_PATH
+
+      - name: Get packages
+        run: blood pkg fetch
+
+      - name: Check
+        run: blood check
+
+      - name: Lint
+        run: blood lint oxy native webview examples
+
+      - name: Test
+        run: blood test
+
+      - name: Test the windows
+        shell: powershell
+        run: |
+          $log = "$env:RUNNER_TEMP\windows.log"; $code = "$env:RUNNER_TEMP\windows.exit"; $script = "$env:RUNNER_TEMP\on-screen.ps1"
+          "`$env:PATH = '$env:PATH'; Set-Location '$PWD'; cmd /c 'powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows.ps1 > `"$log`" 2>&1'; `$LASTEXITCODE > '$code'" > $script
+          $action = New-ScheduledTaskAction -Execute powershell -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$script`""
+          Register-ScheduledTask windows -Action $action -Principal (New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive) | Start-ScheduledTask
+          for ($i = 0; $i -lt 300 -and -not (Test-Path $code); $i++) { Start-Sleep 1 }
+          Get-Content $log
+          exit [int](Get-Content $code)

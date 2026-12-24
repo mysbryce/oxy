@@ -37,8 +37,9 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - `native/`: the package `oxy.native`, a thin layer over `ui.app`.
 - `webview/`: the package `oxy.webview`. `webview.blood` is the API (`run` and `serve`), and `webview_win.c` holds the window and all WebView2 calls. It can open one window per program. It is separate from the native components so that a native app never links WebView2.
 - **Bridge:** with `run`, the page uses `oxy.onState(fn)` and `oxy.send(msg)`, and can only send messages that the app's enum has. With `serve`, it uses `await oxy.call(name, args)`, and the names in the closure's `match` are the only functions it can reach. Blood pulls calls from a queue in C (`oxy_webview_next`), so apps have no callbacks to approve. Keep it that way.
-- **Bridge security:** a call is accepted, and a reply sent, only when the top page has the same scheme, host and port as the app's own page (`is_own_site`). Other websites and foreign frames get nothing. A page on another computer must use `https`. Test this by hand after any change to `webview_win.c`: open another site in the window and call `oxy.call` from it.
+- **Bridge security:** a call is accepted, and a reply sent, only when the top page has the same scheme, host and port as the app's own page (`is_own_site`). Other websites and foreign frames get nothing. A page on another computer must use `https`. `tests/windows.ps1` attacks both ways in; run it after any change to `webview/`.
 - `webview/webview2/`: Microsoft's WebView2 SDK files, unchanged. They stay in the repository because Blood has no build hooks, so app developers would otherwise need a setup step. Its `README.md` has the version and the update steps.
+- `tests/windows.ps1`: drives the example apps through UI Automation. `.avrea/workflows/ci.yml` runs it after `check`, `lint` and `test` on every push and pull request. [Avrea CI](https://docs.avrea.com/avrea-ci/) runs that file, not GitHub Actions, so do not add workflows under `.github/workflows/`.
 - `examples/counter`: one app in both front ends. `app/` is shared, and `native/` and `webview/` are separate packages because Blood allows one entry point per package.
 - `examples/webview`: a local HTML page that calls Blood functions through `serve`.
 - `examples/native`: a plain `pkg/ui` window. Oxy's own native components do not exist yet.
@@ -48,12 +49,14 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 `check`, `lint`, `test`, `run` and `build` were run with Blood v0.0.21 on Windows. The other flags come from Blood's docs and CLI source. Run them inside a `package.blood` or `workspace.blood` tree; elsewhere `check`, `test` and `build` exit 2.
 
 ```sh
+blood pkg fetch                      # once in a fresh clone, and after package.lock changes
 blood check                          # typecheck and ownership
 blood lint oxy native webview examples  # without a path it also lints downloaded packages; --fix applies fixes
 blood test                           # all tests
 blood test path/to/foo_tests.blood   # one file
 blood test -k "part of test name"    # one test, by name filter; no match exits 2
 blood test --failed                  # rerun failures
+powershell -ExecutionPolicy Bypass -File tests/windows.ps1   # opens every example window and uses it, about 30 s
 blood run native.main                # run an entry point; this one opens the native example
 blood run counter.native.main        # the shared example, native; `counter.webview.main` is the same app as a webview
 blood run webview.main               # opens the webview example; run webview examples from the repository root

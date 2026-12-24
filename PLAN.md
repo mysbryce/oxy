@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: task 6.** Done: tasks 1 to 5.
+**Now: task 7.** Done: tasks 1 to 6.
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.
@@ -24,7 +24,7 @@ Work from top to bottom. Finish one task before starting the next.
    Done when one small example app runs both ways.
 
 6. **Run tests automatically.**
-   GitHub checks, lints and tests every change.
+   Avrea checks, lints and tests every change, and GitHub shows the result.
    Done when a broken change is marked as failed.
 
 7. **Build the native components.**
