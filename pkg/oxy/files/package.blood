@@ -1,7 +1,7 @@
 /// `oxy.files`: keeps the file names that a page sends inside the folders that the app names.
 Package {
     name: "oxy.files"
-    version: "0.7.2"
+    version: "0.7.3"
     caps: [.Fs]
     test_caps: [.Env]
 }

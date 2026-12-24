@@ -4,6 +4,14 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.7.3 - 2026-12-24
+
+Not published yet.
+
+### Added
+
+- `oxy.desktop` has menus: `set_menu` shows a bar in the window, `show_menu` opens one at the mouse, and `set_tray` puts an icon with a menu in the tray. A native app on Linux has only the tray icon for now.
+
 ## 0.7.2 - 2026-12-24
 
 Not published yet.

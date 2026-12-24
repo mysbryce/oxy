@@ -44,6 +44,10 @@ namespace oxy
     ShortcutTaken
     /// Linux only: the desktop has no keyring, such as GNOME Keyring or KWallet, so the app cannot keep a secret.
     NoKeyring
+    /// There is no window that can show a menu: in a native app on Linux, or a menu bar on Windows with `title_bar: false`.
+    NoMenu
+    /// The desktop has no tray now.
+    NoTray
     /// The system refused, with this error code. On Linux the number has no meaning.
     Failed { code: i32 }
 }

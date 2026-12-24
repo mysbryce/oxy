@@ -86,3 +86,12 @@ test "a secret comes back whole, and its file does not show it" {
         assert (try { save_secret(APP, "../short", "x")?; "allowed" } catch { e => "$e" }) == "Error.BadId"
     }
 }
+
+test "a menu needs a window" {
+    provide { DesktopSys } {
+        let items = [submenu("File", [item("Save", 1u64).checked(true), separator(), item("Old", 2u64).disabled(true)])]
+        assert items[0].items[0] == Item { kind: ITEM, flags: CAN_CHECK | CHECKED, text: "Save", message: "1" }
+        assert (try { set_menu(items)?; "allowed" } catch { e => "$e" }) == "Error.NoMenu"
+        assert (try { show_menu(items)?; "allowed" } catch { e => "$e" }) == "Error.NoMenu"
+    }
+}

@@ -72,6 +72,7 @@ jobs:
 
   linux:
     name: Linux
+    if: github.ref_name != 'windows-trial' # that branch is for trying something on Windows only
     runs-on: avrea-ubuntu-24.04-4-vcpu
     timeout-minutes: 15
     env:
@@ -91,7 +92,7 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -yqq --no-install-recommends \
             clang-19 lld-19 libwebkitgtk-6.0-dev \
             libwayland-dev libxkbcommon-dev libxcb1-dev libxcb-randr0-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev mesa-vulkan-drivers \
-            xvfb xauth openbox xcompmgr x11-utils dbus-daemon dbus-bin dunst gnome-keyring xdotool xclip wmctrl imagemagick tesseract-ocr fonts-dejavu-core > /dev/null
+            xvfb xauth openbox xcompmgr x11-utils dbus-daemon dbus-bin dunst gnome-keyring xfce4-panel xdotool xclip wmctrl imagemagick tesseract-ocr fonts-dejavu-core > /dev/null
 
       - name: Install Blood and wgpu-native
         run: |

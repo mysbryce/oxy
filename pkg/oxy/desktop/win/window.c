@@ -10,7 +10,8 @@ static BOOL CALLBACK first_visible(HWND window, LPARAM found) {
 // The app's window, whichever front end made it.
 HWND oxy_desktop_window(void) {
     HWND window = GetActiveWindow();
-    if (!window) EnumThreadWindows(GetCurrentThreadId(), first_visible, (LPARAM)&window);
+    // The tray icon has a window too, which nobody sees.
+    if (!window || !IsWindowVisible(window)) window = NULL, EnumThreadWindows(GetCurrentThreadId(), first_visible, (LPARAM)&window);
     return window;
 }
 

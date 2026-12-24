@@ -25,7 +25,11 @@ Window *oxy_webview_create_window(const char *id, const char *title, const char 
     gtk_window_set_title(GTK_WINDOW(w->window), title);
     gtk_window_set_default_size(GTK_WINDOW(w->window), width, height);
     if (!app.testing) oxy_webview_place(w);
-    gtk_window_set_child(GTK_WINDOW(w->window), GTK_WIDGET(w->view));
+    // `oxy.desktop` puts the menu bar above the page.
+    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_set_vexpand(GTK_WIDGET(w->view), true);
+    gtk_box_append(GTK_BOX(box), GTK_WIDGET(w->view));
+    gtk_window_set_child(GTK_WINDOW(w->window), box);
     oxy_webview_start_frame(w, title_bar, transparent);
     oxy_webview_start_rules(w);
     webkit_settings_set_enable_developer_extras(webkit_web_view_get_settings(w->view), !app.built);

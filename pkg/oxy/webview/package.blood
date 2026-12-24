@@ -2,7 +2,7 @@
 /// `win/webview2/` holds Microsoft's WebView2 SDK files, unchanged. See `win/webview2/README.md`.
 Package {
     name: "oxy.webview"
-    version: "0.7.2"
+    version: "0.7.3"
     caps: []
     deps: [Dep { name: "oxy", allow_ffi: true }]
     ffi: .Some { value: Ffi {
