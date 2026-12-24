@@ -84,8 +84,10 @@ bool oxy_webview_is_own_site(const wchar_t *address);
 
 // rules.c
 HRESULT oxy_webview_start_rules(ICoreWebView2 *view);
+
+// network.c
 void oxy_webview_cut_network(void);
-void oxy_webview_restore_switches(void);
+extern ICoreWebView2EnvironmentOptions oxy_webview_options;
 
 // WebView2's callbacks are static objects here, or part of a `Window`, so counting references would do nothing.
 static inline ULONG STDMETHODCALLTYPE keep(void *self) { (void)self; return 1; }

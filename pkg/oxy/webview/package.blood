@@ -23,7 +23,7 @@ Package {
             libs: ["webkitgtk-6.0", "javascriptcoregtk-6.0", "gtk-4", "gio-2.0", "gobject-2.0", "glib-2.0", "soup-3.0"]
         }
         windows: Link {
-            c_sources: ["queue.c", "win/open.c", "win/window.c", "win/frame.c", "win/page.c", "win/browser.c", "win/bridge.c", "win/later.c", "win/rules.c"]
+            c_sources: ["queue.c", "win/open.c", "win/window.c", "win/frame.c", "win/page.c", "win/browser.c", "win/bridge.c", "win/later.c", "win/rules.c", "win/network.c"]
             include_dirs: ["win/webview2"]
             c_flags: ["-std=c23", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS"]
             // shortcut: 64-bit Intel and AMD only, add arm64 when Blood can build for Windows on ARM
