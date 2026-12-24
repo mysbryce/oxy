@@ -32,6 +32,16 @@ test "good style files have no mistake" {
     for good in ["", "  \n", "/* only a comment */", "h1 {}", "*, .a.b > #c[type=\"checkbox\"]:checked:hover { color: red; }\r\n", "/* no end"] { assert mistake(good) == "none" }
 }
 
+test "font files are read" {
+    let .Ok(s) = read("@font-face { font-family: \"Big Font\"; src: url('fonts/Big.ttf'); font-weight: 900 }\nh1 { font-family: BigFont, monospace }", "C:/app/") else { assert false; return }
+    assert s.fonts.len() == 1 && s.fonts[0].file == "C:/app/fonts/Big.ttf" && s.fonts[0].weight == 900.0 && s.fonts[0].family == family_of("big font")
+    let .FontFamily(f) = s.rules[0].decls[0] else { assert false; return }
+    assert f == Families { first: s.fonts[0].family, second: family_of("monospace") }
+    for bad in ["/a.ttf", "../a.ttf", "C:/a.ttf", "http://a.b/c.ttf", "a.exe", ""] { assert mistake("@font-face { font-family: A; src: url($bad) }").contains("`src` takes a .ttf or .otf file") }
+    assert mistake("@font-face { font-family: A }").ends_with("`@font-face` needs `font-family` and `src`")
+    assert mistake("@font-face { color: red }").ends_with("`color: red` does not work in `@font-face`")
+}
+
 test "every style name can be read" {
     for name in NAMES.split(" ") {
         if name.len() == 0 { continue }

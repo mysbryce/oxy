@@ -2,14 +2,15 @@ namespace oxy.style
 
 pub struct Rule { pub parts: Vec<Part>, pub state: State, weight: u64, pub decls: Vec<Decl> }
 /// A style file that has been read. Its rules are sorted so that the last match wins, as in CSS.
-pub struct Sheet { pub rules: Vec<Rule> = [] }
+pub struct Sheet { pub rules: Vec<Rule> = [], pub fonts: Vec<FontFace> = [] }
 
 /// What is wrong in a style file, and the byte where it starts.
 pub struct Mistake { pub at: u64, pub why: str }
 
 /// Reads the text of a style file. Use it in a `const`, so that Blood reads it while building and a mistake stops the build.
-pub fn sheet(source: str) -> Sheet {
-    match read(source) {
+/// `folder` is where its font files are, with a `/` at the end. Without it, they are next to the program.
+pub fn sheet(source: str, folder: str = "") -> Sheet {
+    match read(source, folder) {
         .Ok(s) => s
         .Err(_) => {
             assert false
@@ -19,8 +20,9 @@ pub fn sheet(source: str) -> Sheet {
 }
 
 /// Like `sheet`, but says what is wrong.
-pub fn read(source: str) -> Result<Sheet, Mistake> {
+pub fn read(source: str, folder: str = "") -> Result<Sheet, Mistake> {
     let rules: Vec<Rule> = []
+    let fonts: Vec<FontFace> = []
     let text = blank_comments(source)
     let at: u64 = 0
     while at < text.len() {
@@ -32,6 +34,11 @@ pub fn read(source: str) -> Result<Sheet, Mistake> {
             return .Err(Mistake { at: skip_space(text, at), why: if end < text.len() { "`{` is missing before this `}`" } else { "`{` is missing after this selector" } })
         }
         if end == text.len() { return .Err(Mistake { at: at + brace, why: "`}` is missing for this `{`" }) }
+        if block[0..brace].trim() == "@font-face" {
+            fonts.push(match read_font(text, at + brace + 1, end, folder) { .Ok(f) => move f, .Err(m) => return .Err(m) })
+            at = end + 1
+            continue
+        }
         let decls = match read_decls(text, at + brace + 1, end) { .Ok(d) => d, .Err(m) => return .Err(m) }
         let start = at
         for piece in block[0..brace].clone().split(",") {
@@ -47,7 +54,7 @@ pub fn read(source: str) -> Result<Sheet, Mistake> {
         }
         at = end + 1
     }
-    .Ok(Sheet { rules: move rules })
+    .Ok(Sheet { rules: move rules, fonts: move fonts })
 }
 
 /// The lines between `{` and `}`.

@@ -14,11 +14,11 @@ namespace oxy.style
 @derive(Copy) pub enum Decl {
     FlexDirection(FlexDirection), JustifyContent(Justify), AlignItems(Align), Overflow(Overflow), FlexGrow(f32), Gap(f32)
     Padding(Sides), Width(f32), Height(f32), Background(u32), Color(u32), BorderColor(u32), BorderWidth(f32), BorderRadius(f32)
-    FontSize(f32), FontWeight(f32), Opacity(f32), AppRegion(Region)
+    FontSize(f32), FontWeight(f32), FontFamily(Families), Opacity(f32), AppRegion(Region)
 }
 
 /// Every name that `decl` reads.
-const NAMES: str = " flex-direction justify-content align-items overflow flex-grow gap padding width height background background-color color border-color border-width border-radius font-size font-weight opacity app-region "
+const NAMES: str = " flex-direction justify-content align-items overflow flex-grow gap padding width height background background-color color border-color border-width border-radius font-size font-weight font-family opacity app-region "
 fn is_name(name: str) -> bool { name.len() > 0 && !name.contains(" ") && NAMES.contains(" $name ") }
 
 /// Reads one name and value. `None` when Oxy does not know the name or cannot read the value.
@@ -40,6 +40,7 @@ pub fn decl(name: str, value: str) -> Option<Decl> {
         return .Some(if name == "color" { .Color(c) } else if name == "border-color" { .BorderColor(c) } else { .Background(c) })
     }
     if name == "padding" { return padding(value) }
+    if name == "font-family" { return families(value) }
     if name == "font-weight" && value == "bold" { return .Some(.FontWeight(700.0)) }
     if name == "font-weight" && value == "normal" { return .Some(.FontWeight(400.0)) }
     let .Some(n) = size(value) else { return .None }

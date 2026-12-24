@@ -28,6 +28,10 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Ve
     let p = e.nodes[ix].props
     let text = e.nodes[ix].text
     let l = look(e, sheet, path, parent)
+    if tag == .Canvas { // as large as on the web, when nobody says how large
+        l.width = .Some(l.width ?? 300.0)
+        l.height = .Some(l.height ?? 150.0)
+    }
     let key = if p.key.len() > 0 { p.key.clone() } else { "${spot.place}" }
     let checkbox = tag == .Input && p.type == "checkbox"
     let control = tag == .Input || e.nodes[ix].msg is .Some(_)
@@ -73,8 +77,8 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Ve
         return
     }
     if l.overflow == .Auto { v.scroll(key, box) { mut v => show_kids(e, sheet, mut path, l, below, mut grips, mut v) } }
-    else if l.direction == .Row { v.row(key, box) { mut v => clickable(e, ix, mut v); show_kids(e, sheet, mut path, l, below, mut grips, mut v) } }
-    else { v.col(key, box) { mut v => clickable(e, ix, mut v); show_kids(e, sheet, mut path, l, below, mut grips, mut v) } }
+    else if l.direction == .Row { v.row(key, box) { mut v => drawing(e, ix, l, mut v); clickable(e, ix, mut v); show_kids(e, sheet, mut path, l, below, mut grips, mut v) } }
+    else { v.col(key, box) { mut v => drawing(e, ix, l, mut v); clickable(e, ix, mut v); show_kids(e, sheet, mut path, l, below, mut grips, mut v) } }
 }
 
 fn show_kids<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Vec<u64>, parent: Look, spot: Spot, mut grips: Vec<Grip>, mut v: ui.View<Msg>) {

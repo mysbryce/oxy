@@ -1,0 +1,14 @@
+namespace oxy.native
+
+fn pick(sheet: oxy.style.Sheet, names: str, weight: f32) -> u8 {
+    let l = Look { fontWeight: weight }
+    set(mut l, "font-family", names)
+    face(l, sheet.fonts)
+}
+
+test "a font file is used by name and by the nearest weight" {
+    let sheet = oxy.style.sheet("@font-face { font-family: Geist; src: url(a.ttf) } @font-face { font-family: Geist; font-weight: 700; src: url(b.ttf) }")
+    assert pick(sheet, "Geist", 400.0) == ui.FACE_USER && pick(sheet, "'geist', monospace", 600.0) == ui.FACE_USER + 1
+    assert pick(sheet, "Other, monospace", 400.0) == ui.FACE_MONO
+    assert pick(sheet, "Other", 700.0) == ui.FACE_BOLD && pick(sheet, "", 400.0) == ui.FACE_REGULAR
+}

@@ -1,0 +1,25 @@
+namespace oxy.native
+
+/// The app's own file for the first name in `fontFamily` that has one, with the nearest weight. Otherwise a font of the system.
+fn face(l: Look, fonts: Vec<oxy.style.FontFace>) -> u8 {
+    for family in [l.fontFamily.first, l.fontFamily.second, l.fontFamily.third] {
+        if family == MONOSPACE { return ui.FACE_MONO }
+        let best: Option<u64> = .None
+        for i in 0..fonts.len() {
+            if fonts[i].family == family && (best is .None || away(fonts[i], l) < away(fonts[best ?? 0], l)) { best = .Some(i) }
+        }
+        if best is .Some(i) { return ui.FACE_USER + i.to_u8() }
+    }
+    if l.fontWeight >= 700.0 { ui.FACE_BOLD } else if l.fontWeight >= 600.0 { ui.FACE_SEMIBOLD } else if l.fontWeight >= 500.0 { ui.FACE_MEDIUM } else { ui.FACE_REGULAR }
+}
+const MONOSPACE: u32 = oxy.style.family_of("monospace")
+fn away(font: oxy.style.FontFace, l: Look) -> f32 { std.f32.abs(font.weight - l.fontWeight) }
+
+/// Gives the app's font files to a new window. One that cannot be read is drawn in the system's font.
+fn give_fonts(fonts: Vec<oxy.style.FontFace>, mut window: ui.Window) needs { ui.WindowHost, NativeSys } {
+    for i in 0..fonts.len() {
+        let path = Vec.zeroed_u8(2048)
+        let len = NativeSys.font_file(fonts[i].file, mut path)
+        let _ = window.font(ui.FACE_USER + i.to_u8(), std.text.from_utf8_lossy(path[0..len.to_u64()]), 0)
+    }
+}

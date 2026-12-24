@@ -15,7 +15,7 @@ pub struct Part {
 struct Selector { parts: Vec<Part>, state: State, weight: u64 }
 
 /// Every element that a selector can name.
-const TAGS: str = " body div h1 h2 h3 p span label button input ul li "
+const TAGS: str = " body div h1 h2 h3 p span label button input ul li canvas "
 pub fn is_tag(name: str) -> bool { name.len() > 0 && !name.contains(" ") && TAGS.contains(" $name ") }
 
 /// The error is what is wrong, in words.

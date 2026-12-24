@@ -16,6 +16,9 @@ struct Look {
     borderRadius: f32 = 0.0
     fontSize: f32 = 14.0
     fontWeight: f32 = 400.0
+    fontFamily: oxy.style.Families = oxy.style.Families {}
+    /// The font for these three. `ui` has a number for each.
+    face: u8 = ui.FACE_REGULAR
     background: Shades = Shades {}
     color: Shades = Shades {}
     borderColor: Shades = Shades {}
@@ -50,6 +53,7 @@ fn apply(mut look: Look, state: oxy.style.State, d: oxy.style.Decl) {
         .BorderRadius(n) => look.borderRadius = n
         .FontSize(n) => look.fontSize = n
         .FontWeight(n) => look.fontWeight = n
+        .FontFamily(f) => look.fontFamily = f
         .Background(c) => look.background = shade(look.background, state, c)
         .Color(c) => look.color = shade(look.color, state, c)
         .BorderColor(c) => look.borderColor = shade(look.borderColor, state, c)
@@ -75,9 +79,9 @@ fn align(v: oxy.style.Align) -> ui.Align {
     match v { .Start => .Start, .Center => .Center, .End => .End, .Baseline => .Baseline }
 }
 
-/// The finished look of the last element in `path`. As in CSS, text color, size and weight pass down from its parent.
+/// The finished look of the last element in `path`. As in CSS, text color, font, size and weight pass down from its parent.
 fn look<Msg>(e: Element<Msg>, sheet: oxy.style.Sheet, path: Vec<u64>, parent: Look) -> Look {
-    let out = Look { color: Shades { normal: parent.color.normal }, fontSize: parent.fontSize, fontWeight: parent.fontWeight }
+    let out = Look { color: Shades { normal: parent.color.normal }, fontSize: parent.fontSize, fontWeight: parent.fontWeight, fontFamily: parent.fontFamily }
     for rule in THEME.rules { if fits(e, rule, rule.parts.len(), path, path.len()) { for d in rule.decls { apply(mut out, rule.state, d) } } }
     for rule in sheet.rules { if fits(e, rule, rule.parts.len(), path, path.len()) { for d in rule.decls { apply(mut out, rule.state, d) } } }
     let p = e.nodes[path[path.len() - 1]].props
@@ -99,6 +103,8 @@ fn look<Msg>(e: Element<Msg>, sheet: oxy.style.Sheet, path: Vec<u64>, parent: Lo
     set(mut out, "background", p.background)
     set(mut out, "color", p.color)
     set(mut out, "border-color", p.borderColor)
+    set(mut out, "font-family", p.fontFamily)
+    out.face = face(out, sheet.fonts)
     out
 }
 /// A value that cannot be read is ignored, as in a browser.

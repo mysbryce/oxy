@@ -1,0 +1,59 @@
+namespace oxy.style
+
+/// One `@font-face`: a font file of the app. `file` starts in the app's folder, or is a full path under `oxy dev`.
+pub struct FontFace { pub family: u32, pub weight: f32 = 400.0, pub file: str }
+
+/// The names in a `font-family`, best first. Each is a number from `family_of`, and 0 is no name.
+@derive(Copy, Eq) pub struct Families { pub first: u32 = 0, pub second: u32 = 0, pub third: u32 = 0 }
+
+/// A number for the name of a font, because a `Decl` cannot hold text. Capitals, spaces and quotes make no difference.
+pub fn family_of(name: str) -> u32 {
+    let sum: u64 = 2166136261
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        if b == ' ' || b == '"' || b == '\'' { continue }
+        let small = if b >= 'A' && b <= 'Z' { b + 32 } else { b }
+        sum = ((sum ^ small.to_u64()) * 16777619) & 0xFFFFFFFF
+    }
+    sum.to_u32()
+}
+
+fn families(value: str) -> Option<Decl> {
+    let names: [u32; 3] = [0, 0, 0]
+    let n: u64 = 0
+    for name in value.split(",") {
+        if name.trim().len() == 0 || n == 3 { return .None }
+        names[n] = family_of(name.trim())
+        n = n + 1
+    }
+    .Some(.FontFamily(Families { first: names[0], second: names[1], third: names[2] }))
+}
+
+/// Reads what is inside `@font-face { }`.
+fn read_font(text: str, from: u64, to: u64, folder: str) -> Result<FontFace, Mistake> {
+    let font = FontFace { family: 0, file: "" }
+    let start = from
+    for line in text[from..to].clone().split(";") {
+        let here = skip_space(text, start)
+        start = start + line.len() + 1
+        if line.trim().len() == 0 { continue }
+        let colon = line.find(":") ?? line.len()
+        if colon == line.len() { return .Err(Mistake { at: here, why: "`:` is missing in `${line.trim()}`" }) }
+        let (name, value) = (line[0..colon].trim(), line[colon + 1..line.len()].trim())
+        if name == "font-family" { font.family = family_of(value) }
+        else if name == "src" {
+            let .Some(file) = font_file(value) else { return .Err(Mistake { at: here, why: "`src` takes a .ttf or .otf file in the app's folder: `url(\"fonts/Name.ttf\")`" }) }
+            font.file = "$folder$file"
+        } else if name == "font-weight" && decl(name, value) is .Some(.FontWeight(n)) { font.weight = n }
+        else { return .Err(Mistake { at: here, why: "`$name: $value` does not work in `@font-face`" }) }
+    }
+    if font.family == 0 || font.file.len() == 0 { return .Err(Mistake { at: skip_space(text, from), why: "`@font-face` needs `font-family` and `src`" }) }
+    .Ok(move font)
+}
+
+fn font_file(value: str) -> Option<str> {
+    if !value.starts_with("url(") || !value.ends_with(")") { return .None }
+    let file = value[4..value.len() - 1].trim().replace("\"", "").replace("'", "")
+    let good = (file.ends_with(".ttf") || file.ends_with(".otf")) && !file.starts_with("/") && !file.contains("..") && !file.contains(":") && !file.contains("\\") && !file.contains(")")
+    if good { .Some(move file) } else { .None }
+}
