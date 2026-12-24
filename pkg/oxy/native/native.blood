@@ -187,7 +187,12 @@ fn take<S: std.Storable, Msg: std.Clone + std.Storable>(mut s: Session<S>, move 
         .Close => if s.memory.close() is .Some(id) { cmds.focus(id) }
         .Turn { id, name } => s.memory.turn(id, name)
         .Focus(id) => cmds.focus(id)
-        .Step { window, back } => if s.memory.next(window, back) is .Some(id) { cmds.focus(id) }
+        .Step { window, back } => if s.memory.next(window, back) is .Some(id) {
+            // Another Tab key can come in the same turn, before `ui` says who has the keyboard.
+            s.memory.focused.retain { f => f.window != window }
+            s.memory.focused.push(Want { window, id })
+            cmds.focus(id)
+        }
         .OpenAt { id, within, x, y } => {
             s.memory.point = .Some(Place { id, at: ui.Rect.new(x, y, 0.0, 0.0) })
             while s.memory.open.len() > 0 && within != .Some(s.memory.open[s.memory.open.len() - 1]) { let _ = s.memory.close() }
@@ -210,7 +215,7 @@ const AT_MOUSE: i64 = -2
 
 /// A menu or dialog that has come since the last turn, and has a control that can take the keyboard.
 fn new_front(m: Memory, fronts: Vec<Shown>) -> Option<Shown> {
-    for f in fronts { if f.first is .Some(_) && !m.seen.contains(f.id) { return .Some(f) } }
+    for f in fronts { if f.ready && f.first is .Some(_) && !m.seen.contains(f.id) { return .Some(f) } }
     .None
 }
 

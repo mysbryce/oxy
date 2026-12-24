@@ -144,7 +144,8 @@ struct Notes {
 @derive(Copy) struct Want { window: u64, id: ui.Id }
 @derive(Copy) struct Tip { window: u64, id: ui.Id, shows: bool }
 @derive(Copy) struct Stop { window: u64, id: ui.Id, at: u64 }
-@derive(Copy) struct Shown { window: u64, id: ui.Id, first: Option<ui.Id> }
+/// `at` is the place of `first` in the tree. `ready` says whether it can have the keyboard, which `ui` gives to nothing that nobody sees yet.
+@derive(Copy) struct Shown { window: u64, id: ui.Id, first: Option<ui.Id>, at: u64 = 0, ready: bool = true }
 struct Control { window: u64, id: ui.Id, name: str, field: bool }
 struct Text { window: u64, text: str }
 
@@ -167,7 +168,10 @@ fn Notes.clear(mut n: Notes, window: u64) {
 fn Notes.control(mut n: Notes, spot: Spot, id: ui.Id, name: str, how: Use) {
     n.stops.push(Stop { window: spot.window, id, at: spot.at })
     if n.testing { n.controls.push(Control { window: spot.window, id, name: name.clone(), field: how == .Field }) }
-    if spot.front is .Some(i) && (how == .Chosen || n.fronts[i].first is .None) { n.fronts[i] = Shown { first: .Some(id), ..n.fronts[i] } }
+    // From right to left, the last one of a row is drawn first, so the order of the tree counts.
+    if spot.front is .Some(i) && (how == .Chosen || n.fronts[i].first is .None || spot.at < n.fronts[i].at) {
+        n.fronts[i] = Shown { first: .Some(id), at: if how == .Chosen { 0 } else { spot.at }, ..n.fronts[i] }
+    }
 }
 
 fn Notes.text(mut n: Notes, spot: Spot, text: str) {

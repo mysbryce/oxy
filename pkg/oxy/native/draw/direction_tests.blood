@@ -56,3 +56,131 @@ test "a tooltip stays in the window" {
         assert at.x >= EDGE && at.x + at.w <= 400.0 - EDGE && at.y >= EDGE && at.y + at.h <= 600.0 - EDGE
     }
 }
+
+fn asks(o: Build<Msg>) -> Element<Msg> {
+    o.div(.{ dir: "rtl" }, [o.alert_dialog("Delete it?", "Nobody can bring it back.", .{ open: true }, [o.button("Keep").onClick(.Go), o.button("Delete").onClick(.Flip)])])
+}
+
+test "a question gives the keyboard to its first button, also from right to left" {
+    let (w, notes) = settled(asks, Memory {})
+    let .Some(first) = notes.fronts[0].first else { assert false; return }
+    assert w.rect_of(first) == .Some(place_of(w, notes, "Keep"))
+    assert place_of(w, notes, "Keep").x > place_of(w, notes, "Delete").x
+}
+
+const SHORT: str = "No mail"
+const LONG: str = "Three new letters came while you were away, and one of them has a picture that is large"
+/// A text in a box that is only as wide as it needs.
+fn narrow(o: Build<Msg>, text: str, dir: str) -> Element<Msg> { o.div(.{ flexDirection: "row", dir: dir.clone() }, [o.div(.{ textAlign: "center" }, [o.p(text)])]) }
+fn short_page(o: Build<Msg>) -> Element<Msg> { narrow(o, SHORT, "ltr") }
+fn long_page(o: Build<Msg>) -> Element<Msg> { narrow(o, LONG, "ltr") }
+fn short_page_turned(o: Build<Msg>) -> Element<Msg> { narrow(o, SHORT, "rtl") }
+fn long_page_turned(o: Build<Msg>) -> Element<Msg> { narrow(o, LONG, "rtl") }
+
+test "a text gets wider again when it gets longer" {
+    let (w, notes) = settled(short_page, Memory {})
+    let (now, _) = settled(long_page, Memory { places: seen(w, notes) })
+    let (fresh, _) = settled(long_page, Memory {})
+    assert left_and_width(now, ["0"]) == left_and_width(fresh, ["0"]) && left_and_width(now, ["0"]).1 > left_and_width(w, ["0"]).1 * 2.0
+    let (w, notes) = settled(short_page_turned, Memory {})
+    let (now, _) = settled(long_page_turned, Memory { places: seen(w, notes) })
+    let (fresh, _) = settled(long_page_turned, Memory {})
+    assert left_and_width(now, ["0"]) == left_and_width(fresh, ["0"])
+}
+
+test "a word is whole, except in Chinese and Japanese, or when it is wider than a line" {
+    assert pieces("letters", true).len() == 1 && pieces("letters", false).len() == 7
+    assert pieces("新しい手紙", true).len() == 5 && pieces("สวัสดีครับ", false).len() == 1
+}
+
+fn texts(o: Build<Msg>) -> Element<Msg> {
+    o.div(.{ dir: "rtl", width: 100.0, gap: 0.0 }, [
+        o.p("One\nTwo"), o.p("新しい手紙が三通届きました。写真もあります"), o.p("https://example.com/a/very/long/address").textAlign("center"),
+        o.p("Some words that need more lines").onClick(.Go), o.p("Some words that need more lines").padding(30.0),
+    ])
+}
+
+test "the lines of a text are as wide as its box" {
+    let (w, notes) = settled(texts, Memory {})
+    let count: Vec<u64> = []
+    for i in 0..5 {
+        let lines: u64 = 0
+        while w.rect_of(ui.key("window0").child("0").child("0").child("$i").child("line$lines")) is .Some(at) {
+            assert at.w == if i == 4 { 40.0 } else { 100.0 } && at.h < 30.0
+            lines = lines + 1
+        }
+        count.push(lines)
+    }
+    assert count[0] == 2 && count[1] > 1 && count[2] > 1 && count[4] > count[3] && count[3] > 1
+    assert place_of(w, notes, "Some words that need more lines").w == 100.0
+}
+
+test "two Tab keys in one turn go two controls on" {
+    let (one, two, three) = (ui.key("one"), ui.key("two"), ui.key("three"))
+    let s = Session { app: 0i64, memory: Memory { tabs: [Want { window: 0, id: one }, Want { window: 0, id: two }, Want { window: 0, id: three }], focused: [Want { window: 0, id: one }, Want { window: 1, id: two }] } }
+    let cmds: ui.Cmds<Event<Msg>> = ui.Cmds.new()
+    for _ in 0..2 { take(mut s, Event.Step { window: 0, back: false }, mut cmds, { mut _s, move _m => }) }
+    assert s.memory.next(0, false) == .Some(one) && s.memory.focused.len() == 2
+}
+
+enum Moved { To(str) }
+struct Slide { value: str }
+fn slide(s: Slide, mut v: ui.View<Event<Moved>>) {
+    let o: Build<Moved> = Build {}
+    let notes = Notes {}
+    show(o.div(.{ dir: "rtl", width: 216.0 }, [o.input(.{ type: "range", value: s.value.clone(), ariaLabel: "Volume" }).onChange(Moved.To)]), SHEET, 0, Memory {}, mut notes, mut v)
+}
+fn slid(mut s: Slide, move e: Event<Moved>, move c: ui.Cmds<Event<Moved>>) -> ui.Cmds<Event<Moved>> {
+    if move e is .App(.To(value)) { s.value = move value }
+    move c
+}
+
+test "a slider goes from right to left" {
+    let s = Slide { value: "25" }
+    let shell = ui.FakeShell {}
+    let w = ui.Scene.open<Event<Moved>>(64, 400.0, 600.0)
+    let _ = w.step_with(s, mut shell, ui.OutlineText {}, slide)
+    let bar = ui.key("window0").child("0").child("0").child("0")
+    let (.Some(rail), .Some(knob)) = (w.rect_of(bar.child("control")), w.rect_of(bar.child("face").child("knob"))) else { assert false; return }
+    assert std.f32.abs(knob.x - rail.x - 0.75 * (rail.w - THUMB)) < 1.0
+    w.input_with(mut s, .Down { x: rail.x + 1.0, y: rail.y + 4.0 }, slide, slid)
+    assert s.value == "100"
+}
+
+fn sides(o: Build<Msg>) -> Element<Msg> {
+    o.div(.{ dir: "rtl", width: 320.0 }, [
+        o.menu(o.button("File"), [o.button("Open").onClick(.Go)]),
+        o.progress(.{ value: "25", width: 200.0, ariaLabel: "Work" }),
+        o.input(.{ type: "checkbox", role: "switch", checked: true, ariaLabel: "On" }).onClick(.Flip),
+        o.toasts([o.toast("Saved", "notes.txt")]),
+        o.input_otp(3, .{ value: "12" }).onChange(text),
+    ])
+}
+
+test "menus, bars, switches and short messages are on the other side" {
+    let (w, notes) = settled(sides, Memory {})
+    let page = ui.key("window0").child("0").child("0")
+    let button = place_of(w, notes, "File")
+    let (open, shown) = settled(sides, Memory { open: [notes.controls[0].id] })
+    let line = place_of(open, shown, "Open")
+    let panel = shown.fronts.find_index({ f => f.id == notes.controls[0].id })
+    assert panel is .Some(_) && line.x < button.x && line.x + line.w <= button.x + button.w && line.x + line.w > button.x + button.w - 12.0
+    let (.Some(bar), .Some(full)) = (w.rect_of(page.child("1")), w.rect_of(page.child("1").child("full"))) else { assert false; return }
+    assert full.x + full.w == bar.x + bar.w && std.f32.abs(full.w - 50.0) < 1.0
+}
+
+test "an arrow points to where the text goes" {
+    assert symbol_name("chevron.forward", true) == "chevron.left" && symbol_name("chevron.forward", false) == "chevron.right"
+    assert symbol_name("chevron.backward", true) == "chevron.right" && symbol_name("chevron.backward", false) == "chevron.left" && symbol_name("star", true) == "star"
+}
+
+test "a window that goes from left to right again forgets the other direction" {
+    let notes = Notes { testing: true }
+    for dir in ["rtl", "ltr"] {
+        let shell = ui.FakeShell {}
+        let w = ui.Scene.open<Event<Msg>>(64, 400.0, 600.0)
+        let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v => show(narrow(Build {}, SHORT, dir), SHEET, 0, Memory {}, mut notes, mut v) })
+        assert notes.turned.len() == if dir == "rtl" { 1 } else { 0 }
+        assert notes.stops.len() == 0
+    }
+}

@@ -23,25 +23,58 @@ fn lines<Msg>(text: str, window: u64, id: ui.Id, l: Look, box: ui.Box, m: Memory
     let room = at.w - l.padding.left - l.padding.right
     if room <= 0.0 || (!text.contains("\n") && v.measure_text(text, font(l)) <= room) { return [] }
     let out: Vec<str> = []
+    // Each word is measured once, because `ui` remembers only 1024 texts of a window.
+    let space = v.measure_text(" ", font(l))
     for part in std.text.split_views(text, "\n") {
         let whole = "$part"
-        let line = ""
+        let (line, used): (str, f32) = ("", 0.0)
         for word in std.text.split_views(whole, " ") {
-            let longer = if line.len() > 0 { "$line $word" } else { "$word" }
-            if line.len() > 0 && v.measure_text(longer, font(l)) > room {
-                out.push(move line)
-                line = "$word"
-            } else { line = move longer }
+            let word = "$word"
+            let gap = line.len() > 0
+            for piece in pieces(word, v.measure_text(word, font(l)) <= room) {
+                let wide = v.measure_text(piece, font(l))
+                if line.len() > 0 && used + wide + if gap { space } else { 0.0 } > room {
+                    out.push(move line)
+                    line = piece.clone()
+                    used = wide
+                } else {
+                    line = if gap { "$line $piece" } else { "$line$piece" }
+                    used = used + wide + if gap { space } else { 0.0 }
+                }
+                gap = false
+            }
         }
         out.push(move line)
     }
     move out
 }
 
-fn line_box<Msg: std.Clone>(key: str, lines: Vec<str>, l: Look, box: ui.Box, sends: Option<Event<Msg>>, mut v: ui.View<Event<Msg>>) {
+/// The parts of a word that can be on different lines. Chinese and Japanese have no spaces, so a line can end after each letter, and any
+/// other word breaks only when it is wider than a line.
+/// shortcut: a phrase in Thai, Lao, Khmer or Burmese that is wider than a line stays whole, and `ui` breaks it between its words, at the left
+fn pieces(word: str, fits: bool) -> Vec<str> {
+    let (east, asks) = (false, false)
+    for c in std.text.chars(word) {
+        if c >= 0x2E80 { east = true }
+        if (c >= 0x0E00 && c < 0x0F00) || (c >= 0x1000 && c < 0x10A0) || (c >= 0x1780 && c < 0x1800) { asks = true }
+    }
+    if !east && (fits || asks) { return [word.clone()] }
+    let (out, at): (Vec<str>, u64) = ([], 0)
+    while at < word.len() {
+        let end = std.text.cluster_at(word, at).end
+        out.push(word[at..end].clone())
+        at = end
+    }
+    move out
+}
+
+fn line_box<Msg: std.Clone>(key: str, text: str, lines: Vec<str>, l: Look, box: ui.Box, sends: Option<Event<Msg>>, mut v: ui.View<Event<Msg>>) {
     v.col(key, ui.Box { gap: 0.0, justify: .Center, ..box }) { mut v =>
         if sends is .Some(sent) { v.on_click(sent.clone()) }
         let words = v.style(ui.Style { font: font(l), color: color(l.color.normal), hover_color: color(l.color.hover), text_align: .Some(l.textAlign) })
         for i in 0..lines.len() { v.text_box("line$i", lines[i], .Fill, .Hug, words) }
+        // Nobody sees this one. It keeps the box as wide as the whole text would be, so that the lines do not decide how wide they are.
+        v.text_box("whole", text, .Fill, ui.Sizing.fixed(0.0), v.style(ui.Style { font: font(l), color: .Some(ui.Color.clear()) }))
+        v.decorative()
     }
 }

@@ -13,7 +13,6 @@ fn show_dialog<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memor
     }
     let scope = v.scope_id().child("front$number").child("room").child("place")
     let spot = Spot { window, shows: true, front: .Some(notes.fronts.len()), scope: .Some(scope) }
-    notes.fronts.push(Shown { window, id: f.anchor, first: .None })
     notes.tips.push(Tip { window, id: v.scope_id().child("front$number"), shows: false })
     let panel = scope.child(key_of(p, 0))
     notes.wants.push(Want { window, id: panel })
@@ -23,6 +22,7 @@ fn show_dialog<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memor
     v.stack("front$number", ui.Box { style, w: .Fill, h: .Fill }) { mut v =>
         // From 0 to 1 while the dialog comes. Its size is not known before the first drawing, and a test does not wait for it.
         let come = if notes.testing { 1.0 } else { v.spring("come", if mine is .Some(_) { 1.0 } else { 0.0 }, ui.motion.SETTLE) }
+        notes.fronts.push(Shown { window, id: f.anchor, first: .None, ready: if p.side.len() > 0 { come >= 1.0 } else { come > 0.0 } })
         v.rect("shade", ui.Box { style: v.style(ui.Style { bg: .Some(ui.Color.srgb(0, 0, 0, 0.6 * come)) }), w: .Fill, h: .Fill })
         back(if e.nodes[ix].msg is .Some(c) { .Some(Event.App(e.msgs[c].clone())) } else { .None }, p.role != "alertdialog", mut v)
         let (w, h): (f32, f32) = if mine is .Some(r) { (r.w, r.h) } else { (0.0, 0.0) }

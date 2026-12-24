@@ -32,15 +32,26 @@ fn page(o: Build<Msg>) -> Element<Msg> {
 
 /// An element as the window shows it after a few drawings, when every place is known. It starts with this memory.
 fn settled(make: |Build<Msg>| -> Element<Msg> from {}, start: Memory) -> (ui.Scene<Event<Msg>>, Notes) {
-    let (places, turn): (Vec<Place>, u32) = ([], 0)
+    let (places, turn, notes): (Vec<Place>, u32, Notes) = (start.places.clone(), 0, Notes { testing: true })
     loop {
-        let notes = Notes { testing: true }
         let shell = ui.FakeShell {}
         let w = ui.Scene.open<Event<Msg>>(64, 400.0, 600.0)
         let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v => show(make(Build {}), SHEET, 0, Memory { places: places.clone(), ..start.clone() }, mut notes, mut v) })
         if turn == 3 { return (move w, move notes) }
-        places = []
-        for want in notes.wants { if w.rect_of(want.id) is .Some(at) { places.push(Place { id: want.id, at }) } }
+        places = seen(w, notes)
         turn = turn + 1
     }
+}
+
+/// Where the things are that the next drawing asks for.
+fn seen(w: ui.Scene<Event<Msg>>, notes: Notes) -> Vec<Place> {
+    let places: Vec<Place> = []
+    for want in notes.wants { if w.rect_of(want.id) is .Some(at) { places.push(Place { id: want.id, at }) } }
+    move places
+}
+
+/// The place of the control with this name.
+fn place_of(w: ui.Scene<Event<Msg>>, notes: Notes, name: str) -> ui.Rect {
+    for c in notes.controls { if c.name == name { return w.rect_of(c.id) ?? ui.Rect.zero() } }
+    ui.Rect.zero()
 }
