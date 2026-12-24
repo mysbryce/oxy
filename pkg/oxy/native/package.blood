@@ -1,7 +1,7 @@
 /// `oxy.native`: a window drawn by Blood's `pkg/ui`, with no webview.
 Package {
     name: "oxy.native"
-    version: "0.3.0"
+    version: "0.4.0"
     caps: []
     deps: [
         Dep { name: "oxy" }
@@ -11,7 +11,7 @@ Package {
     ]
     ffi: .Some { value: Ffi {
         symbols: ["oxy_native_*"]
-        linux: Link { c_sources: ["linux/frame.c"], c_flags: ["-std=c23"] }
+        linux: Link { c_sources: ["linux/frame.c"], c_flags: ["-std=gnu23"] }
         windows: Link {
             c_sources: ["win/frame.c"]
             c_flags: ["-std=c23", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE"]

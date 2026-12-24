@@ -25,7 +25,7 @@ pub struct Window {
     NoPage
     /// Webview only: the page is on another computer and does not use `https`.
     UnsafePage
-    /// The system refused, with this error code. Linux gives no code, so it is 0 there.
+    /// The system refused, with this error code. On Linux the number has no meaning.
     Failed { code: i32 }
 }
 

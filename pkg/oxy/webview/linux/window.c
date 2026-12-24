@@ -18,7 +18,7 @@ static void check_sandbox(void) {
     g_setenv("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS", "1", false);
 }
 
-static int32_t open_window(const char *id, const char *title, const char *page, const char *script, float width, float height, bool title_bar, bool transparent) {
+static int32_t open_window(const char *id, const char *title, const char *page, const char *script, float width, float height, bool title_bar, bool transparent, bool testing) {
     g_set_prgname(id); // the desktop matches the window with the app's icon by this name
     if (!gtk_init_check()) return OXY_FAILED;
     int32_t found = oxy_webview_find_page(page);
@@ -29,7 +29,8 @@ static int32_t open_window(const char *id, const char *title, const char *page, 
     if (app.folder) oxy_webview_serve_folder(context);
     char *data = g_build_filename(g_get_user_data_dir(), id, "webview", NULL);
     char *cache = g_build_filename(g_get_user_cache_dir(), id, "webview", NULL);
-    WebKitNetworkSession *session = webkit_network_session_new(data, cache);
+    // A test starts without the app's saved data, and throws away what the page saves.
+    WebKitNetworkSession *session = testing ? webkit_network_session_new_ephemeral() : webkit_network_session_new(data, cache);
     WebKitUserContentManager *content = oxy_webview_listen(script);
     app.view = g_object_new(WEBKIT_TYPE_WEB_VIEW, "web-context", context, "network-session", session, "user-content-manager", content, NULL);
     g_object_unref(context), g_object_unref(session), g_object_unref(content);
@@ -47,18 +48,33 @@ static int32_t open_window(const char *id, const char *title, const char *page, 
 }
 
 // Shows the window. Always follow with `oxy_webview_close`, also after a failure.
-int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height, bool title_bar, bool transparent) {
+int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height, bool title_bar, bool transparent, bool testing) {
     char *texts[] = {g_strndup((const char *)id, id_len), g_strndup((const char *)title, title_len), g_strndup((const char *)page, page_len), g_strndup((const char *)script, script_len)};
-    int32_t result = open_window(texts[0], texts[1], texts[2], texts[3], width, height, title_bar, transparent);
+    int32_t result = open_window(texts[0], texts[1], texts[2], texts[3], width, height, title_bar, transparent, testing);
     for (size_t i = 0; i < G_N_ELEMENTS(texts); i++) g_free(texts[i]);
     return result;
 }
 
-// Frees everything. Returns 0: GTK has no error codes, so a window that cannot open has code 0 as well.
+static gboolean out_of_time(gpointer unused) {
+    (void)unused;
+    app.timer = 0, app.timed_out = true;
+    if (app.window) gtk_window_destroy(GTK_WINDOW(app.window));
+    return G_SOURCE_REMOVE;
+}
+
+// Closes the window after this many seconds, unless this is called again before. For tests.
+void oxy_webview_limit(uint32_t seconds) {
+    if (app.timer) g_source_remove(app.timer);
+    app.timer = g_timeout_add_seconds(seconds, out_of_time, NULL);
+}
+
+// Frees everything. Returns 0, or 1 when `oxy_webview_limit` closed the window. GTK has no error codes.
 int32_t oxy_webview_close(void) {
+    if (app.timer) g_source_remove(app.timer);
+    const int32_t result = app.timed_out;
     if (app.window) gtk_window_destroy(GTK_WINDOW(app.window));
     oxy_webview_drop_calls();
     g_free(app.folder), g_free(app.address);
     app = (App){0};
-    return 0;
+    return result;
 }

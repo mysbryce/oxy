@@ -1,4 +1,4 @@
-# The `oxy` command: a new app of each kind runs with `oxy dev` and builds with `oxy build`.
+# The `oxy` command: a new app of each kind runs with `oxy dev`, tests itself with `oxy test` and builds with `oxy build`.
 
 $oxy = Build-App oxy.cli.main
 
@@ -14,7 +14,7 @@ git -C $copy -c user.name=test -c user.email=test@localhost commit -q -m copy
 $env:BLOOD_PKG_ALLOW_LOCAL = '1'
 
 function Start-Oxy($name, $verb, $log) {
-    $extra = if ($log) { @{ RedirectStandardError = $log } } else { @{} }
+    $extra = if ($log) { @{ RedirectStandardError = $log; RedirectStandardOutput = "$log.out" } } else { @{} }
     $run = Start-Process $oxy $verb -WorkingDirectory "$temp\$name" -NoNewWindow -PassThru @extra
     $null = $run.Handle
     $run
@@ -75,6 +75,25 @@ foreach ($made in $apps) {
         Use-Counter
         Stop-Oxy $runs[$made] 0
     }
+}
+
+foreach ($made in $apps) { $runs[$made] = Start-Oxy $made test }
+foreach ($made in $apps) { Test "oxy test passes in $made" { Stop-Oxy $runs[$made] 0 } }
+
+foreach ($made in $apps) {
+    $code = "$temp\$made\main.blood"
+    $good = [IO.File]::ReadAllText($code)
+    [IO.File]::WriteAllText($code, $good.Replace('s.count + 1', 's.count + 2'))
+    $runs[$made] = Start-Oxy $made test "$temp\$made.txt"
+}
+foreach ($made in $apps) {
+    Test "oxy test says which step failed in $made" {
+        Stop-Oxy $runs[$made] 1
+        $said = [IO.File]::ReadAllText("$temp\$made.txt") + [IO.File]::ReadAllText("$temp\$made.txt.out")
+        if (-not $said.Contains('step 3: the window shows "Count: 2')) { throw $said }
+    }
+    $code = "$temp\$made\main.blood"
+    [IO.File]::WriteAllText($code, [IO.File]::ReadAllText($code).Replace('s.count + 2', 's.count + 1'))
 }
 
 foreach ($made in $apps) { $runs[$made] = Start-Oxy $made build }

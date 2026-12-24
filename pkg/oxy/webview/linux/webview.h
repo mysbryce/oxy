@@ -9,6 +9,8 @@ typedef struct App {
     WebKitWebView *view;
     char *folder; // NULL when `address` is a web address
     char *address;
+    guint timer; // 0 when `oxy_webview_limit` is not counting
+    bool timed_out;
 } App;
 
 #define app oxy_webview_app

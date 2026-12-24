@@ -43,6 +43,9 @@ static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l
         SetWindowPos(window, NULL, r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOZORDER | SWP_NOACTIVATE);
         return 0;
     }
+    case WM_TIMER:
+        oxy_webview_give_up(HRESULT_FROM_WIN32(ERROR_TIMEOUT));
+        return 0;
     case WM_DESTROY:
         app.closing = true;
         if (app.view) {
@@ -60,7 +63,7 @@ static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l
     return DefWindowProcW(window, message, w, l);
 }
 
-static int32_t open_window(const wchar_t *id, const wchar_t *title, wchar_t *page, float width, float height) {
+static int32_t open_window(const wchar_t *id, const wchar_t *title, wchar_t *page, float width, float height, bool testing) {
     LPWSTR version = NULL;
     app.error = GetAvailableCoreWebView2BrowserVersionString(NULL, &version);
     CoTaskMemFree(version);
@@ -88,13 +91,13 @@ static int32_t open_window(const wchar_t *id, const wchar_t *title, wchar_t *pag
     SetWindowPos(app.window, NULL, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER);
     ShowWindow(app.window, SW_SHOWDEFAULT);
 
-    HRESULT hr = oxy_webview_start_browser(id);
+    HRESULT hr = oxy_webview_start_browser(id, testing);
     if (FAILED(hr)) oxy_webview_give_up(hr);
     return OXY_OK;
 }
 
 // Shows the window. Always follow with `oxy_webview_close`, also after a failure.
-int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height, bool title_bar, bool transparent) {
+int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height, bool title_bar, bool transparent, bool testing) {
     app.title_bar = title_bar, app.transparent = transparent;
     app.error = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
     if (FAILED(app.error)) return OXY_FAILED;
@@ -103,15 +106,21 @@ int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title,
     app.script = oxy_webview_to_wide(script, script_len);
     wchar_t *wide_id = oxy_webview_to_wide(id, id_len), *wide_title = oxy_webview_to_wide(title, title_len);
     app.error = E_OUTOFMEMORY;
-    int32_t result = wide_id && wide_title && app.page && app.script ? open_window(wide_id, wide_title, app.page, width, height) : OXY_FAILED;
+    int32_t result = wide_id && wide_title && app.page && app.script ? open_window(wide_id, wide_title, app.page, width, height, testing) : OXY_FAILED;
     free(wide_id), free(wide_title);
     return result;
+}
+
+// Closes the window after this many seconds, unless this is called again before. For tests.
+void oxy_webview_limit(uint32_t seconds) {
+    if (app.window) SetTimer(app.window, 1, seconds * 1000, NULL);
 }
 
 // Frees everything. Returns the Windows error that stopped the window, or 0.
 int32_t oxy_webview_close(void) {
     HRESULT error = FAILED(app.error) ? app.error : 0;
     oxy_webview_drop_calls();
+    oxy_webview_end_test();
     if (app.site) IUri_Release(app.site);
     free(app.folder), free(app.page), free(app.script);
     if (app.com) CoUninitialize();

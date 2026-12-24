@@ -1,4 +1,4 @@
-"""The `oxy` command: a new webview app runs with `oxy dev`, builds with `oxy build`, and can use a web tool.
+"""The `oxy` command: a new webview app runs with `oxy dev`, tests itself with `oxy test`, builds with `oxy build`, and can use a web tool.
 
 shortcut: no native app, because Blood 0.0.21 cannot build a downloaded `ui` on Linux (blood#229), add it when Blood can
 """
@@ -58,6 +58,17 @@ def run():
             if command.poll() is None:
                 os.killpg(command.pid, signal.SIGKILL)
 
+    def tests():
+        subprocess.run([oxy, "test"], cwd=APP, check=True, capture_output=True, timeout=90)
+        code = APP / "main.blood"
+        good = code.read_text()
+        code.write_text(good.replace("s.count + 1", "s.count + 2"))
+        wrong = subprocess.run([oxy, "test"], cwd=APP, capture_output=True, text=True, timeout=90)
+        code.write_text(good)
+        said = wrong.stdout + wrong.stderr
+        if wrong.returncode != 1 or 'step 3: the window shows "Count: 2' not in said:
+            raise Exception(f"exit code {wrong.returncode}: {said[-600:]}")
+
     def release():
         subprocess.run([oxy, "build"], cwd=APP, check=True, capture_output=True, timeout=90)
         driver.open_app(APP / "release/new-web", Path("/"))
@@ -74,6 +85,7 @@ def run():
 
     test("oxy new makes a webview app", new)
     test("oxy dev runs it", dev)
+    test("oxy test runs its tests, and says which step failed", tests)
     test("oxy build makes it, and it runs from any folder", release)
     test("oxy dev starts the web tool, shows its page, and stops it", web_tool)
 

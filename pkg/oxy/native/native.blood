@@ -8,6 +8,8 @@ pub extern service NativeSys {
     priv fn set_area(index: u32, x: f32, y: f32, width: f32, height: f32, moves: bool) = "oxy_native_set_area"
     @target(os = "linux", os = "windows")
     priv fn set_area_count(n: u32) = "oxy_native_set_area_count"
+    @target(os = "linux", os = "windows")
+    priv fn pause() = "oxy_native_pause"
 }
 
 /// What a native app's `main` provides.
@@ -18,6 +20,12 @@ pub bundle Host = { ui.WindowHost, NativeSys }
 ///
 /// `sheet` is the app's own style. It is stronger than Oxy's theme and weaker than an element's own props.
 pub fn run<S: std.Storable, Msg: std.Clone + std.Storable>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet = oxy.style.Sheet {}) needs { Host } fails { oxy.Error } {
+    show_window(w, move state, update, view, sheet, false) { _page, _scene, _window => true }?
+}
+
+/// The loop that `run` and `check` share. When `testing`, a turn also comes without any event, and after each one
+/// `go_on` gets what the window shows and says whether to continue.
+fn show_window<S: std.Storable, Msg: std.Clone + std.Storable>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet, testing: bool, go_on: |Element<Msg>, ui.Scene<Msg>, ui.Window| -> bool) needs { Host } fails { oxy.Error } {
     if !oxy.valid_id(w.id) { fail .BadId }
     let windows = ui.app.Runner.open<ui.app.Main, Msg>()
     defer windows.close()
@@ -27,7 +35,10 @@ pub fn run<S: std.Storable, Msg: std.Clone + std.Storable>(w: oxy.Window, move s
     // A window that needs another frame stays hidden until it has it.
     let framed = w.title_bar && !w.transparent
     while windows.next(mut s,
-        { _s, mut sh => sh.window_with(ui.app.MAIN, w.title, ui.app.WindowSpec { kind: .Standard { initial_size: ui.app.Size { w: w.width, h: w.height }, visible: framed } }) },
+        { _s, mut sh =>
+            sh.window_with(ui.app.MAIN, w.title, ui.app.WindowSpec { kind: .Standard { initial_size: ui.app.Size { w: w.width, h: w.height }, visible: framed } })
+            if testing { sh.frame() }
+        },
         { _id, s, mut v => show(view(s, Build {}), styles, mut grips, mut v) },
         { mut s, move msg, mut _cmds => update(mut s, move msg) }) {
         if !windows.is_open(ui.app.MAIN) { fail .Failed { code: 2 } }
@@ -36,10 +47,17 @@ pub fn run<S: std.Storable, Msg: std.Clone + std.Storable>(w: oxy.Window, move s
             let code = NativeSys.change_frame(w.title_bar, w.transparent)
             if code != 0 { fail .Failed { code } }
         }
-        if !w.title_bar && windows.take_slot(0) is .Some(slot) {
-            show_grips(grips, slot.session.scene)
+        let more = true
+        if windows.take_slot(0) is .Some(slot) {
+            if !w.title_bar { show_grips(grips, slot.session.scene) }
+            if testing {
+                let app: Element<Msg> = view(s, Build {})
+                let page: Element<Msg> = element(.Body, "", Props {}, [move app])
+                more = go_on(page, slot.session.scene, slot.sh)
+            }
             windows.restore_slot(0, move slot)
         }
+        if !more { return }
     }
 }
 

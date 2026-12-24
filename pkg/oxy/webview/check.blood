@@ -1,0 +1,124 @@
+namespace oxy.webview
+
+/// Opens the app's real window, does `steps` in it, and closes it. It takes what `run` takes, and is for a `test`.
+/// The page starts without the app's saved data, such as `localStorage`, and what it saves is thrown away.
+/// Each step gets five seconds. The last one may close the window.
+pub fn check<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), page: str, steps: [oxy.Step]) needs { WebviewSys, std.r#test.Asserts } fails { oxy.Error } {
+    let at = begin(w, page)?
+    while next() is .Some(r) {
+        if r.call.name == "oxy.step" { if !hand_out(r, steps, mut at)? { return } }
+        else { WebviewSys.reply(r.reply(react(r.call, mut state, update))) }
+    }
+    end(at, steps)
+}
+
+/// Like `check`, for an app that uses `serve`.
+pub fn check_serve(w: oxy.Window, page: str, steps: [oxy.Step], on_call: |Call| -> Answer) needs { WebviewSys, std.r#test.Asserts } fails { oxy.Error } {
+    let at = begin(w, page)?
+    while next() is .Some(r) {
+        if r.call.name == "oxy.step" { if !hand_out(r, steps, mut at)? { return } }
+        else { WebviewSys.reply(r.reply(on_call(r.call))) }
+    }
+    end(at, steps)
+}
+
+/// Opens the window for a test, and returns how many steps the page has got.
+fn begin(w: oxy.Window, page: str) -> u64 needs { WebviewSys } fails { oxy.Error } {
+    open(w, page, "$SCRIPT$TESTER", true)?
+    WebviewSys.limit(LIMIT)
+    0
+}
+
+/// The page asks for its next step, and says why the one before did not work. `false` when the test is over.
+fn hand_out(r: Request, steps: [oxy.Step], mut at: u64) -> bool needs { WebviewSys, std.r#test.Asserts } fails { oxy.Error } {
+    let why = r.call.args<Option<str>>() ?? .None
+    if why is .Some(why) {
+        let _ = WebviewSys.close()
+        std.r#test.fail_msg("step $at: $why")
+        return false
+    }
+    if at == steps.len() {
+        close()?
+        return false
+    }
+    WebviewSys.limit(LIMIT)
+    WebviewSys.reply(r.reply(r.call.answer(match steps[at] {
+        .Click(name) => Order { act: "click", name: name.clone() }
+        .Type(name, text) => Order { act: "type", name: name.clone(), text: text.clone() }
+        .See(words) => Order { act: "see", text: words.clone() }
+        .Gone(words) => Order { act: "gone", text: words.clone() }
+    })))
+    at = at + 1
+    true
+}
+
+/// The window has closed. That is fine only when the last step did it.
+fn end(at: u64, steps: [oxy.Step]) needs { WebviewSys, std.r#test.Asserts } {
+    let code = WebviewSys.close()
+    if at == steps.len() && code == 0 { return }
+    let why = if code == 0 { "the window closed" } else if at == 0 { "the page did not load" } else { "the page stopped answering" }
+    std.r#test.fail_msg("step $at: $why")
+}
+
+/// Seconds without any answer from the page, after which the window closes.
+const LIMIT: u32 = 15
+
+/// A step, as the page reads it.
+@derive(std.Json) struct Order { act: str, name: str = "", text: str = "" }
+
+/// Does the steps inside the page. Only `check` adds it, so a real app has nothing that could press its buttons.
+const TESTER: str = r#"
+(async () => {
+  if (window.top !== window) return;
+  if (document.readyState !== "complete") await new Promise((ready) => window.addEventListener("load", ready));
+  const clean = (text) => (text ?? "").replace(/\s+/g, " ").trim();
+  const shown = () => clean(document.body.innerText);
+  const seen = (element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden";
+  const field = "input:not([type=checkbox], [type=radio], [type=button], [type=submit]), textarea, [contenteditable]:not([contenteditable=false])";
+  const names = (element) => [
+    element.ariaLabel,
+    ...(element.getAttribute("aria-labelledby") ?? "").split(" ").map((id) => id && document.getElementById(id)?.innerText),
+    ...[...(element.labels ?? [])].map((label) => label.innerText),
+    element.matches(field) ? element.placeholder : element.innerText || element.value,
+    element.title,
+  ].map(clean);
+  const find = (selector, name) => [...document.querySelectorAll(selector)].find((element) => seen(element) && names(element).includes(clean(name)));
+  const act = {
+    click({ name }) {
+      const target = find("a, button, input, select, summary, textarea, [role], [tabindex], [onclick]", name) ?? find("label, li, td, span, div", name);
+      if (!target) return `there is no control named "${name}"`;
+      if (target.disabled) return `"${name}" is disabled`;
+      target.scrollIntoView({ block: "center", inline: "center" });
+      const { x, y, width, height } = target.getBoundingClientRect();
+      const [clientX, clientY] = [x + width / 2, y + height / 2];
+      const front = document.elementFromPoint(clientX, clientY);
+      if (front && !target.contains(front) && !front.contains(target) && ![...(target.labels ?? [])].some((label) => label.contains(front))) return `something covers "${name}"`;
+      const mouse = { bubbles: true, cancelable: true, composed: true, view: window, clientX, clientY, detail: 1 };
+      for (const kind of ["pointerdown", "mousedown", "pointerup", "mouseup"]) {
+        target.dispatchEvent(new (kind.startsWith("pointer") ? PointerEvent : MouseEvent)(kind, mouse));
+        if (kind === "mousedown") target.focus();
+      }
+      target.click();
+    },
+    type({ name, text }) {
+      const target = find(field, name);
+      if (!target) return `there is no text field named "${name}"`;
+      if (target.disabled || target.readOnly) return `"${name}" cannot be changed`;
+      target.focus();
+      if (target.select) target.select();
+      else getSelection().selectAllChildren(target);
+      document.execCommand(text ? "insertText" : "delete", false, text);
+      const now = target.value ?? target.innerText;
+      if (now !== text) return `"${name}" has "${now}" after typing "${text}"`;
+    },
+    see: ({ text }) => shown().includes(clean(text)) ? undefined : `the window shows "${shown().slice(0, 300)}", and not "${text}"`,
+    gone: ({ text }) => shown().includes(clean(text)) ? `the window still shows "${text}"` : undefined,
+  };
+  let why = null;
+  for (;;) {
+    const order = await window.oxy.call("oxy.step", why);
+    const end = Date.now() + 5000;
+    while ((why = act[order.act](order) ?? null) && Date.now() < end) await new Promise((later) => setTimeout(later, 50));
+  }
+})();
+"#

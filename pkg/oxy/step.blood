@@ -1,0 +1,15 @@
+namespace oxy
+
+/// One thing that a test does in the app's window, as a person would. `oxy.native.check` and `oxy.webview.check` do them.
+///
+/// A control's name is what a screen reader says: the words on a button, the `label` of a text field, or an `aria-label`.
+pub enum Step {
+    /// Clicks the control with this name.
+    Click(str)
+    /// Replaces the text in the field with this name: `.Type("Name", "Ann")`.
+    Type(str, str)
+    /// Waits until the window shows these words.
+    See(str)
+    /// Waits until the window no longer shows these words.
+    Gone(str)
+}

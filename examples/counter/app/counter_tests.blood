@@ -1,0 +1,10 @@
+namespace counter
+
+test "Add counts up, and Reset starts again" {
+    let s = Counter {}
+    update(mut s, .Add)
+    update(mut s, .Add)
+    assert s.count == 2
+    update(mut s, .Reset)
+    assert s.count == 0
+}

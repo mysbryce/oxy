@@ -21,6 +21,8 @@ typedef struct App {
     IUri *site;      // `address`, parsed; only pages from this site may call Blood
     wchar_t *page;   // what the app asked for; `address` may point into it
     bool title_bar, transparent;
+    wchar_t *test_folder; // the page's data during a test, and NULL in a real app
+    HANDLE test_browser;
     bool com;
     HRESULT error;
     bool closing; // WebView2 can still call back while the window closes, with an "aborted" error
@@ -44,7 +46,8 @@ HRESULT oxy_webview_start_frame(ICoreWebView2 *view);
 int32_t oxy_webview_find_page(wchar_t *page);
 
 // browser.c
-HRESULT oxy_webview_start_browser(const wchar_t *id);
+HRESULT oxy_webview_start_browser(const wchar_t *id, bool testing);
+void oxy_webview_end_test(void);
 
 // bridge.c
 HRESULT oxy_webview_listen(ICoreWebView2 *view);

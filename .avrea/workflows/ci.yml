@@ -54,14 +54,12 @@ jobs:
       - name: Lint
         run: blood lint pkg examples
 
+      # `blood test` opens windows too, so both need the screen that this task gets.
       - name: Test
-        run: blood test
-
-      - name: Test the windows
         shell: powershell
         run: |
           $log = "$env:RUNNER_TEMP\windows.log"; $code = "$env:RUNNER_TEMP\windows.exit"; $script = "$env:RUNNER_TEMP\on-screen.ps1"
-          "`$env:PATH = '$env:PATH'; Set-Location '$PWD'; cmd /c 'powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows.ps1 > `"$log`" 2>&1'; `$LASTEXITCODE > '$code'" > $script
+          "`$env:PATH = '$env:PATH'; Set-Location '$PWD'; cmd /c 'blood test > `"$log`" 2>&1 && powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows.ps1 >> `"$log`" 2>&1'; `$LASTEXITCODE > '$code'" > $script
           $action = New-ScheduledTaskAction -Execute powershell -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$script`""
           Register-ScheduledTask windows -Action $action -Principal (New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive) | Start-ScheduledTask
           for ($i = 0; $i -lt 600 -and -not (Test-Path $code); $i++) { Start-Sleep 1 }
@@ -89,7 +87,7 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -yqq --no-install-recommends \
             clang-19 lld-19 libwebkitgtk-6.0-dev \
             libwayland-dev libxkbcommon-dev libxcb1-dev libxcb-randr0-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev mesa-vulkan-drivers \
-            xvfb openbox xcompmgr x11-utils dbus-daemon dbus-bin dunst xdotool wmctrl imagemagick tesseract-ocr fonts-dejavu-core > /dev/null
+            xvfb xauth openbox xcompmgr x11-utils dbus-daemon dbus-bin dunst xdotool wmctrl imagemagick tesseract-ocr fonts-dejavu-core > /dev/null
 
       - name: Install Blood and wgpu-native
         run: |
@@ -111,7 +109,7 @@ jobs:
         run: bash tests/linux/own_ui.sh
 
       - name: Test
-        run: blood test
+        run: xvfb-run -a -s "-screen 0 1200x900x24" blood test
 
       - name: Test the windows
         run: python3 tests/linux.py

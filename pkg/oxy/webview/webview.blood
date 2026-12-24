@@ -3,13 +3,15 @@ namespace oxy.webview
 /// The C side: flat functions that every platform must offer.
 pub extern service WebviewSys {
     @target(os = "linux", os = "windows")
-    priv fn open(id: [u8], title: [u8], page: [u8], script: [u8], width: f32, height: f32, title_bar: bool, transparent: bool) -> i32 = "oxy_webview_open"
+    priv fn open(id: [u8], title: [u8], page: [u8], script: [u8], width: f32, height: f32, title_bar: bool, transparent: bool, testing: bool) -> i32 = "oxy_webview_open"
     @target(os = "linux", os = "windows")
     priv fn next() -> i64 = "oxy_webview_next"
     @target(os = "linux", os = "windows")
     priv fn take(mut out: [u8]) = "oxy_webview_take"
     @target(os = "linux", os = "windows")
     priv fn reply(json: [u8]) = "oxy_webview_reply"
+    @target(os = "linux", os = "windows")
+    priv fn limit(seconds: u32) = "oxy_webview_limit"
     @target(os = "linux", os = "windows")
     priv fn close() -> i32 = "oxy_webview_close"
 }
@@ -21,7 +23,7 @@ pub extern service WebviewSys {
 /// `page` is a folder that contains `index.html`, or the address of a running dev server. A relative
 /// folder starts at the folder the app is run from, and `app:web` is the folder `web` next to the program.
 pub fn run<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), page: str) needs { WebviewSys } fails { oxy.Error } {
-    open(w, page)?
+    open(w, page, SCRIPT)?
     while next() is .Some(r) { WebviewSys.reply(r.reply(react(r.call, mut state, update))) }
     close()?
 }
@@ -31,14 +33,14 @@ pub fn run<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |mu
 /// `on_call` decides what the page may do: it runs only the names it matches. The window cannot
 /// react while it runs, so keep it short.
 pub fn serve(w: oxy.Window, page: str, on_call: |Call| -> Answer) needs { WebviewSys } fails { oxy.Error } {
-    open(w, page)?
+    open(w, page, SCRIPT)?
     while next() is .Some(r) { WebviewSys.reply(r.reply(on_call(r.call))) }
     close()?
 }
 
-priv fn open(w: oxy.Window, page: str) needs { WebviewSys } fails { oxy.Error } {
+priv fn open(w: oxy.Window, page: str, script: str, testing: bool = false) needs { WebviewSys } fails { oxy.Error } {
     if !oxy.valid_id(w.id) { fail .BadId }
-    let opened = WebviewSys.open(w.id, w.title, page, SCRIPT, w.width, w.height, w.title_bar, w.transparent)
+    let opened = WebviewSys.open(w.id, w.title, page, script, w.width, w.height, w.title_bar, w.transparent, testing)
     if opened == 0 { return }
     let code = WebviewSys.close()
     match opened {

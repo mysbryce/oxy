@@ -45,6 +45,32 @@ Blood is in early pre-alpha, and its Windows support is experimental. Expect bre
 
 `oxy new my-app --webview` makes an app that shows a web page. On Linux, use this one: a [bug in Blood](https://github.com/anomalyco/blood/issues/229) stops native apps there for now. `oxy build` makes the release version in the folder `release`.
 
+### Test your app
+
+`oxy test` runs the tests in the app's `*_tests.blood` files. A new app has one of each kind:
+
+```blood
+// A unit test calls the app's own functions.
+test "Add counts up" {
+    let s = State {}
+    update(mut s, .Add)
+    assert s.count == 1
+}
+
+// An end-to-end test opens the real window, and uses it as a person would.
+test "the buttons change the number" {
+    provide { oxy.webview.WebviewSys } {
+        oxy.webview.check(WINDOW, State {}, update, PAGE, [
+            .See("Count: 0"), .Click("Add"), .See("Count: 1"), .Click("Reset"), .See("Count: 0")
+        ])?
+    }
+}
+```
+
+The steps are `.Click(name)`, `.Type(field, text)`, `.See(words)` and `.Gone(words)`. Each one waits up to five seconds. A control's name is what a screen reader says. A native app uses `oxy.native.check` with the same steps, and a page that calls functions through `serve` uses `oxy.webview.check_serve`. A test never sees or changes the data that the page saved in the real app.
+
+`oxy test -k buttons` runs only the tests with `buttons` in their name. The windows need a screen, so on a Linux server use `xvfb-run oxy test`.
+
 ### Use a web tool
 
 A webview app has an `oxy.json`. Only `page` is needed, and the rest is for tools such as Vite:
@@ -58,7 +84,7 @@ A webview app has an `oxy.json`. Only `page` is needed, and the rest is for tool
 }
 ```
 
-`oxy dev` runs `dev`, waits for `devUrl` and shows it. `oxy build` runs `build` and copies the folder `page` next to the program.
+`oxy dev` and `oxy test` run `dev`, wait for `devUrl` and show it. `oxy build` runs `build` and copies the folder `page` next to the program.
 
 ## Documents
 

@@ -4,6 +4,15 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-24
+
+Not published yet.
+
+### Added
+
+- `oxy test`: runs an app's tests, with no other test library. `oxy new` makes a unit test and an end-to-end test.
+- End-to-end tests in Blood: `oxy.native.check`, `oxy.webview.check` and `oxy.webview.check_serve` open the app's real window, and click, type and read in it with a list of `oxy.Step`.
+
 ## 0.3.0 - 2026-12-24
 
 Not published yet.

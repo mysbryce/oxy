@@ -1,0 +1,34 @@
+namespace oxy.native
+
+struct Form { name: str = "", save: bool = false, dark: bool = false, likes: u64 = 0 }
+@derive(Eq) enum Edit { Name(str), Save, Dark, Like }
+
+fn edit(mut s: Form, move msg: Edit) {
+    match move msg {
+        Edit.Name(name) => s.name = move name
+        Edit.Save => s.save = !s.save
+        Edit.Dark => s.dark = !s.dark
+        Edit.Like => s.likes = s.likes + 1
+    }
+}
+
+/// Controls that get their names in every way there is, and one that moves when the text above it grows.
+fn form(s: Form, o: Build<Edit>) -> Element<Edit> {
+    o.div(.{}, [
+        o.p("name=${s.name} save=${s.save} dark=${s.dark} likes=${s.likes}"),
+        o.label(.{}, [o.span("Name"), o.input(.{ value: s.name.clone() }).onChange(Edit.Name)]),
+        o.label(.{}, [o.input(.{ type: "checkbox", checked: s.save }).onClick(.Save), o.span("Save on exit")]),
+        o.input(.{ type: "checkbox", role: "switch", ariaLabel: "Dark mode", checked: s.dark }).onClick(.Dark),
+        o.ul(.{}, [o.li(.{ key: "first" }, [o.button("+").ariaLabel("Like").onClick(.Like)])]),
+    ])
+}
+
+test "check finds each control by the name that a screen reader says" {
+    provide { Host } {
+        check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, form, [
+            .See("save=false dark=false likes=0"),
+            .Click("Save on exit"), .See("save=true"), .Click("Dark mode"), .See("dark=true"),
+            .Click("Like"), .Click("Like"), .See("likes=2"), .Type("Name", "Ann Lee"), .See("name=Ann Lee"), .Gone("likes=0")
+        ])?
+    }
+}

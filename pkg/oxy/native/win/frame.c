@@ -88,3 +88,6 @@ void oxy_native_set_area(uint32_t index, float x, float y, float width, float he
 void oxy_native_set_area_count(uint32_t n) {
     count = min(n, ARRAYSIZE(areas));
 }
+
+// Ten milliseconds, for a test that waits for the window.
+void oxy_native_pause(void) { Sleep(10); }

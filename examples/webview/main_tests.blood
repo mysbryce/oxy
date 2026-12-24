@@ -1,0 +1,10 @@
+namespace webview
+
+test "the page greets the name in the field" {
+    provide { oxy.webview.WebviewSys } {
+        oxy.webview.check_serve(WINDOW, PAGE, [
+            .Type("Your name", "Bo"), .Click("Greet"), .See("Hello, Bo! This is Blood."),
+            .Click("Not allowed"), .See("The app does not allow \"delete_everything\"."), .Gone("Hello, Bo!")
+        ], answer)?
+    }
+}

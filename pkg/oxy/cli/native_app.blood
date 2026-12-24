@@ -1,0 +1,75 @@
+namespace oxy.cli
+
+/// The files of a new native app.
+// shortcut: new apps follow Oxy's main branch, use `tag: "vX.Y.Z"` once a version is published
+const NATIVE_MANIFEST: str = r##"Package {
+    name: "{{name}}"
+    version: "0.1.0"
+    entry: "{{namespace}}.main"
+    toolchain: "0.0.21"
+    grants: [Grant { via: ["oxy.native", "ui.app"], allow_ffi: true }]
+    deps: [
+        Dep { name: "oxy", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy" } }
+        Dep { name: "oxy.style", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy/style" } }
+        Dep { name: "oxy.native", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy/native" }, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+    ]
+}
+"##
+
+const NATIVE_MAIN: str = r##"namespace {{namespace}}
+
+const WINDOW: oxy.Window = oxy.Window { id: "{{name}}", title: "{{name}}", width: 360.0, height: 220.0 }
+
+pub struct State { count: u64 = 0 }
+@derive(Copy) pub enum Msg { Add, Reset }
+
+/// Changes the state for each message from the window.
+fn update(mut s: State, move msg: Msg) {
+    match msg {
+        .Add => s.count = s.count + 1
+        .Reset => s.count = 0
+    }
+}
+
+/// What the window shows. Its look is in `app.style`.
+fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    o.div(.{}, [
+        o.h1("Count: ${s.count}"),
+        o.div(.{ className: "buttons" }, [
+            o.button("Add").onClick(.Add),
+            o.button("Reset").className("quiet").onClick(.Reset),
+        ]),
+    ])
+}
+
+pub fn main() fails { oxy.Error } {
+    // `oxy dev` and `oxy build` make STYLE from the `.style` files in this folder.
+    provide { oxy.native.Host } { oxy.native.run(WINDOW, State {}, update, view, STYLE)? }
+}
+"##
+
+const NATIVE_TESTS: str = r##"namespace {{namespace}}
+
+// `oxy test` runs these. A unit test calls the app's own functions.
+test "Add counts up" {
+    let s = State {}
+    update(mut s, .Add)
+    assert s.count == 1
+}
+
+// An end-to-end test opens the real window, and uses it as a person would.
+test "the buttons change the number" {
+    provide { oxy.native.Host } {
+        oxy.native.check(WINDOW, State {}, update, view, [
+            .See("Count: 0"), .Click("Add"), .See("Count: 1"), .Click("Reset"), .See("Count: 0")
+        ], STYLE)?
+    }
+}
+"##
+
+const NATIVE_STYLE: str = r##"/* The names are the ones CSS has. A mistake here stops `oxy dev` and shows the line. */
+.buttons { flex-direction: row; gap: 8px }
+button.quiet { background: #23272E }
+button.quiet:hover { background: #2D323B }
+"##

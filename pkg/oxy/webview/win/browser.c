@@ -1,5 +1,6 @@
 // Starts WebView2 in the window. It answers through callbacks: first the environment, then the controller.
 #include "webview.h"
+#include <shellapi.h>
 #include <shlobj.h>
 #include <stdio.h>
 
@@ -28,6 +29,11 @@ static HRESULT STDMETHODCALLTYPE controller_ready(ICoreWebView2CreateCoreWebView
             hr = ICoreWebView2_3_SetVirtualHostNameToFolderMapping(view3, L"app.localhost", app.folder, COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);
             ICoreWebView2_3_Release(view3);
         }
+    }
+    if (app.test_folder) {
+        UINT32 process = 0;
+        ICoreWebView2_get_BrowserProcessId(view, &process);
+        app.test_browser = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, process);
     }
     if (SUCCEEDED(hr)) hr = oxy_webview_start_frame(view);
     if (SUCCEEDED(hr)) hr = oxy_webview_listen(view);
@@ -80,9 +86,33 @@ static wchar_t *data_folder(const wchar_t *id) {
     return out;
 }
 
-HRESULT oxy_webview_start_browser(const wchar_t *id) {
-    wchar_t *data = data_folder(id);
+// `%TEMP%\oxy-test-<process>`. Tests run side by side, and Blood ends every program that a test started. With one folder
+// they would share one browser, and lose it when the first test ends.
+static wchar_t *test_folder(void) {
+    wchar_t temp[MAX_PATH + 1];
+    DWORD n = GetTempPathW(MAX_PATH + 1, temp);
+    if (n == 0 || n > MAX_PATH) return NULL;
+    size_t room = n + 32; // more than the text needs, because deleting takes a text that ends in two zeros
+    wchar_t *out = calloc(room, sizeof *out);
+    if (out) swprintf_s(out, room - 1, L"%lsoxy-test-%lu", temp, GetCurrentProcessId());
+    return out;
+}
+
+// Ends the test's own browser, which would stay for some seconds and keep its files open, and deletes its data.
+void oxy_webview_end_test(void) {
+    if (app.test_browser) {
+        TerminateProcess(app.test_browser, 0);
+        WaitForSingleObject(app.test_browser, 5000);
+        CloseHandle(app.test_browser);
+    }
+    if (app.test_folder) SHFileOperationW(&(SHFILEOPSTRUCTW){.wFunc = FO_DELETE, .pFrom = app.test_folder, .fFlags = FOF_NO_UI});
+    free(app.test_folder);
+}
+
+HRESULT oxy_webview_start_browser(const wchar_t *id, bool testing) {
+    if (testing) app.test_folder = test_folder();
+    wchar_t *data = testing ? app.test_folder : data_folder(id);
     HRESULT hr = data ? CreateCoreWebView2EnvironmentWithOptions(NULL, data, NULL, &on_environment) : E_OUTOFMEMORY;
-    free(data);
+    if (!testing) free(data);
     return hr;
 }

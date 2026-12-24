@@ -12,3 +12,15 @@ test "the settings change and names are added to the list" {
     update(mut s, .Clear)
     assert s.saved.len() == 0 && s.name == "Ann"
 }
+
+test "a name goes from the field to the list" {
+    provide { oxy.native.Host } {
+        oxy.native.check(WINDOW, Settings {}, update, view, [
+            .See("The list is empty."),
+            .Type("Your name", "Ann"), .See("Hello, Ann!"), .Click("Add to list"), .Gone("The list is empty."),
+            .Type("Your name", "Zoë"), .See("Hello, Zoë!"),
+            .Type("Your name", ""), .See("Type your name below."),
+            .Click("Clear"), .See("The list is empty.")
+        ], STYLE)?
+    }
+}

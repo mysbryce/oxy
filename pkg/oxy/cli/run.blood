@@ -6,13 +6,25 @@ const OUT: str = "release"
 /// `oxy dev`: runs the app and returns when its window closes.
 fn dev() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os.Libc } fails { Stop } {
     let app = Project.open()?
+    develop(app, ["run", app.entry.clone()])?
+}
+
+/// `oxy test`: runs the tests in the app's `*_tests.blood` files. `more` goes to `blood test`.
+fn run_tests(more: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os.Libc } fails { Stop } {
+    let args: Vec<str> = ["test"]
+    for word in more { args.push(word.clone()) }
+    develop(Project.open()?, args)?
+}
+
+/// Links the app's page or style, and runs `blood` with `args`, while the app's dev server runs if it has one.
+fn develop(app: Project, args: Vec<str>) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os.Libc } fails { Stop } {
     if app.web is .Some(web) { link_page(app, if web.devUrl.len() > 0 { web.devUrl.clone() } else { full_path(web.page)? })? } else { link_styles(app)? }
     get_packages()?
     if app.web is .Some(web) && web.dev.len() > 0 {
         let server = start_server(web.dev, web.devUrl)?
         defer { server.abort() }
-        blood(["run", app.entry])?
-    } else { blood(["run", app.entry])? }
+        blood(args)?
+    } else { blood(args)? }
 }
 
 /// `oxy build`: makes the release version. A webview app's page goes next to the program.

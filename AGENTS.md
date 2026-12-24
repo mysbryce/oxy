@@ -33,10 +33,12 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 **Status (2026-12-24):** Windows and Linux. On Linux, a native app does not build with Blood 0.0.21, because of [blood#229](https://github.com/anomalyco/blood/issues/229). Update this file when the layout or a decision below changes.
 
 - **One app, two front ends:** an app is a state struct, a message enum and `update(mut state, move msg)`. `oxy.native.run(window, state, update, view, sheet)` and `oxy.webview.run(window, state, update, page)` take the same first three arguments. Keep them equal: a new option goes in `oxy.Window` or in both functions.
-- **The `oxy` command** writes what it links into `linked.blood`, which Git ignores: `STYLE` for a native app, `PAGE` for a webview app. `oxy.json` marks a webview app and names its page folder and its web tool's commands. When you change the Blood version, also change it in `pkg/oxy/cli/template.blood`.
+- **The `oxy` command** writes what it links into `linked.blood`, which Git ignores: `STYLE` for a native app, `PAGE` for a webview app. `oxy.json` marks a webview app and names its page folder and its web tool's commands. When you change the Blood version, also change it in `pkg/oxy/cli/native_app.blood` and `webview_app.blood`.
 - **Front ends are separate packages**, so that a native app never links WebView2. The webview can open one window per program.
 - **Desktop features** are in `oxy.desktop`, a package of its own, so that only apps that use it link it. An app's `update` calls them directly: it says `needs { oxy.desktop.DesktopSys }`, and the app's `main` provides that service. A dialog blocks `update` until the person answers, while C keeps the window alive.
 - **An app's own title bar:** `title_bar: false` in `oxy.Window`. Windows keeps its frame, so shadow, snapping and resizing still work, and only the top part goes. In a page, `data-oxy-drag` marks what moves the window: WebView2 reads it as `app-region`, and on Linux the relay sends the press to GTK. In a native app, `app-region: drag` does it: after each layout, `run` tells `native/win/frame.c` where those elements are. The buttons call `oxy.desktop.minimize`, `toggle_maximize` and `close`.
+- **End-to-end tests** (`check` and `check_serve`) run inside a plain Blood `test`, so a released app has nothing in it that could press its buttons. The webview's `check` adds a script to the page that asks for steps with `oxy.call("oxy.step")`; only `check` answers that name. The native `check` finds a control in the element tree, asks `ui` where it is, and puts real mouse and key events in the window's queue. `find` in `native/check.blood` has to build the same ids as `show_at` in `native/draw/`.
+- **Blood runs tests side by side**, each in its own process, and ends every program that a test started. So on Windows each webview test gets its own data folder, `%TEMP%\oxy-test-<process>`. With a shared folder the tests would share one browser and lose it.
 - **`transparent: true`** needs a webview, or a native app on Windows. `pkg/ui` gives no way to change its window on Linux, so a native app there also keeps the system's title bar.
 - **Windows notifications** need an app that Windows knows by name, so `notify` writes the window's title under `HKCU\Software\Classes\AppUserModelId\<id>`. An uninstaller has to remove that key.
 - **Bridge:** with `run`, the page uses `oxy.onState(fn)` and `oxy.send(msg)`, and can only send messages that the app's enum has. With `serve`, it uses `await oxy.call(name, args)`, and the names in the closure's `match` are the only functions it can reach. Blood pulls calls from a queue in C (`oxy_webview_next`), so apps have no callbacks to approve. Keep it that way.
@@ -44,7 +46,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **WebKitGTK does not say which site sent a message**, and it lets every frame send one. So on Linux only our relay can send. It runs in its own script world, which pages cannot reach, and it stops on any other site. Never register the message handler in the page's world.
 - **WebKitGTK's sandbox** needs `bwrap`, which stock Ubuntu 24.04 blocks for most programs, and then the app would crash. `check_sandbox` tests this, as WebKitGTK itself does inside containers, and lets the page run without the sandbox when it must. Avrea's machines allow the sandbox, so the test switches it off for a moment.
 - `pkg/oxy/webview/win/webview2/`: Microsoft's WebView2 SDK files, unchanged. They stay in the repository because Blood has no build hooks, so app developers would otherwise need a setup step. Its `README.md` has the version and the update steps.
-- `tests/windows.ps1`: drives the example apps through UI Automation. `.avrea/workflows/ci.yml` runs it after `check`, `lint` and `test` on every push and pull request. [Avrea CI](https://docs.avrea.com/avrea-ci/) runs that file, not GitHub Actions, so do not add workflows under `.github/workflows/`.
+- `tests/windows.ps1`: drives the example apps through UI Automation. `.avrea/workflows/ci.yml` runs it after `check`, `lint` and `test`, on the same screen as `test`, on every push and pull request. [Avrea CI](https://docs.avrea.com/avrea-ci/) runs that file, not GitHub Actions, so do not add workflows under `.github/workflows/`.
 - `tests/linux.py`: the same for Linux, on a virtual screen. It reads the windows from pictures, because `pkg/ui` has no accessibility on Linux yet. `tests/linux/own_ui.sh` works around blood#229 for CI: it copies the downloaded `ui` into the workspace, where Blood accepts it. It changes the manifests, so do not run it in a folder with work in it. Delete it when Blood is fixed.
 - `examples/counter`: one app in both front ends. `app/` is shared, and `native/` and `webview/` are separate packages because Blood allows one entry point per package.
 - `examples/desktop`: every desktop feature, in one app with both front ends, laid out like `examples/counter`.
@@ -55,16 +57,18 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 ## Code layout
 
 ```
-pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error`), no C code
+pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error`, `Step`), no C code
   style/             package `oxy.style`: reads style files and says what is wrong in them, no C code
   native/            package `oxy.native`
     native.blood     the API: `run`
+    check.blood      `check`, for end-to-end tests
     element/         the tree: tags, props, and the functions that make elements
     look/            Oxy's theme, and which rule wins for an element
     draw/            turns the tree into `pkg/ui` calls, with one file for each kind of control
     win/, linux/     in C: `frame.c`, the window without the system's title bar
   webview/           package `oxy.webview`
     webview.blood    the API: `run` and `serve`
+    check.blood      `check` and `check_serve`, for end-to-end tests
     call.blood       one call from the page, and its answer
     script.blood     the JavaScript that every page gets
     queue.c          the calls that wait for Blood, for every system
@@ -74,7 +78,7 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     desktop.blood    the API
     answer.c         the path that a dialog gave, until Blood takes it, for every system
     win/, linux/     one C file for each feature
-  cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `run.blood` (`dev` and `build`), `link.blood`, `template.blood` (the files of a new app)
+  cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `run.blood` (`dev`, `test` and `build`), `link.blood`, `template.blood` (the files of a new app, with `native_app.blood` and `webview_app.blood`)
 examples/            one folder for each example app
 tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `native`, `webview`, `bridge`, `desktop`, `titlebar`, `cli`)
 tests/linux.py       the same for Linux, with its files in `tests/linux/`
@@ -96,7 +100,7 @@ Keep it this way:
 blood pkg fetch                      # once in a fresh clone, and after package.lock changes
 blood check                          # typecheck and ownership
 blood lint pkg examples              # without a path it also lints downloaded packages; --fix applies fixes
-blood test                           # all tests
+blood test                           # all tests; some open windows for a moment
 blood test path/to/foo_tests.blood   # one file
 blood test -k "part of test name"    # one test, by name filter; no match exits 2
 blood test --failed                  # rerun failures

@@ -1,0 +1,9 @@
+namespace counter.webview
+
+test "the buttons change the number in the window" {
+    provide { oxy.webview.WebviewSys } {
+        oxy.webview.check(counter.WINDOW, counter.Counter {}, counter.update, "examples/counter/webview/page", [
+            .See("Count: 0"), .Click("Add"), .Click("Add"), .See("Count: 2"), .Click("Reset"), .Gone("Count: 2")
+        ])?
+    }
+}

@@ -1,6 +1,8 @@
 /// Every native component in one window. Run it with `blood run native.main`.
 namespace native
 
+const WINDOW: oxy.Window = oxy.Window { id: "oxy-native-example", title: "Oxy", width: 420.0, height: 460.0 }
+
 @derive(Eq) pub enum Msg { Name(str), Save, Dark, Add, Clear }
 pub struct Settings { name: str = "", save: bool = true, dark: bool = false, saved: Vec<str> = [] }
 
@@ -45,6 +47,5 @@ pub fn update(mut s: Settings, move msg: Msg) {
 }
 
 pub fn main() fails { oxy.Error } {
-    let window = oxy.Window { id: "oxy-native-example", title: "Oxy", width: 420.0, height: 460.0 }
-    provide { oxy.native.Host } { oxy.native.run(window, Settings {}, update, view, STYLE)? }
+    provide { oxy.native.Host } { oxy.native.run(WINDOW, Settings {}, update, view, STYLE)? }
 }

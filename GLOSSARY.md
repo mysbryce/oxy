@@ -34,6 +34,12 @@ Words we use in Oxy's code and docs. Use the same word for the same thing everyw
 - **Capability:** permission for a package to use something, such as files or the network. Packages have none by default.
 - **FFI (foreign function interface):** the way Blood code calls C code, and C code calls Blood.
 
+## Tests
+
+- **Unit test:** calls an app's own functions, with no window.
+- **End-to-end test:** opens the app's real window, and uses it as a person would.
+- **Step:** one thing that an end-to-end test does or waits for, such as a click.
+
 ## Windows
 
 - **COM (Component Object Model):** the Windows system for using objects across languages. WebView2 uses it.
