@@ -5,30 +5,65 @@ namespace oxy.cli
 @derive(Copy, crip.FsRival) struct Foe {}
 
 /// Whether `folder` has every file of a new app, and each one is whole.
-fn is_whole(folder: str) -> bool needs { std.sys.Fs } {
-    for t in native_app() {
+fn is_whole(folder: str, front: Front) -> bool needs { std.sys.Fs } {
+    let native = front is .Native
+    for t in if native { native_app() } else { webview_app() } {
         if (read_file("$folder/${t.path}") ?? "") != filled(t.text, folder) { return false }
     }
-    (read_bytes("$folder/icon.png") ?? []) == first_icon()
+    (read_bytes("$folder/${if native { "" } else { "$SIDE/" }}icon.png") ?? []) == first_icon()
 }
 
 test "oxy new makes a whole app, or nothing that stands in the way of the next try" {
-    provide { crip.Plot.Live } {
-        crip.assault("oxy new", .{}) {
-            provide { std.sys.MemFs, std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.SystemEnv, std.sys.Clock.Test, std.os.Libc } {
-                let made = provide { Foe.Fs } {
-                    let made = (try make_app(Plan { path: "my-app", front: .Native })) is .Ok(_)
-                    crip.Plot.restart()
-                    made
+    for front in [Front.Native, Front.Page] {
+        provide { crip.Plot.Live } {
+            crip.assault("oxy new", .{}) {
+                provide { std.sys.MemFs, std.sys.Stdio.Capture, std.sys.SystemProcess, std.sys.SystemEnv, std.sys.Clock.Test, std.os.Libc } {
+                    let made = provide { Foe.Fs } {
+                        let made = (try make_app(Plan { path: "my-app", front: front.clone() })) is .Ok(_)
+                        crip.Plot.restart()
+                        made
+                    }
+                    let crashed = crip.Plot.crashed()
+                    crip.Plot.truce()
+                    if is_whole("my-app", front) { return .None }
+                    if made && !crashed { return .Some("it said that the app is there, but the app is not whole") }
+                    if (try make_app(Plan { path: "my-app", front: front.clone() })) is .Err(e) { return .Some("it can never make the app again: ${e.why}") }
+                    if is_whole("my-app", front) { .None } else { .Some("the second try did not make the whole app") }
                 }
-                let crashed = crip.Plot.crashed()
+            }.assert_survived()
+        }
+    }
+}
+
+test "the page of Vite becomes a whole starter, or oxy create stops" {
+    let .Some((framework, typescript)) = find_template("react-ts") else { return }
+    let web = Web { framework, typescript, manager: "npm" }
+    provide { crip.Plot.Live } {
+        crip.assault("put the starter into the page", .{}) {
+            provide { std.sys.MemFs } {
+                for folder in ["page/src/assets", "page/public"] { create_folder(folder) ?? () }
+                for (path, text) in [("src/App.tsx", "demo"), ("src/App.css", "demo"), ("src/index.css", "demo"), ("index.html", "<title>Vite</title>\n"), ("package.json", "{ \"name\": \"src-webview\" }")] { write_file("page/$path", text) ?? () }
+                let made = provide { Foe.Fs } { (try web.start("page", "my-app")) is .Ok(_) }
                 crip.Plot.truce()
-                if is_whole("my-app") { return .None }
-                if made && !crashed { return .Some("it said that the app is there, but the app is not whole") }
-                if (try make_app(Plan { path: "my-app", front: .Native })) is .Err(e) { return .Some("it can never make the app again: ${e.why}") }
-                if is_whole("my-app") { .None } else { .Some("the second try did not make the whole app") }
+                let whole = (read_file("page/src/App.tsx") ?? "") == web.starter("my-app") && (read_file("page/src/index.css") ?? "") == STARTER_STYLE
+                    && (read_file("page/src/oxy.d.ts") ?? "") == starter_types() && (read_file("page/index.html") ?? "").contains("my-app")
+                    && (read_file("page/package.json") ?? "").contains("my-app") && !is_there("page/src/App.css") && !is_there("page/public")
+                if made && !whole { .Some("the page is not whole, and nobody said so") } else { .None }
             }
         }.assert_survived()
+    }
+}
+
+test "a template that Oxy does not know stops oxy create" {
+    provide { std.sys.MemFs } {
+        write_file("page/index.html", "<title>Vite</title>") ?? ()
+        let .Some((framework, typescript)) = find_template("vue") else { return }
+        let web = Web { framework, typescript, manager: "npm" }
+        let why = try {
+            web.start("page", "my-app")?
+            ""
+        } catch { Stop { why, .. } => why.clone() }
+        assert why.contains("has no src/App.vue")
     }
 }
 
@@ -87,6 +122,23 @@ test "a key that oxy key has shown is on the disk, and stays the same" {
                         .Err(_) => .None
                     }
                 }
+            }
+        }.assert_survived()
+    }
+}
+
+test "nothing puts another key in the place of the first" {
+    provide { crip.Plot.Live } {
+        crip.assault("read a key", .{}) {
+            provide { std.sys.MemFs, std.sys.Random.Live } {
+                create_folder("keys") ?? ()
+                let before = first_seed("keys/my-app") ?? [0; 32]
+                provide { Foe.Fs } {
+                    first_seed("keys/my-app") ?? [0; 32]
+                    crip.Plot.restart()
+                }
+                crip.Plot.truce()
+                if (first_seed("keys/my-app") ?? [0; 32]) == before { .None } else { .Some("the key is another one now, so installed apps can never update again") }
             }
         }.assert_survived()
     }

@@ -8,6 +8,13 @@ test "an app's name works as a folder, a package and a namespace" {
 
 test "the style file of a new app has no mistake" { assert explain("app.style", NATIVE_STYLE) is .None }
 
+test "a new app gets Oxy with the tag of its version" {
+    for manifest in [NATIVE_MANIFEST, WEBVIEW_MANIFEST] {
+        let text = filled(manifest, "my-app")
+        assert text.contains("tag: \"v$VERSION\"") && !text.contains("branch:") && !text.contains("{{")
+    }
+}
+
 test "every package has the version that new apps get" {
     provide { std.sys.SystemFs } {
         let wrong = ""

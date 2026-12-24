@@ -102,6 +102,7 @@ Test 'a test cannot change what the app has saved, or wait for a dialog, and it 
     # The same page and tests as on Linux.
     $shared = [IO.File]::ReadAllText('tests\linux\cli.py').Replace("`r", '')
     $select, $apart = foreach ($name in 'SELECT', 'APART') { [regex]::Match($shared, "(?s)\n$name = `"`"`"(.+?)`"`"`"\n").Groups[1].Value }
+    if (-not $select -or -not $apart) { throw 'tests\linux\cli.py has no SELECT or no APART' }
     [IO.File]::WriteAllText($page, $good.Replace('</html>', "$select</html>"))
     [IO.File]::WriteAllText("$($side['new-web'])\apart_tests.blood", $apart)
     try { Stop-Oxy (Start-Oxy new-web test "$temp\apart.txt") 0 } finally {

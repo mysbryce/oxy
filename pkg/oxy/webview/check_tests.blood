@@ -1,0 +1,7 @@
+namespace oxy.webview
+
+test "typing into a select chooses, as a person does" {
+    provide { Host } {
+        check_serve(oxy.Window { id: "oxy-select-test", title: "Select" }, "tests/select", [.Type("Size", "Large"), .See("It is l")], { call => call.not_allowed() })?
+    }
+}

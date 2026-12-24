@@ -19,10 +19,11 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 - `oxy new` is now the same command as `oxy create`. A native app without questions is `oxy create NAME --native`.
 - A new app uses the version of Oxy that made it, and stays with it. Before, it followed `main`. The [reference](https://oxy.bloodpkgs.org/reference.html) says how to get a newer one.
-- Under `oxy test`, settings, secrets and files go into a folder for tests, which is deleted afterwards. A file dialog answers `.None` there instead of waiting for a person.
+- Under `oxy test`, each test has its own settings, secrets and files, which are deleted afterwards. A file dialog answers `.None` there instead of waiting for a person.
 
 ### Fixed
 
+- `oxy key` could put a new key in the place of the old one when the disk failed for a moment. Apps that people had installed could then never update again.
 - A test changed the settings that the app had saved on that computer.
 - In a `field`, a combobox and a date picker have the name of the field, so screen readers and tests can find them.
 

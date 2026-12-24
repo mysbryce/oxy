@@ -21,7 +21,7 @@ fn copy_file(from: str, to: str) needs { std.sys.Fs } fails { Stop } {
 
 /// Deletes a folder that Oxy made itself, with everything in it.
 fn delete_folder(path: str) needs { std.sys.Fs } fails { Stop } {
-    if !is_there(path) { return }
+    if !surely_there(path)? { return }
     try { std.sys.Fs.remove_tree(path)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot replace $path: $kind" } }
 }
 
@@ -37,6 +37,11 @@ fn finish(from: str, to: str) needs { std.sys.Fs } fails { Stop } {
 fn write_file(path: str, text: str) needs { std.sys.Fs } fails { Stop } {
     if is_there(path) && read_file(path)? == text { return }
     try { std.sys.Fs.write_atomic(path, text)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot write $path: $kind" } }
+}
+
+/// For when a wrong no would do damage: it stops when the disk does not answer, and `is_there` says no.
+fn surely_there(path: str) -> bool needs { std.sys.Fs } fails { Stop } {
+    try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot look for $path: $kind" } }
 }
 
 fn is_there(path: str) -> bool needs { std.sys.Fs } { try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false } }

@@ -70,7 +70,7 @@ fn Wizard.choices(w: Wizard) -> Vec<Choice> {
 fn Wizard.problem(w: Wizard) -> str {
     if w.step == .Framework && w.framework().id.len() > 0 && w.managers.len() == 0 { return "This one needs Node.js. Install it from https://nodejs.org, and start again." }
     if w.step != .Name || w.name.len() == 0 { return "" }
-    for one in w.taken { if one == w.name { return "This folder already has something called ${w.name}." } }
+    for one in w.taken { if one == w.name || (!w.linux && std.text.ascii_lower_str(one) == w.name) { return "This folder already has something called ${w.name}." } }
     if good_name(w.name) { "" } else { "Start with a letter, and use only small letters, digits and `-`. A few names, such as `std`, are taken." }
 }
 
