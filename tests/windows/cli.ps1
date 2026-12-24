@@ -1,31 +1,6 @@
 # The `oxy` command: a new app of each kind runs with `oxy dev`, tests itself with `oxy test` and builds with `oxy build`.
 
-$oxy = Build-App oxy.cli.main
-
-# New apps get Oxy from GitHub. These get this working copy instead, from a Git repository made of its files.
-$copy = Join-Path $temp 'oxy-copy'
-git ls-files --cached --others --exclude-standard | Where-Object { Test-Path $_ } | ForEach-Object {
-    $null = New-Item -ItemType Directory -Force (Split-Path (Join-Path $copy $_))
-    Copy-Item $_ (Join-Path $copy $_)
-}
-git -C $copy init -q -b main
-git -C $copy -c core.safecrlf=false add -A
-git -C $copy -c user.name=test -c user.email=test@localhost commit -q -m copy
-git -C $copy tag "v$([regex]::Match([IO.File]::ReadAllText('pkg\oxy\package.blood'), 'version: "(.+?)"').Groups[1].Value)"
-$env:BLOOD_PKG_ALLOW_LOCAL = '1'
-
-function Start-Oxy($name, $verb, $log) {
-    $extra = if ($log) { @{ RedirectStandardError = $log; RedirectStandardOutput = "$log.out" } } else { @{} }
-    $run = Start-Process $oxy $verb -WorkingDirectory "$temp\$name" -NoNewWindow -PassThru @extra
-    $null = $run.Handle
-    $run | Add-Member log $log -PassThru
-}
-
-function Stop-Oxy($run, $code) {
-    # A first build of a native app and its installer can take more than a minute on a slow machine.
-    if (-not $run.WaitForExit(180000)) { $run.Kill(); throw "oxy kept running: $(if ($run.log) { [IO.File]::ReadAllText($run.log) })" }
-    if ($run.ExitCode -ne $code) { throw "oxy ended with exit code $($run.ExitCode): $(if ($run.log) { [IO.File]::ReadAllText($run.log) })" }
-}
+. tests/windows/command.ps1
 
 # The window that `oxy dev` opened. The first build of a new app takes a while.
 function Find-Window($title, $run) {
@@ -53,20 +28,8 @@ Test 'oxy new makes an app of each kind' {
     Push-Location $temp
     try { & $oxy new new-native --native; & $oxy new new-web --webview } finally { Pop-Location }
     foreach ($made in $apps) {
-        $file = "$($side[$made])\package.blood"
-        $text = [IO.File]::ReadAllText($file)
-        if (-not $text.Contains('https://github.com/mysbryce/oxy')) { throw "$made does not get Oxy from GitHub" }
-        [IO.File]::WriteAllText($file, $text.Replace('https://github.com/mysbryce/oxy', "file:///$($copy.Replace('\', '/'))"))
+        Use-Copy "$($side[$made])\package.blood"
     }
-}
-
-# The Linux tests also run such an app. Here it is about the names of the programs, such as `npm.cmd`.
-Test 'oxy create makes an app with Vite, and npm installs its packages' {
-    Push-Location $temp
-    try { & $oxy create new-vite --vite vue-ts; if ($LASTEXITCODE) { throw "exit code $LASTEXITCODE" } } finally { Pop-Location }
-    $page = "$temp\new-vite\src-webview"
-    foreach ($file in 'src\App.vue', 'src\oxy.d.ts', 'node_modules\vite\package.json') { if (-not (Test-Path "$page\$file")) { throw "there is no $file" } }
-    if (-not [IO.File]::ReadAllText("$page\src\App.vue").Contains('oxy.onState')) { throw 'the page is not Oxy''s starter' }
 }
 
 Test 'a mistake in a style file stops oxy dev and shows the line' {
@@ -145,11 +108,6 @@ if ($env:CI) {
     $start = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\My new app.lnk"
     $notify = 'HKCU:\Software\Classes\AppUserModelId\new-web'
 
-    function Install($arguments, $code) {
-        $run = Start-Process msiexec "$arguments /qn /l*v `"$temp\install.txt`"" -Wait -PassThru
-        if ($run.ExitCode -ne $code) { throw "exit code $($run.ExitCode): $((Get-Content "$temp\install.txt" | Select-Object -Last 30) -join "`n")" }
-    }
-
     # What Windows knows about the installed app.
     function Find-Installed { Get-Package 'My new app' -ProviderName msi -ErrorAction SilentlyContinue }
 
@@ -220,7 +178,6 @@ if ($env:CI) {
         Push-Button Close
         Wait-Setup new-native
     }
-    . "$PSScriptRoot\updates.ps1"
 } else { Write-Host 'skip  the installer: it needs a computer that nobody uses' }
 
 Test 'oxy dev starts the web tool, shows its page, and stops it' {
@@ -245,4 +202,3 @@ while ($true) {
     $left = Get-NetTCPConnection -LocalPort 5179 -State Listen -ErrorAction SilentlyContinue
     if ($left) { throw 'the web tool still runs' }
 }
-. "$PSScriptRoot\react.ps1"

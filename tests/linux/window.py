@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 import driver
-from driver import ROOT, build, click, close_app, open_app, run as shell, temp, test, wait_for, wait_text, windows, words
+from driver import ROOT, build, click, close_app, open_app, plain, run as shell, temp, test, wait_for, wait_text, windows, words
 
 
 def size():
@@ -59,11 +59,12 @@ def run():
         shell("xdotool", "mousemove", "--window", windows()[-1], "20", "20", "click", "3")
 
         def menu():
-            seen = [word for word, _, _ in words(windows()[0], light_text=False)]  # the menu is a window of its own
-            return seen if "Reload" in seen else None
+            seen = [plain(word) for word, _, _ in words(windows()[0], light_text=False)]  # the menu is a window of its own
+            return seen if plain("Reload") in seen else None
 
-        if ("Inspect" in wait_for("the menu of the page", menu)) != offered:
-            raise Exception(f"'Inspect Element' is {'missing' if offered else 'in the menu'}")
+        seen = wait_for("the menu of the page", menu)
+        if (plain("Inspect") in seen) != offered:
+            raise Exception(f"'Inspect Element' is {'missing' if offered else 'in the menu'}: {' '.join(seen)}")
         driver.app.kill(), driver.app.wait()
 
     test("people can look into a page while they make the app", lambda: tools("examples/webview/page", True))

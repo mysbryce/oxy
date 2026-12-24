@@ -1,11 +1,11 @@
-# `cli.ps1` runs this. The React example tests itself through its dev server, gets its types from Blood, and builds.
+# The React example tests itself through its dev server, gets its types from Blood, and builds.
+. tests/windows/command.ps1
 
 $types = "$temp\react\src-webview\src\oxy.d.ts"
 
 Test 'the React example passes its tests, and gets its types' {
     Copy-Item "$copy\examples\react" "$temp\react" -Recurse
-    $file = "$temp\react\src-oxy\package.blood"
-    [IO.File]::WriteAllText($file, [IO.File]::ReadAllText($file).Replace('https://github.com/mysbryce/oxy', "file:///$($copy.Replace('\', '/'))"))
+    Use-Copy "$temp\react\src-oxy\package.blood"
     Remove-Item $types
     Push-Location "$temp\react\src-webview"
     try { cmd /c 'npm ci --no-audit --no-fund 2>&1' | Out-Null } finally { Pop-Location }

@@ -1,4 +1,4 @@
-"""`cli.py` runs this. An installed app opens its links, and replaces itself with a newer version from a server on this computer."""
+"""An installed app opens its links, and replaces itself with a newer version from a server on this computer."""
 import functools
 import http.server
 import os
@@ -9,6 +9,7 @@ import threading
 from pathlib import Path
 
 import driver
+from command import from_copy, prepare
 from driver import ROOT, click, close_app, run as shell, temp, test, wait_for, wait_text
 
 APP = temp / "new-updates/src-oxy"
@@ -41,8 +42,13 @@ def newest():
     return next(APP.glob("release/new-updates_0.2.0_*.deb"))
 
 
-def run(oxy, github, copy):
-    def prepare():
+def run():
+    if not os.environ.get("CI"):
+        print("skip  updates: they need a computer that nobody uses")
+        return
+    oxy, _ = prepare()
+
+    def two_versions():
         subprocess.run([oxy, "new", "new-updates", "--webview"], cwd=temp, check=True, capture_output=True)
         said = [subprocess.run([oxy, "key"], cwd=APP, check=True, capture_output=True, text=True).stderr for _ in range(2)]
         key = [re.search(r'"key": "([^"]+)"', text)[1] for text in said]
@@ -53,7 +59,8 @@ def run(oxy, github, copy):
         (APP / "main_tests.blood").unlink()
         (APP / "oxy.json").write_text(f'{{ "page": "../src-webview", "links": "new-updates", "updates": "http://localhost:5181", "key": "{key[0]}" }}')
         manifest = APP / "package.blood"
-        text = manifest.read_text().replace(github, f"file://{copy}").replace('"oxy.desktop"', '"oxy.update"').replace("pkg/oxy/desktop", "pkg/oxy/update")
+        from_copy(manifest)
+        text = manifest.read_text().replace('"oxy.desktop"', '"oxy.update"').replace("pkg/oxy/desktop", "pkg/oxy/update")
         for version in ["0.1.0", "0.2.0"]:
             manifest.write_text(text.replace('version: "0.1.0"', f'version: "{version}"'))
             made = subprocess.run([oxy, "build", "deb"], cwd=APP, capture_output=True, text=True, timeout=120)
@@ -102,7 +109,7 @@ def run(oxy, github, copy):
         close_app()
         shell("sudo", "dpkg", "-r", "new-updates")
 
-    test("oxy key makes a key once, and oxy build signs with it", prepare)
+    test("oxy key makes a key once, and oxy build signs with it", two_versions)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 5181), functools.partial(Quiet, directory=APP / "release"))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     test("a link starts the installed app, and an open one gets the next link", links)

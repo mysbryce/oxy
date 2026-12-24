@@ -1,4 +1,6 @@
-# `cli.ps1` runs this. An installed app opens its links, and replaces itself with a newer version from a server on this computer.
+# An installed app opens its links, and replaces itself with a newer version from a server on this computer.
+if (-not $env:CI) { Write-Host 'skip  updates: they need a computer that nobody uses'; return }
+. tests/windows/command.ps1
 
 $folder = "$temp\new-updates\src-oxy"
 $home1 = "$env:LOCALAPPDATA\Programs\new-updates\new-updates.exe"
@@ -20,7 +22,8 @@ Test 'oxy key makes a key once, and oxy build signs with it' {
     Copy-Item tests\updates\page.html "$temp\new-updates\src-webview\index.html"
     Remove-Item "$folder\main_tests.blood"
     [IO.File]::WriteAllText("$folder\oxy.json", "{ `"page`": `"../src-webview`", `"links`": `"new-updates`", `"updates`": `"http://localhost:5181`", `"key`": `"$key`" }")
-    $manifest = [IO.File]::ReadAllText("$folder\package.blood").Replace('https://github.com/mysbryce/oxy', "file:///$($copy.Replace('\', '/'))").Replace('"oxy.desktop"', '"oxy.update"').Replace('pkg/oxy/desktop', 'pkg/oxy/update')
+    Use-Copy "$folder\package.blood"
+    $manifest = [IO.File]::ReadAllText("$folder\package.blood").Replace('"oxy.desktop"', '"oxy.update"').Replace('pkg/oxy/desktop', 'pkg/oxy/update')
     foreach ($version in '0.1.0', '0.2.0') {
         [IO.File]::WriteAllText("$folder\package.blood", $manifest.Replace('version: "0.1.0"', "version: `"$version`""))
         Stop-Oxy (Start-Oxy new-updates 'build setup' "$temp\build.txt") 0
