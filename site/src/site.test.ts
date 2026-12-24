@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { colored } from "./code.ts";
 import { articleOf, language, ORDER } from "./content.server.ts";
+import { find } from "./find.ts";
 import { LANGUAGES, pathOf, placeOf } from "./languages.ts";
 import { read } from "./markdown.ts";
 
@@ -71,4 +72,21 @@ test("code gets a color for each kind of word", () => {
   assert.equal(shown(".a:hover { gap: 8px }", "css"), "p:.|t:a|p::|k:hover| |p:{| |m:gap|p::| |n:8px| |p:}");
   assert.equal(shown("<b data-x>y</b>", "html"), "p:<|g:b| |m:data-x|p:>|y|p:<|p:/|g:b|p:>");
   assert.equal(shown("oxy new a --webview # x", "sh"), "f:oxy| new a |m:--webview| |c:# x");
+});
+
+test("the search finds every word, and a heading before the text", () => {
+  const entries = [
+    { to: "/a", page: "Menus", heading: "Menus", text: "Say `set_tray(WINDOW, lines)` for an icon in the tray." },
+    { to: "/a#tray", page: "Menus", heading: "The tray", text: "An app can stay there (or not)." },
+    { to: "/b", page: "ติดตั้ง", heading: "ติดตั้ง", text: "เปิดหน้าต่างใหม่ได้เลย" },
+  ];
+  const places = (query: string) => find(entries, query).map((each) => each.to);
+  assert.deepEqual(places("tray"), ["/a#tray", "/a"]);
+  assert.deepEqual(places(" TRAY  lines "), ["/a"]);
+  assert.deepEqual(places("(or"), ["/a#tray"]);
+  assert.deepEqual(find([{ ...entries[0], text: "one icon" }, { ...entries[1], text: "icon, icon" }], "icon").map((each) => each.to), ["/a#tray", "/a"]);
+  assert.deepEqual(places("หน้าต่าง"), ["/b"]);
+  assert.deepEqual([places(""), places("  "), places("tray nowhere")], [[], [], []]);
+  const [far] = find([{ to: "/", page: "", heading: "", text: `${"word ".repeat(40)}needle and more` }], "needle");
+  assert.match(far.near, /^… (word ){7}needle and more$/);
 });

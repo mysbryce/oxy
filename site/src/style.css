@@ -220,6 +220,29 @@ pre code { font-size: inherit }
 .languages li a:hover { background: var(--divider) }
 .languages li a[aria-current] { background: var(--primary) }
 
+/* The search */
+.find { display: flex; align-items: center; gap: 8px; width: 220px; height: 34px; padding: 0 8px 0 11px; border-radius: 8px; background: var(--raised); box-shadow: 0 0 0 1px var(--divider); font-size: 14px; color: var(--text-muted) }
+.find:hover { color: var(--text); box-shadow: 0 0 0 1px var(--control-border) }
+html:not([data-os]) .find { display: none }
+.find span { margin-right: auto }
+.find kbd { width: 48px; font: 12px/20px var(--mono); text-align: right }
+.search { width: min(640px, 100vw - 24px); max-height: none; margin: min(12vh, 110px) auto 0; padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--control-border); border-radius: var(--win-radius); overflow: clip }
+.search::backdrop { background: rgb(9 10 12 / .72) }
+.search label { display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--raised); color: var(--text-muted) }
+.search input { flex: 1; min-width: 0; height: 52px; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit }
+.search input::placeholder { color: var(--text-muted); opacity: 1 }
+.search ul { list-style: none; max-height: min(60vh, 480px); padding: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--divider) }
+.search li a { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; align-items: baseline; padding: 9px 16px; color: var(--text); text-decoration: none }
+.search li + li { border-top: 1px solid var(--divider) }
+.search li[aria-selected=true] { background: var(--primary) }
+.search b { font-weight: 500 }
+.search small, .search li span { overflow: hidden; font-size: 13px; line-height: 22px; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap }
+.search li span { grid-column: 1 / -1 }
+.search li[aria-selected=true] :is(small, span) { color: var(--accent-soft) }
+.search mark { background: none; color: var(--accent-soft) }
+.search li[aria-selected=true] mark { color: var(--text); text-decoration: underline; text-underline-offset: 3px }
+.search p:not(:empty) { padding: 14px 16px; color: var(--text-muted) }
+
 @media (max-width: 1240px) { .docs { grid-template-columns: 244px minmax(0, 1fr) } aside { display: none } }
 @media (max-width: 1080px) {
   .hero .wrap { grid-template-columns: minmax(0, 1fr); padding-block: 56px }
@@ -227,7 +250,7 @@ pre code { font-size: inherit }
   .three .pane + .pane { border-left: 0; border-top: 1px solid var(--divider) }
   .features { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
-@media (max-width: 960px) { .taskbar nav a:not(:first-child) { display: none } }
+@media (max-width: 960px) { .taskbar nav a:not(:first-child) { display: none } .find { width: 34px; padding: 0 9px } .find :is(span, kbd) { display: none } }
 @media (max-width: 800px) {
   .wrap { padding: 0 12px }
   .stage .win { width: calc(100% - 28px); height: 240px }
