@@ -1,15 +1,17 @@
-"""`cli.py` runs this. The React example tests itself through its dev server, gets its types from Blood, and builds."""
+"""The React example tests itself through its dev server, gets its types from Blood, and builds."""
 import shutil
 import subprocess
 from pathlib import Path
 
 import driver
+from command import from_copy, prepare
 from driver import ROOT, close_app, temp, test, wait_text
 
 APP = temp / "react"
 
 
-def run(oxy, github, copy):
+def run():
+    oxy, copy = prepare()
     types = APP / "src-webview/src/oxy.d.ts"
 
     def call(command, code=0, folder=APP):
@@ -20,8 +22,7 @@ def run(oxy, github, copy):
 
     def tests():
         shutil.copytree(copy / "examples/react", APP)
-        manifest = APP / "src-oxy/package.blood"
-        manifest.write_text(manifest.read_text().replace(github, f"file://{copy}"))
+        from_copy(APP / "src-oxy/package.blood")
         types.unlink()
         call(["npm", "ci", "--no-audit", "--no-fund"], folder=APP / "src-webview")
         call([oxy, "test"])

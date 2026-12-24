@@ -15,22 +15,26 @@ import sys
 from fnmatch import fnmatch
 from pathlib import Path
 
-ALL = ["counter", "window", "several", "native", "webview", "bridge", "leaks", "desktop", "system", "menu", "titlebar", "cli"]
+ALL = ["counter", "window", "several", "native", "webview", "bridge", "leaks", "desktop", "system", "menu", "titlebar", "cli", "create", "updates", "react"]
+COMMAND = "cli create updates react"  # the topics that build new apps with the `oxy` command
 # The first rule that fits a path counts. `*` also goes into folders.
 RULES = [
     ("*.md", ""), ("tests/select/*", ""), ("site/*", ""), ("brand/*", ""), ("LICENSE*", ""), ("*.gitignore", ""), (".github/*", ""), ("examples/plugin/*", ""),
-    (".avrea/*", "counter cli"), ("tests/windows.ps1", "counter"), ("tests/linux.py", "counter"), ("tests/affected.py", "counter"),
-    ("tests/leaks/*", "leaks"), ("tests/updates/*", "cli"), ("tests/attacked/*", "window bridge leaks"),
-    ("tests/*/react.*", "cli"), ("tests/*/updates.*", "cli"),
-    ("examples/react/*", "cli"), ("examples/counter/*", "counter window"), ("examples/windows/*", "several"),
+    (".avrea/*", "counter " + COMMAND), ("tests/windows.ps1", "counter"), ("tests/linux.py", "counter"), ("tests/affected.py", "counter"),
+    ("tests/leaks/*", "leaks"), ("tests/updates/*", "updates"), ("tests/attacked/*", "window bridge leaks"),
+    ("tests/*/command.*", COMMAND),
+    ("examples/react/*", "react"), ("examples/counter/*", "counter window"), ("examples/windows/*", "several"),
     ("examples/components/*", "native"), ("examples/native/*", "native"), ("examples/webview/*", "webview window"),
     ("examples/desktop/*", "desktop system menu"), ("examples/titlebar/*", "titlebar"),
-    ("pkg/oxy/cli/*", "cli"), ("pkg/oxy/installer/*", "cli"), ("pkg/oxy/update/*", "cli"),
+    ("pkg/oxy/cli/create/create.blood", "cli create"), ("pkg/oxy/cli/create/*", "create"), ("pkg/oxy/cli/*", COMMAND), ("pkg/oxy/installer/*", "cli updates"), ("pkg/oxy/update/*", "updates"),
     # `cli` tests that `oxy test` keeps away from what the app has saved.
     ("pkg/oxy/files/*", "bridge leaks"), ("pkg/oxy/desktop/*", "desktop system menu titlebar cli"),
+    # New apps, and the React example, call these two, and `blood check` does not see them.
+    ("pkg/oxy/native/native.blood", "counter window several native desktop system menu titlebar cli"),
+    ("pkg/oxy/webview/webview.blood", "counter window several webview bridge leaks desktop system menu titlebar cli react"),
     ("pkg/oxy/style/*", "native titlebar cli"), ("pkg/oxy/native/*", "counter window several native desktop system menu titlebar"),
     ("pkg/oxy/webview/*", "counter window several webview bridge leaks desktop system menu titlebar"),
-    ("pkg/oxy/release*.blood", "cli"), ("pkg/oxy/*link*.*", "counter window cli"),
+    ("pkg/oxy/release*.blood", "updates"), ("pkg/oxy/*link*.*", "counter window updates"),
 ]
 
 
@@ -77,7 +81,10 @@ def jobs(files):
 def check():
     for folder, end in ("windows", "ps1"), ("linux", "py"):
         files = {x.stem for x in Path(__file__).parent.joinpath(folder).glob(f"*.{end}")}
-        assert files - {"driver", "react", "updates"} == set(ALL), f"the topics in tests/{folder} are not the ones in ALL"
+        assert files - {"driver", "command"} == set(ALL), f"the topics in tests/{folder} are not the ones in ALL"
+        # A run without arguments uses the list in the program itself.
+        program = Path(__file__).with_name(f"{folder}.{end}").read_text(encoding="utf-8")
+        assert ", ".join(ALL) in re.sub("['\"]", "", program), f"the topics in tests/{folder}.{end} are not the ones in ALL"
     assert {x for _, needs in RULES for x in needs.split()} == set(ALL), "a rule has an unknown topic, or a topic has no rule"
     assert topics("pkg/oxy/webview/win/rules.c", "linux") == set() != topics("pkg/oxy/webview/win/rules.c", "windows")
     assert topics("pkg/oxy/window.blood", "linux") == topics("a new file", "windows") == topics("tests/linux/driver.py", "linux") == set(ALL)
@@ -86,6 +93,8 @@ def check():
     assert not is_small('+    toolchain: "0.0.22"') and not is_small('+    deps: [Dep { name: "x", version: "1.0.0" }]')
     assert jobs(["site/src/page.tsx"]) == {"blood": False, "website": True} and jobs(["pkg/oxy/link.blood"]) == {"blood": True, "website": False}
     assert jobs([".avrea/workflows/ci.yml"]) == jobs(None) == {"blood": True, "website": True} and jobs([]) == {"blood": True, "website": False}
+    assert topics("pkg/oxy/cli/create/create.blood", "windows") == {"cli", "create"} and topics("pkg/oxy/cli/create/vite.blood", "linux") == {"create"}
+    assert set(COMMAND.split()) <= topics(".avrea/workflows/ci.yml", "linux") and "react" in topics("pkg/oxy/webview/webview.blood", "windows")
     assert topics("tests/linux/menu.py", "linux") == {"menu"} and topics("tests/linux.py", "windows") == set()
 
 
@@ -98,7 +107,7 @@ for system, names in need.items():
 
 if "GITHUB_OUTPUT" in os.environ:
     # The tests of the `oxy` command take as long as all the others together, so they get a machine of their own.
-    parts = {"apps": [t for t in need["windows"] if t != "cli"], "command": [t for t in need["windows"] if t == "cli"]}
+    parts = {"apps": [t for t in need["windows"] if t not in COMMAND.split()], "command": [t for t in need["windows"] if t in COMMAND.split()]}
     machines = [{"part": part, "topics": " ".join(names)} for part, names in parts.items() if names]
     if machines:
         machines[0]["first"] = True  # it also runs Blood's own tests
