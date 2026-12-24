@@ -1,0 +1,35 @@
+namespace site
+
+/// A page of the docs: the menu, the text, and the way to the pages before and after it.
+fn docs_page(l: Language, all: Vec<Language>, at: u64) -> str {
+    let page = l.pages[at].clone()
+    let a = page.article.clone()
+    let menu_html = ""
+    for g in menu() {
+        menu_html.push("<h2>${l.say(g.name)}</h2><ul>")
+        for name in g.pages {
+            let current = if name == page.name { " aria-current=\"page\"" } else { "" }
+            menu_html.push("<li><a href=\"$name.html\"$current><svg class=\"icon\" aria-hidden=\"true\"><use href=\"${l.root()}assets/icons.svg#$name\"/></svg>${escape(title_of(l, name))}</a></li>")
+        }
+        menu_html.push("</ul>")
+    }
+    let parts = ""
+    for h in a.headings { if h.level == 2 { parts.push("<li><a href=\"#${h.id}\">${escape(h.text)}</a></li>") } }
+    let beside = if parts.len() > 0 { "<aside><div><h2>${l.say("on_this_page")}</h2><ul>$parts</ul></div></aside>" } else { "" }
+    let near = ""
+    if at > 0 { near.push("<a rel=\"prev\" href=\"${l.pages[at - 1].name}.html\"><small>${l.say("previous")}</small>${escape(l.pages[at - 1].article.title)}</a>") }
+    if at + 1 < l.pages.len() { near.push("<a rel=\"next\" href=\"${l.pages[at + 1].name}.html\"><small>${l.say("next")}</small>${escape(l.pages[at + 1].article.title)}</a>") }
+    let notice = if page.missing { "<p class=\"note\" lang=\"${l.code}\">${l.say("not_translated")}</p>" } else { "" }
+    let source = if page.missing { "en" } else { l.code.clone() }
+    let inside = "<div class=\"docs\"><nav class=\"menu\" aria-label=\"${l.plain("pages")}\"><button class=\"open\" aria-expanded=\"false\" hidden>${l.say("pages")}</button><div>$menu_html</div></nav>
+<article id=\"text\" lang=\"$source\">$notice<h1>${escape(a.title)}</h1>
+${a.html.replace("src=\"ROOT", "src=\"${l.root()}assets/")}<nav class=\"near\">$near</nav>
+<p class=\"edit\"><a href=\"$SOURCE/edit/main/site/content/$source/${page.name}.md\">${l.say("edit")}</a></p></article>
+$beside</div>"
+    frame(l, all, page.name, "${escape(a.title)} · Oxy", a.lead, "<main class=\"wrap\">${window(escape(a.title), "page", inside)}</main>")
+}
+
+fn title_of(l: Language, name: str) -> str {
+    for p in l.pages { if p.name == name { return p.article.title.clone() } }
+    name.clone()
+}

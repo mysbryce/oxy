@@ -1,0 +1,74 @@
+namespace site
+
+const OUT: str = "site/out"
+
+pub fn main() -> u8 {
+    provide { std.sys.SystemFs, std.sys.SystemStdio } {
+        try {
+            build()?
+            0
+        } catch { std.sys.IoError { kind, .. } => {
+            std.sys.Stdio.eprintln("cannot make the website: $kind. Run it from the repository root.")
+            1
+        } }
+    }
+}
+
+fn build() needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let all = languages()?
+    copy("site/assets", "$OUT/assets")?
+    write("$OUT/assets/icon.png", std.sys.Fs.read("brand/icon.png")?)?
+    write("$OUT/assets/banner.png", std.sys.Fs.read("brand/banner.png")?)?
+    for l in all {
+        write("$OUT/${l.folder}index.html", home_page(l, all))?
+        for at in 0..l.pages.len() { write("$OUT/${l.folder}${l.pages[at].name}.html", docs_page(l, all, at))? }
+    }
+    write("$OUT/llms-full.txt", for_agents(all[0], true))?
+    write("$OUT/llms.txt", for_agents(all[0], false))?
+    write("$OUT/CNAME", ADDRESS.replace("https://", "").replace("/", "\n"))?
+    write("$OUT/.nojekyll", "")?
+    std.sys.Stdio.eprintln("The website is in $OUT.")
+}
+
+fn languages() -> Vec<Language> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let all: Vec<Language> = []
+    for code in LANGUAGES {
+        let from = "site/content/$code"
+        let text = text_of("$from/words.json")?
+        let words = try { std.json.decode<Map<str, str>>(text)? } catch { std.json.Bad { .. } => fail std.sys.IoError { kind: .Invalid, path: "$from/words.json" } }
+        let pages: Vec<Page> = []
+        for g in menu() {
+            for name in g.pages {
+                let english: Option<Article> = if all.len() > 0 { .Some(all[0].pages[pages.len()].article.clone()) } else { .None }
+                let missing = !std.sys.Fs.exists("$from/$name.md")?
+                let article = if missing && english is .Some(e) { e.clone() } else { read(text_of("$from/$name.md")?, english) }
+                pages.push(Page { name: name.clone(), article: move article, missing })
+            }
+        }
+        all.push(Language { code: code.clone(), folder: if all.len() == 0 { "" } else { "$code/" }, words: move words, pages: move pages })
+    }
+    move all
+}
+
+/// The docs as plain text: `llms.txt` lists the pages, and `llms-full.txt` has all of them. https://llmstxt.org/ describes the idea.
+fn for_agents(l: Language, full: bool) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let out = "# Oxy\n\n> ${plain(l.words.get("home_lead") ?? "")}\n\n"
+    for p in l.pages {
+        if full { out.push("${text_of("site/content/en/${p.name}.md")?.trim()}\n\n") }
+        else { out.push("- [${p.article.title}]($ADDRESS${p.name}.html): ${p.article.lead}\n") }
+    }
+    move out
+}
+
+fn text_of(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } { std.text.from_utf8_lossy(std.sys.Fs.read(path)?).replace("\r\n", "\n") }
+
+fn write(path: str, data: [u8]) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(path[0..path.rfind("/") ?? 0].clone())?
+    std.sys.Fs.write_atomic(path, data)?
+}
+
+fn copy(from: str, to: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    for e in std.sys.Fs.list(from)? {
+        if e.kind == .Dir { copy("$from/${e.name}", "$to/${e.name}")? } else { write("$to/${e.name}", std.sys.Fs.read("$from/${e.name}")?)? }
+    }
+}

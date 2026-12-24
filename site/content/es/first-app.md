@@ -1,0 +1,52 @@
+# Tu primera app
+
+En unos minutos crearás un contador, lo cambiarás y lo probarás. Decide antes cómo será la ventana, porque de eso depende lo que crea `oxy new`.
+
+| | Nativa | Webview |
+|---|---|---|
+| Escribes la ventana en | Blood | HTML, CSS y JavaScript |
+| La dibuja | Oxy, en la tarjeta gráfica | el webview del sistema |
+| Conviene para | herramientas pequeñas y rápidas | páginas que ya tienes o bibliotecas web |
+| Funciona en | Windows | Windows y Linux |
+
+## Créala
+
+[code]
+
+Una app nativa tiene todos sus archivos en una carpeta. Una app con webview separa el código Blood de la página:
+
+[code]
+
+## Ejecútala
+
+[code]
+
+`oxy dev` abre la app y termina cuando cierras la ventana. A partir de la segunda vez, compila solo lo que ha cambiado.
+
+## Cámbiala
+
+Toda app tiene un estado, mensajes y un `update` que cambia el estado. Añade un botón que reste uno. En `main.blood`, añade un mensaje e indica qué hace:
+
+[code]
+
+Después envía el mensaje desde la ventana. En una app nativa, añade una línea a `view` en `main.blood`:
+
+[code]
+
+En una app con webview, añade esto a `src-webview/index.html`:
+
+[code]
+
+## Pruébala
+
+Una prueba abre la ventana real y la usa como lo haría una persona. Añade esto a `main_tests.blood` y ejecuta `oxy test`. Este ejemplo es para una app nativa. En una app con webview, copia la prueba que ya existe y cambia sus pasos.
+
+[code]
+
+## Dásela a alguien
+
+[code]
+
+En la carpeta `release` están ahora la app, un instalador y una versión portátil. [Crea instaladores](installers.md) lo explica con más detalle.
+
+Un agente de IA también puede trabajar en tu app: `AGENTS.md` le indica los comandos y los archivos.

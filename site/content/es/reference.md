@@ -1,0 +1,54 @@
+# Referencia
+
+## El comando oxy
+
+| Comando | Qué hace |
+|---|---|
+| `oxy new NAME` | crea una app nativa en la carpeta `NAME` |
+| `oxy new NAME --webview` | crea una app que muestra una página web |
+| `oxy dev` | ejecuta la app hasta que se cierra su ventana |
+| `oxy test` | ejecuta las pruebas, y `oxy test -k NAME` solo algunas |
+| `oxy build` | genera la versión final y sus instaladores |
+| `oxy build KIND` | genera solo uno: `setup`, `msi`, `deb`, `portable` o `folder` |
+| `oxy installer` | pone la ventana del instalador en la app, para cambiarla |
+| `oxy key` | crea la clave que firma las versiones nuevas |
+
+## oxy.json
+
+Las rutas parten de la carpeta de este archivo.
+
+| Nombre | Qué es |
+|---|---|
+| `title` | el nombre que ve la gente |
+| `publisher` | quién la ha hecho |
+| `description` | qué hace, en una línea |
+| `links` | el comienzo de los enlaces que abren la app, como `my-app` |
+| `updates` | la dirección de las versiones nuevas, que da `oxy key` |
+| `key` | la parte pública de tu clave, que da `oxy key` |
+| `page` | la carpeta con la página terminada |
+| `dev` | el comando que inicia el servidor de la herramienta web |
+| `devUrl` | la dirección de ese servidor |
+| `build` | el comando que genera la página terminada |
+| `types` | el archivo para los tipos de TypeScript, que termina en `.d.ts` |
+
+Los cinco últimos son solo para apps con webview.
+
+## oxy.Window
+
+| Campo | Si falta | Qué es |
+|---|---|---|
+| `id` | obligatorio | da nombre a la carpeta de datos de la app. Usa el mismo nombre que en `package.blood` |
+| `title` | obligatorio | el texto de la barra de título |
+| `width`, `height` | 800, 600 | el tamaño la primera vez que se abre, en puntos |
+| `title_bar` | `true` | `false` oculta la barra de título del sistema |
+| `transparent` | `false` | deja ver lo que hay detrás de la ventana |
+| `one_window` | `true` | `false` abre otra ventana cuando se abre la app de nuevo |
+| `websites` | ninguno | los sitios web a los que puede llegar una página |
+
+## Busca algo
+
+Blood conoce todas las funciones de la versión que usa tu app:
+
+[code]
+
+Todo este sitio web en un archivo, para un agente de IA y en inglés: [llms-full.txt](../llms-full.txt).
