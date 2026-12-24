@@ -19,7 +19,7 @@ WebSocket 需要单独写一行，例如 `wss://live.example.com`。WebRTC 始�
 
 ## 文件
 
-网页发来文件名时，向 `oxy.files` 要它的路径。无论用 `..`、完整路径、链接还是 Windows 的特殊名称，都无法离开这个文件夹：
+网页发来文件名时，向 `oxy.files` 要它的路径。无论用 `..`、完整路径、链接还是 Windows 的特殊名称，都无法离开这个文件夹。使用前，先在 `package.blood` 里为 `oxy.files` 加一个带 `caps: [.Fs]` 的 `Dep`：
 
 [code]
 

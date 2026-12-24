@@ -16,7 +16,7 @@ webview アプリでは、`src-oxy/` で実行します。
 
 [code]
 
-プラグインに必要なもの (ここでは `std.sys.SystemEnv`) は、`main` が用意します。アプリ全体は [examples/plugin](https://github.com/mysbryce/oxy/tree/main/examples/plugin) にあります。
+このコードを含む関数には、プラグインに必要なもの (ここでは `needs { std.sys.Env }`) を書き、`main` が `std.sys.SystemEnv` を渡します。アプリ全体は [examples/plugin](https://github.com/mysbryce/oxy/tree/main/examples/plugin) にあります。
 
 ## 信頼する前に
 

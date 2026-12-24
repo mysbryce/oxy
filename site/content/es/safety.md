@@ -19,7 +19,7 @@ Un WebSocket necesita su propia línea, por ejemplo `wss://live.example.com`. We
 
 ## Archivos
 
-Cuando una página envíe el nombre de un archivo, pide su ruta a `oxy.files`. El nombre nunca puede salir de la carpeta, ni con `..`, ni con una ruta completa, un enlace o un nombre especial de Windows:
+Cuando una página envíe el nombre de un archivo, pide su ruta a `oxy.files`. El nombre nunca puede salir de la carpeta, ni con `..`, ni con una ruta completa, un enlace o un nombre especial de Windows. Necesita un `Dep` de `oxy.files` con `caps: [.Fs]` en `package.blood`:
 
 [code]
 

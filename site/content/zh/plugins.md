@@ -16,7 +16,7 @@ webview 应用要在 `src-oxy/` 里运行这条命令。
 
 [code]
 
-插件需要的东西由 `main` 提供，这里是 `std.sys.SystemEnv`。完整的应用见 [examples/plugin](https://github.com/mysbryce/oxy/tree/main/examples/plugin)。
+外层函数要写明插件需要什么，这里是 `needs { std.sys.Env }`，再由 `main` 用 `std.sys.SystemEnv` 提供。完整的应用见 [examples/plugin](https://github.com/mysbryce/oxy/tree/main/examples/plugin)。
 
 ## 信任插件之前
 

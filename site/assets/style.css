@@ -1,6 +1,7 @@
 @font-face { font-family: Geist; font-weight: 400 600; font-display: optional; src: url("fonts/Geist.woff2") format("woff2") }
 @font-face { font-family: "Geist Mono"; font-weight: 400 500; font-display: optional; src: url("fonts/GeistMono.woff2") format("woff2") }
 @font-face { font-family: Doto; font-weight: 900; font-display: optional; src: url("fonts/Doto.woff2") format("woff2") }
+@font-face { font-family: Anuphan; font-weight: 400 600; font-display: optional; src: url("fonts/Anuphan.woff2") format("woff2"); unicode-range: U+E01-E5B, U+200B-200D, U+25CC }
 
 :root {
   color-scheme: dark;
@@ -22,7 +23,7 @@
   --title: 900 1em/1.05 Doto, var(--sans);
   --win-radius: 8px;
 }
-:lang(th) { --sans: Geist, "Noto Sans Thai", "Leelawadee UI", Thonburi, system-ui, sans-serif }
+:lang(th) { --sans: Geist, Anuphan, "Noto Sans Thai", "Leelawadee UI", Thonburi, system-ui, sans-serif }
 :lang(ja) { --sans: Geist, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", Meiryo, system-ui, sans-serif }
 :lang(zh) { --sans: Geist, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif }
 [data-os=macos] { --win-radius: 11px }
@@ -112,6 +113,8 @@ code, pre { font-family: var(--mono); font-size: .875em }
 .seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer }
 .seg span { display: block; padding: 3px 14px; border-radius: 6px; font-size: 14px; line-height: 24px; color: var(--text-muted) }
 .seg label:hover span { color: var(--text) }
+#os span { display: flex; align-items: center; gap: 7px }
+#os .icon { width: 14px; height: 14px; fill: currentColor; stroke: none }
 .seg input:checked + span { background: var(--primary); color: var(--text) }
 
 /* A page of the docs */
@@ -223,6 +226,7 @@ pre code { font-size: inherit }
   .three .pane + .pane { border-left: 0; border-top: 1px solid var(--divider) }
   .features { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
+@media (max-width: 960px) { .taskbar nav a:not(:first-child) { display: none } }
 @media (max-width: 800px) {
   .wrap { padding: 0 12px }
   .stage .win { width: calc(100% - 28px); height: 240px }
@@ -235,8 +239,8 @@ pre code { font-size: inherit }
   .menu .open:not([hidden])[aria-expanded=false] + div { display: none }
   article { padding: 26px 18px }
   .taskbar { gap: 8px }
-  .taskbar nav a:not(:first-child) { display: none }
   .taskbar .seg span { padding: 3px 9px }
 }
-@media (max-width: 480px) { .taskbar .seg { display: none } }
+@media (max-width: 560px) { #os span { height: 30px; gap: 0; font-size: 0 } }
+@media (max-width: 480px) { .taskbar nav { display: none } .brand { margin-right: auto } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }

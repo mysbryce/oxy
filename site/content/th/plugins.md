@@ -16,7 +16,7 @@
 
 [code]
 
-สิ่งที่ปลั๊กอินต้องใช้ `main` เป็นคนส่งให้ ในตัวอย่างนี้คือ `std.sys.SystemEnv` แอปเต็ม ๆ อยู่ที่ [examples/plugin](https://github.com/mysbryce/oxy/tree/main/examples/plugin)
+ฟังก์ชันที่ครอบโค้ดนี้ต้องบอกว่าปลั๊กอินใช้อะไร ในตัวอย่างนี้คือ `needs { std.sys.Env }` แล้ว `main` ก็ส่ง `std.sys.SystemEnv` ให้ แอปเต็ม ๆ อยู่ที่ [examples/plugin](https://github.com/mysbryce/oxy/tree/main/examples/plugin)
 
 ## ก่อนจะไว้ใจปลั๊กอิน
 
