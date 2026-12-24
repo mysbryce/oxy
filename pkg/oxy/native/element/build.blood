@@ -1,0 +1,18 @@
+namespace oxy.native
+
+/// Makes elements. It carries the app's message type, so that apps never write `<Msg>` themselves.
+@derive(Copy) pub struct Build<Msg> {}
+
+pub fn Build.div<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Div, "", move props, move children) }
+/// Names the `input` in it. A click anywhere on it flips a checkbox or switch.
+pub fn Build.label<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Label, "", move props, move children) }
+pub fn Build.ul<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Ul, "", move props, move children) }
+pub fn Build.li<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Li, "", move props, move children) }
+pub fn Build.h1<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.H1, text, move props, []) }
+pub fn Build.h2<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.H2, text, move props, []) }
+pub fn Build.h3<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.H3, text, move props, []) }
+pub fn Build.p<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.P, text, move props, []) }
+pub fn Build.span<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.Span, text, move props, []) }
+pub fn Build.button<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.Button, text, move props, []) }
+/// A text field, checkbox or switch. The app owns the value: show it with `value` or `checked`, and change it in `update`.
+pub fn Build.input<Msg>(_o: Build<Msg>, move props: Props = Props {}) -> Element<Msg> { element(.Input, "", move props, []) }

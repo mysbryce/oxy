@@ -1,0 +1,24 @@
+namespace oxy.native
+
+/// Oxy's own look, written like an app's style file. The colors are the ones in AGENTS.md.
+const THEME: Sheet = style(r##"
+body { background: #0F1114; color: #E6E8EC; padding: 20px; gap: 12px; overflow: auto }
+div, ul { gap: 12px }
+h1 { font-size: 24px; font-weight: bold }
+h2 { font-size: 18px; font-weight: bold }
+h3 { font-size: 15px; font-weight: bold }
+p { color: #8F96A3 }
+
+button { padding: 8px 14px; border-radius: 6px; background: #12329A }
+button:hover { background: #1740C4 }
+button:active { background: #0E2775 }
+
+label { flex-direction: row; align-items: center; gap: 10px }
+input { height: 34px; padding: 7px 10px; background: #16191E; border-width: 1px; border-color: #666E7C; border-radius: 6px }
+input[type=checkbox] { width: 18px; height: 18px; padding: 0; border-radius: 4px }
+input[role=switch] { width: 38px; height: 22px; border-radius: 11px }
+input[type=checkbox]:checked { background: #12329A; border-color: #4A7FF2 }
+
+ul { gap: 0; background: #16191E; border-width: 1px; border-color: #23272E; border-radius: 6px }
+li { flex-direction: row; align-items: center; gap: 10px; padding: 9px 12px }
+"##)

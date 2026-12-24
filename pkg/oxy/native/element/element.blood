@@ -1,0 +1,49 @@
+namespace oxy.native
+
+@derive(Copy, Eq) pub enum Tag { Body, Div, H1, H2, H3, P, Span, Label, Button, Input, Ul, Li }
+fn Tag.name(t: Tag) -> str {
+    match t {
+        .Body => "body", .Div => "div", .H1 => "h1", .H2 => "h2", .H3 => "h3", .P => "p", .Span => "span"
+        .Label => "label", .Button => "button", .Input => "input", .Ul => "ul", .Li => "li"
+    }
+}
+
+/// `msg` and `change` are positions in the element's lists. `size` counts the node and everything in it.
+struct Node { tag: Tag, props: Props, text: str, msg: Option<u64>, change: Option<u64>, size: u64 }
+
+/// A piece of the window and everything in it.
+///
+/// Stored flat, parent first, because Blood cannot build generic types that contain themselves (blood#700).
+pub struct Element<Msg> { nodes: Vec<Node>, msgs: Vec<Msg>, changes: Vec<fn(move str) -> Msg> }
+
+fn element<Msg>(tag: Tag, text: str, move props: Props, move children: Vec<Element<Msg>>) -> Element<Msg> {
+    let e: Element<Msg> = Element { nodes: [Node { tag, props: move props, text: text.clone(), msg: .None, change: .None, size: 1 }], msgs: [], changes: [] }
+    for kid in move children { e = Element.child(move e, move kid) }
+    move e
+}
+
+pub fn Element.child<Msg>(move e: Element<Msg>, move kid: Element<Msg>) -> Element<Msg> {
+    let Element { nodes, msgs, changes } = move kid
+    let (msg_base, change_base) = (e.msgs.len(), e.changes.len())
+    e.nodes[0].size = e.nodes[0].size + nodes.len()
+    for n in move nodes {
+        let Node { tag, props, text, msg, change, size } = move n
+        e.nodes.push(Node { tag, props: move props, text: move text, msg: moved(msg, msg_base), change: moved(change, change_base), size })
+    }
+    for m in move msgs { e.msgs.push(move m) }
+    for c in move changes { e.changes.push(move c) }
+    move e
+}
+fn moved(ix: Option<u64>, by: u64) -> Option<u64> { if ix is .Some(n) { .Some(n + by) } else { .None } }
+
+pub fn Element.onClick<Msg>(move e: Element<Msg>, move msg: Msg) -> Element<Msg> {
+    e.nodes[0].msg = .Some(e.msgs.len())
+    e.msgs.push(move msg)
+    move e
+}
+/// Makes the message from a text field's new text: `.onChange(Msg.Name)` for a message `Name(str)`.
+pub fn Element.onChange<Msg>(move e: Element<Msg>, f: fn(move str) -> Msg) -> Element<Msg> {
+    e.nodes[0].change = .Some(e.changes.len())
+    e.changes.push(f.clone())
+    move e
+}

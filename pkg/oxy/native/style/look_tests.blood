@@ -1,0 +1,33 @@
+namespace oxy.native
+
+/// The look of the element reached by `path`, with the looks of everything above it applied first.
+fn look_at(e: Element<Msg>, path: Vec<u64>) -> Look {
+    let out = Look {}
+    let so_far: Vec<u64> = []
+    for ix in path {
+        so_far.push(ix)
+        out = look(e, SHEET, so_far, out)
+    }
+    out
+}
+
+test "the app's style beats the theme, and an element's own props beat both" {
+    let e = page(Build {})
+    assert look_at(e, [0]).padding == ui.Insets { top: 20.0, right: 10.0, bottom: 20.0, left: 10.0 }
+    assert look_at(e, [0, 3, 4]).background == Shades { normal: .Some(0x12329AFF), hover: .Some(0x1740C4FF), active: .Some(0x0E2775FF) }
+    assert look_at(e, [0, 3, 5]).background.normal == .Some(0x23272EFF)
+    assert look_at(e, [0, 3, 5]).background.hover == .Some(0x708090FF)
+    let own = look_at(e, [0, 3, 6])
+    assert own.background == Shades { normal: .Some(0xFFFFFFFF) } && own.borderRadius == 14.0
+    assert look_at(e, [0, 3]).direction == .Row
+}
+
+test "text color passes down, and only checked boxes match :checked" {
+    let e = page(Build {})
+    assert look_at(e, [0, 1]).color.normal == .Some(0x112233FF)
+    assert look_at(e, [0, 2]).color.normal == .Some(0xFF0000FF)
+    assert look_at(e, [0, 7, 9]).color.normal == .Some(0x112233FF)
+    assert look_at(e, [0, 7, 8]).background.normal == .Some(0x010203FF)
+    assert look_at(e, [0, 11]).background.normal == .Some(0x16191EFF)
+    assert look_at(e, [0, 7, 8]).width == .Some(38.0) && look_at(e, [0, 11]).width == .Some(18.0) && look_at(e, [0, 12, 14]).width is .None
+}

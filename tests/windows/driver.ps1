@@ -1,0 +1,81 @@
+# Builds, opens and uses the example apps through UI Automation. `tests/windows.ps1` loads this file.
+# The mouse and keyboard stay free: nothing here moves the pointer or types for real.
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr window, int[] point);'
+
+function Build-App($entry) {
+    $exe = Join-Path $temp "$entry.exe"
+    blood build $entry -o $exe | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "blood build $entry failed" }
+    $exe
+}
+
+# Repeats $check until it returns something, for up to 20 seconds.
+function Wait-For($what, $check) {
+    $until = (Get-Date).AddSeconds(20)
+    while ((Get-Date) -lt $until) {
+        $found = & $check
+        if ($found) { return $found }
+        Start-Sleep -Milliseconds 100
+    }
+    throw "waited 20 s for $what"
+}
+
+function Open-App($exe, $folder = $repo) {
+    $script:app = Start-Process $exe -WorkingDirectory $folder -NoNewWindow -PassThru
+    $null = $app.Handle # without this, ExitCode stays empty
+    $null = Wait-For 'the window' {
+        $app.Refresh()
+        if ($app.HasExited) { throw "the app stopped with exit code $($app.ExitCode)" }
+        $app.MainWindowHandle -ne 0
+    }
+}
+
+function Find-All($type) {
+    $kind = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), $type
+    [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle).FindAll('Descendants', $kind)
+}
+
+function Wait-Text($want) {
+    try {
+        $null = Wait-For "'$want'" { $script:seen = (Find-All ([Windows.Automation.ControlType]::Text) | ForEach-Object { $_.Current.Name }) -join ''; $seen.Contains($want) }
+    } catch { throw "$_, but the window shows '$seen'" }
+}
+
+function Push-Button($name) {
+    (Find-Control ([Windows.Automation.ControlType]::Button) $name).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+
+# Finds a control by the name a screen reader says.
+function Find-Control($type, $name) {
+    Wait-For "the control '$name'" { Find-All $type | Where-Object { $_.Current.Name -eq $name } | Select-Object -First 1 }
+}
+
+# Clicks a text field and types, by sending the window its messages. The mouse and keyboard stay free.
+function Send-Text($name, $text) {
+    $area = (Find-Control ([Windows.Automation.ControlType]::Edit) $name).Current.BoundingRectangle
+    $point = [int[]]@(($area.X + $area.Width / 2), ($area.Y + $area.Height / 2))
+    $null = [Win.Api]::ScreenToClient($app.MainWindowHandle, $point)
+    $at = [IntPtr](($point[1] -shl 16) -bor $point[0])
+    foreach ($message in @(0x200, 0), @(0x201, 1), @(0x202, 0)) { $null = [Win.Api]::PostMessage($app.MainWindowHandle, $message[0], [IntPtr]$message[1], $at) } # move, down, up
+    foreach ($letter in $text.ToCharArray()) { $null = [Win.Api]::PostMessage($app.MainWindowHandle, 0x102, [IntPtr][int]$letter, [IntPtr]1) } # WM_CHAR
+}
+
+function Switch-Box($name) {
+    $toggle = (Find-Control ([Windows.Automation.ControlType]::CheckBox) $name).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern)
+    $before = $toggle.Current.ToggleState
+    $toggle.Toggle()
+    $null = Wait-For "'$name' to flip" { $toggle.Current.ToggleState -ne $before }
+}
+
+function Close-App {
+    $null = $app.CloseMainWindow()
+    if (-not $app.WaitForExit(10000)) { throw 'the app did not close in 10 s' }
+    if ($app.ExitCode -ne 0) { throw "the app closed with exit code $($app.ExitCode)" }
+}
+
+function Test($name, $body) {
+    try { & $body; Write-Host "ok    $name" }
+    catch { Write-Host "FAIL  $name`: $_"; $script:failed++ }
+    finally { if ($app -and -not $app.HasExited) { $app.Kill() } }
+}

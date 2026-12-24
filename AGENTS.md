@@ -33,16 +33,40 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 **Status (2026-12-24):** Windows only so far. Update this file when the layout or a decision below changes.
 
 - **One app, two front ends:** an app is a state struct, a message enum and `update(mut state, move msg)`. `oxy.native.run(window, state, update, view, sheet)` and `oxy.webview.run(window, state, update, page)` take the same first three arguments. Keep them equal: a new option goes in `oxy.Window` or in both functions.
-- `oxy/`: the package `oxy`, with what both share (`Window`, `Error`). It calls no C code.
-- `native/`: the package `oxy.native`. `element.blood` has the tags, props and tree, `style.blood` reads style files, `look.blood` has the theme and decides which rule wins, and `draw.blood` turns the tree into `pkg/ui` calls.
-- `webview/`: the package `oxy.webview`. `webview.blood` is the API (`run` and `serve`), and `webview_win.c` holds the window and all WebView2 calls. It can open one window per program. It is separate from the native components so that a native app never links WebView2.
+- **Front ends are separate packages**, so that a native app never links WebView2. The webview can open one window per program.
 - **Bridge:** with `run`, the page uses `oxy.onState(fn)` and `oxy.send(msg)`, and can only send messages that the app's enum has. With `serve`, it uses `await oxy.call(name, args)`, and the names in the closure's `match` are the only functions it can reach. Blood pulls calls from a queue in C (`oxy_webview_next`), so apps have no callbacks to approve. Keep it that way.
-- **Bridge security:** a call is accepted, and a reply sent, only when the top page has the same scheme, host and port as the app's own page (`is_own_site`). Other websites and foreign frames get nothing. A page on another computer must use `https`. `tests/windows.ps1` attacks both ways in; run it after any change to `webview/`.
-- `webview/webview2/`: Microsoft's WebView2 SDK files, unchanged. They stay in the repository because Blood has no build hooks, so app developers would otherwise need a setup step. Its `README.md` has the version and the update steps.
+- **Bridge security:** a call is accepted, and a reply sent, only when the top page has the same scheme, host and port as the app's own page (`is_own_site`). Other websites and foreign frames get nothing. A page on another computer must use `https`. `tests/windows.ps1` attacks both ways in; run it after any change to `pkg/oxy/webview/`.
+- `pkg/oxy/webview/win/webview2/`: Microsoft's WebView2 SDK files, unchanged. They stay in the repository because Blood has no build hooks, so app developers would otherwise need a setup step. Its `README.md` has the version and the update steps.
 - `tests/windows.ps1`: drives the example apps through UI Automation. `.avrea/workflows/ci.yml` runs it after `check`, `lint` and `test` on every push and pull request. [Avrea CI](https://docs.avrea.com/avrea-ci/) runs that file, not GitHub Actions, so do not add workflows under `.github/workflows/`.
 - `examples/counter`: one app in both front ends. `app/` is shared, and `native/` and `webview/` are separate packages because Blood allows one entry point per package.
 - `examples/webview`: a local HTML page that calls Blood functions through `serve`.
 - `examples/native`: every native component in one window, with its own style.
+
+## Code layout
+
+```
+pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error`), no C code
+  native/            package `oxy.native`
+    native.blood     the API: `run`
+    element/         the tree: tags, props, and the functions that make elements
+    style/           style files: colors, declarations, selectors, Oxy's theme, and which rule wins (`look.blood`)
+    draw/            turns the tree into `pkg/ui` calls, with one file for each kind of control
+  webview/           package `oxy.webview`
+    webview.blood    the API: `run` and `serve`
+    call.blood       one call from the page, and its answer
+    script.blood     the JavaScript that every page gets
+    win/             Windows, in C: `window.c`, `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call)
+examples/            one folder for each example app
+tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic
+```
+
+Keep it this way:
+
+- One topic per file, named after the topic. Split a file when it has a second topic or passes about 150 lines. Do not make files such as `utils` or `helpers`.
+- A package's folder matches its namespace: `oxy.native` is in `pkg/oxy/native`. Folders inside a package keep its namespace and need no `package.blood`.
+- The file named after the package has only its public API. Everything else goes in a topic file.
+- Tests are next to the code: `color.blood` and `color_tests.blood`. `page_tests.blood` has the page that several native tests share.
+- Code for one system goes in a folder: `win/`, `mac/` or `linux/`. A C name that several files use starts with `oxy_webview_`, because all C code in an app shares one list of names.
 
 ## Commands
 
@@ -51,7 +75,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 ```sh
 blood pkg fetch                      # once in a fresh clone, and after package.lock changes
 blood check                          # typecheck and ownership
-blood lint oxy native webview examples  # without a path it also lints downloaded packages; --fix applies fixes
+blood lint pkg examples              # without a path it also lints downloaded packages; --fix applies fixes
 blood test                           # all tests
 blood test path/to/foo_tests.blood   # one file
 blood test -k "part of test name"    # one test, by name filter; no match exits 2
@@ -71,7 +95,7 @@ Search first, and open only the part of a file you need. This also applies after
 
 - `blood map --sig 'oxy.*'` lists everything in our packages with signatures, in about 25 lines. `blood map --sig examples` does the same for the examples. It is offline and always current.
 - `blood show oxy.webview.serve` prints one definition with its docs. Add `--callers` to see what uses it.
-- Blood's index does not cover C. Our only C file is `webview/webview_win.c`; search it as text, and leave out `webview/webview2/`, which is Microsoft's.
+- Blood's index does not cover C. Search `pkg/oxy/webview/win/*.c` as text, and leave out `win/webview2/`, which is Microsoft's.
 
 ## Blood reference
 

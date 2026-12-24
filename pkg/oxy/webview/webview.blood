@@ -1,0 +1,66 @@
+namespace oxy.webview
+
+/// The C side: flat functions that every platform must offer.
+pub extern service WebviewSys {
+    @target(os = "windows")
+    priv fn open(id: [u8], title: [u8], page: [u8], script: [u8], width: f32, height: f32) -> i32 = "oxy_webview_open"
+    @target(os = "windows")
+    priv fn next() -> i64 = "oxy_webview_next"
+    @target(os = "windows")
+    priv fn take(mut out: [u8]) = "oxy_webview_take"
+    @target(os = "windows")
+    priv fn reply(json: [u8]) = "oxy_webview_reply"
+    @target(os = "windows")
+    priv fn close() -> i32 = "oxy_webview_close"
+}
+
+/// Shows the window and returns after the person closes it. The page reads the state with
+/// `oxy.onState(fn)` and sends messages with `oxy.send(msg)`. Each one goes to `update`, which changes
+/// the state. `oxy.native.run` takes the same state and `update`.
+///
+/// `page` is a folder that contains `index.html`, or the address of a running dev server. A relative
+/// folder starts at the folder the app is run from.
+pub fn run<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), page: str) needs { WebviewSys } fails { oxy.Error } {
+    open(w, page)?
+    while next() is .Some(r) { WebviewSys.reply(r.reply(react(r.call, mut state, update))) }
+    close()?
+}
+
+/// Like `run`, for a page that calls functions with `oxy.call(name, args)` and keeps its own state.
+///
+/// `on_call` decides what the page may do: it runs only the names it matches. The window cannot
+/// react while it runs, so keep it short.
+pub fn serve(w: oxy.Window, page: str, on_call: |Call| -> Answer) needs { WebviewSys } fails { oxy.Error } {
+    open(w, page)?
+    while next() is .Some(r) { WebviewSys.reply(r.reply(on_call(r.call))) }
+    close()?
+}
+
+priv fn open(w: oxy.Window, page: str) needs { WebviewSys } fails { oxy.Error } {
+    if !oxy.valid_id(w.id) { fail .BadId }
+    let opened = WebviewSys.open(w.id, w.title, page, SCRIPT, w.width, w.height)
+    if opened == 0 { return }
+    let code = WebviewSys.close()
+    match opened {
+        1 => fail .NoRuntime
+        2 => fail .NoPage
+        3 => fail .UnsafePage
+        _ => fail .Failed { code }
+    }
+}
+
+/// Waits for the next call. `None` once the window has closed.
+priv fn next() -> Option<Request> needs { WebviewSys } {
+    loop {
+        let len = WebviewSys.next()
+        if len < 0 { return .None }
+        let message = Vec.zeroed_u8(len.to_u64())
+        WebviewSys.take(mut message)
+        if Request.read(message) is .Some(r) { return .Some(r.clone()) }
+    }
+}
+
+priv fn close() needs { WebviewSys } fails { oxy.Error } {
+    let code = WebviewSys.close()
+    if code != 0 { fail .Failed { code } }
+}

@@ -1,0 +1,36 @@
+namespace oxy.native
+
+/// The part of a checkbox or switch that takes clicks, keys and the screen reader. The picture goes over it.
+fn press<Msg: std.Clone>(e: Element<Msg>, input: u64, name: str, mut v: ui.View<Msg>) -> ui.Id {
+    if e.nodes[input].msg is .Some(m) {
+        let clear = v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(ui.Color.clear()) })
+        v.button_box("control", name, .Fill, .Fill, clear, e.msgs[m].clone())
+        v.describe_switch(e.nodes[input].props.checked)
+    }
+    v.scope_id().child("control")
+}
+
+/// The picture of a checkbox or switch.
+fn mark<Msg>(p: Props, l: Look, owner: ui.Id, mut v: ui.View<Msg>) {
+    v.stack("box", ui.Box { style: v.style(ui.Style { focus_for: owner, ..paint(l) }), w: .Fill, h: .Fill }) { mut v =>
+        v.decorative()
+        let (width, height) = (l.width ?? 0.0, l.height ?? 0.0)
+        if p.role == "switch" {
+            let edge: f32 = 4.0
+            let knob = height - 2.0 * edge
+            let left = if p.checked { width - knob - edge } else { edge }
+            v.col("rail", ui.Box { pad: ui.Insets { left, top: edge, right: width - knob - left, bottom: edge }, w: .Fill, h: .Fill }) { mut v =>
+                let round = v.style(ui.Style { corners: .Capsule, bg: color(l.color.normal), transition: .Curve(ui.motion.SNAP.enter) })
+                v.rect("knob", ui.Box { style: round, w: ui.Sizing.fixed(knob), h: ui.Sizing.fixed(knob) })
+            }
+        } else if p.checked {
+            v.system_symbol_styled("check", "checkmark", height, height * 0.65, 2, .Color { color: color(l.color.normal) ?? ui.Color.clear() }, ui.StyleId.none())
+        }
+    }
+}
+
+/// The first checkbox or switch inside the element at `ix`.
+fn toggle_in<Msg>(e: Element<Msg>, ix: u64) -> Option<u64> {
+    for at in ix + 1..ix + e.nodes[ix].size { if e.nodes[at].tag == .Input && e.nodes[at].props.type == "checkbox" { return .Some(at) } }
+    .None
+}

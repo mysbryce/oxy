@@ -26,12 +26,12 @@ blood run counter.webview.main
 ## Make a change
 
 1. Fork the repository and create a branch.
-2. Make your change. Add a test when you add or fix behavior. If people who use Oxy will notice the change, add a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md).
+2. Make your change. The code is in `pkg/oxy`; "Code layout" in [AGENTS.md](AGENTS.md) says what goes where. Add a test when you add or fix behavior. If people who use Oxy will notice the change, add a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md).
 3. Run these and fix what they report:
 
    ```sh
    blood check
-   blood lint oxy native webview examples
+   blood lint pkg examples
    blood test
    ```
 

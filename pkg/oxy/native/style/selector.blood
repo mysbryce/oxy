@@ -1,0 +1,91 @@
+namespace oxy.native
+
+@derive(Copy, Eq) enum State { Normal, Hover, Active }
+
+/// One step of a selector, such as `button.quiet`. `child` is true after `>`.
+struct Part { tag: str = "", class: Vec<str> = [], id: str = "", type: str = "", role: str = "", checked: bool = false, child: bool = false }
+
+fn parse_selector(selector: str, decls: Vec<Decl>) -> Rule {
+    let text = selector.replace("\n", " ").replace("\r", " ").replace("\t", " ").replace(">", " > ").replace("\"", "")
+    let state: State = .Normal
+    let parts: Vec<Part> = []
+    let weight: u64 = 0
+    let child = false
+    for word in std.text.split_views(text, " ") {
+        if word.len() == 0 { continue }
+        // shortcut: `:hover` works on the last step only, extend when an ancestor's state must matter
+        assert state == .Normal
+        if word == ">" {
+            child = true
+            continue
+        }
+        let part = Part { child }
+        child = false
+        let start: u64 = 0
+        let kind: u8 = 't'
+        for i in 0..=word.len() {
+            if i < word.len() && !starts_step(word.byte(i)) { continue }
+            let name = word[start..i]
+            if kind == '.' {
+                part.class.push(name.clone())
+                weight = weight + 100
+            } else if kind == '#' {
+                part.id = name.clone()
+                weight = weight + 10000
+            } else if kind == '[' {
+                assert name.ends_with("]")
+                if name.starts_with("type=") { part.type = name[5..name.len() - 1].clone() }
+                else {
+                    assert name.starts_with("role=")
+                    part.role = name[5..name.len() - 1].clone()
+                }
+                weight = weight + 100
+            } else if kind == ':' {
+                assert name == "hover" || name == "active" || name == "checked"
+                if name == "checked" { part.checked = true } else { state = if name == "hover" { .Hover } else { .Active } }
+                weight = weight + 100
+            } else if name.len() > 0 && name != "*" {
+                assert is_tag(name)
+                part.tag = name.clone()
+                weight = weight + 1
+            }
+            if i < word.len() { kind = word.byte(i) }
+            start = i + 1
+        }
+        parts.push(move part)
+    }
+    assert parts.len() > 0
+    Rule { parts: move parts, state, weight, decls: decls.clone() }
+}
+fn starts_step(b: u8) -> bool { b == '.' || b == '#' || b == ':' || b == '[' }
+fn is_tag(name: str) -> bool {
+    for t in [Tag.Body, Tag.Div, Tag.H1, Tag.H2, Tag.H3, Tag.P, Tag.Span, Tag.Label, Tag.Button, Tag.Input, Tag.Ul, Tag.Li] { if t.name() == name { return true } }
+    false
+}
+
+fn has_class(names: str, want: str) -> bool {
+    for name in std.text.split_views(names, " ") { if name == want { return true } }
+    false
+}
+fn part_fits(n: Node, p: Part) -> bool {
+    if p.tag.len() > 0 && p.tag != n.tag.name() { return false }
+    if p.id.len() > 0 && p.id != n.props.id { return false }
+    if p.type.len() > 0 && (n.tag != .Input || p.type != n.props.type) { return false }
+    if p.role.len() > 0 && p.role != n.props.role { return false }
+    if p.checked && !n.props.checked { return false }
+    for want in p.class { if !has_class(n.props.className, want) { return false } }
+    true
+}
+/// `path` lists the element's ancestors, then the element. Matches the first `parts` steps to the first `depth` of it.
+fn fits<Msg>(e: Element<Msg>, rule: Rule, parts: u64, path: Vec<u64>, depth: u64) -> bool {
+    let part = rule.parts[parts - 1]
+    if !part_fits(e.nodes[path[depth - 1]], part) { return false }
+    if parts == 1 { return true }
+    let up = depth - 1
+    while up > 0 {
+        if fits(e, rule, parts - 1, path, up) { return true }
+        if part.child { return false }
+        up = up - 1
+    }
+    false
+}

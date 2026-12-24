@@ -1,0 +1,56 @@
+namespace oxy.webview
+
+/// One `oxy.call(name, args)` from the page.
+pub struct Call {
+    pub name: str
+    priv args: std.json.Value
+}
+
+/// What goes back to the page. Only the methods of `Call` make one, so it is always valid JSON.
+pub struct Answer { priv json: str }
+
+/// Gives the page's arguments to `f` and answers with its result: `"greet" => call.handle(greet)`.
+/// The page gets an error when it sent something that is not a `T`.
+pub fn Call.handle<T: std.Json, U: std.Json>(c: Call, f: |T| -> U) -> Answer {
+    try { c.answer(f(c.args<T>()?)) } catch {
+        std.json.Bad { field, expected, .. } => c.fail("Wrong arguments for \"${c.name}\": expected $expected in ${field ?? "args"}.")
+    }
+}
+
+/// Reads the page's arguments as a `T`, for a function that needs more than `handle`.
+pub fn Call.args<T: std.Json>(c: Call) -> T fails { std.json.Bad } { std.json.decode<T>(std.json.encode(c.args))? }
+
+/// The page's promise resolves to `value`.
+pub fn Call.answer<T: std.Json>(_c: Call, value: T) -> Answer { Answer { json: "\"answer\":${std.json.encode(value)}" } }
+
+/// The page's promise is rejected, with `why` as the message.
+pub fn Call.fail(_c: Call, why: str) -> Answer { Answer { json: "\"error\":${std.json.encode(why)}" } }
+
+/// For the last branch of the `match`: every name the app does not offer.
+pub fn Call.not_allowed(c: Call) -> Answer { c.fail("The app does not allow \"${c.name}\".") }
+
+@derive(std.Json) struct Message { id: str, name: str, args: std.json.Value }
+
+/// One message from the page, with the `id` its answer must carry.
+struct Request { id: str, call: Call }
+
+/// `None` when the message is not a call.
+fn Request.read(message: [u8]) -> Option<Request> {
+    let m: Message = try { std.json.decode_bytes<Message>(message)? } catch { std.json.Bad { .. } => return .None }
+    let Message { id, name, args } = move m
+    .Some(Request { id: move id, call: Call { name: move name, args: move args } })
+}
+fn Request.reply(r: Request, a: Answer) -> str { "{\"id\":${std.json.encode(r.id)},${a.json}}" }
+
+/// Answers a page that uses `oxy.send` and `oxy.onState`. A message that is not a `Msg` changes nothing.
+fn react<S: std.Json, Msg: std.Json>(call: Call, mut state: S, update: |mut S, move Msg| -> ()) -> Answer {
+    match call.name {
+        "oxy.state" => call.answer(state)
+        "oxy.send" => {
+            let msg: Msg = try { call.args<Msg>()? } catch { std.json.Bad { .. } => return call.fail("The app has no such message.") }
+            update(mut state, move msg)
+            call.answer(state)
+        }
+        _ => call.not_allowed()
+    }
+}

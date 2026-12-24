@@ -1,0 +1,78 @@
+namespace oxy.native
+
+@derive(Copy, Eq) enum FlexDirection { Column, Row }
+/// `Auto` scrolls when the content does not fit.
+@derive(Copy, Eq) enum Overflow { Visible, Auto }
+
+/// One line of a style file. Colors are packed `0xRRGGBBAA`.
+@derive(Copy) enum Decl {
+    FlexDirection(FlexDirection), JustifyContent(ui.Justify), AlignItems(ui.Align), Overflow(Overflow), FlexGrow(f32), Gap(f32)
+    Padding(ui.Insets), Width(f32), Height(f32), Background(u32), Color(u32), BorderColor(u32), BorderWidth(f32), BorderRadius(f32)
+    FontSize(f32), FontWeight(f32), Opacity(f32)
+}
+
+fn parse_decl(line: str) -> Option<Decl> {
+    let colon = line.find(":") ?? line.len()
+    if colon == line.len() { return .None }
+    decl(line[0..colon].trim(), line[colon + 1..line.len()].trim())
+}
+fn decl(name: str, value: str) -> Option<Decl> {
+    if name == "flex-direction" { return if value == "row" { .Some(.FlexDirection(.Row)) } else if value == "column" { .Some(.FlexDirection(.Column)) } else { .None } }
+    if name == "overflow" { return if value == "auto" { .Some(.Overflow(.Auto)) } else if value == "visible" { .Some(.Overflow(.Visible)) } else { .None } }
+    if name == "align-items" {
+        return if value == "center" { .Some(.AlignItems(.Center)) } else if value == "start" || value == "flex-start" { .Some(.AlignItems(.Start)) }
+            else if value == "end" || value == "flex-end" { .Some(.AlignItems(.End)) } else if value == "baseline" { .Some(.AlignItems(.Baseline)) } else { .None }
+    }
+    if name == "justify-content" {
+        return if value == "center" { .Some(.JustifyContent(.Center)) } else if value == "start" || value == "flex-start" { .Some(.JustifyContent(.Start)) }
+            else if value == "end" || value == "flex-end" { .Some(.JustifyContent(.End)) } else if value == "space-between" { .Some(.JustifyContent(.SpaceBetween)) }
+            else if value == "space-around" { .Some(.JustifyContent(.SpaceAround)) } else if value == "space-evenly" { .Some(.JustifyContent(.SpaceEvenly)) } else { .None }
+    }
+    if name == "background" || name == "background-color" || name == "color" || name == "border-color" {
+        let .Some(c) = parse_color(value) else { return .None }
+        return .Some(if name == "color" { .Color(c) } else if name == "border-color" { .BorderColor(c) } else { .Background(c) })
+    }
+    if name == "padding" { return padding(value) }
+    if name == "font-weight" && value == "bold" { return .Some(.FontWeight(700.0)) }
+    if name == "font-weight" && value == "normal" { return .Some(.FontWeight(400.0)) }
+    let .Some(n) = size(value) else { return .None }
+    if name == "gap" { .Some(.Gap(n)) } else if name == "flex-grow" { .Some(.FlexGrow(n)) }
+    else if name == "width" { .Some(.Width(n)) } else if name == "height" { .Some(.Height(n)) }
+    else if name == "border-width" { .Some(.BorderWidth(n)) } else if name == "border-radius" { .Some(.BorderRadius(n)) }
+    else if name == "font-size" { .Some(.FontSize(n)) } else if name == "font-weight" { .Some(.FontWeight(n)) }
+    else if name == "opacity" { .Some(.Opacity(n)) } else { .None }
+}
+/// One to four sizes: all sides; top and bottom, then left and right; top, sides, bottom; or top, right, bottom, left.
+fn padding(value: str) -> Option<Decl> {
+    let n: Vec<f32> = []
+    for word in std.text.split_views(value, " ") {
+        if word.len() == 0 { continue }
+        let .Some(pt) = size(word) else { return .None }
+        n.push(pt)
+    }
+    if n.len() == 0 || n.len() > 4 { return .None }
+    let top = n[0]
+    let right = if n.len() > 1 { n[1] } else { top }
+    let bottom = if n.len() > 2 { n[2] } else { top }
+    .Some(.Padding(ui.Insets { top, right, bottom, left: if n.len() > 3 { n[3] } else { right } }))
+}
+
+/// Plain decimal numbers only; enough for sizes.
+fn number(s: str) -> Option<f64> {
+    let whole: f64 = 0.0
+    let scale: f64 = 0.0
+    if s.len() == 0 { return .None }
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == '.' && scale == 0.0 { scale = 1.0 }
+        else if b >= '0' && b <= '9' {
+            whole = whole * 10.0 + (b - '0').to_f64()
+            scale = scale * 10.0
+        } else { return .None }
+    }
+    .Some(if scale > 0.0 { whole / scale } else { whole })
+}
+fn size(s: str) -> Option<f32> {
+    let .Some(n) = number(s[0..if s.ends_with("px") { s.len() - 2 } else { s.len() }]) else { return .None }
+    .Some(n.to_f32())
+}

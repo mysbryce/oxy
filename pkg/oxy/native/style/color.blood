@@ -1,0 +1,35 @@
+namespace oxy.native
+
+/// Any color: `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, `hsl()`, `hsla()`, `oklch()`, a name, or `transparent`.
+fn parse_color(s: str) -> Option<u32> {
+    if s == "transparent" { return .Some(0) }
+    if color.parse_hex(s) is .Some(c) { return .Some(c) }
+    if color.parse_rgb(s) is .Some(c) { return .Some(c) }
+    if color.parse_oklch(s) is .Some(c) { return .Some(c) }
+    if color.lookup_named(s) is .Some(c) { return .Some(c) }
+    parse_hsl(s)
+}
+
+fn parse_hsl(s: str) -> Option<u32> {
+    let open = if s.starts_with("hsla(") { 5 } else if s.starts_with("hsl(") { 4 } else { return .None }
+    if !s.ends_with(")") { return .None }
+    let body = s[open..s.len() - 1].clone().replace(",", " ").replace("/", " ").replace("deg", "")
+    let n: Vec<f64> = []
+    for word in std.text.split_views(body, " ") {
+        if word.len() == 0 { continue }
+        let percent = word.ends_with("%")
+        let .Some(v) = number(word[0..if percent { word.len() - 1 } else { word.len() }]) else { return .None }
+        n.push(if percent { v / 100.0 } else { v })
+    }
+    if n.len() < 3 || n.len() > 4 { return .None }
+    let turns = n[0] / 60.0
+    let hue = turns - 6.0 * (turns / 6.0).floor()
+    let chroma = (1.0 - (2.0 * n[2] - 1.0).abs()) * n[1]
+    let x = chroma * (1.0 - (hue - 2.0 * (hue / 2.0).floor() - 1.0).abs())
+    let (r, g, b): (f64, f64, f64) = if hue < 1.0 { (chroma, x, 0.0) } else if hue < 2.0 { (x, chroma, 0.0) } else if hue < 3.0 { (0.0, chroma, x) }
+        else if hue < 4.0 { (0.0, x, chroma) } else if hue < 5.0 { (x, 0.0, chroma) } else { (chroma, 0.0, x) }
+    let m = n[2] - chroma / 2.0
+    let a = if n.len() == 4 { n[3] } else { 1.0 }
+    .Some(((byte(r + m) * 256 + byte(g + m)) * 256 + byte(b + m)) * 256 + byte(a))
+}
+fn byte(v: f64) -> u32 { if v <= 0.0 { 0 } else if v >= 1.0 { 255 } else { (v * 255.0 + 0.5).to_u32() } }

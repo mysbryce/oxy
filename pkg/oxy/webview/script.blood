@@ -1,0 +1,40 @@
+namespace oxy.webview
+
+/// Gives every page of the app `oxy.send`, `oxy.onState` and `oxy.call`. Frames inside a page do not get it.
+const SCRIPT: str = r#"
+(() => {
+  const host = window.chrome?.webview;
+  if (window.top !== window || !host) return;
+  const waiting = new Map();
+  const page = Math.random().toString(36).slice(2);
+  let count = 0;
+  host.addEventListener("message", ({ data }) => {
+    const call = waiting.get(data?.id);
+    if (!call) return;
+    waiting.delete(data.id);
+    if ("error" in data) call.reject(new Error(data.error));
+    else call.resolve(data.answer);
+  });
+  const call = (name, args = null) => new Promise((resolve, reject) => {
+    const id = `${page}-${++count}`;
+    host.postMessage(JSON.stringify({ id, name, args }));
+    waiting.set(id, { resolve, reject });
+  });
+  const listeners = new Set();
+  let state;
+  const publish = (next) => {
+    state = next;
+    for (const listener of [...listeners]) listener(state);
+  };
+  // Sends a message to the app's `update`. The promise resolves after the new state has arrived.
+  const send = async (msg) => publish(await call("oxy.send", msg));
+  // Runs `listener` with the state now and after every change. Returns a function that stops it.
+  const onState = (listener) => {
+    listeners.add(listener);
+    if (state !== undefined) listener(state);
+    else if (listeners.size === 1) call("oxy.state").then(publish);
+    return () => { listeners.delete(listener); };
+  };
+  Object.defineProperty(window, "oxy", { value: Object.freeze({ call, send, onState }) });
+})();
+"#

@@ -1,0 +1,31 @@
+namespace oxy.native
+
+/// The page that the tests of this package look at.
+@derive(Copy, Eq) enum Msg { Flip, Go }
+
+fn text(move _s: str) -> Msg { .Go }
+
+const SHEET: Sheet = style(r##"
+/* Tags, classes, states, children and lists of selectors. */
+.card { padding: 20px 10px; color: #112233 }
+.card > p, .none { color: hsl(0, 100%, 50%) }
+.row button.quiet { background: rgb(35, 39, 46); }
+.row button.quiet:hover { background: slategray }
+input[type="checkbox"]:checked { background: #010203 }
+"##)
+
+fn page(o: Build<Msg>) -> Element<Msg> {
+    o.div(.{ className: "card wide" }, [
+        o.h1("Title"),
+        o.p("Text"),
+        o.div(.{ className: "row", flexDirection: "row" }, [
+            o.button("Plain").onClick(.Go),
+            o.button("Quiet").className("quiet").onClick(.Go),
+            o.button("Own").className("quiet").onClick(.Go).background("oklch(1 0 0)").borderRadius(14.0),
+        ]),
+        o.label(.{}, [o.input(.{ type: "checkbox", role: "switch", checked: true }).onClick(.Flip), o.span("Dark"), o.span("mode")]),
+        o.input(.{ type: "checkbox", ariaLabel: "Alone" }).onClick(.Flip),
+        o.label(.{}, [o.span("Name"), o.input(.{ placeholder: "Ann" }).onChange(text)]),
+        o.label(.{}, [o.span("Name"), o.input(.{ value: "Bob", placeholder: "Ann" }).onChange(text)]),
+    ])
+}

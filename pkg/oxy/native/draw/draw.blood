@@ -38,16 +38,7 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: Sheet, mut path: Vec<u64>, pa
         return
     }
     if tag == .Input {
-        let name = if p.ariaLabel.len() > 0 { p.ariaLabel } else if spot.name.len() > 0 { spot.name } else { p.placeholder }
-        // pkg/ui shows an empty field's name as its placeholder, so an empty field gets the placeholder as its name.
-        let shown = if p.value.len() == 0 && p.placeholder.len() > 0 { p.placeholder } else { name }
-        if e.nodes[ix].change is .Some(c) {
-            let change = e.changes[c]
-            let ink = color(l.color.normal)
-            let faint = v.style(ui.Style { color: if ink is .Some(c) { .Some(c.with_alpha(0.5)) } else { .None }, caret_ink: ink, ..paint(l) })
-            v.field(key, shown, p.value, .{ w, h, style: if p.value.len() == 0 { faint } else { style }, font: .Some(font(l)) }) { move s => change(move s) }
-            if shown != name { v.describe(0, name) }
-        } else { v.text_box(key, p.value, w, h, style) }
+        text_field(e, ix, key, spot.name, l, ui.Box { style, w, h }, mut v)
         return
     }
     if tag == .Button && e.nodes[ix].msg is .Some(m) {
@@ -94,40 +85,6 @@ fn clickable<Msg: std.Clone>(e: Element<Msg>, ix: u64, mut v: ui.View<Msg>) {
     if e.nodes[ix].msg is .Some(m) { v.on_click(e.msgs[m].clone()) }
 }
 
-/// The part of a checkbox or switch that takes clicks, keys and the screen reader. The picture goes over it.
-fn press<Msg: std.Clone>(e: Element<Msg>, input: u64, name: str, mut v: ui.View<Msg>) -> ui.Id {
-    if e.nodes[input].msg is .Some(m) {
-        let clear = v.style(ui.Style { bg: .Some(ui.Color.clear()), color: .Some(ui.Color.clear()) })
-        v.button_box("control", name, .Fill, .Fill, clear, e.msgs[m].clone())
-        v.describe_switch(e.nodes[input].props.checked)
-    }
-    v.scope_id().child("control")
-}
-
-/// The picture of a checkbox or switch.
-fn mark<Msg>(p: Props, l: Look, owner: ui.Id, mut v: ui.View<Msg>) {
-    v.stack("box", ui.Box { style: v.style(ui.Style { focus_for: owner, ..paint(l) }), w: .Fill, h: .Fill }) { mut v =>
-        v.decorative()
-        let (width, height) = (l.width ?? 0.0, l.height ?? 0.0)
-        if p.role == "switch" {
-            let edge: f32 = 4.0
-            let knob = height - 2.0 * edge
-            let left = if p.checked { width - knob - edge } else { edge }
-            v.col("rail", ui.Box { pad: ui.Insets { left, top: edge, right: width - knob - left, bottom: edge }, w: .Fill, h: .Fill }) { mut v =>
-                let round = v.style(ui.Style { corners: .Capsule, bg: color(l.color.normal), transition: .Curve(ui.motion.SNAP.enter) })
-                v.rect("knob", ui.Box { style: round, w: ui.Sizing.fixed(knob), h: ui.Sizing.fixed(knob) })
-            }
-        } else if p.checked {
-            v.system_symbol_styled("check", "checkmark", height, height * 0.65, 2, .Color { color: color(l.color.normal) ?? ui.Color.clear() }, ui.StyleId.none())
-        }
-    }
-}
-
-/// The first checkbox or switch inside the element at `ix`.
-fn toggle_in<Msg>(e: Element<Msg>, ix: u64) -> Option<u64> {
-    for at in ix + 1..ix + e.nodes[ix].size { if e.nodes[at].tag == .Input && e.nodes[at].props.type == "checkbox" { return .Some(at) } }
-    .None
-}
 /// All the text inside the element at `ix`.
 fn words<Msg>(e: Element<Msg>, ix: u64) -> str {
     let out = ""
@@ -138,18 +95,4 @@ fn words<Msg>(e: Element<Msg>, ix: u64) -> str {
         out.push(text)
     }
     move out
-}
-
-fn color(rgba: Option<u32>) -> Option<ui.Color> { if rgba is .Some(c) { .Some(ui.Color.from_rgb(c / 256, (c % 256).to_f32() / 255.0)) } else { .None } }
-fn font(l: Look) -> ui.Font {
-    ui.Font.sized(l.fontSize, if l.fontWeight >= 700.0 { ui.FACE_BOLD } else if l.fontWeight >= 600.0 { ui.FACE_SEMIBOLD } else if l.fontWeight >= 500.0 { ui.FACE_MEDIUM } else { ui.FACE_REGULAR })
-}
-fn paint(l: Look) -> ui.Style {
-    ui.Style {
-        pad: l.padding, radius: l.borderRadius, border_w: l.borderWidth, font: font(l)
-        bg: color(l.background.normal), hover_bg: color(l.background.hover), pressed_bg: color(l.background.active)
-        color: color(l.color.normal), hover_color: color(l.color.hover), pressed_color: color(l.color.active)
-        border: color(l.borderColor.normal), hover_border: color(l.borderColor.hover), pressed_border: color(l.borderColor.active)
-        opacity: l.opacity, hover_opacity: l.hoverOpacity, pressed_opacity: l.activeOpacity
-    }
 }

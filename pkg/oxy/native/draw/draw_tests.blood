@@ -1,0 +1,14 @@
+namespace oxy.native
+
+test "a screen reader hears each control's name, kind and state" {
+    let shell = ui.FakeShell {}
+    let w = ui.Scene.open<Msg>(64, 400.0, 600.0)
+    let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v => show(page(Build {}), SHEET, mut v) })
+    let card = ui.key("0").child("0")
+    assert w.a11y.speak(card.child("0")) == "Title, text"
+    assert w.a11y.speak(card.child("2").child("0")) == "Plain, button"
+    assert w.a11y.speak(card.child("3").child("control")) == "Dark mode, switch, checked"
+    assert w.a11y.speak(card.child("4").child("control")) == "Alone, switch"
+    assert w.a11y.speak(card.child("5").child("1")) == "Ann, text field, Name"
+    assert w.a11y.speak(card.child("6").child("1")) == "Name, text field, Bob"
+}
