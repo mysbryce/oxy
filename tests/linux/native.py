@@ -51,7 +51,7 @@ def run():
         click("Outline"), wait_text("one was: Outline")
         for keys, name in (("Tab",), "Ghost"), (("shift+Tab",), "Outline"), (("shift+Tab",), "Secondary"):
             start("xdotool", "key", *keys), time.sleep(0.3), start("xdotool", "key", "Return"), wait_text(f"one was: {name}")
-        click("Panels"), click("File"), wait_text("Ctrl+N")
+        click("Panels"), click("File"), wait_text("Close")
         start("xdotool", "key", "Left"), wait_text("Clipboard")
         start("xdotool", "key", "Escape"), wait_gone("Clipboard")
         drag(435, 200, -100, 0), wait_text("300 wide")
