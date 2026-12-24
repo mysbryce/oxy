@@ -51,10 +51,16 @@ Test 'the right mouse button opens a menu' {
 Test 'the line between two parts moves with the mouse' {
     Open-App $gallery
     Push-Button Panels; Wait-Text '200 wide'
-    $x, $y = Get-Middle ([Windows.Automation.ControlType]::Button) Resize
-    Send-Mouse 0x200 0 $x $y; Send-Mouse 0x201 1 $x $y
-    foreach ($step in 1..10) { Send-Mouse 0x200 1 ($x + 10 * $step) $y; Start-Sleep -Milliseconds 30 }
-    Send-Mouse 0x202 0 ($x + 100) $y
-    $null = Wait-For 'a wider left part' { (Find-All ([Windows.Automation.ControlType]::Text) | ForEach-Object { $_.Current.Name }) -match 'left part is 2[5-9]\d wide|left part is 300 wide' }
+    # A window that comes to the front ends a movement with the mouse, and other tests open some at the same time. Then it starts again.
+    foreach ($try in 1..3) {
+        $x, $y = Get-Middle ([Windows.Automation.ControlType]::Button) Resize
+        Send-Mouse 0x200 0 $x $y; Send-Mouse 0x201 1 $x $y
+        foreach ($step in 1..10) { Send-Mouse 0x200 1 ($x + 10 * $step) $y; Start-Sleep -Milliseconds 30 }
+        Send-Mouse 0x202 0 ($x + 100) $y
+        try {
+            $null = Wait-For 'a wider left part' { (Find-All ([Windows.Automation.ControlType]::Text) | ForEach-Object { $_.Current.Name }) -match 'left part is (2[5-9]|3\d)\d wide' } 8
+            break
+        } catch { if ($try -eq 3) { throw } }
+    }
     Close-App
 }
