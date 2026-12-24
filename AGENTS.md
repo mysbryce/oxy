@@ -77,6 +77,8 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - `pkg/oxy/webview/win/webview2/`: Microsoft's WebView2 SDK files, unchanged. They stay in the repository because Blood has no build hooks, so app developers would otherwise need a setup step. Its `README.md` has the version and the update steps.
 - `tests/windows.ps1`: drives the example apps through UI Automation. `.avrea/workflows/ci.yml` runs it after `check`, `lint` and `test`, on the same screen as `test`, on every pull request. Everything reaches `main` through a pull request that has passed, never through a direct push. To try something before that, push it to a branch whose name ends in `-trial`; `windows-trial` runs only Windows. [Avrea CI](https://docs.avrea.com/avrea-ci/) runs that file, not GitHub Actions, so do not add workflows under `.github/workflows/`.
 - `tests/linux.py`: the same for Linux, on a virtual screen. It reads the windows from pictures, because `pkg/ui` has no accessibility on Linux yet. `tests/linux/own_ui.sh` works around blood#229 for CI: it copies the downloaded `ui` into the workspace, where Blood accepts it. It changes the manifests, so do not run it in a folder with work in it. Delete it when Blood is fixed.
+- `site/`: the docs website. `main.blood` makes it from the Markdown in `content/`, without other tools. Its output, `site/out/`, is the branch `gh-pages`, which GitHub Pages shows at `oxy.bloodpkgs.org`. We cannot use GitHub Actions, so publish it by hand after a merge: `bash site/publish.sh`.
+- **The pages of the website** are the docs for people who use Oxy, so change them together with the API. The English page is the original. A translation has the same headings in the same order, and `[code]` in place of each code block, so code exists only once. `site_tests.blood` compares them. After a change to an English page, change the other languages too.
 - `examples/counter`: one app in both front ends. `app/` is shared, and `native/` and `webview/` are separate packages because Blood allows one entry point per package.
 - `examples/components`: every component of the native front end, one file for each page.
 - `examples/desktop`: every desktop feature, in one app with both front ends, laid out like `examples/counter`.
@@ -127,6 +129,13 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
   files/             package `oxy.files`: keeps file names from a page inside a folder, no C code
   cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `run.blood` (`dev` and `test`), `build.blood`, one file for each kind of package (`msi`, `setup`, `deb`, `tar`, `zip`), `update.blood` (`oxy key`, and signing), `pack.blood` (what they share), `link.blood`, `types.blood` (the TypeScript types of the app, with `typing.blood`, which turns one Blood type into TypeScript), `template.blood` (the files of a new app, with `native_app.blood`, `webview_app.blood` and `agents.blood`)
 examples/            one folder for each example app
+site/                package `site`, the docs website
+  main.blood         reads the pages of every language, and writes the website
+  languages.blood    the languages, and the menu
+  markdown.blood     the part of Markdown that the pages use, with `code.blood`, which colors code
+  frame.blood        what every page has. `home.blood` is the first page, and `docs.blood` all others
+  content/           one folder for each language: its pages, and `words.json` for everything else
+  assets/            style, script, fonts, pictures and icons. An icon has the name of its page
 tests/attacked/      the app that the `bridge` and `leaks` tests attack. It takes its page and websites as arguments
 brand/               draws the logo and the banner: `blood run brand.main`. It also writes the icon of new apps into `pkg/oxy/cli/icon.blood`
 tests/updates/       the app that updates itself in the tests, for both systems
@@ -150,7 +159,7 @@ Keep it this way:
 ```sh
 blood pkg fetch                      # once in a fresh clone, and after package.lock changes
 blood check                          # typecheck and ownership
-blood lint pkg examples              # without a path it also lints downloaded packages; --fix applies fixes
+blood lint pkg examples site         # without a path it also lints downloaded packages; --fix applies fixes
 blood test                           # all tests; some open windows for a moment
 blood test path/to/foo_tests.blood   # one file
 blood test -k "part of test name"    # one test, by name filter; no match exits 2
@@ -162,6 +171,7 @@ blood run counter.native.main        # the shared example, native; `counter.webv
 blood run webview.main               # opens the webview example; run webview examples from the repository root
 blood build oxy.cli.main -o oxy.exe  # the `oxy` command
 blood build <pkg>.main -o app.exe    # add --release for an optimized build
+blood run site.main                  # make the docs website in site/out
 ```
 
 `blood fmt` is not implemented.

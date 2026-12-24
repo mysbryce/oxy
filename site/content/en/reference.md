@@ -1,0 +1,57 @@
+# Reference
+
+## The oxy command
+
+| Command | What it does |
+|---|---|
+| `oxy new NAME` | makes a native app in the folder `NAME` |
+| `oxy new NAME --webview` | makes an app that shows a web page |
+| `oxy dev` | runs the app until its window closes |
+| `oxy test` | runs the tests, and `oxy test -k NAME` only some of them |
+| `oxy build` | makes the release version and its installers |
+| `oxy build KIND` | makes only one: `setup`, `msi`, `deb`, `portable` or `folder` |
+| `oxy installer` | puts the window of the installer into the app, to change it |
+| `oxy key` | makes the key that signs new versions |
+
+## oxy.json
+
+Paths start at the folder of this file.
+
+| Name | What it is |
+|---|---|
+| `title` | the name that people see |
+| `publisher` | who made it |
+| `description` | what it does, in one line |
+| `links` | the start of links that open the app, such as `my-app` |
+| `updates` | the address of new versions, from `oxy key` |
+| `key` | the public half of your key, from `oxy key` |
+| `page` | the folder with the finished page |
+| `dev` | the command that starts the web tool's server |
+| `devUrl` | the address of that server |
+| `build` | the command that makes the finished page |
+| `types` | the file for the TypeScript types, which ends in `.d.ts` |
+
+The last five are only for webview apps.
+
+## oxy.Window
+
+| Field | Without it | What it is |
+|---|---|---|
+| `id` | needed | names the app's data folder. Keep it equal to the name in `package.blood` |
+| `title` | needed | the text in the title bar |
+| `width`, `height` | 800, 600 | the size at the first start, in points |
+| `title_bar` | `true` | `false` hides the system's title bar |
+| `transparent` | `false` | shows what is behind the window |
+| `one_window` | `true` | `false` opens another window when the app starts again |
+| `websites` | none | the websites that a page may reach |
+
+## Look something up
+
+Blood knows every function of the version that your app uses:
+
+```sh
+blood map --sig 'oxy.*'
+blood show oxy.desktop.open_file
+```
+
+All of this website in one file, for an AI agent: [llms-full.txt](llms-full.txt).

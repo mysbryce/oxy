@@ -1,0 +1,47 @@
+# Oxy をインストールする
+
+Oxy は `oxy` というコマンド 1 つと、アプリが自動でダウンロードするいくつかの Blood パッケージからできています。Blood と C コンパイラーが必要です。
+
+> Blood はプレアルファの初期段階で、頻繁に変わります。Oxy が動くのはバージョン 0.0.22 です。必ずこのバージョンを使ってください。
+
+## 必要なもの
+
+::: windows
+- Windows 10 または 11 (64 ビット)
+- Blood 0.0.22。[Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md) の手順でインストールします
+- Clang 16 以降と、C++ ワークロードおよび Windows SDK を含む Visual Studio Build Tools
+
+webview アプリが使う WebView2 は、Windows に最初から入っています。
+:::
+::: linux
+- Ubuntu 24.04 か、それに近いシステム
+- Blood 0.0.22。[Blood の README](https://github.com/anomalyco/blood#readme) の手順でインストールします
+- Clang と、webview の開発用ファイル:
+
+[code]
+
+[Blood の不具合](https://github.com/anomalyco/blood/issues/229)のため、ネイティブアプリはまだ Linux でビルドできません。webview アプリはビルドできます。Fedora はまだ使えません。
+:::
+::: macos
+Oxy はまだ macOS で動きません。ページには WKWebView、ネイティブアプリには Metal を使って対応する予定です。
+:::
+
+## コマンドを用意する
+
+`oxy` をソースからビルドし、できたプログラムを `PATH` の通ったフォルダーに置きます。Linux では `.exe` を付けません。
+
+[code]
+
+## 動作を確かめる
+
+[code]
+
+カウンターのある小さなウィンドウが開きます。初回は Blood がすべてをビルドするので、時間がかかります。
+
+## 動かないとき
+
+| 表示される内容 | 対処 |
+|---|---|
+| `refused external package "ui"` | Visual Studio が `Program Files` の外にあります。Visual Studio の Developer PowerShell を使ってください。 |
+| `There is no package.blood here` | 先にアプリのフォルダーへ移動してください。 |
+| アプリに `libwebkitgtk` が必要と出る | 上の一覧にあるパッケージをインストールしてください。 |

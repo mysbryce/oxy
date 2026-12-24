@@ -1,0 +1,66 @@
+# Draw a native window
+
+A native window is a tree of elements. `view` makes the whole tree from the state, and Oxy draws it on the graphics card, with no browser in between.
+
+```blood
+fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    o.div(.{ className: "card" }, [
+        o.h1("Count: ${s.count}"),
+        o.button("Add").onClick(.Add),
+    ])
+}
+```
+
+## Elements and props
+
+Elements have the names of HTML, and props have the names of React. Text comes first, then the props, then the children. Every prop also works as a call, so these two lines are the same:
+
+```blood
+o.button("Add", .{ className: "quiet", borderRadius: 6.0 }).onClick(.Add)
+o.button("Add").className("quiet").borderRadius(6.0).onClick(.Add)
+```
+
+| Kind | Elements |
+|---|---|
+| Boxes | `div`, `ul`, `li`, `hr` |
+| Text | `h1`, `h2`, `h3`, `p`, `span`, `label`, `code`, `kbd`, `a` |
+| Controls | `button`, `input`, `select`, `option` |
+| Tables | `table`, `tr`, `th`, `td` |
+| More | `details`, `summary`, `dialog`, `popover`, `progress`, `i` for symbols, `canvas` |
+
+[Components](components.md) has everything that is made of these.
+
+## Events
+
+An event sends a message. For what a person types or picks, give the name of a message that takes text:
+
+```blood
+o.input(.{ value: s.name.clone(), placeholder: "Your name" }).onChange(Msg.Rename)
+```
+
+`view` only reads the state, so text that goes into an element needs `.clone()`.
+
+## Lists
+
+Make the children in a loop. Give each one a `key`, so that Oxy knows which is which when the list changes:
+
+```blood
+let rows: Vec<oxy.native.Element<Msg>> = []
+for task in s.tasks { rows.push(o.li(.{ key: task.clone() }, [o.span(task.clone())])) }
+o.ul(.{}, rows)
+```
+
+## Your own drawing
+
+```blood
+fn draw(mut c: oxy.native.Canvas) {
+    c.fillStyle = "#4a7ff2"
+    c.fillRect(0.0, 0.0, 50.0, 80.0)
+}
+```
+
+`o.canvas(draw, .{ width: 200.0, height: 80.0 }, [])` shows it, and the elements in its list are in front of it.
+
+## Screen readers
+
+A control's name is its words or its `label`. A button with only a symbol needs one: `.ariaLabel("Remove Milk")`. Tests find controls by the same name.

@@ -4,6 +4,10 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+### Added
+
+- The docs have a website, [oxy.bloodpkgs.org](https://oxy.bloodpkgs.org/), in English, Thai, Japanese, Chinese and Spanish.
+
 ## 0.7.8 - 2026-12-24
 
 Not published yet.

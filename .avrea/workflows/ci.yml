@@ -65,7 +65,7 @@ jobs:
         run: blood check
 
       - name: Lint
-        run: blood lint pkg examples
+        run: blood lint pkg examples site
 
       # `blood test` opens windows too, so both need the screen that this task gets.
       - name: Test

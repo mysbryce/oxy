@@ -1,0 +1,64 @@
+# Use the system
+
+`oxy.desktop` has what a page or a window cannot do by itself: files, notifications, menus, the tray and more. Both front ends use the same functions, and new apps can call them right away from `update`.
+
+```blood
+fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
+    match msg {
+        .Copy => oxy.desktop.write_clipboard(s.text) catch { e => oxy.desktop.log(WINDOW, "$e") }
+    }
+}
+```
+
+Most of them can fail, so say what happens then, as `catch` does here.
+
+## What there is
+
+| For | Functions |
+|---|---|
+| Ask for a file or a folder | `open_file`, `open_folder`, `save_file` |
+| Keep settings until the next start | `save_settings`, `load_settings` |
+| Keep a password or a token, encrypted | `save_secret`, `load_secret`, `delete_secret` |
+| Clipboard | `write_clipboard`, `read_clipboard` |
+| Open something in another program | `open_link`, `open_path` |
+| A shortcut that works in every program | `shortcut`, `remove_shortcut` |
+| Menus and the tray | `set_menu`, `show_menu`, `set_tray` |
+| Start when the person signs in | `start_with_computer`, `starts_with_computer` |
+| Notifications and a log file | `notify`, `log` |
+| Buttons of your own title bar | `minimize`, `toggle_maximize`, `close` |
+
+`blood show oxy.desktop.open_file` explains one of them.
+
+## Ask for a file
+
+```blood
+.Open => {
+    let picked = oxy.desktop.open_file(.{ extensions: ["txt", "md"] }) catch { _ => .None }
+    if picked is .Some(path) { s.path = path.clone() }
+}
+```
+
+The app waits until the person answers. `.None` means that they cancelled.
+
+## Menus
+
+A menu is a list of lines, and each one sends a message:
+
+```blood
+oxy.desktop.set_menu([
+    oxy.desktop.submenu("File", [
+        oxy.desktop.item("Save", Msg.Save)
+        oxy.desktop.item("Large text", Msg.Large).checked(s.large)
+        oxy.desktop.separator()
+        oxy.desktop.item("Quit", Msg.Quit)
+    ])
+])?
+```
+
+`show_menu` takes the same lines and opens them at the mouse. `set_tray(WINDOW, lines)` puts them on an icon in the tray. After a change to a check mark, call the function again.
+
+## Differences on Linux
+
+- Shortcuts work only with X11, because Wayland does not allow them.
+- Secrets need a keyring, such as GNOME Keyring or KWallet. Without one, `save_secret` fails and saves nothing.
+- GNOME shows tray icons only with its AppIndicator extension. Ubuntu has it.

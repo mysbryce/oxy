@@ -1,0 +1,54 @@
+# 参考
+
+## oxy 命令
+
+| 命令 | 作用 |
+|---|---|
+| `oxy new NAME` | 在 `NAME` 文件夹里创建原生应用 |
+| `oxy new NAME --webview` | 创建显示网页的应用 |
+| `oxy dev` | 运行应用，直到窗口关闭 |
+| `oxy test` | 运行测试，`oxy test -k NAME` 只运行其中一部分 |
+| `oxy build` | 生成正式版和安装程序 |
+| `oxy build KIND` | 只生成一种：`setup`、`msi`、`deb`、`portable` 或 `folder` |
+| `oxy installer` | 把安装程序的窗口放进应用里，方便修改 |
+| `oxy key` | 生成给新版本签名的密钥 |
+
+## oxy.json
+
+路径从这个文件所在的文件夹算起。
+
+| 名称 | 含义 |
+|---|---|
+| `title` | 用户看到的名称 |
+| `publisher` | 开发者 |
+| `description` | 用一行说明应用的用途 |
+| `links` | 打开应用的链接的开头部分，例如 `my-app` |
+| `updates` | 新版本的地址，由 `oxy key` 给出 |
+| `key` | 公钥，由 `oxy key` 给出 |
+| `page` | 存放最终网页的文件夹 |
+| `dev` | 启动 Web 工具服务器的命令 |
+| `devUrl` | 该服务器的地址 |
+| `build` | 生成最终网页的命令 |
+| `types` | 存放 TypeScript 类型的文件，以 `.d.ts` 结尾 |
+
+最后五项只用于 webview 应用。
+
+## oxy.Window
+
+| 字段 | 默认值 | 含义 |
+|---|---|---|
+| `id` | 必填 | 应用数据文件夹的名称，要和 `package.blood` 里的名称一致 |
+| `title` | 必填 | 标题栏上的文字 |
+| `width`, `height` | 800, 600 | 第一次启动时的大小，单位是点 |
+| `title_bar` | `true` | 设为 `false` 会隐藏系统的标题栏 |
+| `transparent` | `false` | 露出窗口后面的内容 |
+| `one_window` | `true` | 设为 `false` 时，再次启动应用会打开另一个窗口 |
+| `websites` | 无 | 网页可以访问的网站 |
+
+## 查找更多信息
+
+Blood 知道应用所用版本的每一个函数：
+
+[code]
+
+整个网站合成一个文件，供 AI 智能体阅读（英文）：[llms-full.txt](../llms-full.txt)。

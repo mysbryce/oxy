@@ -1,0 +1,44 @@
+# Usa el sistema
+
+`oxy.desktop` ofrece lo que una página o una ventana no puede hacer por sí sola: archivos, notificaciones, menús, la bandeja y más. Los dos front ends usan las mismas funciones, y una app nueva puede llamarlas directamente desde `update`.
+
+[code]
+
+La mayoría puede fallar, así que indica qué pasa en ese caso, como hace `catch` aquí.
+
+## Qué hay
+
+| Para | Funciones |
+|---|---|
+| Pedir un archivo o una carpeta | `open_file`, `open_folder`, `save_file` |
+| Guardar ajustes hasta la próxima vez | `save_settings`, `load_settings` |
+| Guardar una contraseña o un token cifrados | `save_secret`, `load_secret`, `delete_secret` |
+| Portapapeles | `write_clipboard`, `read_clipboard` |
+| Abrir algo en otro programa | `open_link`, `open_path` |
+| Un atajo que funciona en cualquier programa | `shortcut`, `remove_shortcut` |
+| Menús y bandeja | `set_menu`, `show_menu`, `set_tray` |
+| Arrancar al iniciar sesión | `start_with_computer`, `starts_with_computer` |
+| Notificaciones y un archivo de registro | `notify`, `log` |
+| Botones de tu propia barra de título | `minimize`, `toggle_maximize`, `close` |
+
+`blood show oxy.desktop.open_file` explica una de ellas.
+
+## Pide un archivo
+
+[code]
+
+La app espera hasta que la persona responde. `.None` significa que ha cancelado.
+
+## Menús
+
+Un menú es una lista de líneas, y cada una envía un mensaje:
+
+[code]
+
+`show_menu` recibe las mismas líneas y las abre donde está el ratón. `set_tray(WINDOW, lines)` las pone en un icono de la bandeja. Cuando cambie una marca de verificación, vuelve a llamar a la función.
+
+## Diferencias en Linux
+
+- Los atajos solo funcionan con X11, porque Wayland no los permite.
+- Los secretos necesitan un llavero, como GNOME Keyring o KWallet. Sin él, `save_secret` falla y no guarda nada.
+- GNOME solo muestra iconos en la bandeja con su extensión AppIndicator. Ubuntu ya la incluye.

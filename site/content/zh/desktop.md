@@ -1,0 +1,44 @@
+# 使用系统功能
+
+`oxy.desktop` 提供网页或窗口自己做不到的功能，例如文件、通知、菜单和托盘。两种前端使用同一套函数，新建的应用可以直接在 `update` 里调用。
+
+[code]
+
+大多数函数都可能失败，所以要像这里的 `catch` 一样，写明失败后怎么办。
+
+## 有哪些功能
+
+| 用途 | 函数 |
+|---|---|
+| 让用户选择文件或文件夹 | `open_file`, `open_folder`, `save_file` |
+| 把设置留到下次启动 | `save_settings`, `load_settings` |
+| 加密保存密码或令牌 | `save_secret`, `load_secret`, `delete_secret` |
+| 剪贴板 | `write_clipboard`, `read_clipboard` |
+| 用其他程序打开 | `open_link`, `open_path` |
+| 在任何程序里都有效的快捷键 | `shortcut`, `remove_shortcut` |
+| 菜单和托盘 | `set_menu`, `show_menu`, `set_tray` |
+| 登录系统时自动启动 | `start_with_computer`, `starts_with_computer` |
+| 通知和日志文件 | `notify`, `log` |
+| 自制标题栏上的按钮 | `minimize`, `toggle_maximize`, `close` |
+
+想了解其中一个函数，可以运行 `blood show oxy.desktop.open_file`。
+
+## 让用户选择文件
+
+[code]
+
+应用会一直等到用户选完。`.None` 表示用户取消了。
+
+## 菜单
+
+菜单是一组行，每一行发送一条消息：
+
+[code]
+
+`show_menu` 接收同样的行，在鼠标位置打开菜单。`set_tray(WINDOW, lines)` 把它们放到托盘图标上。勾选状态变化后，要再调用一次。
+
+## Linux 上的差别
+
+- 快捷键只能在 X11 上使用，因为 Wayland 不允许。
+- 保存机密需要密钥环，例如 GNOME Keyring 或 KWallet。没有密钥环时，`save_secret` 会失败，而且什么都不保存。
+- GNOME 要有 AppIndicator 扩展才会显示托盘图标。Ubuntu 已经自带。
