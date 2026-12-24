@@ -23,6 +23,7 @@ Están en la carpeta `release`, que en una app con webview se encuentra dentro d
 
 En Windows, pon `setup.exe` en tu sitio web. Muestra una ventana, instala la app solo para esa persona y la abre, así que nadie necesita ser administrador. El `.msi` contiene la misma app y está pensado para empresas que la instalan en muchos equipos.
 
+> [!NOTE]
 > Oxy todavía no firma los archivos, así que Windows avisa antes de abrir una app que no conoce.
 
 ## Diseña la ventana del instalador

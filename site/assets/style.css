@@ -1,6 +1,6 @@
-@font-face { font-family: Geist; font-weight: 400 600; font-display: swap; src: url("fonts/Geist.woff2") format("woff2") }
-@font-face { font-family: "Geist Mono"; font-weight: 400 500; font-display: swap; src: url("fonts/GeistMono.woff2") format("woff2") }
-@font-face { font-family: Doto; font-weight: 900; font-display: swap; src: url("fonts/Doto.woff2") format("woff2") }
+@font-face { font-family: Geist; font-weight: 400 600; font-display: optional; src: url("fonts/Geist.woff2") format("woff2") }
+@font-face { font-family: "Geist Mono"; font-weight: 400 500; font-display: optional; src: url("fonts/GeistMono.woff2") format("woff2") }
+@font-face { font-family: Doto; font-weight: 900; font-display: optional; src: url("fonts/Doto.woff2") format("woff2") }
 
 :root {
   color-scheme: dark;
@@ -16,6 +16,7 @@
   --primary-pressed: #0E2775;
   --accent: #4A7FF2;
   --accent-soft: #A9C1F5;
+  --warning: #E8B768;
   --sans: Geist, "Segoe UI", system-ui, "Noto Sans", sans-serif;
   --mono: "Geist Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
   --title: 900 1em/1.05 Doto, var(--sans);
@@ -29,7 +30,7 @@
 
 * { box-sizing: border-box; margin: 0 }
 .icon { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round }
-html { background: var(--bg); scroll-padding-top: 24px }
+html { background: var(--bg); scroll-padding-top: 80px; scrollbar-gutter: stable }
 body { color: var(--text); font: 16px/26px var(--sans); padding-bottom: 88px }
 :is(:lang(th), :lang(ja), :lang(zh)) body, :is(:lang(th), :lang(ja), :lang(zh)) article { line-height: 28px }
 .wrap { max-width: 1312px; margin: 0 auto; padding: 0 24px }
@@ -39,7 +40,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 code, pre { font-family: var(--mono); font-size: .875em }
 .muted { color: var(--text-muted) }
 :focus-visible, .seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px }
-[hidden] { display: none !important }
+[hidden], html:not([data-os]) #os { display: none !important }
+[data-os=windows] [data-for]:not([data-for=windows]), [data-os=linux] [data-for]:not([data-for=linux]), [data-os=macos] [data-for]:not([data-for=macos]) { display: none }
 .skip { position: absolute; left: -999px }
 .skip:focus { left: 16px; top: 16px; z-index: 20; padding: 8px 14px; background: var(--primary); color: var(--text); border-radius: 6px }
 
@@ -113,10 +115,12 @@ code, pre { font-family: var(--mono); font-size: .875em }
 .seg input:checked + span { background: var(--primary); color: var(--text) }
 
 /* A page of the docs */
-.page { margin-top: 24px }
-.docs { display: grid; grid-template-columns: 244px minmax(0, 1fr) 220px }
+.page { margin-top: 24px; min-height: calc(100vh - 112px); overflow: visible }
+/* The bar, the menu and the names on the right stay where they are, on every page and at every height. The shadow hides the text that scrolls behind the bar. */
+.page > header { position: sticky; top: 24px; z-index: 3; height: 39px; margin: -1px -1px 0; border: 1px solid var(--divider); border-radius: var(--win-radius) var(--win-radius) 0 0; box-shadow: 0 0 0 40px var(--bg); clip-path: inset(-24px 0 0) }
+.docs { flex: 1; display: grid; grid-template-columns: 244px minmax(0, 1fr) 220px }
 .menu { border-right: 1px solid var(--divider) }
-.menu > div { position: sticky; top: 0; max-height: calc(100vh - 56px); overflow-y: auto; padding: 14px 10px 28px }
+.menu > div { position: sticky; top: 63px; max-height: calc(100vh - 152px); overflow-y: auto; padding: 14px 10px 28px }
 .menu h2, aside h2 { padding: 0 10px; font-size: 12px; font-weight: 500; line-height: 20px; color: var(--text-muted) }
 .menu h2 { display: flex; align-items: center; gap: 10px; margin: 16px 0 4px }
 .menu h2::after { content: ""; flex: 1; height: 1px; background: var(--divider) }
@@ -124,7 +128,7 @@ code, pre { font-family: var(--mono); font-size: .875em }
 .menu a { position: relative; display: flex; gap: 10px; padding: 5px 10px; border-radius: 6px; font-size: 13.5px; line-height: 20px; color: var(--text-muted); text-decoration: none }
 .menu .icon { flex: none; margin-top: 2px }
 .menu a:hover { color: var(--text); background: var(--raised) }
-.menu a[aria-current] { color: var(--text); font-weight: 500; background: var(--raised) }
+.menu a[aria-current] { color: var(--text); background: var(--raised) }
 .menu a[aria-current] .icon { color: var(--accent) }
 /* The dots of the first page, which fade in from the right. */
 .menu a[aria-current]::after { content: ""; position: absolute; inset: 1px; border-radius: 5px; background: radial-gradient(circle at 1.5px 1.5px, var(--primary-hover) 1px, transparent 1.2px) 0 0 / 4px 4px; mask-image: linear-gradient(to left, #000, transparent 45%); -webkit-mask-image: linear-gradient(to left, #000, transparent 45%); pointer-events: none }
@@ -132,13 +136,13 @@ code, pre { font-family: var(--mono); font-size: .875em }
 .menu .open::after { content: " +"; color: var(--accent) }
 .menu .open[aria-expanded=true]::after { content: " -" }
 aside { padding: 22px 10px }
-aside > div { position: sticky; top: 20px }
+aside > div { position: sticky; top: 85px }
 /* A line beside the names. page.js moves its blue part along with what is on the screen. */
 aside ul { position: relative; margin: 10px 0 0 10px }
 aside ul::before, aside ul::after { content: ""; position: absolute; left: 0; width: 1px; height: 100%; background: var(--divider) }
 aside ul::before { top: 0 }
 aside ul::after { top: var(--from, 0); left: -.5px; width: 2px; height: var(--length, 0); border-radius: 1px; background: var(--accent) }
-@media (prefers-reduced-motion: no-preference) { aside ul::after { transition: top .12s ease-out, height .12s ease-out } aside a { transition: color .12s } }
+@media (prefers-reduced-motion: no-preference) { aside .moves::after { transition: top .12s ease-out, height .12s ease-out } aside .moves a { transition: color .12s } }
 aside a { display: block; padding: 4px 14px; font-size: 13px; line-height: 20px; color: var(--text-muted); text-decoration: none }
 aside a:hover, aside a.seen { color: var(--text) }
 article { padding: 36px 44px 44px; min-width: 0; max-width: 860px }
@@ -156,7 +160,13 @@ article li::marker { color: var(--accent) }
 article :is(p, li, td, th) code, .pad code, .features code { color: var(--accent-soft); overflow-wrap: anywhere }
 article strong { font-weight: 600 }
 article img { display: block; max-width: 100%; height: auto; border: 1px solid var(--divider); border-radius: 8px }
-.note { padding: 14px 18px; background: var(--raised); border-radius: 8px }
+.alert { --tone: var(--accent); position: relative; display: flex; gap: 14px; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--tone) 34%, var(--divider)); border-radius: 8px; background: color-mix(in srgb, var(--tone) 7%, var(--surface)); overflow: hidden }
+.alert.warning { --tone: var(--warning) }
+.alert::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 1.5px 1.5px, var(--tone) 1px, transparent 1.2px) 0 0 / 5px 5px; opacity: .3; mask-image: linear-gradient(to left, #000, transparent 38%); -webkit-mask-image: linear-gradient(to left, #000, transparent 38%) }
+.alert > * { position: relative }
+.alert .icon { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--tone) }
+.alert strong { display: block; margin-bottom: 2px; font-size: 14px; font-weight: 600; color: var(--tone) }
+.alert p { font-size: 15px; line-height: 24px }
 .scroll { overflow-x: auto }
 table { width: 100%; border-collapse: collapse }
 th:first-child, td:first-child { min-width: 5.5em }
@@ -173,13 +183,21 @@ thead th { border: 0; color: var(--text-muted) }
 /* Code */
 pre { padding: 16px 20px; overflow-x: auto; font-size: 13px; line-height: 22px; tab-size: 4 }
 pre code { font-size: inherit }
-.code { position: relative; background: var(--bg); border: 1px solid var(--divider); border-radius: 8px }
-.code button { position: absolute; top: 7px; right: 7px; padding: 7px; border: 1px solid transparent; border-radius: 6px; color: var(--text-muted); background: var(--bg) }
-.code button:hover { color: var(--text); border-color: var(--divider); background: var(--raised) }
-.code button.copied { color: var(--accent) }
-.k { color: var(--accent) }
-.s { color: var(--accent-soft) }
-.c, .p { color: var(--text-muted) }
+.code { background: var(--bg); border: 1px solid var(--divider); border-radius: 8px; overflow: hidden }
+.bar { display: flex; align-items: center; gap: 9px; height: 38px; padding: 0 6px 0 16px; font: 12px var(--mono); color: var(--text-muted); background: var(--raised); border-bottom: 1px solid var(--divider) }
+.bar > .icon { width: 14px; height: 14px; color: var(--accent) }
+.bar button { margin-left: auto; padding: 6px; border-radius: 6px; color: var(--text-muted) }
+.bar button:hover { color: var(--text); background: var(--divider) }
+.bar button.copied { color: var(--accent) }
+/* Code: `code.blood` says what each class is. */
+.k, .g { color: #6F9BFF }
+.f { color: #7FD0FF }
+.t { color: #B8A3FF }
+.s { color: #93DDB9 }
+.n { color: #F0B884 }
+.m { color: #A9C1F5 }
+.p { color: #7F8896 }
+.c { color: #7A8290 }
 
 /* The bar at the bottom */
 .taskbar { position: fixed; inset: auto 0 0; z-index: 10; display: flex; align-items: center; gap: 24px; height: 56px; padding: 0 16px; background: var(--surface); border-top: 1px solid var(--divider) }
@@ -212,6 +230,7 @@ pre code { font-size: inherit }
   .features { grid-template-columns: minmax(0, 1fr) }
   .docs { grid-template-columns: minmax(0, 1fr) }
   .menu { border-right: 0; border-bottom: 1px solid var(--divider) }
+  .page > header { position: static; box-shadow: none }
   .menu > div { position: static; max-height: none }
   .menu .open:not([hidden])[aria-expanded=false] + div { display: none }
   article { padding: 26px 18px }

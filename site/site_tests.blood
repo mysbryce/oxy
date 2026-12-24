@@ -52,3 +52,11 @@ test "every link inside the docs leads to a page" {
         std.test.assert_eq("links that lead nowhere", wrong, "")
     }
 }
+
+test "code gets a color for each kind of word" {
+    assert colored("fn a(s: State) { b(6.0) } // x", "blood") == "<span class=\"k\">fn</span> <span class=\"f\">a</span><span class=\"p\">(</span><span class=\"m\">s</span><span class=\"p\">:</span> <span class=\"t\">State</span><span class=\"p\">)</span> <span class=\"p\">{</span> <span class=\"f\">b</span><span class=\"p\">(</span><span class=\"n\">6.0</span><span class=\"p\">)</span> <span class=\"p\">}</span> <span class=\"c\">// x</span>"
+    assert colored("\"n: $${s}!\"", "blood") == "<span class=\"s\">&quot;n: </span><span class=\"p\">$${</span>s<span class=\"p\">}</span><span class=\"s\">!&quot;</span>"
+    assert colored(".a:hover { gap: 8px }", "css") == "<span class=\"p\">.</span><span class=\"t\">a</span><span class=\"p\">:</span><span class=\"k\">hover</span> <span class=\"p\">{</span> <span class=\"m\">gap</span><span class=\"p\">:</span> <span class=\"n\">8px</span> <span class=\"p\">}</span>"
+    assert colored("<b data-x>y</b>", "html") == "<span class=\"p\">&lt;</span><span class=\"g\">b</span> <span class=\"m\">data-x</span><span class=\"p\">></span>y<span class=\"p\">&lt;</span><span class=\"p\">/</span><span class=\"g\">b</span><span class=\"p\">></span>"
+    assert colored("oxy new a --webview # x", "sh") == "<span class=\"f\">oxy</span> new a <span class=\"m\">--webview</span> <span class=\"c\"># x</span>"
+}

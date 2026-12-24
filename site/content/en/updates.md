@@ -21,6 +21,7 @@ fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys, oxy.update.UpdateS
 
 `oxy build` writes `UPDATES`, and `main` provides `oxy.update.UpdateSys`.
 
+> [!WARNING]
 > Keep a copy of the key. Without it, the apps that people have cannot update.
 
 | Message | What it does |

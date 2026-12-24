@@ -12,6 +12,7 @@ Una app instalada puede descargar su siguiente versión, comprobar que viene de 
 
 `oxy build` escribe `UPDATES`, y `main` proporciona `oxy.update.UpdateSys`.
 
+> [!WARNING]
 > Guarda una copia de la clave. Sin ella, las apps que la gente ya tiene no se pueden actualizar.
 
 | Mensaje | Qué hace |

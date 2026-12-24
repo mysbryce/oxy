@@ -12,6 +12,7 @@
 
 `UPDATES` 由 `oxy build` 写出，`oxy.update.UpdateSys` 由 `main` 提供。
 
+> [!WARNING]
 > 请备份密钥。如果丢了，用户手里的应用就再也无法更新。
 
 | 消息 | 作用 |

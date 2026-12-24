@@ -19,7 +19,7 @@ my-app/
 2. Delete `src-webview/`, and make a Vite project with that name: `npm create vite@latest src-webview`. Then run `npm install` in it.
 3. Name the tool's commands in `src-oxy/oxy.json`:
 
-```json
+```json src-oxy/oxy.json
 {
   "title": "My app",
   "page": "../src-webview/dist",
@@ -44,7 +44,7 @@ Paths start at `src-oxy/`, and the commands run in `src-webview/`. Now `oxy dev`
 
 becomes these types:
 
-```ts
+```ts src-webview/src/oxy.d.ts
 export interface State { tasks: Task[]; }
 export type Msg = { Add: string } | { Toggle: number } | "RemoveDone";
 export interface Task { id: number; text: string; done: boolean; }
@@ -58,7 +58,7 @@ src/App.tsx(31,71): error TS2345: Argument of type '"RemoveAll"' is not assignab
 
 ## Use the state in React
 
-```tsx
+```tsx useOxyState.ts
 import { useEffect, useState } from "react";
 import type { State } from "./oxy";
 

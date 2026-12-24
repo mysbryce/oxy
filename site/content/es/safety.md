@@ -14,6 +14,7 @@ La página solo carga datos, los envía y navega a los sitios de la lista y a su
 
 Un WebSocket necesita su propia línea, por ejemplo `wss://live.example.com`. WebRTC está siempre desactivado.
 
+> [!WARNING]
 > Cuando pones un sitio en la lista, en Windows quedan abiertos dos pequeños huecos, porque Chromium no tiene una regla para ellos. Un script de la página puede cargar por adelantado una dirección de cualquier sitio, y un worker creado con los archivos de la app no tiene límites. No pongas en la página código en el que no confíes.
 
 ## Archivos

@@ -6,7 +6,7 @@ Tests are part of Blood and Oxy, so you install nothing. `oxy test` runs every t
 
 `update` is a normal function. A test calls it and looks at the state:
 
-```blood
+```blood main_tests.blood
 test "Add counts up" {
     provide { oxy.WindowSys, oxy.desktop.DesktopSys } {
         let s = State {}
@@ -20,7 +20,7 @@ test "Add counts up" {
 
 An end-to-end test opens the real window and uses it with real clicks and keys:
 
-```blood
+```blood main_tests.blood
 test "the buttons change the number" {
     provide { oxy.webview.Host, oxy.desktop.DesktopSys } {
         oxy.webview.check(WINDOW, State {}, update, PAGE, [

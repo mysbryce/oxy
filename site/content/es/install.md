@@ -2,6 +2,7 @@
 
 Oxy es un solo comando, `oxy`, y unos pocos paquetes de Blood que tu app descarga por su cuenta. Necesitas Blood y un compilador de C.
 
+> [!WARNING]
 > Blood está en una fase pre-alpha temprana y cambia a menudo. Oxy funciona con la versión 0.0.22. Usa exactamente esa.
 
 ## Qué necesitas
@@ -28,7 +29,16 @@ Oxy todavía no funciona en macOS. Está previsto, con WKWebView para las págin
 
 ## Consigue el comando
 
-Compila `oxy` desde el código fuente y pon el programa en una carpeta que esté en tu `PATH`. En Linux, quita `.exe`.
+Descarga `oxy` de la [última versión](https://github.com/mysbryce/oxy/releases/latest) y ponlo junto a `blood`, en una carpeta que ya está en tu `PATH`:
+
+::: windows
+[code]
+:::
+::: linux
+[code]
+:::
+
+También puedes compilarlo desde el código fuente. En Linux, quita `.exe`.
 
 [code]
 

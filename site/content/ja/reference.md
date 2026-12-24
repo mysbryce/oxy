@@ -12,6 +12,7 @@
 | `oxy build KIND` | 1 種類だけ作ります: `setup`、`msi`、`deb`、`portable`、`folder` |
 | `oxy installer` | インストーラーの画面をアプリに取り込み、変更できるようにします |
 | `oxy key` | 新しいバージョンに署名する鍵を作ります |
+| `oxy --version` | バージョンを表示します |
 
 ## oxy.json
 
@@ -44,6 +45,14 @@
 | `transparent` | `false` | ウィンドウの後ろが見えるようにします |
 | `one_window` | `true` | `false` にすると、アプリをもう一度起動したときに別のウィンドウを開きます |
 | `websites` | なし | ページがつながる Web サイト |
+
+## 新しい Oxy にする
+
+アプリが使う Oxy のバージョンは、自分で変えるまでそのままです。[Oxy のインストール](install.md)のとおりに新しい `oxy` コマンドをダウンロードし、`package.blood` にある Oxy の `tag` をすべてそのバージョンに書き換えます (例: `tag: "v0.7.9"`)。そのあと、このファイルのフォルダーで次を実行します。
+
+[code]
+
+新しくなった点と、アプリで直すところは [changelog](https://github.com/mysbryce/oxy/blob/main/CHANGELOG.md) にあります (英語)。
 
 ## さらに調べる
 

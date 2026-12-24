@@ -23,6 +23,7 @@ They are in the folder `release`, which is in `src-oxy/` for a webview app. To m
 
 On Windows, put `setup.exe` on your website. It shows a window, installs the app for that one person and opens it, so nobody has to be an administrator. The `.msi` has the same app inside, for companies that install it on many computers.
 
+> [!NOTE]
 > Oxy does not sign the files yet, so Windows warns people before it starts an app that it does not know.
 
 ## Design the installer's window

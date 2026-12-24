@@ -27,6 +27,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 | `primary-pressed` | `#0E2775` | button pressed |
 | `accent` | `#4A7FF2` | links, focus ring, code keywords; the darkest blue to use for text |
 | `accent-soft` | `#A9C1F5` | inline code, strings |
+| `warning` | `#E8B768` | only for warnings on the website, which also has its own colors for code |
 
 `PLAN.md` lists the work in order; do the current task before later ones, move its **Now** line when a task is done, and keep it a plain numbered list. Use the terms in `GLOSSARY.md`. Commit messages follow `CONTRIBUTING.md`. Everything in the repository is in English, and docs follow the writing advice of the [humanizer](https://github.com/blader/humanizer) skill.
 
@@ -78,6 +79,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - `tests/windows.ps1`: drives the example apps through UI Automation. `.avrea/workflows/ci.yml` runs it after `check`, `lint` and `test`, on the same screen as `test`, on every pull request. Everything reaches `main` through a pull request that has passed, never through a direct push. To try something before that, push it to a branch whose name ends in `-trial`; `windows-trial` runs only Windows. [Avrea CI](https://docs.avrea.com/avrea-ci/) runs that file, not GitHub Actions, so do not add workflows under `.github/workflows/`.
 - `tests/linux.py`: the same for Linux, on a virtual screen. It reads the windows from pictures, because `pkg/ui` has no accessibility on Linux yet. `tests/linux/own_ui.sh` works around blood#229 for CI: it copies the downloaded `ui` into the workspace, where Blood accepts it. It changes the manifests, so do not run it in a folder with work in it. Delete it when Blood is fixed.
 - `site/`: the docs website. `main.blood` makes it from the Markdown in `content/`, without other tools. Its output, `site/out/`, is the branch `gh-pages`, which GitHub Pages shows at `oxy.bloodpkgs.org`. We cannot use GitHub Actions, so publish it by hand after a merge: `bash site/publish.sh`.
+- **Nothing on the website moves when the page changes:** the window's bar, the menu and the names on the right stay in place at every height. So the current page in the menu is not bold, the icons are inside each page, and a script in the head sets the reader's system before the browser draws.
 - **The pages of the website** are the docs for people who use Oxy, so change them together with the API. The English page is the original. A translation has the same headings in the same order, and `[code]` in place of each code block, so code exists only once. `site_tests.blood` compares them. After a change to an English page, change the other languages too.
 - `examples/counter`: one app in both front ends. `app/` is shared, and `native/` and `webview/` are separate packages because Blood allows one entry point per package.
 - `examples/components`: every component of the native front end, one file for each page.

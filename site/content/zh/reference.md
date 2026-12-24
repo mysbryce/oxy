@@ -12,6 +12,7 @@
 | `oxy build KIND` | 只生成一种：`setup`、`msi`、`deb`、`portable` 或 `folder` |
 | `oxy installer` | 把安装程序的窗口放进应用里，方便修改 |
 | `oxy key` | 生成给新版本签名的密钥 |
+| `oxy --version` | 显示版本号 |
 
 ## oxy.json
 
@@ -44,6 +45,14 @@
 | `transparent` | `false` | 露出窗口后面的内容 |
 | `one_window` | `true` | 设为 `false` 时，再次启动应用会打开另一个窗口 |
 | `websites` | 无 | 网页可以访问的网站 |
+
+## 升级 Oxy
+
+应用会一直使用原来的 Oxy 版本，直到你自己修改。先按[安装 Oxy](install.md) 下载新的 `oxy` 命令，再把 `package.blood` 里 Oxy 的每个 `tag` 都改成这个版本，例如 `tag: "v0.7.9"`。然后在该文件所在的文件夹运行：
+
+[code]
+
+有哪些新内容、应用里需要改什么，请看 [changelog](https://github.com/mysbryce/oxy/blob/main/CHANGELOG.md)（英文）。
 
 ## 查找更多信息
 
