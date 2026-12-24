@@ -1,6 +1,10 @@
 name: CI
 
-on: [push, pull_request]
+# Not on `main`: a commit gets there only after it has passed on another branch or in a pull request.
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
 
 permissions:
   contents: read
