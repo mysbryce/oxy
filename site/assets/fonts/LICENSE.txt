@@ -1,5 +1,6 @@
-Geist.woff2, GeistMono.woff2 and Doto.woff2 are the Latin parts of these fonts.
+Geist.woff2, GeistMono.woff2 and Doto.woff2 are the Latin parts of these fonts, and Anuphan.woff2 is the Thai part.
 
+Copyright 2019 The Anuphan Project Authors (https://github.com/cadsondemak/Anuphan)
 Copyright 2024 The Doto Project Authors (https://github.com/oliverlalan/Doto)
 Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
 

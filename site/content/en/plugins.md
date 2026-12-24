@@ -23,7 +23,7 @@ match call.name {
 }
 ```
 
-`main` provides what the plugin needs, here `std.sys.SystemEnv`. [examples/plugin](https://github.com/mysbryce/oxy/tree/main/examples/plugin) is a complete app.
+The function around this says what the plugin needs, here `needs { std.sys.Env }`, and `main` provides it with `std.sys.SystemEnv`. [examples/plugin](https://github.com/mysbryce/oxy/tree/main/examples/plugin) is a complete app.
 
 ## Before you trust one
 

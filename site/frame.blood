@@ -11,7 +11,11 @@ const SYSTEM: str = r##"{ let os; try { os = localStorage.getItem("os") } catch 
 fn frame(l: Language, all: Vec<Language>, name: str, title: str, lead: str, inside: str) -> str {
     let root = l.root()
     let fonts = ""
-    for font in ["Geist", "GeistMono", "Doto"] { fonts.push("<link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"${root}assets/fonts/$font.woff2\" crossorigin>\n") }
+    let names = ["Geist", "GeistMono", "Doto"].to_vec()
+    if l.code == "th" { names.push("Anuphan") }
+    for font in names { fonts.push("<link rel=\"preload\" as=\"font\" type=\"font/woff2\" href=\"${root}assets/fonts/$font.woff2\" crossorigin>\n") }
+    let systems = ""
+    for (id, system) in [("windows", "Windows"), ("linux", "Linux"), ("macos", "macOS")] { systems.push("    <label><input type=\"radio\" name=\"os\" value=\"$id\"><span><svg class=\"icon\" aria-hidden=\"true\"><use href=\"#icon-os-$id\"/></svg>$system</span></label>\n") }
     let others = ""
     let choices = ""
     for other in all {
@@ -37,17 +41,14 @@ $fonts<script>$SYSTEM</script>
 <script src=\"${root}assets/page.js\" defer></script>
 </head>
 <body>
-<a class=\"skip\" href=\"#text\">${l.say("skip")}</a>
+<!-- icons --><a class=\"skip\" href=\"#text\">${l.say("skip")}</a>
 $inside
 <div class=\"taskbar\">
   <a class=\"brand\" href=\"${home_of(l, root)}\"><svg viewBox=\"0 0 74 46\" aria-hidden=\"true\"><circle cx=\"51\" cy=\"23\" r=\"23\" fill=\"var(--primary-hover)\"/><circle cx=\"23\" cy=\"23\" r=\"23\" fill=\"currentColor\"/></svg>Oxy</a>
   <nav aria-label=\"Oxy\"><a href=\"$root${file(l, "install")}\">${l.say("docs")}</a><a href=\"$root${file(l, "components")}\">${l.say("components")}</a><a href=\"$SOURCE\">${l.say("source")}</a></nav>
   <fieldset class=\"seg\" id=\"os\">
     <legend>${l.say("system")}</legend>
-    <label><input type=\"radio\" name=\"os\" value=\"windows\"><span>Windows</span></label>
-    <label><input type=\"radio\" name=\"os\" value=\"linux\"><span>Linux</span></label>
-    <label><input type=\"radio\" name=\"os\" value=\"macos\"><span>macOS</span></label>
-  </fieldset>
+$systems  </fieldset>
   <details class=\"languages\"><summary aria-label=\"${l.plain("language")}: ${l.plain("name")}\">${l.say("name")}</summary><ul>$choices</ul></details>
 </div>
 </body>

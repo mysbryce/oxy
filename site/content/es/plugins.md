@@ -16,7 +16,7 @@ Llámalo desde `update`, o escribe el nombre de cada función que puede usar una
 
 [code]
 
-`main` proporciona lo que el plugin necesita, aquí `std.sys.SystemEnv`. [examples/plugin](https://github.com/mysbryce/oxy/tree/main/examples/plugin) es una app completa.
+La función que contiene esto dice lo que necesita el plugin, aquí `needs { std.sys.Env }`, y `main` lo proporciona con `std.sys.SystemEnv`. [examples/plugin](https://github.com/mysbryce/oxy/tree/main/examples/plugin) es una app completa.
 
 ## Antes de confiar en uno
 

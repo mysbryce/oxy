@@ -21,7 +21,7 @@ A WebSocket needs a line of its own, such as `wss://live.example.com`. WebRTC is
 
 ## Files
 
-When a page sends the name of a file, ask `oxy.files` for its path. The name can never lead out of the folder, not with `..`, a full path, a link or a special name of Windows:
+When a page sends the name of a file, ask `oxy.files` for its path. The name can never lead out of the folder, not with `..`, a full path, a link or a special name of Windows. It needs a `Dep` on `oxy.files` with `caps: [.Fs]` in `package.blood`:
 
 ```blood
 let notes = oxy.files.folder("notes")?

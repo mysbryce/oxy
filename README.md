@@ -65,8 +65,8 @@ The apps in [`examples`](examples) show each part at work.
 
 - [Blood](https://github.com/anomalyco/blood), the language that Oxy is written in, and its `ui` package, which draws native apps
 - [crip](https://github.com/drj613/crip) by [drj613](https://github.com/drj613), which attacks our code before every release: it makes every call to the disk fail, one at a time
-- [Doto](https://github.com/oliverlalan/Doto) and [Geist](https://github.com/vercel/geist-font), the fonts of the installer's window and the website, under the SIL Open Font License
-- [Lucide](https://lucide.dev/), the icons of the website, under the ISC License
+- [Doto](https://github.com/oliverlalan/Doto), [Geist](https://github.com/vercel/geist-font) and [Anuphan](https://github.com/cadsondemak/Anuphan), the fonts of the installer's window and the website, under the SIL Open Font License
+- [Lucide](https://lucide.dev/) and [Simple Icons](https://simpleicons.org/), the icons of the website, under the ISC License and CC0
 - [bloodpkgs.org](https://bloodpkgs.org/), which gives the website its name
 
 ## License

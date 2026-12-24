@@ -21,7 +21,7 @@ fn build() needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
     write("$OUT/assets/banner.png", std.sys.Fs.read("brand/banner.png")?)?
     let icons = text_of("site/assets/icons.svg")?
     for l in all {
-        write("$OUT/${l.folder}index.html", home_page(l, all))?
+        write("$OUT/${l.folder}index.html", home_page(l, all).replace("<!-- icons -->", icons))?
         for at in 0..l.pages.len() { write("$OUT/${l.folder}${l.pages[at].name}.html", docs_page(l, all, at).replace("<!-- icons -->", icons))? }
     }
     write("$OUT/llms-full.txt", for_agents(all[0], true))?

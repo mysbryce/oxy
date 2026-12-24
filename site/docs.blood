@@ -28,7 +28,7 @@ ${a.html}<nav class=\"near\">$near</nav>
 <p class=\"edit\"><a href=\"$SOURCE/edit/main/site/content/$source/${page.name}.md\">${l.say("edit")}</a></p></article>
 $beside</div>"
     let filled = inside.replace("\"ASSETS/", "\"${l.root()}assets/").replace("WORD:note", l.say("note")).replace("WORD:warning", l.say("warning"))
-    frame(l, all, page.name, "${escape(a.title)} · Oxy", a.lead, "<!-- icons --><main class=\"wrap\">${window(escape(a.title), "page", filled)}</main>")
+    frame(l, all, page.name, "${escape(a.title)} · Oxy", a.lead, "<main class=\"wrap\">${window(escape(a.title), "page", filled)}</main>")
 }
 
 fn title_of(l: Language, name: str) -> str {
