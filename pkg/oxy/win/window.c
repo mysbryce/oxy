@@ -17,6 +17,7 @@ typedef struct Place {
 // What a window remembers until it closes.
 typedef struct Memory {
     float width, height;
+    bool to_tray; // `close_to_tray`
     wchar_t file[MAX_PATH * 3]; // empty when it does not save its place
 } Memory;
 
@@ -24,6 +25,7 @@ static wchar_t name[MAX_PATH]; // of the mutex that says the app is open, and of
 static wchar_t folder[MAX_PATH * 2];
 static HANDLE mine;
 static const wchar_t PLACED[] = L"oxy-placed"; // the mark on every window that `oxy_window_place` has seen
+static const wchar_t IN_TRAY[] = L"oxy-in-tray"; // the mark on a window that closing has only hidden. `tray.c` in `oxy.desktop` looks for it
 
 static void take_id(const uint8_t *id, size_t len) {
     wchar_t wide[MAX_PATH] = {0};
@@ -43,6 +45,13 @@ static BOOL CALLBACK is_marked(HWND window, LPARAM found) {
     return FALSE;
 }
 
+// Brings a window to the front, also from the tray. It can be the window of another start of this app, so it does not wait.
+void oxy_window_show(HWND window) {
+    if (GetPropW(window, IN_TRAY)) ShowWindowAsync(window, SW_SHOW);
+    if (IsIconic(window)) ShowWindowAsync(window, SW_RESTORE);
+    SetForegroundWindow(window);
+}
+
 // False when the app is open already. Then its window comes to the front. Under `oxy dev` every start opens a window,
 // because the open one can be an older version.
 bool oxy_window_first(const uint8_t *id, size_t len) {
@@ -58,8 +67,7 @@ bool oxy_window_first(const uint8_t *id, size_t len) {
         EnumWindows(is_marked, (LPARAM)&open);
         if (open) {
             oxy_window_forward_link();
-            if (IsIconic(open)) ShowWindowAsync(open, SW_RESTORE);
-            SetForegroundWindow(open);
+            oxy_window_show(open);
             return false;
         }
         Sleep(100);
@@ -67,15 +75,24 @@ bool oxy_window_first(const uint8_t *id, size_t len) {
     return true;
 }
 
+static BOOL CALLBACK has_icon(HWND window, LPARAM found) { return !(*(bool *)found = GetPropW(window, L"oxy-tray-icon")); }
+
 static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l, UINT_PTR id, DWORD_PTR data) {
     Memory *memory = (Memory *)data;
+    if (message == WM_ENDSESSION && w) memory->to_tray = false; // Windows, or an installer, ends the app
+    if (message == WM_SHOWWINDOW && w) RemovePropW(window, IN_TRAY);
+    if (message == WM_CLOSE && memory->to_tray) {
+        bool icon = false;
+        EnumThreadWindows(GetCurrentThreadId(), has_icon, (LPARAM)&icon);
+        if (icon) return SetPropW(window, IN_TRAY, window), ShowWindow(window, SW_HIDE), 0;
+    }
     if (message == WM_DESTROY || (message == WM_ENDSESSION && w)) {
         Place now = {.at = {.length = sizeof now.at}, .width = memory->width, .height = memory->height};
         if (memory->file[0] && GetWindowPlacement(window, &now.at)) {
             SHCreateDirectoryExW(NULL, folder, NULL);
             WritePrivateProfileStructW(L"window", L"place", &now, sizeof now, memory->file);
         }
-        RemovePropW(window, name), RemovePropW(window, PLACED);
+        RemovePropW(window, name), RemovePropW(window, PLACED), RemovePropW(window, IN_TRAY);
     }
     if (message == WM_NCDESTROY) RemoveWindowSubclass(window, on_message, id), free(memory);
     return DefSubclassProc(window, message, w, l);
@@ -106,13 +123,13 @@ static void use_icon(HWND window) {
 }
 
 // Puts the newest window where it was when it last closed. Windows moves it when that place is on no screen now.
-void oxy_window_place(const uint8_t *app, size_t app_len, const uint8_t *which, size_t which_len, float width, float height, bool show, bool remember) {
+void oxy_window_place(const uint8_t *app, size_t app_len, const uint8_t *which, size_t which_len, float width, float height, bool show, bool remember, bool tray) {
     HWND window = oxy_window_newest();
     Memory *memory = window ? calloc(1, sizeof *memory) : NULL;
     if (!memory) return;
     SetPropW(window, PLACED, window);
     use_icon(window);
-    memory->width = width, memory->height = height;
+    memory->width = width, memory->height = height, memory->to_tray = tray;
     Place old = {0};
     if (remember) {
         take_id(app, app_len);

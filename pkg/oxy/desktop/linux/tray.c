@@ -2,7 +2,7 @@
 // them here: https://www.freedesktop.org/wiki/Specifications/StatusNotifierItem and `com.canonical.dbusmenu`.
 #include "../data.h"
 #include "../menu.h"
-#include <gio/gio.h>
+#include <gtk/gtk.h>
 #include <stdlib.h>
 #include <unistd.h>
 
@@ -162,10 +162,22 @@ static GVariant *read_property(GDBusConnection *bus, const char *sender, const c
 
 static const GDBusInterfaceVTable ANSWERS = {.method_call = called, .get_property = read_property};
 
+// Says whether the tray has the icon, for `close_to_tray` in `oxy.webview`.
+static void mark(bool shown) {
+    GdkDisplay *display = gtk_is_initialized() ? gdk_display_get_default() : NULL;
+    if (display) g_object_set_data(G_OBJECT(display), "oxy-tray-icon", GINT_TO_POINTER(shown));
+}
+
 // A tray is there now. This also runs when it starts later, or again.
 static void tray_started(GDBusConnection *bus, const char *name, const char *owner, gpointer unused) {
     (void)name, (void)owner, (void)unused;
+    mark(true);
     g_dbus_connection_call(bus, HOST, "/StatusNotifierWatcher", HOST, "RegisterStatusNotifierItem", g_variant_new("(s)", tray.name), NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL, NULL, NULL);
+}
+
+static void tray_ended(GDBusConnection *bus, const char *name, gpointer unused) {
+    (void)bus, (void)name, (void)unused;
+    mark(false);
 }
 
 static bool start(void) {
@@ -176,13 +188,14 @@ static bool start(void) {
     tray.entries = g_dbus_connection_register_object(tray.bus, "/MenuBar", all->interfaces[1], &ANSWERS, NULL, NULL, NULL);
     if (!tray.name) tray.name = g_strdup_printf("org.kde.StatusNotifierItem-%d-1", (int)getpid());
     tray.owner = g_bus_own_name_on_connection(tray.bus, tray.name, G_BUS_NAME_OWNER_FLAGS_NONE, NULL, NULL, NULL, NULL);
-    tray.watch = g_bus_watch_name_on_connection(tray.bus, HOST, G_BUS_NAME_WATCHER_FLAGS_NONE, tray_started, NULL, NULL, NULL);
+    tray.watch = g_bus_watch_name_on_connection(tray.bus, HOST, G_BUS_NAME_WATCHER_FLAGS_NONE, tray_started, tray_ended, NULL, NULL);
     return true;
 }
 
 // The tray takes the icon away when its name leaves the bus, as it does when the app ends.
 static void stop(void) {
     if (!tray.watch) return;
+    mark(false);
     g_bus_unwatch_name(tray.watch), g_bus_unown_name(tray.owner);
     g_dbus_connection_unregister_object(tray.bus, tray.item), g_dbus_connection_unregister_object(tray.bus, tray.entries);
     tray.watch = 0;

@@ -27,6 +27,7 @@ static Frame *frames;
 
 // In the package `oxy`: the window that has just opened.
 HWND oxy_window_newest(void);
+void oxy_window_show(HWND window);
 
 static Frame *find(uint64_t number) {
     Frame *f = frames;
@@ -117,9 +118,7 @@ void oxy_native_set_area_count(uint64_t number, uint32_t n) {
 // Brings the window to the front.
 void oxy_native_show(uint64_t number) {
     Frame *f = find(number);
-    if (!f) return;
-    if (IsIconic(f->window)) ShowWindow(f->window, SW_RESTORE);
-    SetForegroundWindow(f->window);
+    if (f) oxy_window_show(f->window);
 }
 
 // Ten milliseconds, for a test that waits for the window.

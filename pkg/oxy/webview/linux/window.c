@@ -1,6 +1,16 @@
 // One window: how it is made, and what happens when it closes.
 #include "webview.h"
 
+// From the package `oxy`.
+bool oxy_window_closes_to_tray(void);
+
+// With `close_to_tray`, the app's own window only hides while its icon is in the tray. `tray.c` in `oxy.desktop` leaves the mark.
+static gboolean hide_instead(GtkWindow *window, gpointer data) {
+    bool hide = data == app.first && oxy_window_closes_to_tray() && g_object_get_data(G_OBJECT(gtk_widget_get_display(GTK_WIDGET(window))), "oxy-tray-icon");
+    if (hide) gtk_widget_set_visible(GTK_WIDGET(window), false);
+    return hide;
+}
+
 static void window_closed(GtkWidget *widget, gpointer data) {
     (void)widget;
     Window *w = data;
@@ -25,6 +35,7 @@ Window *oxy_webview_create_window(const char *id, const char *title, const char 
     gtk_window_set_title(GTK_WINDOW(w->window), title);
     gtk_window_set_default_size(GTK_WINDOW(w->window), width, height);
     if (!app.testing) oxy_webview_place(w);
+    g_signal_connect(w->window, "close-request", G_CALLBACK(hide_instead), w); // after the size is saved
     // `oxy.desktop` puts the menu bar above the page.
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     gtk_widget_set_vexpand(GTK_WIDGET(w->view), true);

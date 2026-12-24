@@ -5,9 +5,9 @@ namespace desktop
 @derive(std.Json) pub struct State { text: str = "Nothing yet.", settings: Settings = Settings {}, loud: bool = false, bar: bool = false, tray: bool = false }
 /// What stays after the app closes.
 @derive(Copy, std.Json) pub struct Settings { pressed: u64 = 0 }
-@derive(Copy, Eq, std.Json) pub enum Msg { Begin, Pressed, Open, Folder, Save, Notify, Link, Show, Copy, Paste, Autostart, Keep, Look, Forget, Bar, Menu, Tray, Wave, Loud, Leave }
+@derive(Copy, Eq, std.Json) pub enum Msg { Begin, Pressed, Open, Folder, Save, Notify, Link, Show, Copy, Paste, Autostart, Keep, Look, Forget, Bar, Menu, Tray, Wave, Loud, Front, Leave }
 
-pub const WINDOW: oxy.Window = oxy.Window { id: "oxy-desktop-example", title: "Desktop", width: 520.0, height: 340.0 }
+pub const WINDOW: oxy.Window = oxy.Window { id: "oxy-desktop-example", title: "Desktop", width: 520.0, height: 340.0, close_to_tray: true }
 
 /// What `main` does before the window opens. It returns the first state, with the settings from last time.
 pub fn begin() -> State needs { oxy.WindowSys, oxy.desktop.DesktopSys } {
@@ -88,6 +88,11 @@ fn react(mut s: State, msg: Msg) -> str needs { oxy.WindowSys, oxy.desktop.Deskt
             if s.tray { oxy.desktop.set_tray(WINDOW, actions(s))? }
             if s.loud { "It is loud." } else { "It is quiet." }
         }
+        // Closing the window leaves the app in the tray, so its menu has a line for each way out.
+        .Front => {
+            oxy.open_window(WINDOW)
+            "Here again."
+        }
         .Leave => {
             oxy.close_window(WINDOW.id)
             "Bye."
@@ -101,6 +106,7 @@ fn actions(s: State) -> Vec<oxy.desktop.Item> {
         oxy.desktop.item("Wave", Msg.Wave)
         oxy.desktop.item("Loud", Msg.Loud).checked(s.loud)
         oxy.desktop.item("Later", Msg.Wave).disabled(true)
+        oxy.desktop.item("Window", Msg.Front)
         oxy.desktop.separator()
         oxy.desktop.submenu("More", [oxy.desktop.item("Leave", Msg.Leave)])
     ]

@@ -60,6 +60,7 @@ bool oxy_webview_open_more(const uint8_t *id, size_t id_len, const uint8_t *titl
 void oxy_webview_close_one(const uint8_t *id, size_t len) {
     Window *w = find_window(id, len);
     if (w) gtk_window_close(GTK_WINDOW(w->window));
+    if (w && w->window) gtk_window_destroy(GTK_WINDOW(w->window)); // it only went to the tray
 }
 
 bool oxy_webview_is_open(const uint8_t *id, size_t len) { return find_window(id, len); }

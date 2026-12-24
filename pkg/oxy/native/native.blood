@@ -76,7 +76,7 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
             let number = open[i].number
             let code = if windows.is_open(number) { NativeSys.change_frame(number, new.title_bar, new.transparent) } else { 2 }
             if code == 0 {
-                oxy.WindowSys.place(w.id, if number == 0 { "" } else { new.id }, new.width, new.height, false, !testing)
+                oxy.WindowSys.place(w.id, if number == 0 { "" } else { new.id }, new.width, new.height, false, !testing, number == 0 && new.close_to_tray)
                 open[i].ready = true
                 if windows.find_slot(number) is .Some(place) && windows.take_slot(place) is .Some(slot) {
                     give_fonts(sheet.fonts, mut slot.sh)

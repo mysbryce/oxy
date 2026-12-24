@@ -9,8 +9,10 @@ static NOTIFYICONDATAW icon = {.cbSize = sizeof icon, .uID = 1};
 static Menu *tray; // NULL when there is no icon
 static UINT restarted; // what Windows sends when its taskbar starts again, without the icons it had
 
+// The mark says that the tray has the icon, for `close_to_tray` in `pkg/oxy/win/window.c`.
 static bool show_icon(void) {
-    if (!Shell_NotifyIconW(NIM_ADD, &icon)) return false;
+    if (!Shell_NotifyIconW(NIM_ADD, &icon)) return RemovePropW(icon.hWnd, L"oxy-tray-icon"), false;
+    SetPropW(icon.hWnd, L"oxy-tray-icon", icon.hWnd);
     icon.uVersion = NOTIFYICON_VERSION_4;
     Shell_NotifyIconW(NIM_SETVERSION, &icon);
     return true;
@@ -18,14 +20,25 @@ static bool show_icon(void) {
 
 // Windows would keep the icon of an app that has ended until the mouse moves over it.
 static void hide_icon(void) {
-    if (tray) Shell_NotifyIconW(NIM_DELETE, &icon);
+    if (tray) Shell_NotifyIconW(NIM_DELETE, &icon), RemovePropW(icon.hWnd, L"oxy-tray-icon");
+}
+
+// The app's window, when closing it has only hidden it.
+static BOOL CALLBACK in_tray(HWND window, LPARAM found) {
+    if (!GetPropW(window, L"oxy-in-tray")) return TRUE;
+    *(HWND *)found = window;
+    return FALSE;
 }
 
 static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l) {
     static bool open;
     if (message == restarted && tray) show_icon();
     bool clicked = message == FROM_ICON && (LOWORD(l) == NIN_SELECT || LOWORD(l) == NIN_KEYSELECT || LOWORD(l) == WM_CONTEXTMENU);
-    if (clicked && tray && !open) {
+    HWND hidden = NULL;
+    if (clicked && LOWORD(l) != WM_CONTEXTMENU) EnumThreadWindows(GetCurrentThreadId(), in_tray, (LPARAM)&hidden);
+    if (hidden) {
+        ShowWindow(hidden, SW_SHOW), SetForegroundWindow(hidden);
+    } else if (clicked && tray && !open) {
         open = true;
         oxy_desktop_pop_up(window, tray, (POINT){GET_X_LPARAM(w), GET_Y_LPARAM(w)});
         open = false;

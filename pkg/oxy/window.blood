@@ -8,9 +8,9 @@ pub extern service WindowSys {
     @target(os = "linux", os = "windows")
     fn first(id: [u8]) -> bool = "oxy_window_first"
     /// Puts the newest window where it was when it last closed. `app` is the `id` of the app's own window, and `name` that of
-    /// another one, or empty. `show` also makes it visible, and `remember` is false in a test.
+    /// another one, or empty. `show` also makes it visible, `remember` is false in a test, and `tray` is `close_to_tray`.
     @target(os = "linux", os = "windows")
-    fn place(app: [u8], name: [u8], width: f32, height: f32, show: bool, remember: bool) = "oxy_window_place"
+    fn place(app: [u8], name: [u8], width: f32, height: f32, show: bool, remember: bool, tray: bool) = "oxy_window_place"
     /// Call it before C code sends a message from another thread. It does nothing on Linux, where that code uses GLib.
     @target(os = "linux", os = "windows")
     fn listen() = "oxy_window_listen"
