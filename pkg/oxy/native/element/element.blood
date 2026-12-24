@@ -1,10 +1,10 @@
 namespace oxy.native
 
-@derive(Copy, Eq) pub enum Tag { Body, Div, H1, H2, H3, P, Span, Label, Button, Input, Ul, Li, Canvas, Hr, Kbd, Code, A, I, Details, Summary, Dialog, Select, Option, Progress, Table, Tr, Th, Td, Popover }
+@derive(Copy, Eq) pub enum Tag { Body, Div, H1, H2, H3, P, Span, Label, Button, Input, Ul, Li, Canvas, Img, Hr, Kbd, Code, A, I, Details, Summary, Dialog, Select, Option, Progress, Table, Tr, Th, Td, Popover }
 fn Tag.name(t: Tag) -> str {
     match t {
         .Body => "body", .Div => "div", .H1 => "h1", .H2 => "h2", .H3 => "h3", .P => "p", .Span => "span"
-        .Label => "label", .Button => "button", .Input => "input", .Ul => "ul", .Li => "li", .Canvas => "canvas"
+        .Label => "label", .Button => "button", .Input => "input", .Ul => "ul", .Li => "li", .Canvas => "canvas", .Img => "img"
         .Hr => "hr", .Kbd => "kbd", .Code => "code", .A => "a", .I => "i", .Details => "details", .Summary => "summary", .Dialog => "dialog"
         .Select => "select", .Option => "option", .Progress => "progress", .Table => "table", .Tr => "tr", .Th => "th", .Td => "td", .Popover => ""
     }

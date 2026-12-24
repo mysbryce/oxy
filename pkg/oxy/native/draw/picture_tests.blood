@@ -1,0 +1,19 @@
+namespace oxy.native
+
+test "a picture has the size of its file, and keeps its shape" {
+    let file = size_of(.None, .None, 200.0, 100.0)
+    assert file.w == 200.0 && file.h == 100.0
+    let narrow = size_of(.Some(50.0), .None, 200.0, 100.0)
+    assert narrow.w == 50.0 && narrow.h == 25.0
+    let low = size_of(.Some(oxy.style.FULL), .Some(50.0), 200.0, 100.0)
+    assert low.w == 100.0 && low.h == 50.0
+    let both = size_of(.Some(30.0), .Some(30.0), 200.0, 100.0)
+    assert both.w == 30.0 && both.h == 30.0
+    // Before the file is there, only what the app wrote counts.
+    let none = size_of(.Some(30.0), .None, 0.0, 0.0)
+    assert none.w == 30.0 && none.h == 0.0
+}
+
+test "a full path does not start at the app's folder" {
+    assert is_full("/home/ann/cat.png") && is_full("C:/cat.png") && !is_full("assets/cat.png") && !is_full("")
+}

@@ -2,13 +2,14 @@ namespace oxy.style
 
 pub struct Rule { pub parts: Vec<Part>, pub state: State, weight: u64, pub decls: Vec<Decl> }
 /// A style file that has been read. Its rules are sorted so that the last match wins, as in CSS.
-pub struct Sheet { pub rules: Vec<Rule> = [], pub fonts: Vec<FontFace> = [] }
+/// `folder` is where the app's files are, with a `/` at the end, or empty when they are next to the program.
+pub struct Sheet { pub rules: Vec<Rule> = [], pub fonts: Vec<FontFace> = [], pub folder: str = "" }
 
 /// What is wrong in a style file, and the byte where it starts.
 pub struct Mistake { pub at: u64, pub why: str }
 
 /// Reads the text of a style file. Use it in a `const`, so that Blood reads it while building and a mistake stops the build.
-/// `folder` is where its font files are, with a `/` at the end. Without it, they are next to the program.
+/// `folder` is where the app's font files and pictures are, with a `/` at the end. Without it, they are next to the program.
 pub fn sheet(source: str, folder: str = "") -> Sheet {
     match read(source, folder) {
         .Ok(s) => s
@@ -54,7 +55,7 @@ pub fn read(source: str, folder: str = "") -> Result<Sheet, Mistake> {
         }
         at = end + 1
     }
-    .Ok(Sheet { rules: move rules, fonts: move fonts })
+    .Ok(Sheet { rules: move rules, fonts: move fonts, folder: folder.clone() })
 }
 
 /// The lines between `{` and `}`.

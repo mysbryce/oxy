@@ -1,0 +1,58 @@
+namespace oxy.native
+
+/// The file of an `img` in a window.
+struct File { window: u64, path: str }
+/// The same file, after the window has it. `image` is none when it is not there, or is not a picture.
+struct Picture { window: u64, path: str, image: ui.ImageId, w: f32, h: f32 }
+
+fn picture<Msg: std.Clone>(e: Element<Msg>, ix: u64, sheet: oxy.style.Sheet, m: Memory, key: str, id: ui.Id, spot: Spot, l: Look, mut notes: Notes, mut v: ui.View<Event<Msg>>) {
+    let p = e.nodes[ix].props
+    let path = if is_full(p.src) { p.src.clone() } else { "${sheet.folder}${p.src}" }
+    let known = m.pictures.find_index({ o => o.window == spot.window && o.path == path })
+    let (image, w, h): (ui.ImageId, f32, f32) = if known is .Some(i) { (m.pictures[i].image, m.pictures[i].w, m.pictures[i].h) } else { (ui.ImageId.none(), 0.0, 0.0) }
+    notes.pictures.push(File { window: spot.window, path: move path })
+    notes.text(spot, p.alt)
+    let size = size_of(l.width, l.height, w, h)
+    // Not in the first drawing, when the window has not read the file yet.
+    let missing = known is .Some(_) && image.is_none() && p.alt.len() > 0
+    let box = ui.Box { style: v.style(ui.Style { clip_children: true, ..paint(l) }), w: if missing && size.w == 0.0 { .Hug } else { ui.Sizing.fixed(size.w) }, h: if missing && size.h == 0.0 { .Hug } else { ui.Sizing.fixed(size.h) } }
+    v.stack(key, box) { mut v =>
+        clickable(e, ix, id, spot, mut notes, mut v)
+        if missing { v.text_box("alt", p.alt, if size.w == 0.0 { .Hug } else { .Fill }, .Hug, v.style(ui.Style { font: font(l), color: color(l.color.normal) })) }
+        else if !image.is_none() { v.image("picture", size, image) }
+    }
+}
+
+/// As on the web: a size that nobody wrote comes from the file, whose own size is `w` and `h`. One that is written alone keeps the shape.
+fn size_of(width: Option<f32>, height: Option<f32>, w: f32, h: f32) -> ui.Size {
+    let wide: Option<f32> = if width is .Some(n) && n != oxy.style.FULL { width } else { .None }
+    let high: Option<f32> = if height is .Some(n) && n != oxy.style.FULL { height } else { .None }
+    if wide is .Some(a) {
+        if high is .Some(b) { return ui.Size { w: a, h: b } }
+        return ui.Size { w: a, h: if w > 0.0 { a * h / w } else { 0.0 } }
+    }
+    if high is .Some(b) { return ui.Size { w: if h > 0.0 { b * w / h } else { 0.0 }, h: b } }
+    ui.Size { w, h }
+}
+
+fn is_full(path: str) -> bool { path.starts_with("/") || (path.len() > 1 && path.byte(1) == ':') }
+
+/// Gives a window the pictures that it shows now, and takes back the others, because a large one needs many megabytes.
+/// True when it has a new one, and has to draw again.
+fn Memory.load(mut m: Memory, window: u64, files: Vec<File>, mut to: ui.Window) -> bool needs { ui.WindowHost, NativeSys } {
+    for p in m.pictures { if p.window == window && files.find_index({ f => f.window == window && f.path == p.path }) is .None { to.release_image(p.image) } }
+    m.pictures.retain { p => p.window != window || files.find_index({ f => f.window == window && f.path == p.path }) is .Some(_) }
+    let new = false
+    for f in files {
+        if f.window != window || m.pictures.find_index({ p => p.window == window && p.path == f.path }) is .Some(_) { continue }
+        let full = Vec.zeroed_u8(2048)
+        let len = NativeSys.font_file(f.path, mut full)
+        let size = NativeSys.open_picture(full[0..len.to_u64()])
+        let (w, h) = ((size / 65536).to_u64(), (size % 65536).to_u64())
+        let pixels = Vec.zeroed_u8(w * h * 4)
+        NativeSys.take_picture(mut pixels)
+        m.pictures.push(Picture { window, path: f.path.clone(), image: if size > 0 { to.upload_image(pixels, w, h) } else { ui.ImageId.none() }, w: w.to_f32(), h: h.to_f32() })
+        new = true
+    }
+    new
+}

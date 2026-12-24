@@ -9,7 +9,7 @@ struct Front {
     select: Option<u64> = Option.None
     group: Option<u64> = Option.None
 }
-@derive(Copy, Eq) enum Kind { Menu, Popover, Dialog, Tip }
+@derive(Copy, Eq) enum Kind { Menu, Popover, Dialog, Tip, Card }
 
 /// The control of a menu or popover, which is its first child. The second one shows in front when it is open.
 fn show_opener<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, mut path: Vec<u64>, parent: Look, spot: Spot, mut notes: Notes, mut fronts: Vec<Front>, mut v: ui.View<Event<Msg>>) {
@@ -17,9 +17,19 @@ fn show_opener<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memor
     let control = ix + 1
     let place = v.scope_id().child(key_of(e.nodes[control].props, spot.place))
     let anchor = if has_face(e, control) { place.child("control") } else { place }
+    let hover = e.nodes[ix].props.role == HOVER
     path.push(control)
-    show_at(e, sheet, m, mut path, parent, Spot { opens: true, ..spot.clone() }, mut notes, mut fronts, mut v)
+    show_at(e, sheet, m, mut path, parent, Spot { opens: !hover, ..spot.clone() }, mut notes, mut fronts, mut v)
     let _ = path.pop() ?? 0
+    if hover {
+        if v.hover_within(place) { notes.over = .Some(Want { window: spot.window, id: place }) }
+        if m.card == .Some(place) {
+            path.push(control + e.nodes[control].size)
+            fronts.push(Front { path: path.clone(), parent: parent.clone(), anchor: place, kind: .Card })
+            let _ = path.pop() ?? 0
+        }
+        return
+    }
     if m.open.contains(anchor) {
         path.push(control + e.nodes[control].size)
         fronts.push(Front { path: path.clone(), parent: parent.clone(), anchor, kind: if e.nodes[ix].props.role == "menu" { .Menu } else { .Popover }, group: if e.nodes[ix].change is .Some(_) { .Some(ix) } else { .None } })
@@ -68,7 +78,7 @@ fn show_front<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory
     let pad = ui.Insets { left, top, right: 0.0, bottom: 0.0 }
     // In its first drawing it has no size yet, so nobody sees it jump to its place.
     let opacity: f32 = if mine.w > 0.0 { 1.0 } else { 0.0 }
-    let over = v.style(ui.Style { overlay: true, blocks_input: f.kind != .Tip, opacity })
+    let over = v.style(ui.Style { overlay: true, blocks_input: f.kind != .Tip && f.kind != .Card, opacity })
     if f.kind == .Tip {
         let tip: Element<Msg> = element(.Body, "", Props {}, [element(.Span, p.title, Props { className: "oxy-tooltip" }, [])])
         v.stack("front$number", ui.Box { style: over, w: .Fill, h: .Fill }) { mut v =>
@@ -77,6 +87,14 @@ fn show_front<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory
                 let tip_path: Vec<u64> = [0, 1]
                 show_at(tip, sheet, m, mut tip_path, look(tip, sheet, [0], Look {}), Spot { window }, mut notes, mut fronts, mut v)
             }
+        }
+        return
+    }
+    if f.kind == .Card {
+        // It stays while the mouse is on it, so that a link in it can be clicked.
+        if v.hover_within(panel) { notes.over = .Some(Want { window, id: f.anchor }) }
+        v.stack("front$number", ui.Box { style: over, w: .Fill, h: .Fill }) { mut v =>
+            v.col("place", ui.Box { w: .Fill, h: .Fill, pad }) { mut v => show_at(e, sheet, m, mut path, f.parent, Spot { window, shows: true, scope: .Some(panel) }, mut notes, mut fronts, mut v) }
         }
         return
     }

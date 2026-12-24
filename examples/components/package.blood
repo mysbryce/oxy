@@ -1,6 +1,7 @@
 Package {
     name: "components"
     entry: "components.main"
+    caps: [.Fs]
     deps: [
         Dep { name: "oxy", allow_ffi: true }
         Dep { name: "oxy.style" }

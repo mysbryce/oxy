@@ -2,3 +2,13 @@ namespace oxy.native
 
 /// `control` opens these buttons as a menu. A click on one closes it, and the arrow keys move in it. An `hr` makes groups.
 pub fn Build.menu<Msg>(o: Build<Msg>, move control: Element<Msg>, move items: Vec<Element<Msg>>) -> Element<Msg> { o.popover(move control, move items, .{ role: "menu" }) }
+
+/// Shows the children next to `control` while the mouse rests on it, or on them. The keyboard does not reach them, so they
+/// only add to what `control` leads to: `o.hover_card(o.a("@ann").onClick(.Profile), [o.img(...), o.p("Ann Lee")])`.
+pub fn Build.hover_card<Msg>(o: Build<Msg>, move control: Element<Msg>, move children: Vec<Element<Msg>>, move props: Props = Props {}) -> Element<Msg> {
+    let e = o.popover(move control, move children, move props)
+    e.nodes[0].props.role = HOVER
+    move e
+}
+/// The role of the element around a `hover_card`, which tells it from a popover.
+const HOVER: str = "hover-card"

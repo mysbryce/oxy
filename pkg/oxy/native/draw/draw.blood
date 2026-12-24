@@ -133,6 +133,10 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
         progress(p, key, l, ui.Box { style, w, h }, mut v)
         return
     }
+    if tag == .Img {
+        picture(e, ix, sheet, m, key, id, spot, l, mut notes, mut v)
+        return
+    }
     if tag == .I {
         symbol(key, text, l, mut v)
         return
@@ -213,9 +217,9 @@ fn clickable<Msg: std.Clone>(e: Element<Msg>, ix: u64, id: ui.Id, spot: Spot, mu
 
 /// All the text inside the element at `ix`, without symbols and keys.
 fn words<Msg>(e: Element<Msg>, ix: u64) -> str {
-    let out = e.nodes[ix].text.clone()
+    let out = if e.nodes[ix].tag == .Img { e.nodes[ix].props.alt.clone() } else { e.nodes[ix].text.clone() }
     for at in ix + 1..ix + e.nodes[ix].size {
-        let text = e.nodes[at].text
+        let text = if e.nodes[at].tag == .Img { e.nodes[at].props.alt } else { e.nodes[at].text }
         if text.len() == 0 || e.nodes[at].tag == .I || e.nodes[at].tag == .Kbd { continue }
         if out.len() > 0 { out.push(" ") }
         out.push(text)

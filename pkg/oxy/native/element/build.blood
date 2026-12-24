@@ -23,6 +23,12 @@ pub fn Build.canvas<Msg>(_o: Build<Msg>, draw: fn(mut Canvas), move props: Props
     e.nodes[0].draw = .Some(draw)
     move e
 }
+/// A picture from a PNG or JPEG file: `o.img(.{ src: "assets/logo.png", alt: "Our logo" })`. `src` starts at the app's folder,
+/// and `oxy build` takes the folder `assets` along. A full path works too, such as one from `oxy.desktop.open_file`.
+///
+/// Without `width` and `height` it is as large as the file says, and with one of them it keeps its shape. `alt` is what a
+/// screen reader says, and what shows when the file cannot be read.
+pub fn Build.img<Msg>(_o: Build<Msg>, move props: Props = Props {}) -> Element<Msg> { element(.Img, "", move props, []) }
 /// A text field, checkbox or switch. The app owns the value: show it with `value` or `checked`, and change it in `update`.
 pub fn Build.input<Msg>(_o: Build<Msg>, move props: Props = Props {}) -> Element<Msg> { element(.Input, "", move props, []) }
 /// A line between two things.
