@@ -51,7 +51,7 @@
 
 ## 升级 Oxy
 
-应用会一直使用原来的 Oxy 版本，直到你自己修改。先按[安装 Oxy](install.md) 下载新的 `oxy` 命令，再把 `package.blood` 里 Oxy 的每个 `tag` 都改成这个版本，例如 `tag: "v0.7.11"`。然后在该文件所在的文件夹运行：
+应用会一直使用原来的 Oxy 版本，直到你自己修改。先按[安装 Oxy](install.md) 下载新的 `oxy` 命令，再把 `package.blood` 里 Oxy 的每个 `tag` 都改成这个版本，例如 `tag: "v0.7.12"`。然后在该文件所在的文件夹运行：
 
 [code]
 
