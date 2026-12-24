@@ -9,6 +9,8 @@ typedef struct App {
     WebKitWebView *view;
     char *folder; // NULL when `address` is a web address
     char *address;
+    char *sites;  // the websites that the app lists, each with a space before and after it
+    char *policy; // the same, as the page's Content Security Policy
     guint timer; // 0 when `oxy_webview_limit` is not counting
     bool timed_out;
 } App;
@@ -27,3 +29,6 @@ void oxy_webview_serve_folder(WebKitWebContext *context);
 
 // bridge.c
 WebKitUserContentManager *oxy_webview_listen(const char *script);
+
+// rules.c
+void oxy_webview_start_rules(void);

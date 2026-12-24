@@ -1,0 +1,58 @@
+namespace oxy.files
+
+/// A folder that a page may name files in. Whatever name it sends, `file` never leads out of the folder.
+pub struct Folder { priv path: str }
+
+/// Why there is no path.
+@derive(Copy, Eq, Show) pub enum Refused {
+    /// The folder does not exist, or the system does not let the app open it.
+    NoFolder
+    /// The name leads out of the folder, or is not a name that every system can use.
+    BadName
+}
+
+/// The app's own code names the folder. Never use a path that came from the page here.
+pub fn folder(path: str) -> Folder needs { std.sys.Fs } fails { Refused } {
+    let full = try { std.sys.Fs.resolve(path)? } catch { std.sys.IoError { .. } => fail .NoFolder }
+    let there = try { std.sys.Fs.stat(full)?.kind == .Dir } catch { std.sys.IoError { .. } => false }
+    if !there { fail .NoFolder }
+    let clean = full.replace("\\", "/")
+    Folder { path: clean[0..if clean.ends_with("/") { clean.len() - 1 } else { clean.len() }].clone() }
+}
+
+/// The full path of `name` in the folder, such as `notes/today.md`, for reading or writing. The file does not have to exist.
+pub fn Folder.file(f: Folder, name: str) -> str needs { std.sys.Fs } fails { Refused } {
+    if !good_name(name) { fail .BadName }
+    // The system follows links here, so a link to another place shows itself.
+    let full = try { std.sys.Fs.resolve("${f.path}/$name")? } catch { std.sys.IoError { .. } => fail .BadName }
+    let path = full.replace("\\", "/")
+    if !path.starts_with("${f.path}/") { fail .BadName }
+    move path
+}
+
+/// Parts with a `/` between them. The rules of Windows are the strictest, and count everywhere, so that an app works the same on every system.
+fn good_name(name: str) -> bool {
+    if name.len() == 0 || name.len() > 1024 { return false }
+    for part in name.split("/") { if !good_part(part) { return false } }
+    true
+}
+
+fn good_part(part: str) -> bool {
+    // This also refuses `.` and `..`. Windows drops dots and spaces at the end, so `..` could hide as `.. ` there.
+    if part.len() == 0 || part.ends_with(".") || part.ends_with(" ") { return false }
+    for i in 0..part.len() {
+        let b = part.byte(i)
+        // `:` names a drive, or a hidden stream of a file.
+        if b < 32 || b == 127 || b == '\\' || b == ':' || b == '*' || b == '?' || b == '"' || b == '<' || b == '>' || b == '|' { return false }
+    }
+    !is_device(part)
+}
+
+/// Windows opens a device for these names, in every folder and with every ending: `nul.txt` is not a file.
+fn is_device(part: str) -> bool {
+    let name = std.text.lower(part[0..part.find(".") ?? part.len()]).trim()
+    for device in ["con", "prn", "aux", "nul", "conin$", "conout$"] { if name == device { return true } }
+    if !(name.starts_with("com") || name.starts_with("lpt")) { return false }
+    let number = name[3..name.len()]
+    number == "\u{b9}" || number == "\u{b2}" || number == "\u{b3}" || (number.len() == 1 && number.byte(0) >= '0' && number.byte(0) <= '9')
+}

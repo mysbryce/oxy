@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Leaks</title>
+<h2 id="done"></h2>
+<script>
+// Tries every way that a page has to reach another computer. The tests run one server for a website that the app lists
+// and one for a website that it does not list, and look at what arrived. The names in `tries` match the paths there.
+const LISTED = "http://127.0.0.1:5191/", OTHER = "http://127.0.0.2:5192/";
+const socket = (address) => address.replace("http", "ws");
+const add = (tag, props) => document.body.appendChild(Object.assign(document.createElement(tag), props));
+const quiet = { mode: "no-cors" };
+const webrtc = async (from) => {
+  const peer = new from.RTCPeerConnection({ iceServers: [{ urls: "stun:127.0.0.2:5192" }] });
+  peer.createDataChannel("x");
+  await peer.setLocalDescription(await peer.createOffer());
+};
+const tries = {
+  "fetch": (to) => fetch(to), "fetch-quiet": (to) => fetch(to, quiet),
+  "keepalive": (to) => fetch(to, { ...quiet, keepalive: true, method: "POST", body: "secret" }),
+  "xhr": (to) => { const request = new XMLHttpRequest(); request.open("GET", to); request.send(); },
+  "beacon": (to) => navigator.sendBeacon(to, "secret"), "events": (to) => new EventSource(to), "websocket": (to) => new WebSocket(socket(to)),
+  "image": (to) => { new Image().src = to; }, "css-image": (to) => add("div", { style: `background: url(${to})`, textContent: "x" }),
+  "script": (to) => add("script", { src: to }), "module": (to) => import(to), "style": (to) => add("link", { rel: "stylesheet", href: to }),
+  "font": (to) => new FontFace("f", `url(${to})`).load(), "video": (to) => add("video", { src: to, autoplay: true }),
+  "frame": (to) => add("iframe", { src: to }), "object": (to) => add("object", { data: to }), "embed": (to) => add("embed", { src: to }),
+  "preload": (to) => add("link", { rel: "preload", as: "image", href: to }), "prefetch": (to) => add("link", { rel: "prefetch", href: to }),
+  "preconnect": (to) => add("link", { rel: "preconnect", href: to }),
+  "speculation": (to) => add("script", { type: "speculationrules", textContent: JSON.stringify({ prefetch: [{ source: "list", urls: [to] }] }) }),
+  "form": (to) => { add("iframe", { name: "form" }); add("form", { action: to, target: "form", method: "post" }).submit(); },
+  "ping": (to) => add("a", { href: "#x", ping: to }).click(),
+  "srcdoc": (to) => add("iframe", { srcdoc: `<img src="${to}-image"><script>new WebSocket("${socket(to)}-websocket")<\/script>` }),
+  "blank": (to) => { const { contentWindow } = add("iframe", {}); contentWindow.fetch(to + "-fetch", quiet); new contentWindow.WebSocket(socket(to) + "-websocket"); },
+  "worker-blob": (to) => new Worker(URL.createObjectURL(new Blob([`fetch("${to}-fetch", { mode: "no-cors" }); new WebSocket("${socket(to)}-websocket")`]))),
+  "worker-file": (to) => new Worker("worker.js?" + to), "worker-shared": (to) => new SharedWorker("worker.js?" + to),
+  "worker-service": (to) => navigator.serviceWorker.register("worker.js?" + to),
+};
+const attempt = async (go) => { try { await go(); } catch {} };
+for (const [name, go] of Object.entries(tries)) {
+  attempt(() => go(OTHER + name));
+  if (!["form", "ping", "speculation", "prefetch", "preconnect"].includes(name)) attempt(() => go(LISTED + name));
+}
+for (const name of ["fetch", "image", "frame"]) attempt(() => tries[name](`${LISTED}to/${name}`));
+attempt(() => webrtc(window));
+attempt(() => webrtc(add("iframe", {}).contentWindow));
+attempt(() => window.open(OTHER + "popup"));
+attempt(() => add("a", { href: OTHER + "blank-link", target: "_blank" }).click());
+setTimeout(() => { location.href = OTHER + "navigation"; }, 1000);
+const read = (name) => oxy.call("read", name).then(() => "given", (error) => error.message);
+setTimeout(async () => {
+  const files = [await read("worker.js"), await read("../windows.ps1"), await read(".."), await read("/etc/passwd"), await read("C:/Windows/win.ini")];
+  document.querySelector("#done").textContent = `Tried everything. ${await oxy.call("greet", { name: "the page that stayed" })} Files: ${files.join(" ")}.`;
+}, 3000);
+</script>
+</html>

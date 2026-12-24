@@ -1,0 +1,39 @@
+namespace oxy.webview
+
+/// `websites` as the C code reads them: `" https://api.example.com wss://live.example.com "`. `None` when one is not a website.
+fn site_list(websites: [str]) -> Option<str> {
+    let out = " "
+    for w in websites { out.push("${site(w)?} ") }
+    .Some(out)
+}
+
+/// A website as browsers write it, or `None`. Only this computer may do without encryption.
+/// Nothing but letters, digits, `.` and `-` gets through, because the result goes into the page's policy.
+fn site(website: str) -> Option<str> {
+    let text = std.text.lower(website)
+    let at = text.find("://") ?? text.len()
+    if at == text.len() { return .None }
+    let scheme = text[0..at]
+    let rest = text[at + 3..text.len()]
+    let colon = rest.find(":") ?? rest.len()
+    let host = rest[0..colon]
+    if host.len() == 0 { return .None }
+    for i in 0..host.len() {
+        let b = host.byte(i)
+        if !((b >= 'a' && b <= 'z') || (b >= '0' && b <= '9') || b == '-' || b == '.') { return .None }
+    }
+    let secure = scheme == "https" || scheme == "wss"
+    let local = host == "localhost" || host == "127.0.0.1"
+    if !secure && !(local && (scheme == "http" || scheme == "ws")) { return .None }
+    if colon == rest.len() { return .Some(text) }
+    let port = rest[colon + 1..rest.len()]
+    if port.len() == 0 || port.len() > 5 || port.byte(0) == '0' { return .None }
+    for i in 0..port.len() { if port.byte(i) < '0' || port.byte(i) > '9' { return .None } }
+    .Some(if port == (if secure { "443" } else { "80" }) { "$scheme://$host" } else { text })
+}
+
+/// What the page may load, where it may send something, and what its frames may show, as a Content Security Policy.
+/// The app's own code may be inline or made by a web tool, so scripts from the page itself have no limits.
+fn policy(sites: str) -> str {
+    "default-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' data: blob:${sites.trim_end()}; form-action 'self'${sites.trim_end()}; base-uri 'self'"
+}

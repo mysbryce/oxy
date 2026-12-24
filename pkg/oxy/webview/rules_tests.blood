@@ -1,0 +1,24 @@
+namespace oxy.webview
+
+test "a website is a scheme, a host and maybe a port" {
+    assert site("https://api.example.com") == .Some("https://api.example.com")
+    assert site("WSS://Live.Example.com:8443") == .Some("wss://live.example.com:8443")
+    assert site("https://example.com:443") == .Some("https://example.com")
+    assert site("http://localhost:5173") == .Some("http://localhost:5173")
+    assert site("ws://127.0.0.1:80") == .Some("ws://127.0.0.1")
+}
+
+test "anything else is refused, and cannot change the page's policy" {
+    for bad in [
+        "", "example.com", "https://", "https://:443", "http://example.com", "ws://example.com", "file://c", "javascript://x", "https://*"
+        "https://*.example.com", "https://example.com/path", "https://example.com/", "https://a b", "https://a;script-src", "https://a'", "https://user@a.com"
+        "https://a.com:", "https://a.com:0", "https://a.com:x", "https://a.com:443:1", "https://a.com:123456", "https://münchen.de", " https://a.com", "https://a.com\n"
+    ] { assert site(bad) is .None }
+    assert site_list(["https://a.com", "https://b.com;"]) is .None
+}
+
+test "the page's policy has the listed websites and no others" {
+    assert site_list([]) == .Some(" ")
+    assert policy(" ").contains("data: blob:; form-action 'self'; base-uri")
+    assert policy(site_list(["https://a.com", "wss://b.com"]) ?? "").contains("blob: https://a.com wss://b.com; form-action 'self' https://a.com wss://b.com;")
+}

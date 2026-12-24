@@ -77,9 +77,9 @@ def windows():
     return run("xdotool", "search", "--onlyvisible", "--pid", str(app.pid)).split()
 
 
-def open_app(program, folder=ROOT, **env):
+def open_app(program, folder=ROOT, arguments=(), **env):
     global app
-    app = subprocess.Popen([program], cwd=folder, env=os.environ | env, stderr=open(temp / "stderr.txt", "w"))
+    app = subprocess.Popen([program, *arguments], cwd=folder, env=os.environ | env, stderr=open(temp / "stderr.txt", "w"))
 
     def ready():
         if app.poll() is not None:

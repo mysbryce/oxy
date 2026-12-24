@@ -61,23 +61,23 @@ class Site(BaseHTTPRequestHandler):
 
 
 def new_page(name, html):
-    """A folder that the webview example takes for the repository, with `html` as its page."""
-    page = temp / name / "examples/webview/page"
+    """A folder with `html` as its page."""
+    page = temp / name / "page"
     page.mkdir(parents=True)
     (page / "index.html").write_text(html)
     (page / "inside.txt").write_text("found")
     (page.parent / "secret.txt").write_text("secret")
-    return temp / name
+    return page
 
 
 def run():
-    program = build("webview.main")
+    program = build("attacked.main")
     site = ThreadingHTTPServer(("localhost", 5178), Site)
     threading.Thread(target=site.serve_forever, daemon=True).start()
 
     def shows(name, html, text):
         def body():
-            open_app(program, new_page(name, html))
+            open_app(program, arguments=[new_page(name, html), "http://localhost:5178"])
             wait_text(text)
             close_app()
 

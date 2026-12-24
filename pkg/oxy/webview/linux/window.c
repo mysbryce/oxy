@@ -32,7 +32,7 @@ static int32_t open_window(const char *id, const char *title, const char *page, 
     // A test starts without the app's saved data, and throws away what the page saves.
     WebKitNetworkSession *session = testing ? webkit_network_session_new_ephemeral() : webkit_network_session_new(data, cache);
     WebKitUserContentManager *content = oxy_webview_listen(script);
-    app.view = g_object_new(WEBKIT_TYPE_WEB_VIEW, "web-context", context, "network-session", session, "user-content-manager", content, NULL);
+    app.view = g_object_new(WEBKIT_TYPE_WEB_VIEW, "web-context", context, "network-session", session, "user-content-manager", content, "default-content-security-policy", app.policy, NULL);
     g_object_unref(context), g_object_unref(session), g_object_unref(content);
     g_free(data), g_free(cache);
 
@@ -42,14 +42,16 @@ static int32_t open_window(const char *id, const char *title, const char *page, 
     gtk_window_set_default_size(GTK_WINDOW(app.window), (int)width, (int)height);
     gtk_window_set_child(GTK_WINDOW(app.window), GTK_WIDGET(app.view));
     oxy_webview_start_frame(title_bar, transparent);
+    oxy_webview_start_rules();
     webkit_web_view_load_uri(app.view, app.address);
     gtk_window_present(GTK_WINDOW(app.window));
     return OXY_OK;
 }
 
 // Shows the window. Always follow with `oxy_webview_close`, also after a failure.
-int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height, bool title_bar, bool transparent, bool testing) {
+int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height, bool title_bar, bool transparent, const uint8_t *sites, size_t sites_len, const uint8_t *policy, size_t policy_len, bool testing) {
     char *texts[] = {g_strndup((const char *)id, id_len), g_strndup((const char *)title, title_len), g_strndup((const char *)page, page_len), g_strndup((const char *)script, script_len)};
+    app.sites = g_strndup((const char *)sites, sites_len), app.policy = g_strndup((const char *)policy, policy_len);
     int32_t result = open_window(texts[0], texts[1], texts[2], texts[3], width, height, title_bar, transparent, testing);
     for (size_t i = 0; i < G_N_ELEMENTS(texts); i++) g_free(texts[i]);
     return result;
@@ -74,7 +76,7 @@ int32_t oxy_webview_close(void) {
     const int32_t result = app.timed_out;
     if (app.window) gtk_window_destroy(GTK_WINDOW(app.window));
     oxy_webview_drop_calls();
-    g_free(app.folder), g_free(app.address);
+    g_free(app.folder), g_free(app.address), g_free(app.sites), g_free(app.policy);
     app = (App){0};
     return result;
 }

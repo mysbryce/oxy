@@ -43,6 +43,10 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **Windows notifications** need an app that Windows knows by name, so `notify` writes the window's title under `HKCU\Software\Classes\AppUserModelId\<id>`. An uninstaller has to remove that key.
 - **Bridge:** with `run`, the page uses `oxy.onState(fn)` and `oxy.send(msg)`, and can only send messages that the app's enum has. With `serve`, it uses `await oxy.call(name, args)`, and the names in the closure's `match` are the only functions it can reach. Blood pulls calls from a queue in C (`oxy_webview_next`), so apps have no callbacks to approve. Keep it that way.
 - **Bridge security:** a call is accepted, and a reply sent, only when the top page has the same scheme, host and port as the app's own page (on Windows `is_own_site`, on Linux the relay in `linux/bridge.c`). Other websites and foreign frames get nothing. A page on another computer must use `https`. `tests/windows.ps1` and `tests/linux.py` attack every way in; run them after any change to `pkg/oxy/webview/`.
+- **Safety rules:** a page may do only what the app's Blood code lists. Functions are the names in the `match`, or the enum. Websites are `websites` in `oxy.Window`. Folders are `oxy.files`. Nothing the page can write, such as a file or a `meta` element, may ever add to them.
+- **How websites are refused:** `rules.blood` checks the list and makes a Content Security Policy. On Linux, WebKit takes it as the view's default, and `page.c` sends it with every file, because the default does not reach workers. On Windows, a script in `rules.c` sets it before the page's own code runs. A policy does not cover where the window goes, so `rules.c` on both systems refuses that. On Windows this takes two events, because WebView2 sends the request before it can be cancelled.
+- **On Windows, an app without `websites` gets a browser without a network** (`--host-rules`). That also stops what a policy cannot: prefetching and workers. An app with websites does not get it, because the switch would hide a company's proxy too. The two known gaps are in `$known` in `tests/windows/leaks.ps1`.
+- **One data folder, one browser:** on Windows, all windows of an app share a browser, and it must have been started with the same switches. WebView2 answers `ERROR_BUSY` or `ERROR_INVALID_STATE` when it was not, or while an old one closes, and `browser.c` then tries again for two minutes.
 - **WebKitGTK does not say which site sent a message**, and it lets every frame send one. So on Linux only our relay can send. It runs in its own script world, which pages cannot reach, and it stops on any other site. Never register the message handler in the page's world.
 - **WebKitGTK's sandbox** needs `bwrap`, which stock Ubuntu 24.04 blocks for most programs, and then the app would crash. `check_sandbox` tests this, as WebKitGTK itself does inside containers, and lets the page run without the sandbox when it must. Avrea's machines allow the sandbox, so the test switches it off for a moment.
 - `pkg/oxy/webview/win/webview2/`: Microsoft's WebView2 SDK files, unchanged. They stay in the repository because Blood has no build hooks, so app developers would otherwise need a setup step. Its `README.md` has the version and the update steps.
@@ -72,15 +76,19 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     call.blood       one call from the page, and its answer
     script.blood     the JavaScript that every page gets
     queue.c          the calls that wait for Blood, for every system
-    win/             Windows, in C: `window.c`, `frame.c` (title bar and transparency), `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call)
-    linux/           Linux, in C: `window.c`, `frame.c`, `page.c` (what to show, and the files of a folder), `bridge.c` (who may call)
+    win/             Windows, in C: `window.c`, `frame.c` (title bar and transparency), `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call), `rules.c` (where the page may go)
+    linux/           Linux, in C: `window.c`, `frame.c`, `page.c` (what to show, and the files of a folder), `bridge.c` (who may call), `rules.c` (where the page may go)
+    rules.blood      checks the app's `websites`, and makes the page's policy from them
   desktop/           package `oxy.desktop`: file dialogs, notifications and the buttons of a title bar, for both front ends
     desktop.blood    the API
     answer.c         the path that a dialog gave, until Blood takes it, for every system
     win/, linux/     one C file for each feature
+  files/             package `oxy.files`: keeps file names from a page inside a folder, no C code
   cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `run.blood` (`dev`, `test` and `build`), `link.blood`, `template.blood` (the files of a new app, with `native_app.blood` and `webview_app.blood`)
 examples/            one folder for each example app
-tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `native`, `webview`, `bridge`, `desktop`, `titlebar`, `cli`)
+tests/attacked/      the app that the `bridge` and `leaks` tests attack. It takes its page and websites as arguments
+tests/leaks/         a page that tries every way to reach another website, for both systems
+tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `native`, `webview`, `bridge`, `leaks`, `desktop`, `titlebar`, `cli`)
 tests/linux.py       the same for Linux, with its files in `tests/linux/`
 ```
 

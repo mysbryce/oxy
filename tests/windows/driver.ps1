@@ -22,8 +22,9 @@ function Wait-For($what, $check, $seconds = 20) {
     throw "waited $seconds s for $what"
 }
 
-function Open-App($exe, $folder = $repo) {
-    $script:app = Start-Process $exe -WorkingDirectory $folder -NoNewWindow -PassThru
+function Open-App($exe, $folder = $repo, [string[]]$with) {
+    $extra = if ($with) { @{ ArgumentList = $with } } else { @{} }
+    $script:app = Start-Process $exe -WorkingDirectory $folder -NoNewWindow -PassThru @extra
     $null = $app.Handle # without this, ExitCode stays empty
     $null = Wait-For 'the window' {
         $app.Refresh()

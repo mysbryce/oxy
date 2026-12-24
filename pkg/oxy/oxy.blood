@@ -13,6 +13,10 @@ pub struct Window {
     title_bar: bool = true
     /// Shows what is behind the window wherever the app draws no background.
     transparent: bool = false
+    /// Webview only: the websites that the page may load from, send to and go to, such as `https://api.example.com`.
+    /// Each is `https://` or `wss://` and a name, with a port when it needs one. This computer also works with `http://` and
+    /// `ws://`. Everything that is not listed is refused. The app's own page is always allowed.
+    websites: Vec<str> = []
 }
 
 /// Why the window could not open, or had to close.
@@ -25,6 +29,8 @@ pub struct Window {
     NoPage
     /// Webview only: the page is on another computer and does not use `https`.
     UnsafePage
+    /// Webview only: one of the `websites` is not a website, such as `https://api.example.com`.
+    BadWebsite
     /// The system refused, with this error code. On Linux the number has no meaning.
     Failed { code: i32 }
 }

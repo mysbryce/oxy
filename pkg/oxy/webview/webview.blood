@@ -3,7 +3,7 @@ namespace oxy.webview
 /// The C side: flat functions that every platform must offer.
 pub extern service WebviewSys {
     @target(os = "linux", os = "windows")
-    priv fn open(id: [u8], title: [u8], page: [u8], script: [u8], width: f32, height: f32, title_bar: bool, transparent: bool, testing: bool) -> i32 = "oxy_webview_open"
+    priv fn open(id: [u8], title: [u8], page: [u8], script: [u8], width: f32, height: f32, title_bar: bool, transparent: bool, sites: [u8], policy: [u8], testing: bool) -> i32 = "oxy_webview_open"
     @target(os = "linux", os = "windows")
     priv fn next() -> i64 = "oxy_webview_next"
     @target(os = "linux", os = "windows")
@@ -40,7 +40,8 @@ pub fn serve(w: oxy.Window, page: str, on_call: |Call| -> Answer) needs { Webvie
 
 priv fn open(w: oxy.Window, page: str, script: str, testing: bool = false) needs { WebviewSys } fails { oxy.Error } {
     if !oxy.valid_id(w.id) { fail .BadId }
-    let opened = WebviewSys.open(w.id, w.title, page, script, w.width, w.height, w.title_bar, w.transparent, testing)
+    let .Some(sites) = site_list(w.websites) else { fail .BadWebsite }
+    let opened = WebviewSys.open(w.id, w.title, page, script, w.width, w.height, w.title_bar, w.transparent, sites, policy(sites), testing)
     if opened == 0 { return }
     let code = WebviewSys.close()
     match opened {

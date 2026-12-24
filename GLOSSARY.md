@@ -34,6 +34,11 @@ Words we use in Oxy's code and docs. Use the same word for the same thing everyw
 - **Capability:** permission for a package to use something, such as files or the network. Packages have none by default.
 - **FFI (foreign function interface):** the way Blood code calls C code, and C code calls Blood.
 
+## Safety rules
+
+- **Rule:** a line in the app's Blood code that lets a page do something: a function, a website or a folder. Everything else is refused.
+- **Content Security Policy (CSP):** the browser's own list of what a page may load. Oxy makes it from the app's websites.
+
 ## Tests
 
 - **Unit test:** calls an app's own functions, with no window.

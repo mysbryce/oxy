@@ -1,0 +1,65 @@
+namespace oxy.files
+
+/// A folder `notes` with one file, next to a file that no page may have.
+fn notes(t: std.r#test.TempDir) -> Folder needs { std.sys.Fs } fails { std.sys.IoError, Refused } {
+    std.sys.Fs.make_dir_all(t.join("notes/old")?)?
+    std.sys.Fs.write_atomic(t.join("notes/today.md")?, "inside")?
+    std.sys.Fs.write_atomic(t.join("secret.txt")?, "secret")?
+    std.sys.Fs.write_atomic(t.join("notes-secret.txt")?, "secret")?
+    folder(t.join("notes")?)?
+}
+
+test "a name in the folder gives its path, whether the file exists or not" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let t = std.r#test.TempDir.new()?
+        defer { t.close_quiet() }
+        let f = notes(t)?
+        assert std.sys.Fs.read_text(f.file("today.md")?)? == "inside"
+        for name in ["new.md", "old/new one.md", "a..b", ".hidden", "Zoë.md", "console.md", "com.md", "com10"] { assert f.file(name)?.ends_with("notes/$name") }
+    }
+}
+
+test "no name leads out of the folder" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let t = std.r#test.TempDir.new()?
+        defer { t.close_quiet() }
+        let f = notes(t)?
+        let full = t.join("secret.txt")?
+        let bad = [
+            "", ".", "..", "../secret.txt", "old/../../secret.txt", "..\\secret.txt", "old\\..\\..\\secret.txt", "../notes-secret.txt", "/", "//x/y", "\\\\x\\y"
+            "/etc/passwd", "C:/Windows/win.ini", "C:secret.txt", "today.md:hidden", "today.md::$$DATA", ".. /secret.txt", ".../secret.txt", "today.md.", "today.md "
+            "nul", "NUL.txt", "old/con", "Com1", "lpt9.md", "com\u{b9}", "conin$$", "aux .txt", "a\u{0}b", "a\nb", "a*", "old//new.md", "old/"
+        ]
+        for name in bad { assert refused(f, name) }
+        assert refused(f, full)
+    }
+}
+
+test "a link inside the folder does not lead out of it" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let t = std.r#test.TempDir.new()?
+        defer { t.close_quiet() }
+        let f = notes(t)?
+        // Windows lets only some people make links.
+        let made = try {
+            std.sys.Fs.symlink(t.join("secret.txt")?, t.join("notes/link.txt")?)?
+            std.sys.Fs.symlink(t.join("missing.txt")?, t.join("notes/new.txt")?)?
+            std.sys.Fs.symlink(t.path(), t.join("notes/up")?)?
+            true
+        } catch { std.sys.IoError { .. } => false }
+        if made { for name in ["link.txt", "new.txt", "up/secret.txt", "up/new.txt"] { assert refused(f, name) } }
+    }
+}
+
+test "a folder has to exist" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        let t = std.r#test.TempDir.new()?
+        defer { t.close_quiet() }
+        let _ = notes(t)?
+        for path in [t.join("missing")?, t.join("secret.txt")?] { assert (try { folder(path)?.path.len() == 0 } catch { Refused.NoFolder => true, Refused.BadName => false }) }
+    }
+}
+
+fn refused(f: Folder, name: str) -> bool needs { std.sys.Fs } {
+    try { f.file(name)?.len() == 0 } catch { Refused.BadName => true, Refused.NoFolder => false }
+}

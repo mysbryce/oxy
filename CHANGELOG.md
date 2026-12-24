@@ -4,6 +4,25 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-24
+
+Not published yet.
+
+### Added
+
+- `websites` in `oxy.Window`: the websites that a page may load from, send to and go to.
+- `oxy.files`: `folder(path)` and `file(name)` keep a file name from the page inside one folder.
+
+### Changed
+
+- A page reaches no other website unless the app lists it in `websites`. Pages that load a font, a script or data from the internet need this list now.
+- WebRTC is off in every page.
+- On Windows, `oxy dev` with a dev server keeps the page's data in a folder of its own, `WebView2-dev`.
+
+### Fixed
+
+- On Windows, an app that started again soon after a crash could stop with the error -2147024726. The window now waits until the old browser has closed.
+
 ## 0.4.0 - 2026-12-24
 
 Not published yet.

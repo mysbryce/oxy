@@ -1,9 +1,9 @@
-# Opens the example apps on Windows, uses them the way a person would, and attacks the bridge.
+# Opens the example apps on Windows, uses them the way a person would, and attacks the bridge and the rules.
 # Run it from a Developer PowerShell for Visual Studio: powershell -ExecutionPolicy Bypass -File tests/windows.ps1
 # Keep this file plain ASCII: Windows PowerShell reads it in the system's code page.
 # Name topics to run only those: tests/windows.ps1 native cli
 param([Parameter(ValueFromRemainingArguments)][string[]]$Topics)
-if (-not $Topics) { $Topics = 'counter', 'native', 'webview', 'bridge', 'desktop', 'titlebar', 'cli' }
+if (-not $Topics) { $Topics = 'counter', 'native', 'webview', 'bridge', 'leaks', 'desktop', 'titlebar', 'cli' }
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
 Set-Location $repo

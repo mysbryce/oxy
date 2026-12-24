@@ -1,12 +1,12 @@
 # Attacks the bridge: another website and a foreign frame try to call the app.
 
-$calls = Build-App webview.main
+$attacked = Build-App attacked.main
 
-# A folder that the webview example takes for the repository, with $html as its page.
+# A folder with $html as its page.
 function New-Page($name, $html) {
     $folder = Join-Path $temp $name
-    $page = New-Item -ItemType Directory (Join-Path $folder 'examples/webview/page')
-    [IO.File]::WriteAllText((Join-Path $page 'index.html'), $html)
+    $null = New-Item -ItemType Directory $folder
+    [IO.File]::WriteAllText((Join-Path $folder 'index.html'), $html)
     $folder
 }
 
@@ -44,13 +44,13 @@ $server = [PowerShell]::Create().AddScript({
 $null = $server.BeginInvoke()
 
 Test 'another website in the window cannot call the app' {
-    Open-App $calls (New-Page other '<!doctype html><script>oxy.call("greet", { name: "own" }).then(() => location.href = "http://localhost:5178/")</script>')
+    Open-App $attacked $repo (New-Page other '<!doctype html><script>oxy.call("greet", { name: "own" }).then(() => location.href = "http://localhost:5178/")</script>'), 'http://localhost:5178'
     Wait-Text 'The other site got nothing and nothing.'
     Close-App
 }
 
 Test 'a foreign frame cannot call the app' {
-    Open-App $calls (New-Page frame @'
+    Open-App $attacked $repo (New-Page frame @'
 <!doctype html><p id="a"></p><iframe src="http://localhost:5178/frame"></iframe>
 <script>
   let answer = "nothing", type = "no message";
@@ -60,7 +60,7 @@ Test 'a foreign frame cannot call the app' {
     setTimeout(() => a.textContent = `In the frame, oxy is ${type}. It got ${answer}.`, 1500);
   });
 </script>
-'@)
+'@), 'http://localhost:5178'
     Wait-Text 'In the frame, oxy is undefined. It got nothing.'
     Close-App
 }

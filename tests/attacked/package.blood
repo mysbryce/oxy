@@ -1,0 +1,10 @@
+Package {
+    name: "attacked"
+    entry: "attacked.main"
+    deps: [
+        Dep { name: "oxy" }
+        Dep { name: "oxy.files", caps: [.Fs] }
+        Dep { name: "oxy.webview", allow_ffi: true }
+    ]
+    ffi: Ffi {} // Blood asks for this before a program may read its arguments
+}

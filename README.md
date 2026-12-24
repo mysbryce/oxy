@@ -45,6 +45,27 @@ Blood is in early pre-alpha, and its Windows support is experimental. Expect bre
 
 `oxy new my-app --webview` makes an app that shows a web page. On Linux, use this one: a [bug in Blood](https://github.com/anomalyco/blood/issues/229) stops native apps there for now. `oxy build` makes the release version in the folder `release`.
 
+### Say what a page may do
+
+A page can do nothing that the app's Blood code does not list. The lists are part of the program, so a page cannot change them.
+
+**Functions.** The page reaches only the names in the `match` that you give to `oxy.webview.serve`. With `oxy.webview.run`, it sends only the messages in your enum.
+
+**Websites.** The page loads from, sends to and goes to the listed websites, and its own files. Without a list, it reaches no other computer at all:
+
+```blood
+const WINDOW: oxy.Window = oxy.Window { id: "my-app", title: "My app", websites: ["https://api.example.com"] }
+```
+
+A WebSocket needs a line of its own, such as `wss://live.example.com`. WebRTC is always off. When you list a website, Windows keeps two small gaps, because Chromium has no rule for them: a script in the page can prefetch an address on any website or open an early connection to it, and a worker that is one of the app's own files has no limits. So do not put code in the page that you do not trust.
+
+**Folders.** When the page sends the name of a file, ask `oxy.files` for its path. The name never leads out of the folder, not with `..`, a full path, a link or a special name of Windows:
+
+```blood
+let notes = oxy.files.folder("notes")?
+let path = notes.file(name)?   // fails with `Refused.BadName`
+```
+
 ### Test your app
 
 `oxy test` runs the tests in the app's `*_tests.blood` files. A new app has one of each kind:

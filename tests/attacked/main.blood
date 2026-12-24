@@ -1,0 +1,32 @@
+/// The app that the window tests attack: `attacked PAGE WEBSITE...` shows the page and lists the websites.
+namespace attacked
+
+@derive(std.Json) struct Person { name: str }
+fn greet(p: Person) -> str { "Hello, ${p.name}!" }
+
+/// Reads a file that the page names, and only in this folder.
+fn read(files: oxy.files.Folder, call: oxy.webview.Call) -> oxy.webview.Answer needs { std.sys.Fs } {
+    try { call.answer(std.sys.Fs.read_text(files.file(call.args<str>()?)?)?) } catch {
+        oxy.files.Refused.BadName | oxy.files.Refused.NoFolder => call.fail("refused")
+        std.json.Bad { .. } => call.fail("not a name")
+        std.sys.IoError { .. } | std.Malformed { .. } => call.fail("cannot read it")
+    }
+}
+
+fn answer(files: oxy.files.Folder, call: oxy.webview.Call) -> oxy.webview.Answer needs { std.sys.Fs } {
+    match call.name {
+        "greet" => call.handle(greet)
+        "read" => read(files, call)
+        _ => call.not_allowed()
+    }
+}
+
+pub fn main() fails { oxy.Error, oxy.files.Refused } {
+    provide { oxy.webview.WebviewSys, std.sys.SystemFs, std.sys.SystemEnv, std.os.Argv } {
+        let args = std.os.args()
+        let websites: Vec<str> = []
+        for i in 1..args.len() { websites.push(args[i].clone()) }
+        let files = oxy.files.folder("tests/leaks")?
+        oxy.webview.serve(oxy.Window { id: "oxy-attacked", title: "Attacked", websites: move websites }, args[0]) { call => answer(files, call) }?
+    }
+}

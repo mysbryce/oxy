@@ -49,8 +49,14 @@ static void serve_file(WebKitURISchemeRequest *request, gpointer unused) {
     }
     if (file) {
         char *type = g_content_type_guess(path, NULL, 0, NULL), *mime = g_content_type_get_mime_type(type);
-        webkit_uri_scheme_request_finish(request, G_INPUT_STREAM(file), -1, mime);
-        g_free(type), g_free(mime), g_object_unref(file);
+        // The view's own policy does not reach workers, so every file brings it.
+        SoupMessageHeaders *headers = soup_message_headers_new(SOUP_MESSAGE_HEADERS_RESPONSE);
+        soup_message_headers_append(headers, "Content-Security-Policy", app.policy);
+        WebKitURISchemeResponse *response = webkit_uri_scheme_response_new(G_INPUT_STREAM(file), -1);
+        webkit_uri_scheme_response_set_content_type(response, mime);
+        webkit_uri_scheme_response_set_http_headers(response, headers);
+        webkit_uri_scheme_request_finish_with_response(request, response);
+        g_free(type), g_free(mime), g_object_unref(file), g_object_unref(response);
     } else {
         webkit_uri_scheme_request_finish_error(request, error);
         g_error_free(error);

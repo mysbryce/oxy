@@ -3,7 +3,7 @@
 #include "webview.h"
 
 // True when `address` has the same scheme, host and port as the app's own page.
-static bool is_own_site(const wchar_t *address) {
+bool oxy_webview_is_own_site(const wchar_t *address) {
     IUri *uri = NULL;
     BSTR scheme = NULL, host = NULL, own_scheme = NULL, own_host = NULL;
     DWORD port = 0, own_port = 0;
@@ -27,7 +27,7 @@ static HRESULT STDMETHODCALLTYPE message_received(ICoreWebView2WebMessageReceive
     (void)self, (void)view;
     LPWSTR source = NULL, text = NULL;
     // Another website shown in this window must not reach the app's functions.
-    if (SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_get_Source(args, &source)) && is_own_site(source)
+    if (SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_get_Source(args, &source)) && oxy_webview_is_own_site(source)
         && SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_TryGetWebMessageAsString(args, &text))) {
         int n = WideCharToMultiByte(CP_UTF8, 0, text, (int)wcslen(text), NULL, 0, NULL, NULL);
         char *room = n > 0 ? oxy_webview_add_call((size_t)n) : NULL;
@@ -66,7 +66,7 @@ int64_t oxy_webview_next(void) {
 void oxy_webview_reply(const uint8_t *json, size_t len) {
     LPWSTR source = NULL;
     if (!app.view) return;
-    if (SUCCEEDED(ICoreWebView2_get_Source(app.view, &source)) && is_own_site(source)) {
+    if (SUCCEEDED(ICoreWebView2_get_Source(app.view, &source)) && oxy_webview_is_own_site(source)) {
         wchar_t *text = oxy_webview_to_wide(json, len);
         if (text) ICoreWebView2_PostWebMessageAsJson(app.view, text);
         free(text);
