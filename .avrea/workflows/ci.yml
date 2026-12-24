@@ -27,9 +27,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2 # the pull request, and what it goes into
+      # Avrea's own copy of the repository gives only one commit, so the one to compare with comes from GitHub.
       - id: pick
-        run: python3 tests/affected.py HEAD^1 ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'release')) && '--all' || '' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$BASE" ] || [ "${{ startsWith(github.head_ref, 'release') }}" = true ]; then python3 tests/affected.py HEAD --all; exit; fi
+          git fetch -q --depth=1 https://github.com/${{ github.repository }} "$BASE"
+          python3 tests/affected.py "$BASE"
 
   windows:
     name: Windows ${{ matrix.part }}
