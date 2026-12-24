@@ -27,6 +27,7 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 - An element with `overflow: auto` takes clicks.
 - A slider with a `step` such as 0.1 no longer jumps back to its start at a whole number.
+- In a test of a native app, the computer's own mouse no longer ends a hover.
 
 ## 0.7.10 - 2026-12-24
 
