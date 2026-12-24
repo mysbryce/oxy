@@ -4,7 +4,16 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+### Added
+
+- `oxy build` makes installers: an `.msi` for Windows and a `.deb` for Linux. It also makes a portable version for each. `oxy build msi`, `deb` or `portable` makes only one.
+- `oxy.json` has a `title`, a `publisher` and a `description`, which people see when they install the app. `icon.png` next to it is the app's picture.
+- A built app on Windows opens no console window and does not need `VCRUNTIME140.dll`. Without WebView2 it says so, and offers to download it.
+
 ### Changed
+
+- `oxy.json` needs a `page` in a webview app, also when it is `web`. A native app can have the file too.
+- `oxy build` puts the app in `release/<name>/`, and its installers next to that folder.
 
 - Oxy needs Blood 0.0.22. In your app, change `toolchain` in `package.blood`, and run `blood pkg update`.
 

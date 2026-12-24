@@ -16,7 +16,7 @@ const AGENTS_START: str = r##"# AGENTS.md
 oxy dev       # opens the app, and returns when its window closes
 oxy test      # runs every test, also those that click and type in the real window. Nobody has to help
 blood check   # finds mistakes without opening the app. In a new copy of the project, run `oxy test` first: it writes `linked.blood`
-oxy build     # makes the release version in `release/`
+oxy build     # makes the release version, its installer and a portable version in `release/`
 ```
 
 After each change, run `blood check`, and then `oxy test`. Do not use `oxy dev` to check your work, because it waits for a person to close the window.
@@ -27,6 +27,7 @@ const AGENTS_WEBVIEW: str = r##"
 
 - `main.blood`: the window, the state, the messages, and `update`, which changes the state.
 - `web/`: the page. `oxy.json` names this folder. Any web tool works; `oxy.json` can also have `dev`, `devUrl` and `build`.
+- `oxy.json` also has the `title`, `publisher` and `description` that people see when they install the app. The picture is `icon.png`, 256 x 256 pixels, and the version is in `package.blood`.
 - `main_tests.blood`: the tests.
 - `linked.blood`: `oxy` writes it. Do not change it.
 
@@ -46,6 +47,7 @@ const AGENTS_NATIVE: str = r##"
 ## Files
 
 - `main.blood`: the window, the state, the messages, `update`, which changes the state, and `view`, which shows it.
+- `oxy.json`: the `title`, `publisher` and `description` that people see when they install the app. The picture is `icon.png`, 256 x 256 pixels, and the version is in `package.blood`.
 - `app.style`: how it looks. It has the names of CSS, but only a part of it. Selectors: tags, `.class`, `#id`, `:hover`, `:active`, `:checked`, spaces and `>`.
 - `main_tests.blood`: the tests.
 - `linked.blood`: `oxy` writes it. Do not change it.

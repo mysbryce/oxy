@@ -5,12 +5,16 @@ struct Template { path: str, text: str }
 
 const IGNORE: str = ".blood/\nrelease/\nlinked.blood\n"
 
+/// `oxy.json`, where `oxy build` finds what people see when they install the app.
+fn facts(page: str) -> str { "{\n$page  \"title\": \"{{name}}\",\n  \"publisher\": \"\",\n  \"description\": \"\"\n}\n" }
+
 fn native_app() -> Vec<Template> {
     [
         Template { path: "package.blood", text: NATIVE_MANIFEST.clone() }
         Template { path: "main.blood", text: NATIVE_MAIN.clone() }
         Template { path: "main_tests.blood", text: NATIVE_TESTS.clone() }
         Template { path: "app.style", text: NATIVE_STYLE.clone() }
+        Template { path: "oxy.json", text: facts("") }
         Template { path: "AGENTS.md", text: agents(AGENTS_NATIVE) }
         Template { path: "CLAUDE.md", text: CLAUDE.clone() }
         Template { path: ".gitignore", text: IGNORE.clone() }
@@ -22,7 +26,7 @@ fn webview_app() -> Vec<Template> {
         Template { path: "package.blood", text: WEBVIEW_MANIFEST.clone() }
         Template { path: "main.blood", text: WEBVIEW_MAIN.clone() }
         Template { path: "main_tests.blood", text: WEBVIEW_TESTS.clone() }
-        Template { path: "oxy.json", text: "{\n  \"page\": \"web\"\n}\n" }
+        Template { path: "oxy.json", text: facts("  \"page\": \"web\",\n") }
         Template { path: "web/index.html", text: WEBVIEW_PAGE.clone() }
         Template { path: "AGENTS.md", text: agents(AGENTS_WEBVIEW) }
         Template { path: "CLAUDE.md", text: CLAUDE.clone() }

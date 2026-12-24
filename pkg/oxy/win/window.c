@@ -94,12 +94,22 @@ HWND oxy_window_newest(void) {
     return window;
 }
 
+// Shows the picture that `oxy build` has put into the program. Without one, the window keeps its icon.
+static void use_icon(HWND window) {
+    const int sizes[][3] = {{ICON_BIG, SM_CXICON, SM_CYICON}, {ICON_SMALL, SM_CXSMICON, SM_CYSMICON}};
+    for (int i = 0; i < 2; i++) {
+        HANDLE icon = LoadImageW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(sizes[i][1]), GetSystemMetrics(sizes[i][2]), LR_SHARED);
+        if (icon) SendMessageW(window, WM_SETICON, sizes[i][0], (LPARAM)icon);
+    }
+}
+
 // Puts the newest window where it was when it last closed. Windows moves it when that place is on no screen now.
 void oxy_window_place(const uint8_t *app, size_t app_len, const uint8_t *which, size_t which_len, float width, float height, bool show, bool remember) {
     HWND window = oxy_window_newest();
     Memory *memory = window ? calloc(1, sizeof *memory) : NULL;
     if (!memory) return;
     SetPropW(window, PLACED, window);
+    use_icon(window);
     memory->width = width, memory->height = height;
     Place old = {0};
     if (remember) {

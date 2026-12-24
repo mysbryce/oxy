@@ -1,0 +1,107 @@
+namespace brand
+
+/// The colors of the design, darkest first. The first one is no color at all.
+const COLORS: [u32; 9] = [0, 0x090A0C, 0x0F1114, 0x0E2775, 0x12329A, 0x1740C4, 0x4A7FF2, 0xA9C1F5, 0xE6E8EC]
+
+const NONE: u8 = 0
+const BG: u8 = 1
+const SURFACE: u8 = 2
+
+/// A picture made of large square dots. Each dot has the number of its color.
+struct Picture { width: u64, height: u64, dots: Vec<u8> }
+
+fn Picture.of(width: u64, height: u64, color: |i64, i64| -> u8) -> Picture {
+    let dots: Vec<u8> = []
+    for y in 0..height { for x in 0..width { dots.push(color(x.to_i64(), y.to_i64())) } }
+    Picture { width, height, dots: move dots }
+}
+
+/// How many of `steps` a light from 0 to 1 gets at this dot. Neighbors round differently, so that few colors look like
+/// many. This is 4 x 4 ordered dithering.
+fn dither(light: f64, steps: f64, x: i64, y: i64) -> i64 {
+    let order: [u8; 16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+    let at = ((y & 3) * 4 + (x & 3)).to_u64()
+    std.f64.floor(light * steps + order[at].to_f64() / 16.0 - 0.04).to_i64()
+}
+
+/// The picture as an SVG file, with one path for each color.
+fn Picture.svg(p: Picture) -> str {
+    let out = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 ${p.width} ${p.height}\" shape-rendering=\"crispEdges\">"
+    for color in 1..COLORS.len() {
+        let path = ""
+        for y in 0..p.height {
+            let x: u64 = 0
+            while x < p.width {
+                let start = x
+                while x < p.width && p.dots[y * p.width + x].to_u64() == color { x = x + 1 }
+                if x > start { path.push("M$start ${y}h${x - start}v1h-${x - start}z") } else { x = x + 1 }
+            }
+        }
+        if path.len() > 0 { out.push("<path fill=\"#${hex(COLORS[color])}\" d=\"$path\"/>") }
+    }
+    out.push("</svg>\n")
+    move out
+}
+
+fn hex(color: u32) -> str {
+    let out = ""
+    for shift in [20u32, 16, 12, 8, 4, 0] {
+        let digit = ((color >> shift) & 15).to_u64()
+        out.push("0123456789ABCDEF"[digit..digit + 1])
+    }
+    move out
+}
+
+/// The picture as a PNG file, with `scale` pixels for each dot: https://www.w3.org/TR/png/
+fn Picture.png(p: Picture, scale: u64) -> Vec<u8> {
+    let head: Vec<u8> = []
+    big(mut head, (p.width * scale).to_u32())
+    big(mut head, (p.height * scale).to_u32())
+    for b in b"\x08\x03\0\0\0" { head.push(b) } // one byte for each pixel, which names a color
+    let colors: Vec<u8> = []
+    for c in COLORS { for shift in [16u32, 8, 0] { colors.push(((c >> shift) & 255).to_u8()) } }
+    let rows: Vec<u8> = []
+    for y in 0..p.height { for _ in 0..scale {
+        rows.push(0)
+        for x in 0..p.width { for _ in 0..scale { rows.push(p.dots[y * p.width + x]) } }
+    } }
+    let packed: Vec<u8> = [0x78, 0x01]
+    for b in std.compress.deflate.deflate(rows) { packed.push(b) }
+    big(mut packed, adler(rows))
+    let out: Vec<u8> = []
+    for b in b"\x89PNG\r\n\x1a\n" { out.push(b) }
+    chunk(mut out, "IHDR", head)
+    chunk(mut out, "PLTE", colors)
+    chunk(mut out, "tRNS", [0])
+    chunk(mut out, "IDAT", packed)
+    chunk(mut out, "IEND", [])
+    move out
+}
+
+fn chunk(mut out: Vec<u8>, name: str, data: [u8]) {
+    big(mut out, data.len().to_u32())
+    let body = bytes(name)
+    for b in data { body.push(b) }
+    for b in body { out.push(b) }
+    big(mut out, std.hash.crc32(body))
+}
+
+/// The sum at the end of the packed data: https://www.rfc-editor.org/rfc/rfc1950
+fn adler(data: [u8]) -> u32 {
+    let a: u32 = 1
+    let b: u32 = 0
+    for d in data {
+        a = (a + d.to_u32()) % 65521
+        b = (b + a) % 65521
+    }
+    (b << 16) | a
+}
+
+/// Adds a number, with its largest byte first.
+fn big(mut out: Vec<u8>, n: u32) { for shift in [24u32, 16, 8, 0] { out.push(((n >> shift) & 255).to_u8()) } }
+
+fn bytes(text: str) -> Vec<u8> {
+    let out: Vec<u8> = []
+    for i in 0..text.len() { out.push(text.byte(i)) }
+    move out
+}

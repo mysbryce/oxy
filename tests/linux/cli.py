@@ -69,14 +69,36 @@ def run():
         if wrong.returncode != 1 or 'step 3: the window shows "Count: 2' not in said:
             raise Exception(f"exit code {wrong.returncode}: {said[-600:]}")
 
-    def release():
-        subprocess.run([oxy, "build"], cwd=APP, check=True, capture_output=True, timeout=90)
-        driver.open_app(APP / "release/new-web", Path("/"))
+    def use(program):
+        driver.open_app(program, Path("/"))
         wait_text("Count: 0"), click("Add"), wait_text("Count: 1")
         close_app()
 
+    def release():
+        subprocess.run([oxy, "build"], cwd=APP, check=True, capture_output=True, timeout=90)
+        archive = next((APP / "release").glob("new-web-0.1.0-*.tar.gz"))
+        portable = temp / "portable"
+        portable.mkdir()
+        subprocess.run(["tar", "xzf", archive], cwd=portable, check=True)
+        use(portable / "new-web/new-web")
+
+    def installer():
+        (APP / "oxy.json").write_text('{ "title": "My new app", "publisher": "Me", "page": "web" }')
+        manifest, entry = APP / "package.blood", Path("/usr/share/applications/new-web.desktop")
+        for version in ["0.1.0", "0.2.0"]:
+            manifest.write_text(manifest.read_text().replace('version: "0.1.0"', f'version: "{version}"'))
+            subprocess.run([oxy, "build", "deb"], cwd=APP, check=True, capture_output=True, timeout=90)
+            shell("sudo", "dpkg", "-i", next((APP / "release").glob(f"new-web_{version}_*.deb")))
+            if shell("dpkg-query", "-W", "-f", "${Version} ${Maintainer}", "new-web") != f"{version} Me" or "Name=My new app" not in entry.read_text():
+                raise Exception(f"the system does not know version {version}")
+            use("/usr/bin/new-web")
+        shell("sudo", "dpkg", "-r", "new-web")
+        left = [path for path in [entry, Path("/usr/bin/new-web"), Path("/usr/lib/new-web")] if path.exists()]
+        if left:
+            raise Exception(f"still there: {left}")
+
     def web_tool():
-        (APP / "oxy.json").write_text('{ "dev": "python3 serve.py", "devUrl": "http://localhost:5179" }')
+        (APP / "oxy.json").write_text('{ "page": "web", "dev": "python3 serve.py", "devUrl": "http://localhost:5179" }')
         (APP / "serve.py").write_text(SERVE)
         dev("Served: ")
         with socket.socket() as probe:
@@ -87,6 +109,10 @@ def run():
     test("oxy dev runs it", dev)
     test("oxy test runs its tests, and says which step failed", tests)
     test("oxy build makes it, and it runs from any folder", release)
+    if os.environ.get("CI"):
+        test("the Debian package installs, updates and leaves again", installer)
+    else:
+        print("skip  the Debian package: it needs a computer that nobody uses")
     test("oxy dev starts the web tool, shows its page, and stops it", web_tool)
 
 

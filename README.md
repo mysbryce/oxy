@@ -1,4 +1,4 @@
-# Oxy
+<h1><img src="brand/banner.png" alt="Oxy: desktop apps, built with Blood" width="100%"></h1>
 
 A lightweight, cross-platform desktop application framework built with [Blood](https://blood-lang.org/).
 
@@ -43,7 +43,7 @@ Blood is in early pre-alpha, and its Windows support is experimental. Expect bre
    oxy dev
    ```
 
-`oxy new my-app --webview` makes an app that shows a web page. On Linux, use this one: a [bug in Blood](https://github.com/anomalyco/blood/issues/229) stops native apps there for now. `oxy build` makes the release version in the folder `release`.
+`oxy new my-app --webview` makes an app that shows a web page. On Linux, use this one: a [bug in Blood](https://github.com/anomalyco/blood/issues/229) stops native apps there for now. [`oxy build`](#give-your-app-to-people) makes the app and its installers.
 
 Every app has these without any setup:
 
@@ -53,6 +53,25 @@ Every app has these without any setup:
 - `AGENTS.md` tells an AI agent the commands, the files and how to add something, so that it can work in your app right away.
 
 A native app on Linux does not have the first two yet, because `pkg/ui` gives no way to change its window there.
+
+### Give your app to people
+
+`oxy build` makes the release version in the folder `release`. It needs no other tools:
+
+| | Windows | Linux |
+|---|---|---|
+| Installer | `my-app-1.0.0.msi` | `my-app_1.0.0_amd64.deb` |
+| Portable: unpack it and start the app | `my-app-1.0.0-portable.zip` | `my-app-1.0.0-amd64.tar.gz` |
+| Only the app, in a folder | `my-app/` | `my-app/` |
+
+To make only one of them, name it: `oxy build msi`, `oxy build deb` or `oxy build portable`. Each system makes its own files, so run it once on Windows and once on Linux.
+
+- The version is `version` in `package.blood`. A newer installer takes the place of the older app, and an older one refuses.
+- `oxy.json` has what people see: `title`, `publisher` and `description`.
+- `icon.png`, 256 x 256 pixels, next to `package.blood`, is the picture of the app: on its window, in the tray and in the list of apps.
+- On Windows, the app is installed for one person, so nobody has to be an administrator.
+
+Oxy does not sign the files yet, so Windows warns people before it starts a new app that it does not know.
 
 ### Use the system
 

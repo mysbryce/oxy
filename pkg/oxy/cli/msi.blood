@@ -1,0 +1,195 @@
+namespace oxy.cli
+
+/// What goes in one column of a row.
+enum Cell { Text(str), Number(i32), File(str) }
+
+/// The tables that Windows Installer reads: https://learn.microsoft.com/windows/win32/msi/database-tables
+const TABLES: str = r#"`Property` (`Property` CHAR(72) NOT NULL, `Value` CHAR(0) NOT NULL LOCALIZABLE PRIMARY KEY `Property`)
+`Directory` (`Directory` CHAR(72) NOT NULL, `Directory_Parent` CHAR(72), `DefaultDir` CHAR(255) NOT NULL LOCALIZABLE PRIMARY KEY `Directory`)
+`Component` (`Component` CHAR(72) NOT NULL, `ComponentId` CHAR(38), `Directory_` CHAR(72) NOT NULL, `Attributes` SHORT NOT NULL, `Condition` CHAR(255), `KeyPath` CHAR(72) PRIMARY KEY `Component`)
+`Feature` (`Feature` CHAR(38) NOT NULL, `Feature_Parent` CHAR(38), `Title` CHAR(64) LOCALIZABLE, `Description` CHAR(255) LOCALIZABLE, `Display` SHORT, `Level` SHORT NOT NULL, `Directory_` CHAR(72), `Attributes` SHORT NOT NULL PRIMARY KEY `Feature`)
+`FeatureComponents` (`Feature_` CHAR(38) NOT NULL, `Component_` CHAR(72) NOT NULL PRIMARY KEY `Feature_`, `Component_`)
+`File` (`File` CHAR(72) NOT NULL, `Component_` CHAR(72) NOT NULL, `FileName` CHAR(255) NOT NULL LOCALIZABLE, `FileSize` LONG NOT NULL, `Version` CHAR(72), `Language` CHAR(20), `Attributes` SHORT, `Sequence` LONG NOT NULL PRIMARY KEY `File`)
+`Media` (`DiskId` SHORT NOT NULL, `LastSequence` LONG NOT NULL, `DiskPrompt` CHAR(64) LOCALIZABLE, `Cabinet` CHAR(255), `VolumeLabel` CHAR(32), `Source` CHAR(72) PRIMARY KEY `DiskId`)
+`Registry` (`Registry` CHAR(72) NOT NULL, `Root` SHORT NOT NULL, `Key` CHAR(255) NOT NULL LOCALIZABLE, `Name` CHAR(255) LOCALIZABLE, `Value` CHAR(0) LOCALIZABLE, `Component_` CHAR(72) NOT NULL PRIMARY KEY `Registry`)
+`Shortcut` (`Shortcut` CHAR(72) NOT NULL, `Directory_` CHAR(72) NOT NULL, `Name` CHAR(128) NOT NULL LOCALIZABLE, `Component_` CHAR(72) NOT NULL, `Target` CHAR(72) NOT NULL, `Arguments` CHAR(255), `Description` CHAR(255) LOCALIZABLE, `Hotkey` SHORT, `Icon_` CHAR(72), `IconIndex` SHORT, `ShowCmd` SHORT, `WkDir` CHAR(72) PRIMARY KEY `Shortcut`)
+`Upgrade` (`UpgradeCode` CHAR(38) NOT NULL, `VersionMin` CHAR(20), `VersionMax` CHAR(20), `Language` CHAR(255), `Attributes` LONG NOT NULL, `Remove` CHAR(255), `ActionProperty` CHAR(72) NOT NULL PRIMARY KEY `UpgradeCode`, `VersionMin`, `VersionMax`, `Language`, `Attributes`)
+`CustomAction` (`Action` CHAR(72) NOT NULL, `Type` SHORT NOT NULL, `Source` CHAR(72), `Target` CHAR(255) PRIMARY KEY `Action`)
+`InstallExecuteSequence` (`Action` CHAR(72) NOT NULL, `Condition` CHAR(255), `Sequence` SHORT PRIMARY KEY `Action`)
+`InstallUISequence` (`Action` CHAR(72) NOT NULL, `Condition` CHAR(255), `Sequence` SHORT PRIMARY KEY `Action`)
+`Icon` (`Name` CHAR(72) NOT NULL, `Data` OBJECT NOT NULL PRIMARY KEY `Name`)"#
+
+/// What Windows does with the tables, in this order. The old version goes first, and comes back when something fails.
+const STEPS: str = r#"FindRelatedProducts 25
+CostInitialize 800
+FileCost 900
+CostFinalize 1000
+InstallValidate 1400
+InstallInitialize 1500
+RemoveExistingProducts 1501
+ProcessComponents 1600
+UnpublishFeatures 1800
+RemoveRegistryValues 2600
+RemoveShortcuts 3200
+RemoveFiles 3500
+InstallFiles 4000
+CreateShortcuts 4500
+WriteRegistryValues 5000
+RegisterUser 6000
+RegisterProduct 6100
+PublishFeatures 6300
+PublishProduct 6400
+InstallFinalize 6600"#
+
+/// Makes `NAME-VERSION.msi`. It installs the app for one person, without an administrator, and starts it. A newer version
+/// takes the place of the old one. Everything here is part of Windows, so nobody has to install a tool first.
+fn write_msi(app: Project, folder: str, program: str, icon: [u8]) -> str needs { std.sys.Fs, std.sys.Env, std.sys.Process, PackSys } fails { Stop } {
+    let work = "$OUT/installer"
+    delete_folder(work)?
+    create_folder(work)?
+    let all = parts(folder, "")?
+    all.sort_by({ a, b => (a.name != program).cmp(b.name != program) }) // the program is the first one
+    let seed = "${app.name} ${app.version}"
+    for i in 0..all.len() { // under names that `makecab` can read
+        let bytes = read_bytes("$folder/${all[i].path()}")?
+        seed.push(std.enc.hex_32(std.crypto.sha256(bytes)))
+        write_bytes("$work/F$i", bytes)?
+    }
+    squeeze(work, all.len())?
+
+    let target = "$OUT/${app.name}-${app.version}.msi"
+    let steps = msi_steps(app, all, program, full_path(work)?, guid(seed), icon)?
+    let step: i32 = 0
+    let code = PackSys.make_msi(target, steps, mut step)
+    if code != 0 { fail Stop { why: "cannot make $target: Windows error $code in step $step" } }
+    delete_folder(work)?
+    move target
+}
+
+/// Puts the files in one compressed cabinet, `files.cab`.
+fn squeeze(work: str, count: u64) needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { Stop } {
+    let list = ".Set CabinetNameTemplate=files.cab\r\n.Set DiskDirectoryTemplate=.\r\n.Set CompressionType=LZX\r\n.Set CompressionMemory=21\r\n.Set MaxDiskSize=0\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n"
+    for i in 0..count { list.push("F$i F$i\r\n") }
+    write_file("$work/files.ddf", list)?
+    let c = std.sys.Command { args: ["/F", "files.ddf"], cwd: work.clone(), ..std.sys.command("${std.sys.Env.var_non_empty("SystemRoot") ?? "C:/Windows"}/System32/makecab.exe") }
+    let _ = try { std.sys.Process.run(c)? } catch {
+        std.sys.IoError { kind, .. } => fail Stop { why: "cannot start makecab: $kind" }
+        std.sys.Nonzero { output } => fail Stop { why: "makecab failed:\n${output.stdout}" }
+    }
+}
+
+/// What `win/msi.c` does to fill the installer: one step after the other.
+fn msi_steps(app: Project, all: [Part], program: str, work: str, product: str, icon: [u8]) -> str needs { std.sys.Fs } fails { Stop } {
+    let s = ""
+    write_file("$work/utf8.idt", "\r\n\r\n65001\t_ForceCodepage\r\n")?
+    step(mut s, ["i", work.clone(), "utf8.idt"])
+    for t in TABLES.lines() { step(mut s, ["s", "CREATE TABLE $t"]) }
+
+    let publisher = if app.settings.publisher.len() > 0 { app.settings.publisher.clone() } else { app.settings.title.clone() }
+    let family = guid("oxy app ${app.name}") // the same for every version
+    let about: Vec<(u32, str)> = [(2, "Installation Database"), (3, app.name.clone()), (4, app.name.clone()), (7, "x64;1033"), (9, product.clone())]
+    // These facts cannot be UTF-8, so they have the name that is always plain letters.
+    step(mut s, ["N", "1", "1252"])
+    for (which, text) in about { step(mut s, ["T", "$which", text.clone()]) }
+    // Windows Installer 5, a compressed cabinet, and no administrator.
+    for (which, n) in [(14u32, 500i32), (15, 10), (19, 2)] { step(mut s, ["N", "$which", "$n"]) }
+
+    let properties: Vec<(str, str)> = [
+        ("ProductName", app.settings.title.clone()), ("ProductCode", product.clone()), ("ProductVersion", app.version.clone()), ("ProductLanguage", "1033")
+        ("Manufacturer", publisher.clone()), ("UpgradeCode", family.clone()), ("SecureCustomProperties", "OLDER;NEWER")
+        ("REINSTALLMODE", "amus"), ("MSIFASTINSTALL", "7"), ("ARPNOMODIFY", "1"), ("ARPNOREPAIR", "1")
+    ]
+    if icon.len() > 0 {
+        write_bytes("$work/icon.ico", ico(icon))?
+        row(mut s, "Icon", "Name, Data", [.Text("icon.ico"), .File("$work/icon.ico")])
+        properties.push(("ARPPRODUCTICON", "icon.ico"))
+    }
+    if app.settings.description.len() > 0 { properties.push(("ARPCOMMENTS", app.settings.description.clone())) }
+    for (name, value) in properties { row(mut s, "Property", "Property, Value", [.Text(name.clone()), .Text(value.clone())]) }
+
+    for (key, parent, name) in [("TARGETDIR", "", "SourceDir"), ("LocalAppDataFolder", "TARGETDIR", "."), ("Programs", "LocalAppDataFolder", "Programs"), ("App", "Programs", "APP|${app.name}"), ("ProgramMenuFolder", "TARGETDIR", ".")] {
+        row(mut s, "Directory", "Directory, Directory_Parent, DefaultDir", [.Text(key.clone()), .Text(parent.clone()), .Text(name.clone())])
+    }
+    let folders: Vec<str> = [""]
+    row(mut s, "Feature", "Feature, Level, Attributes", [.Text("App"), .Number(1), .Number(0)])
+    for i in 0..all.len() {
+        let p = all[i]
+        let folder = add_folders(mut s, mut folders, p.folder)
+        let is_program = i == 0
+        row(mut s, "Component", "Component, ComponentId, Directory_, Attributes, KeyPath", [.Text("C$i"), .Text(guid("oxy file ${app.name} ${p.path()}")), .Text(move folder), .Number(0), .Text("F$i")])
+        row(mut s, "FeatureComponents", "Feature_, Component_", [.Text("App"), .Text("C$i")])
+        row(mut s, "File", "File, Component_, FileName, FileSize, Version, Language, Sequence", [
+            .Text("F$i"), .Text("C$i"), .Text("F$i|${p.name}"), .Number(p.size.to_i32()), .Text(if is_program { "${app.version}.0" } else { "" }), .Text(if is_program { "1033" } else { "" }), .Number(i.to_i32() + 1)
+        ])
+    }
+    row(mut s, "Media", "DiskId, LastSequence, Cabinet", [.Number(1), .Number(all.len().to_i32()), .Text("#files.cab")])
+    row(mut s, "_Streams", "Name, Data", [.Text("files.cab"), .File("$work/files.cab")])
+    row(mut s, "Shortcut", "Shortcut, Directory_, Name, Component_, Target, Description, WkDir", [.Text("Start"), .Text("ProgramMenuFolder"), .Text("APP|${file_name(app.settings.title)}"), .Text("C0"), .Text("[#F0]"), .Text(app.settings.description.clone()), .Text("App")])
+    // `oxy.desktop.notify` writes this key. It goes when the app goes.
+    row(mut s, "Registry", "Registry, Root, Key, Name, Component_", [.Text("Notify"), .Number(1), .Text("Software\\Classes\\AppUserModelId\\${app.name}"), .Text("-"), .Text("C0")])
+
+    row(mut s, "Upgrade", "UpgradeCode, VersionMin, VersionMax, Attributes, ActionProperty", [.Text(family.clone()), .Text("0.0.0"), .Text(app.version.clone()), .Number(0x300), .Text("OLDER")])
+    row(mut s, "Upgrade", "UpgradeCode, VersionMin, Attributes, ActionProperty", [.Text(move family), .Text(app.version.clone()), .Number(2), .Text("NEWER")])
+    row(mut s, "CustomAction", "Action, Type, Target", [.Text("StopNewer"), .Number(19), .Text("A newer version of ${app.settings.title} is installed already.")])
+    row(mut s, "CustomAction", "Action, Type, Source", [.Text("StartApp"), .Number(210), .Text("F0")])
+    for line in STEPS.lines() {
+        let gap = line.find(" ") ?? 0
+        row(mut s, "InstallExecuteSequence", "Action, Sequence", [.Text(line[0..gap].clone()), .Number((std.text.parse_u64(line[gap + 1..line.len()]) ?? 0).to_i32())])
+    }
+    row(mut s, "InstallExecuteSequence", "Action, Condition, Sequence", [.Text("StopNewer"), .Text("NEWER"), .Number(30)])
+    // Not when a program installs the app without a window, such as a company's own tool.
+    row(mut s, "InstallExecuteSequence", "Action, Condition, Sequence", [.Text("StartApp"), .Text("NOT REMOVE AND UILevel > 2"), .Number(6601)])
+    for (name, at) in [("FindRelatedProducts", 25i32), ("CostInitialize", 800), ("FileCost", 900), ("CostFinalize", 1000), ("ExecuteAction", 1300)] { row(mut s, "InstallUISequence", "Action, Sequence", [.Text(name.clone()), .Number(at)]) }
+    move s
+}
+
+/// The key of a folder inside the app, such as `web/img`. It adds the folder and those around it when they are new.
+fn add_folders(mut s: str, mut known: Vec<str>, folder: str) -> str {
+    if known.find_index({ f => f == folder }) is .Some(i) { return if i == 0 { "App" } else { "D$i" } }
+    let parent = add_folders(mut s, mut known, parent(folder))
+    let key = "D${known.len()}"
+    known.push(folder.clone())
+    row(mut s, "Directory", "Directory, Directory_Parent, DefaultDir", [.Text(key.clone()), .Text(move parent), .Text("$key|${leaf(folder)}")])
+    move key
+}
+
+fn row(mut s: str, table: str, columns: str, cells: [Cell]) {
+    let marks: Vec<str> = []
+    for c in cells {
+        marks.push("?")
+        let at = "${marks.len()}"
+        match c {
+            .Text(text) => step(mut s, ["t", move at, text.clone()])
+            .Number(n) => step(mut s, ["n", move at, "$n"])
+            .File(path) => step(mut s, ["f", move at, path.clone()])
+        }
+    }
+    step(mut s, ["s", "INSERT INTO `$table` (`${columns.replace(", ", "`,`")}`) VALUES (${std.text.join(marks, ",")})"])
+}
+
+/// Adds a step. `win/msi.c` knows its kinds, and the two signs that keep the steps and their parts apart.
+fn step(mut s: str, parts: Vec<str>) {
+    s.push(std.text.join(parts, "\x1f"))
+    s.push("\x1e")
+}
+
+/// A PNG picture of 256 pixels as an icon file.
+fn ico(png: [u8]) -> Vec<u8> {
+    let out: Vec<u8> = [0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 32, 0]
+    for n in [png.len(), 22] { for shift in [0u64, 8, 16, 24] { out.push(((n >> shift) & 255).to_u8()) } }
+    for b in png { out.push(b) }
+    move out
+}
+
+/// A number that Windows takes for unique, made from a text, so that the same text always gives the same one.
+fn guid(text: str) -> str {
+    let h = std.text.ascii_upper_str(std.enc.hex_32(std.crypto.sha256(text)))
+    "{${h[0..8]}-${h[8..12]}-${h[12..16]}-${h[16..20]}-${h[20..32]}}"
+}
+
+/// A title without the characters that a file name cannot have.
+fn file_name(title: str) -> str {
+    let out = title.clone()
+    for sign in ["\\", "/", ":", "*", "?", "\"", "<", ">", "|"] { out = out.replace(sign, " ") }
+    out.trim().clone()
+}

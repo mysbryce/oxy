@@ -11,6 +11,7 @@ fn new(folder: str, webview: bool) needs { std.sys.Fs, std.sys.Stdio } fails { S
         if t.path.contains("/") { create_folder("$path/${t.path[0..t.path.rfind("/") ?? 0]}")? }
         write_file("$path/${t.path}", t.text.replace("{{name}}", name).replace("{{namespace}}", name.replace("-", "_")))?
     }
+    write_bytes("$path/icon.png", first_icon())?
     say("Made $path. Next:\n  cd $path\n  oxy dev")
 }
 

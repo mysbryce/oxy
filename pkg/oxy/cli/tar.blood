@@ -1,0 +1,102 @@
+namespace oxy.cli
+
+/// Makes `NAME-VERSION-ARCH.tar.gz`: the app in one folder, which runs from where the person puts it.
+fn write_tar(app: Project, folder: str, program: str) -> str needs { std.sys.Fs, std.sys.Process } fails { Stop } {
+    let made = time_of("$folder/$program")?
+    let files: Vec<u8> = []
+    add_entry(mut files, made, "${app.name}/", '5', "", [])?
+    let _ = add_app(mut files, made, app.name, folder, program)?
+    let target = "$OUT/${app.name}-${app.version}-${architecture()?}.tar.gz"
+    write_bytes(target, archive(move files))?
+    move target
+}
+
+/// Adds the built app under the folder `home`, and returns its size.
+fn add_app(mut tar: Vec<u8>, time: i64, home: str, folder: str, program: str) -> u64 needs { std.sys.Fs } fails { Stop } {
+    let size: u64 = 0
+    let seen: Vec<str> = [""]
+    for p in parts(folder, "")? {
+        add_folder(mut tar, mut seen, time, home, p.folder)?
+        let bytes = read_bytes("$folder/${p.path()}")?
+        size = size + p.size
+        add_entry(mut tar, time, "$home/${p.path()}", if p.folder.len() == 0 && p.name == program { 'x' } else { '0' }, "", bytes)?
+    }
+    size
+}
+
+/// When a file was made, in seconds since 1970.
+fn time_of(path: str) -> i64 needs { std.sys.Fs } fails { Stop } {
+    try { std.sys.Fs.stat(path)?.modified.ns / 1_000_000_000 } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot read $path: $kind" } }
+}
+
+/// What Debian calls this computer's processor.
+fn architecture() -> str needs { std.sys.Process } fails { Stop } {
+    let output = try { std.sys.Process.run(std.sys.Command { args: ["-m"], ..std.sys.command("uname") })? } catch {
+        std.sys.IoError { kind, .. } => fail Stop { why: "cannot start uname: $kind" }
+        std.sys.Nonzero { .. } => fail Stop { why: "uname failed" }
+    }
+    match output.stdout.trim() { "x86_64" => "amd64", "aarch64" => "arm64", other => other.clone() }
+}
+
+fn add_folder(mut tar: Vec<u8>, mut seen: Vec<str>, time: i64, home: str, folder: str) fails { Stop } {
+    if seen.contains(folder) { return }
+    add_folder(mut tar, mut seen, time, home, parent(folder))?
+    add_entry(mut tar, time, "$home/$folder/", '5', "", [])?
+    seen.push(folder.clone())
+}
+
+/// Adds one entry to a `tar` archive: a file (`0`, or `x` for a program), a link (`2`) or a folder (`5`).
+fn add_entry(mut tar: Vec<u8>, time: i64, name: str, kind: u8, link: str, data: [u8]) fails { Stop } {
+    // Old tools have room for 100 bytes, and for 155 more before a `/`.
+    let cut: u64 = 0
+    while name.len() - cut > 100 { cut = (name.find_from("/", cut) ?? fail Stop { why: "the file name is too long: $name" }) + 1 }
+    if cut > 156 { fail Stop { why: "the file name is too long: $name" } }
+    let head: Vec<u8> = []
+    fixed(mut head, name[cut..name.len()], 100)
+    fixed(mut head, if kind == '0' { "0000644" } else { "0000755" }, 8)
+    fixed(mut head, "0000000", 8)
+    fixed(mut head, "0000000", 8)
+    fixed(mut head, octal(data.len(), 11), 12)
+    fixed(mut head, octal(time.to_u64(), 11), 12)
+    fixed(mut head, "        ", 8)
+    head.push(if kind == 'x' { '0' } else { kind })
+    fixed(mut head, link, 100)
+    push(mut head, "ustar\0")
+    push(mut head, "00")
+    fixed(mut head, "root", 32)
+    fixed(mut head, "root", 32)
+    fixed(mut head, "0000000", 8)
+    fixed(mut head, "0000000", 8)
+    fixed(mut head, if cut > 0 { name[0..cut - 1] } else { "" }, 155)
+    fixed(mut head, "", 12)
+    let sum: u64 = 0
+    for b in head { sum = sum + b.to_u64() }
+    for i in 0..head.len() {
+        if i >= 148 && i < 154 { tar.push(octal(sum, 6).byte(i - 148)) } else if i == 154 { tar.push(0) } else { tar.push(head[i]) }
+    }
+    push(mut tar, data)
+    while tar.len() % 512 != 0 { tar.push(0) }
+}
+
+/// Ends a `tar` archive, and compresses it.
+fn archive(move tar: Vec<u8>) -> Vec<u8> {
+    fixed(mut tar, "", 1024)
+    std.compress.gzip.compress(tar)
+}
+
+fn push(mut out: Vec<u8>, bytes: [u8]) { for b in bytes { out.push(b) } }
+
+/// Adds `text`, and zeros up to `room` bytes.
+fn fixed(mut out: Vec<u8>, text: str, room: u64) {
+    push(mut out, text)
+    for _ in text.len()..room { out.push(0) }
+}
+
+fn octal(n: u64, digits: u64) -> str {
+    let out = ""
+    for i in 0..digits {
+        let at = (n >> ((digits - 1 - i) * 3)) & 7
+        out.push("01234567"[at..at + 1])
+    }
+    move out
+}

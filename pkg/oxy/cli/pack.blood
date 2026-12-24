@@ -1,0 +1,53 @@
+namespace oxy.cli
+
+/// The C side: what makes a Windows installer.
+pub extern service PackSys {
+    @target(os = "linux", os = "windows")
+    priv fn finish_program(path: [u8], icon: [u8], title: [u8], publisher: [u8], version: [u8]) -> i32 = "oxy_cli_finish_program"
+    @target(os = "linux", os = "windows")
+    priv fn make_msi(path: [u8], steps: [u8], mut failed: i32) -> i32 = "oxy_cli_make_msi"
+}
+
+/// One file of the built app. `folder` is where it is inside the app's folder, such as `web/img`, or empty.
+@derive(Eq, Show) struct Part { folder: str, name: str, size: u64 }
+
+fn Part.path(p: Part) -> str { if p.folder.len() == 0 { p.name.clone() } else { "${p.folder}/${p.name}" } }
+
+/// The folder around a folder such as `web/img`, or nothing for one without a `/`.
+fn parent(folder: str) -> str { folder[0..folder.rfind("/") ?? 0].clone() }
+
+/// Every file under `root`, in a fixed order.
+fn parts(root: str, folder: str) -> Vec<Part> needs { std.sys.Fs } fails { Stop } {
+    let out: Vec<Part> = []
+    let here = if folder.len() == 0 { root.clone() } else { "$root/$folder" }
+    for e in list(here)? {
+        let inside = if folder.len() == 0 { e.name.clone() } else { "$folder/${e.name}" }
+        if e.kind == .Dir { for p in parts(root, inside)? { out.push(p.clone()) } }
+        else { out.push(Part { folder: folder.clone(), name: e.name.clone(), size: read_bytes("$here/${e.name}")?.len() }) }
+    }
+    move out
+}
+
+/// `icon.png` in the app's folder, or nothing. The systems need one size, and Oxy cannot change it.
+fn read_icon() -> Vec<u8> needs { std.sys.Fs } fails { Stop } {
+    if !is_there("icon.png") { return [] }
+    let png = read_bytes("icon.png")?
+    if !is_icon(png) { fail Stop { why: "icon.png must be a PNG picture of 256 x 256 pixels" } }
+    move png
+}
+
+/// Oxy's logo, for a new app.
+fn first_icon() -> Vec<u8> { try { std.enc.base64_decode_vec(ICON, .Standard)? } catch { std.Malformed { .. } => [] } }
+
+fn is_icon(png: [u8]) -> bool { png.len() > 24 && png[0..8] == b"\x89PNG\r\n\x1a\n" && png[16..24] == b"\0\0\x01\0\0\0\x01\0" }
+
+/// Windows and Debian compare versions of the form `1.2.3`.
+fn is_version(text: str) -> bool {
+    let count: u64 = 0
+    for part in text.split(".") {
+        count = count + 1
+        if part.len() == 0 || part.len() > 5 || (part.len() > 1 && part.starts_with("0")) { return false }
+        if (std.text.parse_u64(part) ?? 99999) > (if count == 3 { 65535 } else { 255 }) { return false }
+    }
+    count == 3
+}

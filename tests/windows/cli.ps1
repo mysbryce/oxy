@@ -100,13 +100,58 @@ foreach ($made in $apps) { $runs[$made] = Start-Oxy $made build }
 foreach ($made in $apps) {
     Test "oxy build makes $made, and it runs from any folder" {
         Stop-Oxy $runs[$made] 0
-        Open-App "$temp\$made\release\$made.exe" $env:SystemRoot
+        Expand-Archive "$temp\$made\release\$made-0.1.0-portable.zip" "$temp\portable"
+        Open-App "$temp\portable\$made\$made.exe" $env:SystemRoot
         Use-Counter
     }
 }
 
+if ($env:CI) {
+    $installed = "$env:LOCALAPPDATA\Programs\new-web"
+    $start = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\My new app.lnk"
+    $notify = 'HKCU:\Software\Classes\AppUserModelId\new-web'
+
+    function Install($arguments, $code) {
+        $run = Start-Process msiexec "$arguments /qn /l*v `"$temp\install.txt`"" -Wait -PassThru
+        if ($run.ExitCode -ne $code) { throw "exit code $($run.ExitCode): $((Get-Content "$temp\install.txt" | Select-Object -Last 30) -join "`n")" }
+    }
+
+    # What Windows knows about the installed app.
+    function Find-Installed { Get-Package 'My new app' -ProviderName msi -ErrorAction SilentlyContinue }
+
+    Test 'the installer puts the app in the Start menu, and a newer one takes its place' {
+        [IO.File]::WriteAllText("$temp\new-web\oxy.json", '{ "title": "My new app", "publisher": "Me", "page": "web" }')
+        foreach ($version in '0.1.0', '0.2.0') {
+            $manifest = "$temp\new-web\package.blood"
+            [IO.File]::WriteAllText($manifest, [IO.File]::ReadAllText($manifest).Replace('version: "0.1.0"', "version: `"$version`""))
+            Stop-Oxy (Start-Oxy new-web 'build msi') 0
+            Install "/i `"$temp\new-web\release\new-web-$version.msi`"" 0
+            $entry = @(Find-Installed)
+            if ($entry.Count -ne 1 -or $entry[0].Version -ne $version) {
+                reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall /s; reg query HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall /s /f 'My new app'
+                Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse | ForEach-Object FullName
+                Get-Content "$temp\install.txt" | Select-String 'Executing op|Component: C|return value|ALLUSERS|Privileged|Feature: App' | ForEach-Object { "$_" }
+                throw "Windows knows: $($entry | Out-String)"
+            }
+            if (-not (Test-Path $start)) { throw 'the app is not in the Start menu' }
+            Open-App "$installed\new-web.exe" $env:SystemRoot
+            Use-Counter
+        }
+    }
+    Test 'an older installer does not replace a newer app' {
+        Install "/i `"$temp\new-web\release\new-web-0.1.0.msi`"" 1603
+        if (@(Find-Installed)[0].Version -ne '0.2.0') { throw 'the newer app is gone' }
+    }
+    Test 'Windows removes the app with all its files' {
+        New-Item $notify -Force | Out-Null # `notify` makes this one
+        Install "/x `"$temp\new-web\release\new-web-0.2.0.msi`"" 0
+        foreach ($left in $installed, $start, $notify) { if (Test-Path $left) { throw "$left is still there" } }
+        if (Find-Installed) { throw 'the app is still in the list' }
+    }
+} else { Write-Host 'skip  the installer: it needs a computer that nobody uses' }
+
 Test 'oxy dev starts the web tool, shows its page, and stops it' {
-    [IO.File]::WriteAllText("$temp\new-web\oxy.json", '{ "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File serve.ps1", "devUrl": "http://localhost:5179" }')
+    [IO.File]::WriteAllText("$temp\new-web\oxy.json", '{ "page": "web", "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File serve.ps1", "devUrl": "http://localhost:5179" }')
     [IO.File]::WriteAllText("$temp\new-web\serve.ps1", @'
 Start-Sleep 1
 $listener = New-Object Net.HttpListener

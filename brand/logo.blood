@@ -1,0 +1,29 @@
+namespace brand
+
+/// The O of Oxy: a dark planet, and the air around it in the light of a sun at the top right.
+fn logo() -> Picture {
+    Picture.of(64, 64, { x, y =>
+        let (dx, dy) = (x.to_f64() - 31.5, y.to_f64() - 31.5)
+        if !in_tile(dx, dy) { NONE } else {
+            let level = air(dx, dy, 13.6, 24.4, x, y)
+            if level > 0 { (level + 3).to_u8() } else { SURFACE }
+        }
+    })
+}
+
+/// A square with round corners, 64 dots wide.
+fn in_tile(dx: f64, dy: f64) -> bool {
+    let round = 14.0
+    let (x, y) = (std.f64.max(std.f64.abs(dx) - 32.0 + round, 0.0), std.f64.max(std.f64.abs(dy) - 32.0 + round, 0.0))
+    std.f64.hypot(x, y) <= round
+}
+
+/// The light in the air at a place from the planet's center: 0 is dark, 5 is the brightest color.
+fn air(dx: f64, dy: f64, ground: f64, end: f64, x: i64, y: i64) -> i64 {
+    let from = std.f64.hypot(dx, dy)
+    if from < ground || from > end { return 0 }
+    let sun = (dx - dy) / (from * 1.4142) // 1 toward the sun, -1 away from it
+    let light = 0.58 + 0.42 * sun - 0.25 * (from - ground) / (end - ground)
+    let level = dither(light, 5.0, x, y)
+    if level < 1 { 1 } else if level > 5 { 5 } else { level }
+}

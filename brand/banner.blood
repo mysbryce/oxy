@@ -1,0 +1,48 @@
+namespace brand
+
+const WIDTH: u64 = 320
+const HEIGHT: u64 = 96
+
+/// The name and what Oxy is, next to the air over a planet.
+fn banner() -> Picture {
+    Picture.of(WIDTH, HEIGHT, { x, y =>
+        let letter = name_at(x - 24, y - 17)
+        if letter > 0 { (letter + 3).to_u8() }
+        else if text_at("Desktop apps, built with Blood", x - 25, y - 76) { 7 }
+        else {
+            let sky = sky_at(x, y)
+            if sky > 0 { (sky + 2).to_u8() } else { BG }
+        }
+    })
+}
+
+/// The same planet as on the website, from close by.
+fn sky_at(x: i64, y: i64) -> i64 {
+    let radius = 300.0
+    let (dx, dy) = (x.to_f64() - 284.0, y.to_f64() - 70.0 - radius)
+    let up = std.f64.hypot(dx, dy) - radius // below 0 is the ground
+    let wide = if dx < 0.0 { 52.0 } else { 110.0 }
+    let side = std.f64.exp(-(dx / wide) * (dx / wide))
+    let light = if up < 0.0 { std.f64.exp(up / 4.0) * 0.5 * side } else { std.f64.exp(-up / 17.0) * side }
+    let level = dither(light, 4.6, x, y)
+    if level > 4 { 4 } else { level }
+}
+
+/// `Oxy` in large letters, from the top left corner of the O. The O is the logo.
+fn name_at(x: i64, y: i64) -> i64 {
+    let (dx, dy) = (x.to_f64(), y.to_f64())
+    let ring = air(dx - 20.0, dy - 20.0, 11.5, 20.5, x, y)
+    if ring > 0 { return ring }
+    let half = 4.6
+    let x_letter = dy <= 40.0 && (stroke(dx, dy, 49.0, 13.0, 71.0, 40.0, half) || stroke(dx, dy, 71.0, 13.0, 49.0, 40.0, half))
+    let y_letter = (dy <= 35.0 && stroke(dx, dy, 83.0, 13.0, 94.5, 39.0, half)) || stroke(dx, dy, 106.0, 13.0, 90.0, 50.0, half)
+    if !(x_letter || y_letter) || dy < 13.0 || dy > 49.0 { return 0 }
+    let level = dither(0.95 - (dy - 13.0) / 60.0, 5.0, x, y)
+    if level > 5 { 5 } else { level }
+}
+
+/// True within `half` dots, sideways, of the line through (ax, ay) and (bx, by).
+fn stroke(x: f64, y: f64, ax: f64, ay: f64, bx: f64, by: f64, half: f64) -> bool {
+    let middle = ax + (bx - ax) * (y - ay) / (by - ay)
+    std.f64.abs(x - middle) <= half
+}
