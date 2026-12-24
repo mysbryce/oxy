@@ -1,53 +1,99 @@
 namespace site
 
-/// The words that get a color in each language. Any other language gets only its texts and comments colored.
+/// The words that get a color of their own in each language.
 fn keywords(language: str) -> str {
     match language {
-        "blood" => " pub fn struct enum match move mut provide needs fails let const true false if else for in while return namespace test assert "
-        "js" | "ts" | "tsx" => " import from export default function const let return async await if else true false type interface new "
+        "blood" => " pub fn struct enum match move mut provide needs fails let const true false if else for in while return namespace test assert try catch is "
+        "js" | "ts" | "tsx" => " import from export default function const let return async await if else true false undefined type interface new "
         "json" => " true false null "
         _ => ""
     }
 }
 
-/// Code as HTML: comments `c`, texts `s`, keywords `k` and signs `p`.
+/// Types whose names start with a small letter.
+const SMALL_TYPES: str = " str bool u8 u16 u32 u64 i32 i64 f32 f64 string number boolean "
+
+/// Where we are in the code. `inside` is true in an HTML tag, and between the braces of a style rule.
+struct Place { code: str, language: str, at: u64 = 0, inside: bool = false }
+
+/// Code as HTML. The classes: comment `c`, text `s`, keyword `k`, type `t`, function `f`, number `n`, name of a field or an attribute `m`,
+/// tag `g` and sign `p`.
 fn colored(code: str, language: str) -> str {
-    let words = keywords(language)
-    let slashes = language == "blood" || language == "js" || language == "ts" || language == "tsx"
+    if language == "text" { return escape(code) }
+    let place = Place { code: code.clone(), language: language.clone() }
     let out = ""
-    let at: u64 = 0
-    while at < code.len() {
-        let c = code.byte(at)
-        let start = at
-        let kind = ""
-        if (slashes && code.matches_at(at, "//")) || (language == "sh" && c == '#') {
-            at = code.find_from("\n", at) ?? code.len()
-            kind = "c"
-        } else if (language == "css" || language == "html") && (code.matches_at(at, "/*") || code.matches_at(at, "<!--")) {
-            let close = if c == '/' { "*/" } else { "-->" }
-            at = (code.find_from(close, at) ?? (code.len() - close.len())) + close.len()
-            kind = "c"
-        } else if c == '"' {
-            at = at + 1
-            while at < code.len() && code.byte(at) != '"' && code.byte(at) != '\n' { at = at + (if code.byte(at) == '\\' { 2 } else { 1 }) }
-            at = if at < code.len() { at + 1 } else { code.len() }
-            kind = "s"
-        } else if is_word(c) {
-            while at < code.len() && is_word(code.byte(at)) { at = at + 1 }
-            if words.contains(" ${code[start..at]} ") { kind = "k" }
-        } else if language != "sh" && is_sign(c) {
-            while at < code.len() && is_sign(code.byte(at)) && code.byte(at) != '"' && !code.matches_at(at, "//") && !code.matches_at(at, "/*") && !code.matches_at(at, "<!--") { at = at + 1 }
-            if at == start { at = at + 1 }
-            kind = "p"
-        } else {
-            at = at + 1
-            while at < code.len() && code.byte(at) >= 128 { at = at + 1 }
-        }
-        let text = escape(code[start..at].clone())
-        out.push(if kind.len() > 0 { "<span class=\"$kind\">$text</span>" } else { text })
+    while place.at < code.len() {
+        let start = place.at
+        let kind = step(mut place)
+        let text = code[start..place.at].clone()
+        if kind == "s" && language == "blood" { out.push(filled_text(text)) } else { out.push(marked(text, kind)) }
     }
     move out
 }
 
+fn marked(text: str, kind: str) -> str { if kind.len() > 0 && text.len() > 0 { "<span class=\"$kind\">${escape(text)}</span>" } else { escape(text) } }
+
+/// A Blood text can have code in it: `"Count: ${s.count}"`.
+fn filled_text(text: str) -> str {
+    let from = text.find("$${") ?? text.len()
+    let to = text.find_from("}", from) ?? text.len()
+    if to == text.len() { return marked(text, "s") }
+    "${marked(text[0..from].clone(), "s")}<span class=\"p\">$${</span>${colored(text[from + 2..to].clone(), "blood")}<span class=\"p\">}</span>${filled_text(text[to + 1..text.len()].clone())}"
+}
+
+/// Goes to the end of the next part, and says what it is.
+fn step(mut p: Place) -> str {
+    let c = p.code.byte(p.at)
+    let slashes = p.language == "blood" || p.language == "js" || p.language == "ts" || p.language == "tsx"
+    let first = p.at == 0 || p.code.byte(p.at - 1) <= ' '
+    if (slashes && p.code.matches_at(p.at, "//")) || (p.language == "sh" && c == '#' && first) {
+        p.at = p.code.find_from("\n", p.at) ?? p.code.len()
+        return "c"
+    }
+    if c == '"' || (c == '\'' && p.language != "blood" && p.language != "html") {
+        p.at = p.at + 1
+        while p.at < p.code.len() && p.code.byte(p.at) != c && p.code.byte(p.at) != '\n' { p.at = p.at + (if p.code.byte(p.at) == '\\' { 2 } else { 1 }) }
+        p.at = if p.at < p.code.len() { p.at + 1 } else { p.code.len() }
+        return if p.language == "json" && next_sign(p) == ':' { "m" } else { "s" }
+    }
+    let number = std.text.is_ascii_digit(c) || (p.language == "css" && p.inside && c == '#')
+    if number || is_word(c) || (c == '@' && p.language != "sh") || (c == '-' && p.language == "sh" && first) { return word(mut p, c, number, first) }
+    p.at = p.at + 1
+    if c >= 128 { while p.at < p.code.len() && p.code.byte(p.at) >= 128 { p.at = p.at + 1 } }
+    if c == '{' || c == '<' { p.inside = true }
+    if c == '}' || c == '>' { p.inside = false }
+    if c > ' ' && c < 127 && p.language != "sh" { "p" } else { "" }
+}
+
+fn word(mut p: Place, c: u8, number: bool, first: bool) -> str {
+    let start = p.at
+    let line = start == 0 || p.code.byte(start - 1) == '\n'
+    let before: u8 = if start > 0 { p.code.byte(start - 1) } else { ' ' }
+    p.at = p.at + 1
+    while p.at < p.code.len() && fits(p, number) { p.at = p.at + 1 }
+    let text = p.code[start..p.at].clone()
+    let next = next_sign(p)
+    if p.language == "sh" { return if line { "f" } else if first && c == '-' { "m" } else { "" } }
+    if p.language == "html" { return if before == '<' || before == '/' { "g" } else if p.inside { "m" } else { "" } }
+    if number { return "n" }
+    if c == '@' || keywords(p.language).contains(" $text ") { return "k" }
+    if p.language == "css" { return if next == '(' { "f" } else if p.inside { if next == ':' { "m" } else { "" } } else if before == ':' { "k" } else if before == '.' || before == '#' { "t" } else if before == '[' { "m" } else if before == '=' { "s" } else { "g" } }
+    if SMALL_TYPES.contains(" $text ") || (c >= 'A' && c <= 'Z') { return "t" }
+    if next == '(' && p.at < p.code.len() && p.code.byte(p.at) == '(' { "f" } else if next == ':' && p.language != "tsx" { "m" } else { "" }
+}
+
+/// Whether the byte here still belongs to the word: `border-radius` in a style, `6.0` in a number, `--webview` in a command.
+fn fits(p: Place, number: bool) -> bool {
+    let c = p.code.byte(p.at)
+    if p.language == "sh" { return c > ' ' }
+    let more = p.at + 1 < p.code.len() && is_word(p.code.byte(p.at + 1))
+    is_word(c) || (number && (c == '%' || (c == '.' && more))) || (c == '-' && more && (p.language == "css" || p.language == "html"))
+}
+
+/// The next byte that is not a space.
+fn next_sign(p: Place) -> u8 {
+    for i in p.at..p.code.len() { if p.code.byte(i) != ' ' { return p.code.byte(i) } }
+    ' '
+}
+
 fn is_word(c: u8) -> bool { std.text.is_ascii_alnum(c) || c == '_' }
-fn is_sign(c: u8) -> bool { c > 32 && c < 127 && !is_word(c) }

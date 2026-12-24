@@ -16,6 +16,7 @@ const WINDOW: oxy.Window = oxy.Window { id: "my-app", title: "My app", websites:
 
 A WebSocket needs a line of its own, such as `wss://live.example.com`. WebRTC is always off.
 
+> [!WARNING]
 > When you list a website, two small gaps stay open on Windows, because Chromium has no rule for them. A script in the page can load an address on any website ahead of time, and a worker made from the app's own files has no limits. Do not put code in the page that you do not trust.
 
 ## Files

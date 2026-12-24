@@ -12,6 +12,7 @@
 | `oxy build KIND` | makes only one: `setup`, `msi`, `deb`, `portable` or `folder` |
 | `oxy installer` | puts the window of the installer into the app, to change it |
 | `oxy key` | makes the key that signs new versions |
+| `oxy --version` | says which version this is |
 
 ## oxy.json
 
@@ -44,6 +45,16 @@ The last five are only for webview apps.
 | `transparent` | `false` | shows what is behind the window |
 | `one_window` | `true` | `false` opens another window when the app starts again |
 | `websites` | none | the websites that a page may reach |
+
+## Get a newer Oxy
+
+An app keeps its version of Oxy until you change it. Download the new `oxy` command as on [Install Oxy](install.md), and write its version in every `tag` of Oxy in `package.blood`, such as `tag: "v0.7.9"`. Then run this in the folder of that file:
+
+```sh
+blood pkg update
+```
+
+The [changelog](https://github.com/mysbryce/oxy/blob/main/CHANGELOG.md) says what is new, and what you have to change in your app.
 
 ## Look something up
 

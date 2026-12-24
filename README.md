@@ -2,20 +2,20 @@
 
 A lightweight, cross-platform desktop application framework built with [Blood](https://blood-lang.org/).
 
-> **Oxy is not ready for real apps yet.** You can try it on Windows, and on Linux with a web page. See the [plan](PLAN.md) for what comes next.
+> **This is the first version that you can use**, on Windows, and on Linux with a web page. Until 1.0.0, a new version can break your app. See the [plan](PLAN.md) for what comes next.
 
 > **This is an AI-driven project.** AI agents write the code and docs, and a human maintainer directs the work. The agents follow [AGENTS.md](AGENTS.md).
 
-## What it will do
+## What it does
 
-Build a desktop app for Windows, macOS and Linux, and choose how to make its interface:
+Build a desktop app, and choose how to make its interface:
 
 | | Native | Webview |
 |---|---|---|
 | You write | Blood | HTML, CSS and JavaScript, with any web tools you like |
 | Windows | Direct3D 12 | WebView2 |
-| macOS | Metal | WKWebView |
-| Linux | Vulkan | WebKitGTK |
+| Linux | Vulkan, once Blood can build it | WebKitGTK |
+| macOS, planned | Metal | WKWebView |
 
 The native front end uses Oxy's own components, drawn by Blood's `pkg/ui`. The webview front end uses the webview already on the system. Neither one adds a browser to your app.
 
@@ -26,14 +26,7 @@ Blood is in early pre-alpha, and its Windows support is experimental. Expect bre
 1. Install Blood and the tools it needs.
    - Windows: follow [Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md).
    - Linux (Ubuntu 24.04 or similar): follow the [Blood README](https://github.com/anomalyco/blood#readme), then run `sudo apt install clang libwebkitgtk-6.0-dev`.
-2. Build the `oxy` command, then put it in a folder that is on your `PATH`. On Linux, leave out `.exe`:
-
-   ```sh
-   git clone https://github.com/mysbryce/oxy
-   cd oxy
-   blood pkg fetch
-   blood build oxy.cli.main --release -o oxy.exe
-   ```
+2. Download the `oxy` command from the [latest release](https://github.com/mysbryce/oxy/releases/latest), and put it in a folder that is on your `PATH`. [Install Oxy](site/content/en/install.md) has the commands for it.
 
 3. Make an app and run it:
 

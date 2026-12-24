@@ -9,7 +9,7 @@ fn docs_page(l: Language, all: Vec<Language>, at: u64) -> str {
         menu_html.push("<h2>${l.say(g.name)}</h2><ul>")
         for name in g.pages {
             let current = if name == page.name { " aria-current=\"page\"" } else { "" }
-            menu_html.push("<li><a href=\"$name.html\"$current><svg class=\"icon\" aria-hidden=\"true\"><use href=\"${l.root()}assets/icons.svg#$name\"/></svg>${escape(title_of(l, name))}</a></li>")
+            menu_html.push("<li><a href=\"$name.html\"$current><svg class=\"icon\" aria-hidden=\"true\"><use href=\"#icon-$name\"/></svg>${escape(title_of(l, name))}</a></li>")
         }
         menu_html.push("</ul>")
     }
@@ -19,14 +19,16 @@ fn docs_page(l: Language, all: Vec<Language>, at: u64) -> str {
     let near = ""
     if at > 0 { near.push("<a rel=\"prev\" href=\"${l.pages[at - 1].name}.html\"><small>${l.say("previous")}</small>${escape(l.pages[at - 1].article.title)}</a>") }
     if at + 1 < l.pages.len() { near.push("<a rel=\"next\" href=\"${l.pages[at + 1].name}.html\"><small>${l.say("next")}</small>${escape(l.pages[at + 1].article.title)}</a>") }
-    let notice = if page.missing { "<p class=\"note\" lang=\"${l.code}\">${l.say("not_translated")}</p>" } else { "" }
+    let notice = if page.missing { "<div lang=\"${l.code}\">${alert("note", l.say("not_translated"))}</div>" } else { "" }
     let source = if page.missing { "en" } else { l.code.clone() }
     let inside = "<div class=\"docs\"><nav class=\"menu\" aria-label=\"${l.plain("pages")}\"><button class=\"open\" aria-expanded=\"false\" hidden>${l.say("pages")}</button><div>$menu_html</div></nav>
+<script>{ const menu = document.querySelector(\".menu > div\"); menu.scrollTop = sessionStorage.menu ?? 0; menu.onscroll = () => (sessionStorage.menu = menu.scrollTop) }</script>
 <article id=\"text\" lang=\"$source\">$notice<h1>${escape(a.title)}</h1>
-${a.html.replace("src=\"ROOT", "src=\"${l.root()}assets/")}<nav class=\"near\">$near</nav>
+${a.html}<nav class=\"near\">$near</nav>
 <p class=\"edit\"><a href=\"$SOURCE/edit/main/site/content/$source/${page.name}.md\">${l.say("edit")}</a></p></article>
 $beside</div>"
-    frame(l, all, page.name, "${escape(a.title)} · Oxy", a.lead, "<main class=\"wrap\">${window(escape(a.title), "page", inside)}</main>")
+    let filled = inside.replace("\"ASSETS/", "\"${l.root()}assets/").replace("WORD:note", l.say("note")).replace("WORD:warning", l.say("warning"))
+    frame(l, all, page.name, "${escape(a.title)} · Oxy", a.lead, "<!-- icons --><main class=\"wrap\">${window(escape(a.title), "page", filled)}</main>")
 }
 
 fn title_of(l: Language, name: str) -> str {

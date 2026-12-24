@@ -1,7 +1,7 @@
 const root = document.documentElement;
 const all = (selector) => [...document.querySelectorAll(selector)];
 
-// The system: it changes how the windows look, and which parts of a page are there. Without this script, all parts are.
+// The system: `data-os` changes how the windows look, and which parts of a page are there. A script in the head has set it.
 const systems = {
   windows: { native: "Direct3D 12", webview: "WebView2" },
   linux: { native: "Vulkan", webview: "WebKitGTK" },
@@ -11,33 +11,28 @@ const picker = document.querySelector("#os");
 function setSystem(name) {
   root.dataset.os = name;
   picker.querySelector(`[value=${name}]`).checked = true;
-  all("[data-for]").forEach((part) => (part.hidden = part.dataset.for !== name));
   all("[data-drawn]").forEach((part) => (part.textContent = systems[name][part.dataset.drawn]));
 }
-picker.hidden = false;
 picker.addEventListener("change", (event) => {
   setSystem(event.target.value);
   try { localStorage.setItem("os", event.target.value); } catch {}
 });
-let saved;
-try { saved = localStorage.getItem("os"); } catch {}
-setSystem(saved in systems ? saved : /Mac/.test(navigator.userAgent) ? "macos" : /Linux|X11/.test(navigator.userAgent) ? "linux" : "windows");
+setSystem(root.dataset.os);
 
-const icons = new URL("icons.svg", document.currentScript.src);
-for (const block of all(".code:not([data-language=text])")) {
+for (const bar of all(".code .bar")) {
   const button = document.createElement("button");
   const show = (name) => {
-    button.innerHTML = `<svg class="icon" aria-hidden="true"><use href="${icons}#${name}"/></svg>`;
+    button.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#icon-${name}"/></svg>`;
     button.className = name;
     button.title = button.ariaLabel = root.dataset[name];
   };
   show("copy");
   button.addEventListener("click", async () => {
-    await navigator.clipboard.writeText(block.querySelector("code").textContent);
+    await navigator.clipboard.writeText(bar.nextElementSibling.textContent);
     show("copied");
     setTimeout(() => show("copy"), 1500);
   });
-  block.append(button);
+  bar.append(button);
 }
 
 const menu = document.querySelector(".menu .open");
@@ -53,7 +48,7 @@ if (menu) {
 const names = document.querySelector("aside ul");
 if (names) {
   const links = [...names.querySelectorAll("a")];
-  const article = document.querySelector("article"), bar = document.querySelector(".taskbar");
+  const article = document.querySelector("article"), top = document.querySelector(".page > header"), bar = document.querySelector(".taskbar");
   const follow = () => {
     const tops = links.map((link) => document.getElementById(link.hash.slice(1)).getBoundingClientRect().top);
     tops.push(article.getBoundingClientRect().bottom);
@@ -63,7 +58,7 @@ if (names) {
       if (i === links.length) return names.offsetHeight;
       return links[i].offsetTop + (links[i].offsetHeight * (y - tops[i])) / (tops[i + 1] - tops[i]);
     };
-    const from = place(0), to = place(innerHeight - bar.offsetHeight);
+    const from = place(Math.max(top.getBoundingClientRect().bottom, 0)), to = place(innerHeight - bar.offsetHeight);
     names.style.setProperty("--from", `${from}px`);
     names.style.setProperty("--length", `${to - from}px`);
     links.forEach((link) => link.classList.toggle("seen", link.offsetTop + link.offsetHeight > from + 1 && link.offsetTop < to - 1));
@@ -71,6 +66,8 @@ if (names) {
   addEventListener("scroll", follow, { passive: true });
   addEventListener("resize", follow);
   new ResizeObserver(follow).observe(article);
+  follow();
+  requestAnimationFrame(() => names.classList.add("moves"));
 }
 
 const languages = document.querySelector(".languages");

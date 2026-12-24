@@ -63,7 +63,7 @@ o.button("Less").onClick(.Less),
 
 In a webview app, add this to `src-webview/index.html`:
 
-```html
+```html src-webview/index.html
 <button onclick="oxy.send('Less')">Less</button>
 ```
 
@@ -71,7 +71,7 @@ In a webview app, add this to `src-webview/index.html`:
 
 A test opens the real window and uses it as a person would. Add this to `main_tests.blood`, and run `oxy test`. This one is for a native app. In a webview app, copy the test that is there already and change its steps.
 
-```blood
+```blood main_tests.blood
 test "Less takes one away" {
     provide { oxy.native.Host, oxy.desktop.DesktopSys } {
         oxy.native.check(WINDOW, State {}, update, view, [

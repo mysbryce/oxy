@@ -12,6 +12,7 @@
 | `oxy build KIND` | genera solo uno: `setup`, `msi`, `deb`, `portable` o `folder` |
 | `oxy installer` | pone la ventana del instalador en la app, para cambiarla |
 | `oxy key` | crea la clave que firma las versiones nuevas |
+| `oxy --version` | dice qué versión es |
 
 ## oxy.json
 
@@ -44,6 +45,14 @@ Los cinco últimos son solo para apps con webview.
 | `transparent` | `false` | deja ver lo que hay detrás de la ventana |
 | `one_window` | `true` | `false` abre otra ventana cuando se abre la app de nuevo |
 | `websites` | ninguno | los sitios web a los que puede llegar una página |
+
+## Pasa a un Oxy más nuevo
+
+Una app conserva su versión de Oxy hasta que la cambias. Descarga el nuevo comando `oxy` como en [Instala Oxy](install.md) y escribe su versión en cada `tag` de Oxy en `package.blood`, por ejemplo `tag: "v0.7.9"`. Después ejecuta esto en la carpeta de ese archivo:
+
+[code]
+
+El [changelog](https://github.com/mysbryce/oxy/blob/main/CHANGELOG.md), en inglés, dice qué hay de nuevo y qué tienes que cambiar en tu app.
 
 ## Busca algo
 

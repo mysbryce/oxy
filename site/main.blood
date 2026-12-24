@@ -19,9 +19,10 @@ fn build() needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
     copy("site/assets", "$OUT/assets")?
     write("$OUT/assets/icon.png", std.sys.Fs.read("brand/icon.png")?)?
     write("$OUT/assets/banner.png", std.sys.Fs.read("brand/banner.png")?)?
+    let icons = text_of("site/assets/icons.svg")?
     for l in all {
         write("$OUT/${l.folder}index.html", home_page(l, all))?
-        for at in 0..l.pages.len() { write("$OUT/${l.folder}${l.pages[at].name}.html", docs_page(l, all, at))? }
+        for at in 0..l.pages.len() { write("$OUT/${l.folder}${l.pages[at].name}.html", docs_page(l, all, at).replace("<!-- icons -->", icons))? }
     }
     write("$OUT/llms-full.txt", for_agents(all[0], true))?
     write("$OUT/llms.txt", for_agents(all[0], false))?
@@ -60,7 +61,8 @@ fn for_agents(l: Language, full: bool) -> str needs { std.sys.Fs } fails { std.s
     move out
 }
 
-fn text_of(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } { std.text.from_utf8_lossy(std.sys.Fs.read(path)?).replace("\r\n", "\n") }
+/// In Thai, a line must not start with the sign that repeats a word, so the space before it does not break.
+fn text_of(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } { std.text.from_utf8_lossy(std.sys.Fs.read(path)?).replace("\r\n", "\n").replace(" ๆ", "\u{a0}ๆ") }
 
 fn write(path: str, data: [u8]) needs { std.sys.Fs } fails { std.sys.IoError } {
     std.sys.Fs.make_dir_all(path[0..path.rfind("/") ?? 0].clone())?

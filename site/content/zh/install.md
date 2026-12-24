@@ -2,6 +2,7 @@
 
 Oxy 由一个 `oxy` 命令和几个 Blood 包组成，应用会自己下载这些包。你需要先装好 Blood 和 C 编译器。
 
+> [!WARNING]
 > Blood 还处在 pre-alpha 早期，经常变动。Oxy 适用的版本是 0.0.22，请务必使用这个版本。
 
 ## 需要准备什么
@@ -28,7 +29,16 @@ Oxy 还不能在 macOS 上运行。我们计划支持它：网页用 WKWebView�
 
 ## 获取命令
 
-从源代码构建 `oxy`，再把得到的程序放进 `PATH` 里的某个文件夹。在 Linux 上去掉 `.exe`。
+从[最新版本](https://github.com/mysbryce/oxy/releases/latest)下载 `oxy`，放到 `blood` 所在的文件夹，这个文件夹已经在 `PATH` 里了：
+
+::: windows
+[code]
+:::
+::: linux
+[code]
+:::
+
+也可以从源代码构建。在 Linux 上去掉 `.exe`。
 
 [code]
 

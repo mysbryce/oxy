@@ -12,6 +12,7 @@
 
 `UPDATES` は `oxy build` が書き出し、`oxy.update.UpdateSys` は `main` が用意します。
 
+> [!WARNING]
 > 鍵のコピーを取っておいてください。鍵をなくすと、配布済みのアプリを更新できなくなります。
 
 | メッセージ | 動作 |
