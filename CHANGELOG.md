@@ -13,6 +13,10 @@ Not published yet.
 - Installed apps can update themselves with `oxy.update`. `oxy key` makes a key, `oxy build` signs each version with it, and an app installs only what that key has signed.
 - An app can open from a link such as `my-app://open`: `links` in `oxy.json`, and `oxy.on_link` in `main`.
 
+### Fixed
+
+- `oxy build setup` works more than once in the same app. Before, only the first build made a `setup.exe`.
+
 ## 0.7.5 - 2026-12-24
 
 Not published yet.
