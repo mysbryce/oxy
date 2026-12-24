@@ -30,7 +30,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 
 `PLAN.md` lists the work in order; do the current task before later ones, move its **Now** line when a task is done, and keep it a plain numbered list. Use the terms in `GLOSSARY.md`. Commit messages follow `CONTRIBUTING.md`.
 
-**Status (2026-12-24):** Windows and Linux. On Linux, a native app does not build with Blood 0.0.21, because of [blood#229](https://github.com/anomalyco/blood/issues/229). Update this file when the layout or a decision below changes.
+**Status (2026-12-24):** Windows and Linux. On Linux, a native app does not build with Blood 0.0.22, because of [blood#229](https://github.com/anomalyco/blood/issues/229). Update this file when the layout or a decision below changes.
 
 - **One app, two front ends:** an app is a state struct, a message enum and `update(mut state, move msg)`. `oxy.native.run(window, state, update, view, sheet)` and `oxy.webview.run(window, state, update, page)` take the same first three arguments. Keep them equal: a new option goes in `oxy.Window` or in both functions.
 - **The `oxy` command** writes what it links into `linked.blood`, which Git ignores: `STYLE` for a native app, `PAGE` for a webview app. `oxy.json` marks a webview app and names its page folder and its web tool's commands. When you change the Blood version, also change it in `pkg/oxy/cli/native_app.blood` and `webview_app.blood`.
@@ -123,7 +123,7 @@ Keep it this way:
 
 ## Commands
 
-`check`, `lint`, `test`, `run` and `build` were run with Blood v0.0.21 on Windows. The other flags come from Blood's docs and CLI source. Run them inside a `package.blood` or `workspace.blood` tree; elsewhere `check`, `test` and `build` exit 2.
+`check`, `lint`, `test`, `run` and `build` were run with Blood v0.0.22 on Windows. The other flags come from Blood's docs and CLI source. Run them inside a `package.blood` or `workspace.blood` tree; elsewhere `check`, `test` and `build` exit 2.
 
 ```sh
 blood pkg fetch                      # once in a fresh clone, and after package.lock changes
@@ -184,7 +184,7 @@ Easy to get wrong:
 
 - **Visual Studio outside `Program Files`:** builds fail with "refused external package `ui`" because Blood trusts MSVC headers only in the default folder or where `VCToolsInstallDir` points. Use a Developer PowerShell for Visual Studio, or set that variable.
 - **Built programs on Windows** open a console window ([blood#353](https://github.com/anomalyco/blood/issues/353)) and need `VCRUNTIME140.dll`, which Windows does not include ([blood#1470](https://github.com/anomalyco/blood/issues/1470)). Installers must handle the second one.
-- **Windows support in Blood is experimental.** The target is `x86_64-pc-windows-msvc`. It needs Clang 16+, `lld-link`, the Visual Studio C++ Build Tools and a Windows SDK. Blood's own docs say `pkg/ui` desktop apps on Windows passed only on an earlier compiler, but `examples/native` works with v0.0.21.
+- **Windows support in Blood is experimental.** The target is `x86_64-pc-windows-msvc`. It needs Clang 16+, `lld-link`, the Visual Studio C++ Build Tools and a Windows SDK. Blood's own docs say `pkg/ui` desktop apps on Windows passed only on an earlier compiler, but `examples/native` works with v0.0.22.
 - **Put WebView2's COM code in C.** Calling a COM vtable from Blood requires `std.Unsafe`, which only `std`, the compiler and local packages declaring `ffi` may hold. Oxy is an external dependency in its users' apps, so it cannot rely on it. Instead, compile C files through `ffi: Ffi { windows: Link { c_sources: [...], libs: [...] } }`, expose flat C functions, and bind them with `extern service`. Blood's `pkg/ui/win/*.c` and `pkg/ui/package.blood` are the working example.
 - **Callbacks from C into Blood** use `@c_fn("symbol")`.
 - **`provide`** is allowed only in a package's own entry `main`, never inside a library, so every app writes `provide { oxy.webview.Host }` or `provide { oxy.native.Host }` itself.

@@ -1,5 +1,5 @@
 # For CI only, because it changes the manifests. Run it after `blood pkg fetch`.
-# Blood 0.0.21 cannot build its own `ui` package for Linux when it is downloaded (blood#229), but it can when the package
+# Blood 0.0.22 cannot build its own `ui` package for Linux when it is downloaded (blood#229), but it can when the package
 # is part of the workspace. This copies the downloaded packages into the workspace, without their tests.
 for d in .blood/pkgs/*/; do
     n=$(sed -nE 's/^ *name: "([a-z_.]+)".*/\1/p' "$d/package.blood" | head -1)
