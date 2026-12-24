@@ -1,0 +1,99 @@
+"""The `oxy` command: a new webview app runs with `oxy dev`, builds with `oxy build`, and can use a web tool.
+
+shortcut: no native app, because Blood 0.0.21 cannot build a downloaded `ui` on Linux (blood#229), add it when Blood can
+"""
+import os
+import signal
+import socket
+import subprocess
+from pathlib import Path
+
+import driver
+from driver import ROOT, build, click, close_app, run as shell, temp, test, wait_for, wait_text
+
+GITHUB = "https://github.com/mysbryce/oxy"
+APP = temp / "new-web"
+
+
+def copy_repository():
+    """New apps get Oxy from GitHub. This one gets this working copy instead, from a Git repository made of its files."""
+    copy = temp / "oxy-copy"
+    files = shell("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", cwd=ROOT).split("\0")
+    copy.mkdir()
+    subprocess.run(["tar", "cf", temp / "copy.tar", *(f for f in files if f and (ROOT / f).is_file())], cwd=ROOT, check=True)
+    subprocess.run(["tar", "xf", temp / "copy.tar"], cwd=copy, check=True)
+    for command in ["init -q -b main", "add -A", "-c user.name=test -c user.email=test@localhost commit -q -m copy"]:
+        subprocess.run(["git", *command.split()], cwd=copy, check=True)
+    return copy
+
+
+def run():
+    oxy = build("oxy.cli.main")
+    copy = copy_repository()
+    os.environ["BLOOD_PKG_ALLOW_LOCAL"] = "1"
+
+    def new():
+        subprocess.run([oxy, "new", "new-web", "--webview"], cwd=temp, check=True, capture_output=True)
+        manifest = APP / "package.blood"
+        text = manifest.read_text()
+        if GITHUB not in text:
+            raise Exception("the app does not get Oxy from GitHub")
+        manifest.write_text(text.replace(GITHUB, f"file://{copy}"))
+
+    def dev(text="Count: "):
+        log = open(temp / "oxy.txt", "w")
+        command = subprocess.Popen([oxy, "dev"], cwd=APP, stdout=log, stderr=log, start_new_session=True)
+
+        def window():
+            if command.poll() is not None:
+                raise Exception(f"oxy stopped with exit code {command.returncode}: {(temp / 'oxy.txt').read_text()[-600:]}")
+            return shell("xdotool", "search", "--onlyvisible", "--name", "^new-web$").split()
+
+        try:
+            number = wait_for("the window", window, 90)[-1]
+            driver.app = Window(int(shell("xdotool", "getwindowpid", number)), command)
+            wait_text(f"{text}0"), click("Add"), wait_text(f"{text}1")
+            close_app()
+        finally:
+            if command.poll() is None:
+                os.killpg(command.pid, signal.SIGKILL)
+
+    def release():
+        subprocess.run([oxy, "build"], cwd=APP, check=True, capture_output=True, timeout=90)
+        driver.open_app(APP / "release/new-web", Path("/"))
+        wait_text("Count: 0"), click("Add"), wait_text("Count: 1")
+        close_app()
+
+    def web_tool():
+        (APP / "oxy.json").write_text('{ "dev": "python3 serve.py", "devUrl": "http://localhost:5179" }')
+        (APP / "serve.py").write_text(SERVE)
+        dev("Served: ")
+        with socket.socket() as probe:
+            if probe.connect_ex(("127.0.0.1", 5179)) == 0:
+                raise Exception("the web tool still runs")
+
+    test("oxy new makes a webview app", new)
+    test("oxy dev runs it", dev)
+    test("oxy build makes it, and it runs from any folder", release)
+    test("oxy dev starts the web tool, shows its page, and stops it", web_tool)
+
+
+SERVE = """
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+class Page(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200), self.send_header("Content-Type", "text/html; charset=utf-8"), self.end_headers()
+        self.wfile.write(open("web/index.html").read().replace("Count:", "Served:").encode())
+time.sleep(1)
+HTTPServer(("127.0.0.1", 5179), Page).serve_forever()
+"""
+
+
+class Window:
+    """The app that `oxy dev` started. It has ended when `oxy` has."""
+
+    def __init__(self, pid, command):
+        self.pid, self.poll, self.wait, self.kill = pid, command.poll, command.wait, command.kill
+
+    returncode = property(lambda self: self.poll())

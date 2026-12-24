@@ -2,15 +2,15 @@ namespace oxy.webview
 
 /// The C side: flat functions that every platform must offer.
 pub extern service WebviewSys {
-    @target(os = "windows")
+    @target(os = "linux", os = "windows")
     priv fn open(id: [u8], title: [u8], page: [u8], script: [u8], width: f32, height: f32) -> i32 = "oxy_webview_open"
-    @target(os = "windows")
+    @target(os = "linux", os = "windows")
     priv fn next() -> i64 = "oxy_webview_next"
-    @target(os = "windows")
+    @target(os = "linux", os = "windows")
     priv fn take(mut out: [u8]) = "oxy_webview_take"
-    @target(os = "windows")
+    @target(os = "linux", os = "windows")
     priv fn reply(json: [u8]) = "oxy_webview_reply"
-    @target(os = "windows")
+    @target(os = "linux", os = "windows")
     priv fn close() -> i32 = "oxy_webview_close"
 }
 

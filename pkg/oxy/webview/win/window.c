@@ -104,7 +104,7 @@ int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title,
 // Frees everything. Returns the Windows error that stopped the window, or 0.
 int32_t oxy_webview_close(void) {
     HRESULT error = FAILED(app.error) ? app.error : 0;
-    for (Call *call = app.first, *next; call; call = next) next = call->next, free(call);
+    oxy_webview_drop_calls();
     if (app.site) IUri_Release(app.site);
     free(app.folder), free(app.page), free(app.script);
     if (app.com) CoUninitialize();

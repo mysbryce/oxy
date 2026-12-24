@@ -2,7 +2,7 @@
 
 A lightweight, cross-platform desktop application framework built with [Blood](https://blood-lang.org/).
 
-> **Oxy is not ready for real apps yet.** You can try it on Windows. See the [plan](PLAN.md) for what comes next.
+> **Oxy is not ready for real apps yet.** You can try it on Windows, and on Linux with a web page. See the [plan](PLAN.md) for what comes next.
 
 > **This is an AI-driven project.** AI agents write the code and docs, and a human maintainer directs the work. The agents follow [AGENTS.md](AGENTS.md).
 
@@ -21,10 +21,12 @@ The native front end uses Oxy's own components, drawn by Blood's `pkg/ui`. The w
 
 Blood is in early pre-alpha, and its Windows support is experimental. Expect breaking changes.
 
-## Try it on Windows
+## Try it
 
-1. Install Blood and the tools it needs: follow [Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md).
-2. Build the `oxy` command, then put `oxy.exe` in a folder that is on your `PATH`:
+1. Install Blood and the tools it needs.
+   - Windows: follow [Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md).
+   - Linux (Ubuntu 24.04 or similar): follow the [Blood README](https://github.com/anomalyco/blood#readme), then run `sudo apt install clang libwebkitgtk-6.0-dev`.
+2. Build the `oxy` command, then put it in a folder that is on your `PATH`. On Linux, leave out `.exe`:
 
    ```sh
    git clone https://github.com/mysbryce/oxy
@@ -41,7 +43,7 @@ Blood is in early pre-alpha, and its Windows support is experimental. Expect bre
    oxy dev
    ```
 
-`oxy new my-app --webview` makes an app that shows a web page. `oxy build` makes the release version in the folder `release`.
+`oxy new my-app --webview` makes an app that shows a web page. On Linux, use this one: a [bug in Blood](https://github.com/anomalyco/blood/issues/229) stops native apps there for now. `oxy build` makes the release version in the folder `release`.
 
 ### Use a web tool
 

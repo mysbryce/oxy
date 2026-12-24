@@ -3,22 +3,27 @@ namespace oxy.webview
 /// Gives every page of the app `oxy.send`, `oxy.onState` and `oxy.call`. Frames inside a page do not get it.
 const SCRIPT: str = r#"
 (() => {
-  const host = window.chrome?.webview;
-  if (window.top !== window || !host) return;
+  if (window.top !== window) return;
   const waiting = new Map();
   const page = Math.random().toString(36).slice(2);
   let count = 0;
-  host.addEventListener("message", ({ data }) => {
+  const receive = (data) => {
     const call = waiting.get(data?.id);
     if (!call) return;
     waiting.delete(data.id);
     if ("error" in data) call.reject(new Error(data.error));
     else call.resolve(data.answer);
-  });
+  };
+  // Windows gives the page a host object. On Linux these events go to and from the relay in `linux/bridge.c`.
+  const host = window.chrome?.webview;
+  if (host) host.addEventListener("message", ({ data }) => receive(data));
+  else window.addEventListener("oxy-answer", ({ detail }) => receive(JSON.parse(detail)));
+  const post = (text) => host ? host.postMessage(text) : window.dispatchEvent(new CustomEvent("oxy-call", { detail: text }));
   const call = (name, args = null) => new Promise((resolve, reject) => {
     const id = `${page}-${++count}`;
-    host.postMessage(JSON.stringify({ id, name, args }));
+    const text = JSON.stringify({ id, name, args });
     waiting.set(id, { resolve, reject });
+    post(text);
   });
   const listeners = new Set();
   let state;

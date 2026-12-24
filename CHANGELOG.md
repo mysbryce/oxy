@@ -4,6 +4,10 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+### Added
+
+- Linux: `oxy.webview` and the `oxy` command work there, with WebKitGTK. Native apps wait for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
+
 ## 0.2.0 - 2026-12-24
 
 Not published yet.

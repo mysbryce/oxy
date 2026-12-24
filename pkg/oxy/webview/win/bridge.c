@@ -1,7 +1,5 @@
 // Calls from the page to Blood, and the answers. Only the app's own site may call.
-//
-// Calls wait in a queue that Blood empties with `oxy_webview_next`. C never calls Blood, so apps have no
-// callbacks to approve. Run `tests/windows.ps1` after any change: it attacks this file.
+// Run `tests/windows.ps1` after any change: it attacks this file.
 #include "webview.h"
 
 // True when `address` has the same scheme, host and port as the app's own page.
@@ -32,14 +30,8 @@ static HRESULT STDMETHODCALLTYPE message_received(ICoreWebView2WebMessageReceive
     if (SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_get_Source(args, &source)) && is_own_site(source)
         && SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_TryGetWebMessageAsString(args, &text))) {
         int n = WideCharToMultiByte(CP_UTF8, 0, text, (int)wcslen(text), NULL, 0, NULL, NULL);
-        Call *call = n > 0 ? malloc(sizeof *call + (size_t)n) : NULL;
-        if (call) {
-            WideCharToMultiByte(CP_UTF8, 0, text, (int)wcslen(text), (char *)call->text, n, NULL, NULL);
-            call->next = NULL;
-            call->len = (size_t)n;
-            if (app.last) app.last->next = call; else app.first = call;
-            app.last = call;
-        }
+        char *room = n > 0 ? oxy_webview_add_call((size_t)n) : NULL;
+        if (room) WideCharToMultiByte(CP_UTF8, 0, text, (int)wcslen(text), room, n, NULL, NULL);
     }
     CoTaskMemFree(source);
     CoTaskMemFree(text);
@@ -62,22 +54,12 @@ HRESULT oxy_webview_listen(ICoreWebView2 *view) {
 // Waits for the next call from the page. Returns its length in bytes, or -1 once the window has closed.
 int64_t oxy_webview_next(void) {
     MSG m;
-    while (!app.first) {
+    while (!oxy_webview_first_call) {
         if (GetMessageW(&m, NULL, 0, 0) <= 0) return -1;
         TranslateMessage(&m);
         DispatchMessageW(&m);
     }
-    return (int64_t)app.first->len;
-}
-
-// Moves that call into `out`, which must have exactly the length `oxy_webview_next` returned.
-void oxy_webview_take(uint8_t *out, size_t len) {
-    Call *call = app.first;
-    if (!call || call->len != len) return;
-    memcpy(out, call->text, len);
-    app.first = call->next;
-    if (!app.first) app.last = NULL;
-    free(call);
+    return (int64_t)oxy_webview_first_call->len;
 }
 
 // Sends JSON to the page, unless the window has closed or moved to another website since the call.

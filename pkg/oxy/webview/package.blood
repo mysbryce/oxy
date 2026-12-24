@@ -7,8 +7,23 @@ Package {
     deps: [Dep { name: "oxy" }]
     ffi: .Some { value: Ffi {
         symbols: ["oxy_webview_*"]
+        linux: Link {
+            c_sources: ["queue.c", "linux/window.c", "linux/page.c", "linux/bridge.c"]
+            // Where `pkg-config webkitgtk-6.0` points on Debian, Ubuntu and Arch. Folders that a system lacks do no harm.
+            // shortcut: Fedora keeps two of these in `/usr/lib64`, which Blood does not allow, add it when Blood does
+            c_flags: [
+                "-std=c23"
+                "-I/usr/include/webkitgtk-6.0", "-I/usr/include/gtk-4.0", "-I/usr/include/libsoup-3.0"
+                "-I/usr/include/glib-2.0", "-I/usr/lib/glib-2.0/include"
+                "-I/usr/lib/x86_64-linux-gnu/glib-2.0/include", "-I/usr/lib/aarch64-linux-gnu/glib-2.0/include"
+                "-I/usr/lib/graphene-1.0/include", "-I/usr/include/graphene-1.0"
+                "-I/usr/lib/x86_64-linux-gnu/graphene-1.0/include", "-I/usr/lib/aarch64-linux-gnu/graphene-1.0/include"
+                "-I/usr/include/pango-1.0", "-I/usr/include/harfbuzz", "-I/usr/include/cairo", "-I/usr/include/gdk-pixbuf-2.0", "-I/usr/include/freetype2"
+            ]
+            libs: ["webkitgtk-6.0", "javascriptcoregtk-6.0", "gtk-4", "gio-2.0", "gobject-2.0", "glib-2.0"]
+        }
         windows: Link {
-            c_sources: ["win/window.c", "win/page.c", "win/browser.c", "win/bridge.c"]
+            c_sources: ["queue.c", "win/window.c", "win/page.c", "win/browser.c", "win/bridge.c"]
             include_dirs: ["win/webview2"]
             c_flags: ["-std=c23", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS"]
             // shortcut: 64-bit Intel and AMD only, add arm64 when Blood can build for Windows on ARM

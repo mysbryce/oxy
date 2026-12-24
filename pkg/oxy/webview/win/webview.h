@@ -7,15 +7,7 @@
 #include <string.h>
 #include <urlmon.h>
 #include "WebView2.h"
-
-// Keep these in step with `open` in `webview.blood`.
-enum { OXY_OK = 0, OXY_NO_RUNTIME = 1, OXY_NO_PAGE = 2, OXY_UNSAFE_PAGE = 3, OXY_FAILED = 4 };
-
-typedef struct Call {
-    struct Call *next;
-    size_t len;
-    uint8_t text[]; // UTF-8, not NUL-terminated
-} Call;
+#include "../queue.h"
 
 // shortcut: one webview window per program, make this a per-window allocation when Oxy opens several
 typedef struct App {
@@ -26,7 +18,6 @@ typedef struct App {
     wchar_t *address;
     wchar_t *script; // runs in every page before the page's own code
     IUri *site;      // `address`, parsed; only pages from this site may call Blood
-    Call *first, *last;
     wchar_t *page;   // what the app asked for; `address` may point into it
     bool com;
     HRESULT error;

@@ -1,0 +1,22 @@
+// Shared by the C files for Linux, which use GTK 4 and WebKitGTK 6.0.
+#pragma once
+#include "../queue.h"
+#include <webkit/webkit.h>
+
+// shortcut: one webview window per program, make this a per-window allocation when Oxy opens several
+typedef struct App {
+    GtkWidget *window; // NULL once the window has closed
+    WebKitWebView *view;
+    char *folder; // NULL when `address` is a web address
+    char *address;
+} App;
+
+#define app oxy_webview_app
+extern App app;
+
+// page.c
+int32_t oxy_webview_find_page(const char *page);
+void oxy_webview_serve_folder(WebKitWebContext *context);
+
+// bridge.c
+WebKitUserContentManager *oxy_webview_listen(const char *script);

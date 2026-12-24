@@ -67,3 +67,51 @@ jobs:
           for ($i = 0; $i -lt 600 -and -not (Test-Path $code); $i++) { Start-Sleep 1 }
           Get-Content $log
           exit [int](Get-Content $code)
+
+  linux:
+    name: Linux
+    runs-on: avrea-ubuntu-24.04-4-vcpu
+    timeout-minutes: 15
+    env:
+      # Keep the version equal to `toolchain` in workspace.blood. The hashes are on the release pages.
+      BLOOD_VERSION: 0.0.21
+      BLOOD_SHA256: d04da5052614a835d88a8b8f8e6a49d1a0351bdb8d20b0428f71d397247ab53c
+      WGPU_VERSION: 29.0.1.1
+      WGPU_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -yqq --no-install-recommends \
+            clang-19 lld-19 libwebkitgtk-6.0-dev \
+            libwayland-dev libxkbcommon-dev libxcb1-dev libxcb-randr0-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev mesa-vulkan-drivers \
+            xvfb openbox xdotool wmctrl imagemagick tesseract-ocr fonts-dejavu-core > /dev/null
+
+      - name: Install Blood and wgpu-native
+        run: |
+          get() { curl -fsSL --retry 3 -o "$RUNNER_TEMP/$1" "$2" && echo "$3  $RUNNER_TEMP/$1" | sha256sum -c -; }
+          get blood.tgz "https://github.com/anomalyco/blood/releases/download/v$BLOOD_VERSION/blood-$BLOOD_VERSION-linux-x86_64.tar.gz" "$BLOOD_SHA256"
+          get wgpu.zip "https://github.com/gfx-rs/wgpu-native/releases/download/v$WGPU_VERSION/wgpu-linux-x86_64-release.zip" "$WGPU_SHA256"
+          mkdir "$RUNNER_TEMP/blood" && tar xzf "$RUNNER_TEMP/blood.tgz" -C "$RUNNER_TEMP/blood"
+          dirname "$(find "$RUNNER_TEMP/blood" -name blood -type f)" >> "$GITHUB_PATH"
+          sudo unzip -q "$RUNNER_TEMP/wgpu.zip" 'include/*' 'lib/libwgpu_native.so' -d /usr/local
+          sudo ldconfig
+
+      - name: Get packages
+        run: blood pkg fetch
+
+      - name: Check
+        run: blood check
+
+      - name: Work around blood#229
+        run: bash tests/linux/own_ui.sh
+
+      - name: Test
+        run: blood test
+
+      - name: Test the windows
+        run: python3 tests/linux.py

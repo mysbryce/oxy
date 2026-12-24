@@ -13,6 +13,8 @@ Thank you for helping. By taking part, you agree to follow the [code of conduct]
 
 Install Blood. On Windows, follow [Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md). On macOS and Linux, follow the [Blood README](https://github.com/anomalyco/blood#readme).
 
+On Linux, also install the system packages that [the CI file](.avrea/workflows/ci.yml) lists.
+
 On Windows, work in a Developer PowerShell for Visual Studio, so Blood can find the C++ headers. Get the packages once, then open the example windows to check that everything works:
 
 ```sh
@@ -35,10 +37,11 @@ blood run counter.webview.main
    blood test
    ```
 
-   If you changed something people can see or click, also run the window tests on Windows. They open and close the example apps:
+   If you changed something people can see or click, also run the window tests. They open and close the example apps:
 
    ```sh
-   powershell -ExecutionPolicy Bypass -File tests/windows.ps1
+   powershell -ExecutionPolicy Bypass -File tests/windows.ps1   # Windows
+   python3 tests/linux.py                                       # Linux
    ```
 
 4. Open a pull request. Say what changed, why, and which systems you tested on.
