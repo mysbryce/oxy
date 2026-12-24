@@ -25,6 +25,14 @@ fn delete_folder(path: str) needs { std.sys.Fs } fails { Stop } {
     try { std.sys.Fs.remove_tree(path)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot replace $path: $kind" } }
 }
 
+/// Puts a finished file or folder in its place. Work that takes several steps is done under another name first, so that
+/// nothing half made ever looks finished, or stands in the way of the next try.
+fn finish(from: str, to: str) needs { std.sys.Fs } fails { Stop } {
+    // A file gives way by itself. A folder does not on Windows, and only an empty one may be here.
+    if is_there(to) && (try list(to)) is .Ok(_) { try { std.sys.Fs.remove(to)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot replace $to: $kind" } } }
+    try { std.sys.Fs.rename(from, to)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot make $to: $kind" } }
+}
+
 /// Leaves a file that already has this text alone, so that Blood does not build it again.
 fn write_file(path: str, text: str) needs { std.sys.Fs } fails { Stop } {
     if is_there(path) && read_file(path)? == text { return }

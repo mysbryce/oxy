@@ -1,16 +1,18 @@
 /// `oxy.cli`: the `oxy` command, which makes, runs and builds apps.
 Package {
     name: "oxy.cli"
-    version: "0.7.3"
+    version: "0.7.5"
     entry: "oxy.cli.main"
     ffi: Ffi {
         symbols: ["oxy_cli_*"]
         linux: Link { c_sources: ["linux/none.c"], c_flags: ["-std=c23"] }
         windows: Link {
-            c_sources: ["win/text.c", "win/program.c", "win/icon.c", "win/msi.c"]
+            c_sources: ["win/text.c", "win/program.c", "win/icon.c", "win/msi.c", "win/files.c"]
             c_flags: ["-std=c23", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE", "-D_CRT_SECURE_NO_WARNINGS"]
             libs: ["msi", "kernel32", "ole32", "shlwapi", "windowscodecs"]
         }
     }
     deps: [Dep { name: "oxy", allow_ffi: true }, Dep { name: "oxy.style" }]
+    // By drj613. It makes every call to the disk go wrong, one at a time. Only tests get it, so nobody who uses Oxy does.
+    test_deps: [Dep { name: "crip", source: .Git { url: "https://github.com/drj613/crip", rev: "1d39b685518c9b3b847fa6443e6d2e22e053af5b" } }]
 }

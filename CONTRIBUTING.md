@@ -44,6 +44,8 @@ blood run counter.webview.main
    python3 tests/linux.py                                       # Linux
    ```
 
+   `blood test` includes the attack tests, which use [crip](https://github.com/drj613/crip) to make every call to the disk go wrong, one at a time. If you write code that saves files, add one to `attack_tests.blood`.
+
 4. Open a pull request. Say what changed, why, and which systems you tested on.
 
 Keep each pull request to one topic.
