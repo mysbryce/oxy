@@ -4,6 +4,10 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+### Changed
+
+- Oxy needs Blood 0.0.22. In your app, change `toolchain` in `package.blood`, and run `blood pkg update`.
+
 ## 0.7.3 - 2026-12-24
 
 Not published yet.
