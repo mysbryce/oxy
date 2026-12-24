@@ -4,8 +4,10 @@
 
 | Command | What it does |
 |---|---|
-| `oxy new NAME` | makes a native app in the folder `NAME` |
-| `oxy new NAME --webview` | makes an app that shows a web page |
+| `oxy create` | asks what to make, and makes a new app. `oxy new` is the same command |
+| `oxy create NAME --native` | makes a native app in the folder `NAME`, without questions |
+| `oxy create NAME --webview` | makes an app that shows a web page |
+| `oxy create NAME --vite TEMPLATE` | makes a web page with Vite, such as `react-ts` |
 | `oxy dev` | runs the app until its window closes |
 | `oxy test` | runs the tests, and `oxy test -k NAME` only some of them |
 | `oxy build` | makes the release version and its installers |

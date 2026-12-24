@@ -59,7 +59,7 @@ blood build oxy.cli.main --release -o oxy.exe
 ## Check that it works
 
 ```sh
-oxy new hello --webview
+oxy create hello --webview
 cd hello
 oxy dev
 ```

@@ -6,13 +6,27 @@ Oxy は出力された結果を読み込むだけなので、どんな Web ツ�
 
 ## 設定する
 
-1. `oxy new my-app --webview` でアプリを作ります。
-2. `src-webview/` を消し、`npm create vite@latest src-webview` で同じ名前の Vite プロジェクトを作ります。その中で `npm install` を実行します。
-3. ツールのコマンドを `src-oxy/oxy.json` に書きます。
+[Node.js](https://nodejs.org) が必要です。`oxy create` を実行し、Webview を選んでからフレームワークを選びます。Oxy は [Vite](https://vite.dev/) からテンプレートを取り、状態とメッセージを使う小さなアプリを入れて、パッケージをインストールします。`oxy create my-app --vite react-ts` なら、質問なしで同じことができます。テンプレートの名前は次のとおりです。
+
+| Framework | TypeScript | JavaScript |
+|---|---|---|
+| React | `react-ts` | `react` |
+| React + React Compiler | `react-compiler-ts` | `react-compiler` |
+| Vue | `vue-ts` | `vue` |
+| Svelte | `svelte-ts` | `svelte` |
+| Solid | `solid-ts` | `solid` |
+| Preact | `preact-ts` | `preact` |
+| Lit | `lit-ts` | `lit` |
+| Qwik | `qwik-ts` | `qwik` |
+| フレームワークなし | `vanilla-ts` | `vanilla` |
+
+ツールのコマンドは `src-oxy/oxy.json` にあります。
 
 [code]
 
 パスは `src-oxy/` から始まり、コマンドは `src-webview/` で実行されます。これで `oxy dev` が Vite を起動してページを表示し、ファイルを保存するとページも変わります。`oxy build` は `build` のコマンドを実行し、`page` のフォルダーをアプリにまとめます。
+
+ほかのツールや、すでにあるページを使うときは、`src-webview/` に置いて、このコマンドを書き換えます。
 
 ## Blood から型を作る
 
@@ -32,4 +46,4 @@ Oxy は出力された結果を読み込むだけなので、どんな Web ツ�
 
 [code]
 
-コンポーネントでは `useOxyState()` を呼び、`oxy.send({ Toggle: task.id })` でメッセージを送ります。テストも含めたアプリ全体は [examples/react](https://github.com/mysbryce/oxy/tree/main/examples/react) にあります。
+新しいアプリでは、これが `src/App.tsx` に入っています。ほかのフレームワークにも、それぞれの書き方で同じものがあります。コンポーネントでは `useOxyState()` を呼び、`oxy.send({ Toggle: task.id })` でメッセージを送ります。テストも含めたアプリ全体は [examples/react](https://github.com/mysbryce/oxy/tree/main/examples/react) にあります。

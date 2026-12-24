@@ -1,6 +1,6 @@
 # Your first app
 
-In a few minutes you make a counter, change it, and test it. Choose how your app looks first, because that decides what `oxy new` makes.
+In a few minutes you make a counter, change it, and test it. Choose how your app looks first, because that decides what `oxy create` makes.
 
 | | Native | Webview |
 |---|---|---|
@@ -12,11 +12,18 @@ In a few minutes you make a counter, change it, and test it. Choose how your app
 ## Make it
 
 ```sh
-oxy new my-app              # native
-oxy new my-app --webview    # with a web page
+oxy create
 ```
 
-A native app has all its files in one folder. A webview app keeps the Blood code and the page apart:
+It asks for the name and how the window is made. For a web page it also asks for the framework, the language and the package manager. In a script, or when an AI agent does it, say so in the command, and it asks nothing:
+
+```sh
+oxy create my-app --native           # Oxy's own components
+oxy create my-app --webview          # a web page without other tools
+oxy create my-app --vite react-ts    # with Vite, React and TypeScript
+```
+
+`oxy new` is the same command. A native app has all its files in one folder. A webview app keeps the Blood code and the page apart:
 
 ```text
 my-app/                     my-app/
@@ -28,6 +35,7 @@ my-app/                     my-app/
   icon.png                      icon.png
                               src-webview/
                                 index.html
+                                style.css
 ```
 
 ## Run it

@@ -117,5 +117,9 @@ Work from top to bottom. Finish one task before starting the next.
     Use the approved design. It is easy to read, and it is there in several languages.
     Done when it is on GitHub Pages at `oxy.bloodpkgs.org`, a free name from [bloodpkgs.org](https://bloodpkgs.org/), and covers installing Oxy, a first app, both front ends and every component.
 
-28. **Publish the first version.**
+28. **Ask questions in `oxy create`.**
+    It fills the terminal, asks one thing at a time, and makes a native app, a plain page, or a page with any framework of Vite.
+    Done when the tests of a new app pass with every one of Vite's templates.
+
+29. **Publish the first version.**
     Done when the changelog is written and people can download Oxy.

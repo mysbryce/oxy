@@ -1,0 +1,64 @@
+namespace oxy.cli
+
+/// What somebody wants to have made.
+struct Plan { path: str, front: Front }
+enum Front { Native, Page, Vite(Web) }
+
+/// The folders and files that a person should know about, and what is in them.
+fn Plan.tree(p: Plan) -> Vec<(str, str)> {
+    match p.front {
+        .Native => [("main.blood", "the app and its window, in Blood"), ("app.style", "its colors and sizes"), ("main_tests.blood", "its tests"), ("AGENTS.md", "a guide for AI agents")]
+        .Page => [("src-oxy/", "the app, in Blood"), ("src-webview/", "the page: index.html and style.css"), ("AGENTS.md", "a guide for AI agents")]
+        .Vite(web) => [("src-oxy/", "the app, in Blood"), ("src-webview/", "the page: ${web.framework.name} and Vite"), ("AGENTS.md", "a guide for AI agents")]
+    }
+}
+
+/// `oxy create` and `oxy new`: `words` are the name and what to make. Without the second, it asks.
+fn create(words: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.sys.Clock, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys } fails { Stop } {
+    let path = if words.len() > 0 { words[0].replace("\\", "/") } else { "" }
+    if path.starts_with("-") { fail Stop { why: USAGE, code: 2 } }
+    if path.len() > 0 { check_folder(path)? }
+    if words.len() > 1 {
+        make_app(Plan { path: move path, front: wanted(words[1..])? })?
+        return
+    }
+    if !std.sys.Stdio.is_tty(0) || !std.sys.Stdio.is_tty(1) { fail Stop { why: "This asks questions, so it needs a terminal. In a script, say what to make, such as `oxy create my-app --native`.\n\n$USAGE", code: 2 } }
+    let taken: Vec<str> = []
+    for e in list(".")? { taken.push(e.name.clone()) }
+    let first: Step = if path.len() > 0 { .Front } else { .Name }
+    let w = Wizard { name: move path, first, step: first, taken: move taken, managers: managers(), linux: std.sys.Env.var_non_empty("ComSpec") is .None }
+    if ask(mut w) != 0 { fail Stop { why: "The terminal has closed." } }
+    if !w.done { fail Stop { why: "Nothing was made." } }
+    make_app(w.plan())?
+}
+
+/// What `--native`, `--webview` or `--vite TEMPLATE` asks for.
+fn wanted(words: [str]) -> Front needs { std.sys.Fs, std.sys.Env } fails { Stop } {
+    if words.len() == 1 && words[0] == "--native" { return .Native }
+    if words.len() == 1 && words[0] == "--webview" { return .Page }
+    if words.len() != 2 || words[0] != "--vite" { fail Stop { why: USAGE, code: 2 } }
+    let .Some((framework, typescript)) = find_template(words[1]) else {
+        let names: Vec<str> = []
+        for f in frameworks() { if f.id.len() > 0 { names.push(f.id.clone()) } }
+        fail Stop { why: "Vite has no template `${words[1]}`. There are ${std.text.join(names, ", ")}, and each with `-ts` for TypeScript." }
+    }
+    let here = managers()
+    if here.len() == 0 { fail Stop { why: "Vite needs Node.js. Install it from https://nodejs.org, then open a new terminal and try again." } }
+    .Vite(Web { framework: move framework, typescript, manager: here[0].clone() })
+}
+
+/// Runs the questions on the whole screen, until somebody has answered or stopped them.
+fn ask(mut w: Wizard) -> i32 needs { std.sys.Env, std.os.Libc, std.os.ExitCleanup, terminal.HostSys, terminal.TermWakeCtlSys } {
+    let config = tui.RunConfig { title: "oxy create" }
+    let rt = tui.Runtime.new<u64>(80, 24, ui.tokens.Theme.Dark, terminal.caps_from_env(), config)
+    let wake = terminal.WakeChannel.open()
+    defer terminal.WakeChannel.close(move wake)
+    let inbox = std.sync.Channel.new<u64>(1)
+    defer std.sync.Channel.release(inbox)
+    tui.run(
+        mut rt, mut w, config, wake, inbox,
+        { mut w, mut v => draw(w, mut v) },
+        { mut w, move choice => w.click(choice) },
+        { mut w, event, _ => if event is .Key { code, mods, kind, .. } && kind != terminal.KEY_RELEASE && (mods & terminal.MOD_CTRL) == 0 { w.press(code) } else { .None } },
+    )
+}

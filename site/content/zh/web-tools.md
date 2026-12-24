@@ -6,13 +6,27 @@ Oxy 只加载最终结果，所以能配合任何 Web 工具。这个工具有�
 
 ## 设置
 
-1. 创建应用：`oxy new my-app --webview`。
-2. 删除 `src-webview/`，用 `npm create vite@latest src-webview` 创建同名的 Vite 项目，然后在里面运行 `npm install`。
-3. 在 `src-oxy/oxy.json` 里写上工具的命令：
+你需要先安装 [Node.js](https://nodejs.org)。运行 `oxy create`，选择 Webview，再选一个框架。Oxy 会从 [Vite](https://vite.dev/) 取得这个模板，放进一个使用状态和消息的小应用，并安装软件包。`oxy create my-app --vite react-ts` 做同样的事，但不提问。模板的名字如下：
+
+| Framework | TypeScript | JavaScript |
+|---|---|---|
+| React | `react-ts` | `react` |
+| React + React Compiler | `react-compiler-ts` | `react-compiler` |
+| Vue | `vue-ts` | `vue` |
+| Svelte | `svelte-ts` | `svelte` |
+| Solid | `solid-ts` | `solid` |
+| Preact | `preact-ts` | `preact` |
+| Lit | `lit-ts` | `lit` |
+| Qwik | `qwik-ts` | `qwik` |
+| 不用框架 | `vanilla-ts` | `vanilla` |
+
+工具的命令写在 `src-oxy/oxy.json` 里：
 
 [code]
 
 路径从 `src-oxy/` 算起，命令在 `src-webview/` 里运行。现在 `oxy dev` 会启动 Vite 并显示网页，保存文件后网页随之更新。`oxy build` 会运行 `build` 里的命令，再把 `page` 指定的文件夹打包。
+
+如果用别的工具，或者已经有网页，把它放进 `src-webview/`，再修改这些命令。
 
 ## 从 Blood 得到类型
 
@@ -32,4 +46,4 @@ Oxy 只加载最终结果，所以能配合任何 Web 工具。这个工具有�
 
 [code]
 
-在组件里调用 `useOxyState()`，用 `oxy.send({ Toggle: task.id })` 发送消息。完整的应用和测试在 [examples/react](https://github.com/mysbryce/oxy/tree/main/examples/react)。
+新应用的 `src/App.tsx` 里已经有这段代码，其他框架也有各自的写法。在组件里调用 `useOxyState()`，用 `oxy.send({ Toggle: task.id })` 发送消息。完整的应用和测试在 [examples/react](https://github.com/mysbryce/oxy/tree/main/examples/react)。

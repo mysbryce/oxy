@@ -1,0 +1,146 @@
+namespace oxy.cli
+
+/// The page that a new app starts with, in each framework: the same counter as in the app without tools.
+const VUE: str = r##"<script setup⟦ lang="ts"⟧>
+import { onUnmounted, ref } from 'vue'
+⟦import type { State } from './oxy'
+⟧
+// The app's state, which lives in `src-oxy/main.blood`. It is undefined until the first answer.
+const state = ref⟦<State>⟧()
+onUnmounted(oxy.onState((now) => (state.value = now)))
+const send = oxy.send
+</script>
+
+<template>
+  <main v-if="state">
+    <h1>{{name}}</h1>
+    <p>Count: <output>{{ state.count }}</output></p>
+    <button class="primary" @click="send('Add')">Add</button>
+    <button @click="send('Reset')">Reset</button>
+    <small>Change <code>{{app}}</code> and <code>src-oxy/main.blood</code></small>
+  </main>
+</template>
+"##
+
+const SVELTE: str = r##"<script⟦ lang="ts"⟧>
+⟦  import type { State } from './oxy'
+
+⟧  // The app's state, which lives in `src-oxy/main.blood`. It is undefined until the first answer.
+  let app⟦: State | undefined⟧ = $state()
+  $effect(() => oxy.onState((now) => (app = now)))
+</script>
+
+{#if app}
+  <main>
+    <h1>{{name}}</h1>
+    <p>Count: <output>{app.count}</output></p>
+    <button class="primary" onclick={() => oxy.send('Add')}>Add</button>
+    <button onclick={() => oxy.send('Reset')}>Reset</button>
+    <small>Change <code>{{app}}</code> and <code>src-oxy/main.blood</code></small>
+  </main>
+{/if}
+"##
+
+const LIT: str = r##"import { LitElement, html } from 'lit'
+⟦import type { State } from './oxy'
+⟧
+class MyElement extends LitElement {
+  static properties = { app: { state: true } }
+⟦  declare app?: State
+⟧
+  constructor() {
+    super()
+    // The app's state, which lives in `src-oxy/main.blood`. It is undefined until the first answer.
+    oxy.onState((now) => (this.app = now))
+  }
+
+  // Without a shadow root, `src/index.css` and the app's tests reach what is in here.
+  createRenderRoot() {
+    return this
+  }
+
+  render() {
+    if (!this.app) return
+    return html`
+      <main>
+        <h1>{{name}}</h1>
+        <p>Count: <output>${this.app.count}</output></p>
+        <button class="primary" @click=${() => oxy.send('Add')}>Add</button>
+        <button @click=${() => oxy.send('Reset')}>Reset</button>
+        <small>Change <code>{{app}}</code> and <code>src-oxy/main.blood</code></small>
+      </main>
+    `
+  }
+}
+
+customElements.define('my-element', MyElement)
+"##
+
+const VANILLA: str = r##"import './style.css'
+
+document.querySelector('#app')⟦!⟧.innerHTML = `
+  <main>
+    <h1>{{name}}</h1>
+    <p>Count: <output></output></p>
+    <button class="primary">Add</button>
+    <button>Reset</button>
+    <small>Change <code>{{app}}</code> and <code>src-oxy/main.blood</code></small>
+  </main>
+`
+
+const [add, reset] = document.querySelectorAll('button')
+add.addEventListener('click', () => oxy.send('Add'))
+reset.addEventListener('click', () => oxy.send('Reset'))
+
+// The app's state lives in `src-oxy/main.blood`. This runs now, and after every change.
+oxy.onState((state) => {
+  document.querySelector('output')⟦!⟧.textContent = String(state.count)
+})
+"##
+
+const STARTER_STYLE: str = r##":root {
+  color-scheme: dark;
+  font: 15px/1.5 system-ui, sans-serif;
+  color: #e6e8ec;
+  background: #090a0c;
+}
+
+body { margin: 0; min-height: 100vh; display: grid; place-items: center }
+main { padding: 24px; text-align: center }
+
+/* The ring of Oxy's logo */
+main::before {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #090a0c 56%, transparent 58%), conic-gradient(#a9c1f5, #4a7ff2, #12329a 40% 70%, #4a7ff2, #a9c1f5);
+}
+
+h1 { margin: 0; font-size: 26px; font-weight: 600 }
+p { margin: 4px 0 20px; color: #8f96a3 }
+output { color: #e6e8ec }
+small { display: block; margin-top: 24px; color: #8f96a3 }
+code { font: 12px ui-monospace, Consolas, monospace; color: #a9c1f5 }
+
+button { font: inherit; margin: 0 4px; padding: 7px 18px; color: inherit; background: #16191e; border: 1px solid #666e7c; border-radius: 6px }
+button:hover { background: #23272e }
+button:focus-visible { outline: 2px solid #4a7ff2; outline-offset: 2px }
+button.primary { background: #12329a; border-color: #12329a }
+button.primary:hover { background: #1740c4 }
+button.primary:active { background: #0e2775 }
+"##
+
+/// What `oxy` would write for the state and messages in `WEBVIEW_MAIN`, so that the page can be opened in an editor at once.
+fn starter_types() -> str {
+    let types: Vec<str> = []
+    for line in WEBVIEW_MAIN.lines() {
+        let sent = line.contains(" enum Msg ")
+        if !sent && !line.contains(" struct State ") { continue }
+        let t = Typing { text: "namespace app;\n$line", scope: "app", app: "app", sent }
+        types.push(t.declaration(if sent { "Msg" } else { "State" }))
+    }
+    types_file(types)
+}

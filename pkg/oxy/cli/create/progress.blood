@@ -1,0 +1,40 @@
+namespace oxy.cli
+
+const COMMAND_LOG: str = "oxy-create.log"
+
+/// Runs a command of the web tools in `folder`, and shows only `what` it does. Its own words go into a file, and to the
+/// person only when it fails.
+fn working(what: str, line: str, folder: str) needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { Stop } {
+    let seen = std.sys.Stdio.is_tty(2)
+    if !seen { say("$what: $line") }
+    let options = std.sys.SpawnOptions { stdin: .Null, stdout: .Inherit, stderr: .Inherit, own_group: false, ..std.sys.SpawnOptions.piped() }
+    let child = try { std.sys.spawn_io(shell("$line > $COMMAND_LOG 2>&1", folder), options)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot run `$line`: $kind" } }
+    let turn: u64 = 0
+    let ended: Option<std.sys.Exit> = .None
+    while ended is .None {
+        if seen { print("\r  ${blue(tui.kit.spinner_glyph(turn))} $what") }
+        turn += 1
+        ended = try { child.wait_within(90_000_000)? } catch { std.sys.IoError { kind, .. } => {
+            child.abort()
+            fail Stop { why: "cannot run `$line`: $kind" }
+        } }
+    }
+    child.abort()
+    let log = "$folder/$COMMAND_LOG"
+    let words = std.text.from_utf8_lossy(read_bytes(log)?)
+    try { std.sys.Fs.remove(log)? } catch { std.sys.IoError { kind, .. } => say("cannot delete $log: $kind") }
+    let good = ended is .Some(status) && exit_code(status) == 0
+    if seen { print("\r  ${if good { blue("✓") } else { "✗" }} $what\n") }
+    if !good { fail Stop { why: "\n${words.trim()}\n\n`$line` failed" } }
+}
+
+fn print(text: str) needs { std.sys.Stdio } { std.sys.Stdio.write_err_bytes(text) catch { std.sys.IoError { kind, .. } => say("cannot write: $kind") } }
+
+/// Letters in `accent`.
+fn blue(text: str) -> str { "\u{1b}[38;2;74;127;242m$text\u{1b}[0m" }
+
+/// The last words: what to do with the new app.
+fn say_ready(path: str) needs { std.sys.Stdio } {
+    let (on, soft, off) = if std.sys.Stdio.is_tty(2) { ("\u{1b}[1m", "\u{1b}[38;2;169;193;245m", "\u{1b}[0m") } else { ("", "", "") }
+    say("\n  $on${leaf(path)} is ready.$off\n\n    ${soft}cd $path\n    oxy dev$off\n")
+}

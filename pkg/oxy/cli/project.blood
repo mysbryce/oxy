@@ -37,7 +37,7 @@ fn web_folder() -> str needs { std.sys.Fs } { if is_there("../$PAGE_SIDE") { "..
 struct Project { name: str, version: str, entry: str, scope: str, src: str, settings: Settings, web: Option<Settings> }
 
 fn Project.open() -> Project needs { std.sys.Fs } fails { Stop } {
-    if !is_there("package.blood") { fail Stop { why: "There is no package.blood here. Go to your app's folder, or make an app with `oxy new my-app`." } }
+    if !is_there("package.blood") { fail Stop { why: "There is no package.blood here. Go to your app's folder, or make an app with `oxy create`." } }
     let manifest = read_file("package.blood")?
     let entry = field(manifest, "entry")
     let dot = entry.rfind(".") ?? 0

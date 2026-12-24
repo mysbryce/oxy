@@ -1,0 +1,71 @@
+namespace oxy.cli
+
+fn wizard(managers: Vec<str>, name: str = "") -> Wizard {
+    let first: Step = if name.len() > 0 { .Front } else { .Name }
+    Wizard { name: name.clone(), first, step: first, taken: ["docs"], managers: managers.clone(), linux: false }
+}
+
+fn type_text(mut w: Wizard, text: str) { for i in 0..text.len() { w.press(text.byte(i).to_u32()) } }
+
+fn press_all(mut w: Wizard, keys: [u32]) { for key in keys { w.press(key) } }
+
+/// What makes the page, or nothing in an app without Vite.
+fn command(w: Wizard) -> str { if w.plan().front is .Vite(web) { web.command() } else { "" } }
+
+const ENTER: u32 = terminal.KEY_ENTER
+const DOWN: u32 = terminal.KEY_DOWN
+
+/// What the screen says for these answers, in a terminal of this size.
+fn screen(w: Wizard, wide: u16 = 100, high: u16 = 30) -> str {
+    let app = tui.TestApp.new<u64>(wide, high)
+    app.draw { mut v => draw(w, mut v) }
+    app.text()
+}
+
+test "the questions lead to a page made with Vite" {
+    let w = wizard(["npm", "bun"])
+    type_text(mut w, "My App")
+    assert w.name == "my-app" && screen(w).contains("What is the app called?")
+    press_all(mut w, [ENTER, ENTER, DOWN, DOWN, ENTER, DOWN, ENTER, DOWN, ENTER])
+    assert w.step == .Review && screen(w).contains("the page: Vue and Vite")
+    assert w.press(ENTER) == .Quit && w.done
+    std.test.assert_eq("the command", command(w), "bunx create-vite@$CREATE_VITE src-webview --no-interactive --template vue")
+}
+
+test "a native app and a page without tools have fewer questions" {
+    let w = wizard(["npm"], "app")
+    press_all(mut w, [DOWN, ENTER])
+    assert w.step == .Review && w.plan().front is .Native && screen(w).contains("app.style")
+    // Escape keeps the answers. The last framework is no framework.
+    press_all(mut w, [terminal.KEY_ESCAPE, terminal.KEY_ESCAPE, terminal.KEY_UP, ENTER, terminal.KEY_UP, ENTER])
+    assert w.step == .Review && w.plan().front is .Page
+    // One package manager is no question.
+    press_all(mut w, [terminal.KEY_ESCAPE, DOWN, ENTER, ENTER])
+    assert w.step == .Review && w.plan().front is .Vite(_)
+}
+
+test "a wrong name, or a computer without Node.js, stops at the question" {
+    let w = wizard([])
+    for (name, why) in [("1app", "Start with a letter"), ("docs", "already has something called docs")] {
+        type_text(mut w, name)
+        w.press(ENTER)
+        assert w.step == .Name && screen(w).contains(why)
+        for _ in 0..4 { w.press(terminal.KEY_BACKSPACE) }
+    }
+    press_all(mut w, [ENTER, ENTER, ENTER])
+    assert w.name == "my-app" && w.step == .Framework && screen(w).contains("needs Node.js")
+}
+
+test "a click chooses, and every question fits in a small terminal" {
+    let w = wizard(["npm", "pnpm"], "app")
+    for choice in [0u64, 8, 1, 1, 0] {
+        for (wide, high) in [(100u16, 30u16), (80, 24), (50, 16)] {
+            let app = tui.TestApp.new<u64>(wide, high)
+            app.draw { mut v => draw(w, mut v) }
+            assert app.contains("Ctrl+C") && tui.audit_frame(app.rt.view.decl, app.rt.laid, app.rt.grid).len() == 0
+        }
+        w.click(choice)
+    }
+    assert w.done
+    std.test.assert_eq("the command", command(w), "pnpm dlx create-vite@$CREATE_VITE src-webview --no-interactive --template vanilla")
+}

@@ -32,17 +32,7 @@ const AGENTS_WEBVIEW: str = r##"
 - `src-oxy/oxy.json`: `page` names the folder with the finished page. It also has the `title`, `publisher` and `description` that people see when they install the app. The picture is `src-oxy/icon.png`, 256 x 256 pixels, and the version is in `src-oxy/package.blood`.
 - `src-oxy/linked.blood`: `oxy` writes it. Do not change it.
 
-Any web tool works. Put its files in `src-webview/`, and add these to `oxy.json`. The commands run in `src-webview/`, and paths start at `src-oxy/`:
-
-```json
-"page": "../src-webview/dist",
-"dev": "npm run dev",
-"devUrl": "http://localhost:5173",
-"build": "npm run build",
-"types": "../src-webview/src/oxy.d.ts"
-```
-
-`oxy` writes the TypeScript types of `State` and `Msg` into the file that `types` names.
+{{page}}
 
 ## Add something to the app
 
@@ -55,6 +45,27 @@ Any web tool works. Put its files in `src-webview/`, and add these to `oxy.json`
 
 A page can only send the messages in `Msg`. It reaches a website only when `WINDOW` lists it: `websites: ["https://api.example.com"]`.
 "##
+
+/// For a page without tools.
+const AGENTS_ANY_TOOL: str = r##"Any web tool works. Put its files in `src-webview/`, and add these to `oxy.json`. The commands run in `src-webview/`, and paths start at `src-oxy/`:
+
+```json
+"page": "../src-webview/dist",
+"dev": "npm run dev",
+"devUrl": "http://localhost:5173",
+"build": "npm run build",
+"types": "../src-webview/src/oxy.d.ts"
+```
+
+`oxy` writes the TypeScript types of `State` and `Msg` into the file that `types` names."##
+
+const AGENTS_VITE: str = r##"The page is made with {{framework}} and [Vite](https://vite.dev/), and starts in `{{app}}`. To get a package, run `{{manager}} add NAME` in `src-webview/`. `oxy dev` and `oxy test` start Vite's server, and `oxy build` runs `{{manager}} run build`, so do not start them yourself.{{types}}"##
+
+fn agents_vite(web: Web) -> str {
+    let types = if web.typescript { " `oxy` writes the types of `State` and `Msg` into `src-webview/src/oxy.d.ts`. Do not change that file." } else { "" }
+    let page = AGENTS_VITE.replace("{{framework}}", web.framework.name).replace("{{app}}", "$PAGE_SIDE/${web.file(web.framework.app)}").replace("{{manager}}", web.manager).replace("{{types}}", types)
+    AGENTS_WEBVIEW.replace("{{page}}", page)
+}
 
 const AGENTS_NATIVE: str = r##"
 ## Files

@@ -1,0 +1,156 @@
+namespace oxy.cli
+
+const PAGE_COLOR: u32 = 0x090A0C
+const RAISED: u32 = 0x16191E
+const LINE: u32 = 0x23272E
+const TEXT: u32 = 0xE6E8EC
+const MUTED: u32 = 0x8F96A3
+const PRIMARY: u32 = 0x12329A
+const PRIMARY_HOVER: u32 = 0x1740C4
+const ACCENT: u32 = 0x4A7FF2
+const ACCENT_SOFT: u32 = 0xA9C1F5
+const WARNING: u32 = 0xE8B768
+
+fn ink(color: u32, bold: bool = false) -> tui.TextOptions { tui.TextOptions { foreground: tui.Color.hex(color), bold } }
+
+/// The whole screen of `oxy create`. A click sends the number of the answer.
+fn draw(w: Wizard, mut v: tui.View<u64>) {
+    let (wide, high) = (v.width(), v.height())
+    v.col(.{ background: tui.Color.hex(PAGE_COLOR), width: .Fill, height: .Fill }) { mut v =>
+        if high >= 24 && wide >= 60 { art(mut v, "Create an app  v$VERSION") }
+        v.row(.{ width: .Fill, height: .Fill, padding: tui.Insets { top: 1, left: 3, right: 3 }, gap: 3 }) { mut v =>
+            if wide >= 96 { rail(w, mut v) }
+            v.col(.{ width: .Fill, height: .Fill }) { mut v => question(w, mut v) }
+        }
+        keys(w, mut v)
+    }
+}
+
+/// The steps on the left, with the answers so far.
+fn rail(w: Wizard, mut v: tui.View<u64>) {
+    let steps = w.steps()
+    let now = w.step.place()
+    v.col(.{ width: .Fixed { cells: 30 } }) { mut v =>
+        for i in 0..steps.len() {
+            let (at, ahead) = (steps[i].place(), steps[i].place() > now)
+            if i > 0 { v.text("│", ink(if ahead { LINE } else { PRIMARY })) }
+            v.rich { mut v =>
+                v.span(if at < now { "✓ " } else if at == now { "● " } else { "○ " }, .{ foreground: tui.Color.hex(if ahead { LINE } else { ACCENT }) })
+                v.span(pad(title(steps[i]), 11), .{ foreground: tui.Color.hex(if at == now { TEXT } else { MUTED }), bold: at == now })
+                if !ahead { v.span(answer(w, steps[i]), .{ foreground: tui.Color.hex(ACCENT_SOFT) }) }
+            }
+        }
+    }
+}
+
+fn title(s: Step) -> str { match s { .Name => "Name", .Front => "Front end", .Framework => "Framework", .Language => "Language", .Manager => "Packages", .Review => "Create" } }
+
+fn answer(w: Wizard, s: Step) -> str {
+    match s {
+        .Name => if s == w.step { "" } else { leaf(w.name) }
+        .Front => if w.native() { "Native" } else { "Webview" }
+        .Framework => w.framework().name.clone()
+        .Language => if w.picks[3] == 0 { "TypeScript" } else { "JavaScript" }
+        .Manager => w.managers[w.picks[4]].clone()
+        .Review => ""
+    }
+}
+
+fn question(w: Wizard, mut v: tui.View<u64>) {
+    let (ask, help) = match w.step {
+        .Name => ("What is the app called?", "It is also the name of its folder.")
+        .Front => ("What draws the window?", "Both have the same Blood code behind them.")
+        .Framework => ("What do you make the page with?", "Vite's own templates, with a small Oxy app in them.")
+        .Language => ("Which language is the page in?", "The app itself is in Blood.")
+        .Manager => ("What installs the packages?", "These are on this computer.")
+        .Review => ("Ready?", "All of this goes into a new folder.")
+    }
+    v.text(ask, ink(TEXT, true))
+    v.text(help, ink(MUTED))
+    v.text("")
+    if w.step == .Name { name_field(w, mut v) } else if w.step == .Review { review(w, mut v) } else { choice_list(w, mut v) }
+    let problem = w.problem()
+    if problem.len() > 0 {
+        v.text("")
+        v.text(problem, .{ foreground: tui.Color.hex(WARNING), wrap: true, width: .Fill })
+    }
+}
+
+fn name_field(w: Wizard, mut v: tui.View<u64>) {
+    v.row(.{ width: .Fixed { cells: 40 }, border: .Rounded, border_color: tui.Color.hex(ACCENT), padding: .x(1) }) { mut v =>
+        v.rich { mut v =>
+            v.span(w.name, .{ foreground: tui.Color.hex(TEXT), bold: true })
+            v.span(" ", .{ background: tui.Color.hex(ACCENT) })
+            if w.name.len() == 0 { v.span("my-app", .{ foreground: tui.Color.hex(MUTED) }) }
+        }
+    }
+}
+
+/// A few answers get two rows each, and many get one.
+fn choice_list(w: Wizard, mut v: tui.View<u64>) {
+    let (choices, pick) = (w.choices(), w.pick())
+    let large = choices.len() <= 4
+    v.col(.{ gap: if large { 1 } else { 0 }, width: .Fill, max_width: 76 }) { mut v =>
+        for i in 0..choices.len() {
+            let (one, chosen) = (choices[i].clone(), i == pick)
+            v.indexed(i) { mut v =>
+                v.row_keyed("answer", .{ width: .Fill, background: tui.Color.hex(if chosen { PRIMARY } else { PAGE_COLOR }), hover_background: tui.Color.hex(if chosen { PRIMARY_HOVER } else { RAISED }) }) { mut v =>
+                    let mark = if chosen { "▌" } else { " " }
+                    v.text(if large && one.note.len() > 0 { "$mark\n$mark" } else { mark }, ink(ACCENT_SOFT))
+                    v.col(.{ width: .Fill, padding: .x(1) }) { mut v =>
+                        v.rich { mut v =>
+                            if one.color != 0 { v.span("● ", .{ foreground: tui.Color.hex(one.color) }) }
+                            v.span(if large { one.name } else { pad(one.name, 18) }, .{ foreground: tui.Color.hex(TEXT), bold: true })
+                            if !large { v.span(one.note, .{ foreground: tui.Color.hex(if chosen { ACCENT_SOFT } else { MUTED }) }) }
+                        }
+                        if large && one.note.len() > 0 { v.text(one.note, ink(if chosen { ACCENT_SOFT } else { MUTED })) }
+                    }
+                    v.on_click(i)
+                }
+            }
+        }
+    }
+}
+
+/// What the new folder will have in it, and the last button.
+fn review(w: Wizard, mut v: tui.View<u64>) {
+    v.col(.{ width: .Fill, max_width: 76, border: .Rounded, border_color: tui.Color.hex(LINE), padding: .xy(2, 0) }) { mut v =>
+        v.text("${leaf(w.name)}/", ink(TEXT, true))
+        for (path, what) in w.plan().tree() {
+            v.rich { mut v =>
+                v.span(pad("  $path", 20), .{ foreground: tui.Color.hex(ACCENT_SOFT) })
+                v.span(what, .{ foreground: tui.Color.hex(MUTED) })
+            }
+        }
+    }
+    v.text("")
+    v.row { mut v =>
+        v.row_keyed("create", .{ background: tui.Color.hex(PRIMARY), hover_background: tui.Color.hex(PRIMARY_HOVER), padding: .x(3) }) { mut v =>
+            v.text("Create ${leaf(w.name)}", ink(TEXT, true))
+            v.on_click(0)
+        }
+    }
+}
+
+fn keys(w: Wizard, mut v: tui.View<u64>) {
+    v.row(.{ width: .Fill, background: tui.Color.hex(RAISED), padding: .x(3), gap: 3 }) { mut v =>
+        if w.choices().len() > 0 { key("↑ ↓", "choose", mut v) }
+        key("Enter", if w.step == .Review { "create" } else { "next" }, mut v)
+        if w.step != w.first { key("Esc", "back", mut v) }
+        key("Ctrl+C", "quit", mut v)
+    }
+}
+
+fn key(name: str, what: str, mut v: tui.View<u64>) {
+    v.rich { mut v =>
+        v.span("$name ", .{ foreground: tui.Color.hex(TEXT), bold: true })
+        v.span(what, .{ foreground: tui.Color.hex(MUTED) })
+    }
+}
+
+/// `text` with spaces after it, so that the next word starts in the same column in every row.
+fn pad(text: str, wide: u64) -> str {
+    let out = text.clone()
+    while out.len() < wide { out.push(" ") }
+    move out
+}

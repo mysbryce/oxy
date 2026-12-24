@@ -31,12 +31,12 @@ Blood is in early pre-alpha, and its Windows support is experimental. Expect bre
 3. Make an app and run it:
 
    ```sh
-   oxy new my-app
+   oxy create
    cd my-app
    oxy dev
    ```
 
-`oxy new my-app --webview` makes an app that shows a web page. On Linux, use this one: a [bug in Blood](https://github.com/anomalyco/blood/issues/229) stops native apps there for now.
+`oxy create` asks for the name and the front end, and for a web page also for the framework: React, Vue, Svelte and the others that [Vite](https://vite.dev/) has. On Linux, choose Webview: a [bug in Blood](https://github.com/anomalyco/blood/issues/229) stops native apps there for now.
 
 The app has an `AGENTS.md`, so an AI agent can work in it right away.
 

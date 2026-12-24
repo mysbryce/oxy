@@ -23,14 +23,29 @@ fn native_app() -> Vec<Template> {
     ]
 }
 
+/// A page without tools: two files, which the app shows as they are.
 fn webview_app() -> Vec<Template> {
+    let files = web_side("  \"page\": \"../$PAGE_SIDE\",\n", AGENTS_WEBVIEW.replace("{{page}}", AGENTS_ANY_TOOL))
+    files.push(Template { path: "$PAGE_SIDE/index.html", text: WEBVIEW_PAGE.clone() })
+    files.push(Template { path: "$PAGE_SIDE/style.css", text: STARTER_STYLE.clone() })
+    move files
+}
+
+/// What Oxy adds around the page that Vite makes in `src-webview`.
+fn vite_app(web: Web) -> Vec<Template> {
+    let types = if web.typescript { "  \"types\": \"../$PAGE_SIDE/src/oxy.d.ts\",\n" } else { "" }
+    let page = "  \"page\": \"../$PAGE_SIDE/dist\",\n  \"dev\": \"${web.run("dev")}\",\n  \"devUrl\": \"http://localhost:5173\",\n  \"build\": \"${web.run("build")}\",\n"
+    web_side("$page$types", agents_vite(web))
+}
+
+/// The files of every webview app outside its page. `page` is what `oxy.json` says about the page.
+fn web_side(page: str, guide: str) -> Vec<Template> {
     [
         Template { path: "$SIDE/package.blood", text: WEBVIEW_MANIFEST.clone() }
         Template { path: "$SIDE/main.blood", text: WEBVIEW_MAIN.clone() }
         Template { path: "$SIDE/main_tests.blood", text: WEBVIEW_TESTS.clone() }
-        Template { path: "$SIDE/oxy.json", text: facts("  \"page\": \"../$PAGE_SIDE\",\n") }
-        Template { path: "$PAGE_SIDE/index.html", text: WEBVIEW_PAGE.clone() }
-        Template { path: "AGENTS.md", text: agents(AGENTS_WEBVIEW, " Run it in `src-oxy/`.") }
+        Template { path: "$SIDE/oxy.json", text: facts(page) }
+        Template { path: "AGENTS.md", text: agents(guide, " Run it in `src-oxy/`.") }
         Template { path: "CLAUDE.md", text: CLAUDE.clone() }
         Template { path: ".gitignore", text: IGNORE.clone() }
     ]

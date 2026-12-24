@@ -4,8 +4,10 @@
 
 | 命令 | 作用 |
 |---|---|
-| `oxy new NAME` | 在 `NAME` 文件夹里创建原生应用 |
-| `oxy new NAME --webview` | 创建显示网页的应用 |
+| `oxy create` | 先问要做什么，再创建新应用。`oxy new` 是同一个命令 |
+| `oxy create NAME --native` | 不提问，在 `NAME` 文件夹里创建原生应用 |
+| `oxy create NAME --webview` | 创建显示网页的应用 |
+| `oxy create NAME --vite TEMPLATE` | 用 Vite 创建网页，例如 `react-ts` |
 | `oxy dev` | 运行应用，直到窗口关闭 |
 | `oxy test` | 运行测试，`oxy test -k NAME` 只运行其中一部分 |
 | `oxy build` | 生成正式版和安装程序 |

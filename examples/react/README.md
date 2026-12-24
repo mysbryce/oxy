@@ -21,4 +21,4 @@ oxy dev
 
 `oxy build` runs `tsc` first, so a message that `main.blood` does not have stops the build.
 
-To start an app of your own this way, run `oxy new my-app --webview`. Replace its `src-webview/` with the folder that your web tool makes, such as with `npm create vite`, and add `dev`, `devUrl`, `build` and `types` to `src-oxy/oxy.json` as in this example.
+To start an app of your own this way, run `oxy create my-app --vite react-ts`.

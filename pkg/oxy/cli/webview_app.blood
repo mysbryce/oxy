@@ -16,7 +16,7 @@ const WEBVIEW_MANIFEST: str = r##"Package {
 
 const WEBVIEW_MAIN: str = r##"namespace {{namespace}}
 
-const WINDOW: oxy.Window = oxy.Window { id: "{{name}}", title: "{{name}}", width: 360.0, height: 220.0 }
+const WINDOW: oxy.Window = oxy.Window { id: "{{name}}", title: "{{name}}", width: 480.0, height: 340.0 }
 
 @derive(Copy, std.Json) pub struct State { count: u64 = 0 }
 @derive(Copy, std.Json) pub enum Msg { Add, Reset }
@@ -60,14 +60,14 @@ const WEBVIEW_PAGE: str = r##"<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <title>{{name}}</title>
-<style>
-  body { margin: 20px; font: 14px system-ui; background: #0F1114; color: #E6E8EC }
-  button { font: inherit; padding: 8px 14px; color: inherit; background: #23272E; border: 0; border-radius: 6px }
-  #add { background: #12329A }
-</style>
-<p>Count: <output></output></p>
-<button id="add">Add</button>
-<button id="reset">Reset</button>
+<link rel="stylesheet" href="style.css">
+<main>
+  <h1>{{name}}</h1>
+  <p>Count: <output></output></p>
+  <button class="primary" id="add">Add</button>
+  <button id="reset">Reset</button>
+  <small>Change <code>src-webview/index.html</code> and <code>src-oxy/main.blood</code></small>
+</main>
 <script>
   oxy.onState((state) => document.querySelector("output").textContent = state.count);
   document.querySelector("#add").addEventListener("click", () => oxy.send("Add"));
