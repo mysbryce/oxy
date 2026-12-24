@@ -28,7 +28,10 @@ fn symbol<Msg>(key: str, name: str, l: Look, mut v: ui.View<Msg>) {
         ui.kit.spinner(mut v, key, size, color(l.color.normal) ?? ui.Color.clear())
         return
     }
-    let shown = match name { "chevron.forward" => if l.rtl { "chevron.left" } else { "chevron.right" }, "chevron.backward" => if l.rtl { "chevron.right" } else { "chevron.left" }, _ => name.clone() }
-    v.system_symbol(key, shown, size, size * 0.8, 1, .Color { color: color(l.color.normal) ?? ui.Color.clear() })
+    v.system_symbol(key, symbol_name(name, l.rtl), size, size * 0.8, 1, .Color { color: color(l.color.normal) ?? ui.Color.clear() })
     v.decorative()
+}
+
+fn symbol_name(name: str, rtl: bool) -> str {
+    match name { "chevron.forward" => if rtl { "chevron.left" } else { "chevron.right" }, "chevron.backward" => if rtl { "chevron.right" } else { "chevron.left" }, _ => name.clone() }
 }

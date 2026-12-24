@@ -198,7 +198,7 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
         let sends = event(e, ix, id, spot)
         if sends is .Some(_) { notes.control(spot, id, text, .Press) }
         let lines = lines(text, spot.window, id, l, box, m, mut notes, mut v)
-        if lines.len() > 1 { line_box(key, lines, l, box, sends, mut v) } else { text_box(key, text, l, box, sends, mut v) }
+        if lines.len() > 1 { line_box(key, text, lines, l, box, sends, mut v) } else { text_box(key, text, l, box, sends, mut v) }
         return
     }
 

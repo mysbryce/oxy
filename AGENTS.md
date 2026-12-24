@@ -68,7 +68,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **The right mouse button:** `pkg/ui` gives it to us only on macOS. On Windows, `native/win/frame.c` takes it from the window and `run` opens the `context_menu` there. On Linux, `native/linux/mouse.c` listens to X11 or Wayland next to `ui`.
 - **Tooltips** are ours, not `ui`'s, because `ui` has them only on controls. `Notes.tips` has the elements with a `title`, and `under_mouse` in `native.blood` finds the one with the mouse on it.
 - **`ui` draws some views twice**, first to measure them (`is_probe`). Only a real drawing may write to `Notes`, or a test and the menus look at the wrong places.
-- **A `dialog` with a `side`** is a drawer. `draw/dialog.blood` slides it in with a spring of `ui`. It leaves with a fade, because `ui` moves nothing that the app has already removed.
+- **A `dialog` with a `side`** is a drawer. `draw/dialog.blood` slides it in with a spring of `ui`. It leaves with a fade, because `ui` moves nothing that the app has already removed. `ui` gives the keyboard to nothing that nobody sees, so `Shown.ready` waits until the dialog is there. A test skips this movement, so only `tests/linux/native.py` checks it.
 - **`oxy.send_after`** waits in `message.c` as a `Change`. A native app gives it to `ui`'s own timer, and a webview app to `later.c`.
 - **A hover card** is a `popover` with the role `hover-card`. `ui` has no timer for a pointer that rests, so `run` counts the time (`REST`) and sends `Event.Rest`.
 - **No text field with several lines:** `ui` draws one, but its window loop sends the keyboard only to fields with one line. Task 34 waits for [blood#2249](https://github.com/anomalyco/blood/issues/2249), so look at it with every new Blood version.

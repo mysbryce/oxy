@@ -17,6 +17,7 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 ### Fixed
 
 - Text of several lines in the middle or at the right of an element is where it belongs, and no longer at the left.
+- A dialog or a drawer gives the keyboard to its first button when it opens. Until now, only a text field in it got it.
 - The words of a button that is off and has a symbol no longer show behind it.
 
 ### Security

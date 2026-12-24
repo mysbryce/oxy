@@ -56,6 +56,11 @@ def run():
         start("xdotool", "key", "Escape"), wait_gone("Clipboard")
         drag(435, 200, -100, 0), wait_text("300 wide")
         start("xdotool", "key", "Right"), wait_text("284 wide")
+        # The safe button of a question comes first, also when the other one is drawn before it.
+        click("In front"), click("Question"), wait_text("Nobody can bring"), time.sleep(0.5)
+        start("xdotool", "key", "Return"), wait_gone("Nobody can bring")
+        click("Question"), wait_text("Nobody can bring"), time.sleep(0.5)
+        start("xdotool", "key", "Tab"), time.sleep(0.3), start("xdotool", "key", "Return"), wait_text("Message 1")
         close_app()
 
     def dialogs():
@@ -63,8 +68,8 @@ def run():
         click("In front"), click("Question"), wait_text("Nobody can bring")
         click_at(840, 600), time.sleep(0.5), wait_text("Nobody can bring")
         start("xdotool", "key", "Escape"), wait_gone("Nobody can bring")
-        for close in (lambda: click_at(300, 600), lambda: start("xdotool", "key", "Escape")):
-            click("Drawer"), wait_text("It comes from"), time.sleep(0.5)
+        for close in (lambda: click_at(300, 600), lambda: start("xdotool", "key", "Escape"), lambda: start("xdotool", "key", "--delay", "200", "Tab", "Return")):
+            click("Drawer"), wait_text("It comes from"), time.sleep(1)  # then its first control has the keyboard, and Tab goes to "Done"
             close(), wait_gone("It comes from")
         close_app()
 
