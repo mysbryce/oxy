@@ -67,6 +67,7 @@ fn press_at<Msg>(at: Option<ui.Rect>, name: str, scene: ui.Scene<Event<Msg>>, wi
     let before = aim
     aim = y
     if y != before { return .Some("\"$name\" does not stop moving") }
+    if scene.pick(.Control, x, y) is .None { return .Some("\"$name\" is not in the part of the window that shows. A window is never larger than the screen") }
     for kind in [ui.engine.EV_MOVE, ui.engine.EV_DOWN, ui.engine.EV_UP] { post(window, kind, x, y) }
     .None
 }
