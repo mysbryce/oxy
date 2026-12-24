@@ -1,0 +1,68 @@
+namespace oxy.desktop
+
+/// The kinds and flags in `menu.h`.
+const ITEM: u32 = 0
+const SEPARATOR: u32 = 1
+const SUBMENU: u32 = 2
+const END: u32 = 3
+const CAN_CHECK: u32 = 1
+const CHECKED: u32 = 2
+const DISABLED: u32 = 4
+
+/// One line of a menu. Make it with `item`, `submenu` or `separator`.
+@derive(Eq, Show) pub struct Item { kind: u32, flags: u32 = 0, text: str = "", message: str = "", items: Vec<Item> = [] }
+
+/// A line that sends `msg` to `update` when the person chooses it: `item("Save", Msg.Save)`.
+pub fn item<Msg: std.Json>(text: str, msg: Msg) -> Item { Item { kind: ITEM, text: text.clone(), message: std.json.encode(msg) } }
+
+/// A line that opens more lines: `submenu("File", [item("Save", Msg.Save)])`.
+pub fn submenu(text: str, move items: Vec<Item>) -> Item { Item { kind: SUBMENU, text: text.clone(), items } }
+
+/// A thin line between two groups.
+pub fn separator() -> Item { Item { kind: SEPARATOR } }
+
+/// Gives the line a check mark, or a place for one: `item("Large text", Msg.Large).checked(s.large)`. A click does not
+/// change it: `update` does, with the same menu again.
+pub fn Item.checked(move i: Item, on: bool) -> Item { Item { flags: i.flags | CAN_CHECK | (if on { CHECKED } else { 0 }), ..i } }
+
+/// `true` makes the line grey, and nobody can choose it.
+pub fn Item.disabled(move i: Item, on: bool) -> Item { Item { flags: if on { i.flags | DISABLED } else { i.flags }, ..i } }
+
+/// Shows these menus at the top of the app's own window: `set_menu([submenu("File", [...])])`. The same call again changes
+/// them, and an empty list takes them away. Without a window for it this fails with `.NoMenu`: in a native app on Linux,
+/// and on Windows with `title_bar: false`.
+pub fn set_menu(items: [Item]) needs { DesktopSys } fails { oxy.Error } {
+    add(items)
+    let code = DesktopSys.set_menu()
+    if code == -1 { fail .NoMenu }
+    done(code)?
+}
+
+/// Opens a menu at the mouse, such as after a click on a button. In a native app on Linux this fails with `.NoMenu`.
+pub fn show_menu(items: [Item]) needs { DesktopSys } fails { oxy.Error } {
+    add(items)
+    if DesktopSys.show_menu() != 0 { fail .NoMenu }
+}
+
+/// Puts an icon in the tray, next to the clock, under the title of `w`. A click on it opens the menu. The same call again
+/// changes the menu, and an empty list takes the icon away. The icon also goes when the app ends.
+///
+/// This fails with `.NoTray` when the desktop has none, such as GNOME without its AppIndicator extension. The icon still
+/// appears when a tray starts later.
+pub fn set_tray(w: oxy.Window, items: [Item]) needs { DesktopSys } fails { oxy.Error } {
+    if !oxy.valid_id(w.id) { fail .BadId }
+    add(items)
+    let code = DesktopSys.set_tray(w.id, w.title)
+    if code == -1 { fail .NoTray }
+    done(code)?
+}
+
+fn add(items: [Item]) needs { DesktopSys } {
+    for i in items {
+        DesktopSys.add_entry(i.kind, i.flags, i.text, i.message)
+        if i.kind == SUBMENU {
+            add(i.items)
+            DesktopSys.add_entry(END, 0, "", "")
+        }
+    }
+}

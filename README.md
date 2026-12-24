@@ -75,6 +75,7 @@ fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
 | Clipboard | `write_clipboard`, `read_clipboard` |
 | Other programs | `open_link`, `open_path` |
 | A shortcut that works in every program | `shortcut`, `remove_shortcut` |
+| Menus: a bar in the window, one at the mouse, and an icon in the tray | `set_menu`, `show_menu`, `set_tray` |
 | Start with the computer | `start_with_computer`, `starts_with_computer` |
 | Notifications and a log file | `notify`, `log` |
 | Your own title bar | `minimize`, `toggle_maximize`, `close` |
@@ -82,6 +83,21 @@ fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
 `oxy.send(Msg.Start)` sends a message to `update` from your own code. Call it in `main`, before `run`, for what the app does when it starts.
 
 A webview's page gets the whole state, so do not put a password or a token in it. Load it in `update`, where the app uses it. On Linux it needs a keyring, such as GNOME Keyring or KWallet; without one, `save_secret` fails and saves nothing.
+
+A menu is a list of lines, and each one sends a message:
+
+```blood
+oxy.desktop.set_menu([
+    oxy.desktop.submenu("File", [
+        oxy.desktop.item("Save", Msg.Save)
+        oxy.desktop.item("Large text", Msg.Large).checked(s.large)
+        oxy.desktop.separator()
+        oxy.desktop.item("Quit", Msg.Quit)
+    ])
+])?
+```
+
+A native app on Linux has only the tray icon for now. GNOME shows tray icons only with its AppIndicator extension, which Ubuntu has.
 
 On Linux, shortcuts work only with X11, because Wayland does not allow them. `examples/desktop` uses all of these except the title bar, which `examples/titlebar` has.
 

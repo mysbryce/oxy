@@ -1,0 +1,131 @@
+"""The menu bar, the menu at the mouse and the tray icon, in both front ends. The tray is the one of Xfce."""
+import glob
+import os
+import re
+import subprocess
+
+import driver
+from driver import build, click, click_at, close_app, open_app, plain, run as shell, temp, test, wait_for, wait_text, words
+
+PANEL = """<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-panel" version="1.0">
+  <property name="configver" type="int" value="2"/>
+  <property name="panels" type="array">
+    <value type="int" value="1"/>
+    <property name="panel-1" type="empty">
+      <property name="position" type="string" value="p=10;x=0;y=0"/>
+      <property name="length" type="uint" value="100"/>
+      <property name="size" type="uint" value="32"/>
+      <property name="plugin-ids" type="array"><value type="int" value="1"/></property>
+    </property>
+  </property>
+  <property name="plugins" type="empty">
+    <property name="plugin-1" type="string" value="systray"/>
+  </property>
+</channel>
+"""
+
+
+def choose(text):
+    """Clicks a line of an open menu. Each menu is a window of its own, which no window manager has put a frame around."""
+    seen = []
+
+    def find():
+        seen.clear()
+        for line in shell("xwininfo", "-root", "-children").splitlines():
+            window = re.match(r"\s+(0x[0-9a-f]+) .*?(\d+)x(\d+)\+", line)
+            if not window or int(window[2]) < 60 or int(window[2]) > 400 or int(window[3]) < 25:
+                continue
+            about = shell("xwininfo", "-id", window[1])
+            if "IsViewable" in about and "Override Redirect State: yes" in about:
+                seen.extend((window[1], *word) for word in words(window[1], light_text=False))
+        return next((w for w in seen if plain(w[1]) == plain(text)), None)
+
+    try:
+        window, _, x, y = wait_for(f"'{text}' in a menu", find)
+    except Exception as error:
+        raise Exception(f"{error}, but the menus show '{' '.join(word for _, word, _, _ in seen)}'") from None
+    shell("xdotool", "mousemove", "--window", window, str(x), str(y), "sleep", "0.3", "click", "1", "sleep", "0.3")
+
+
+def open_bar():
+    """The bar is above the page, and its first word is at the left."""
+    click_at(30, 12)
+
+
+def icons():
+    """What the tray says it has."""
+    return shell("dbus-send", "--session", "--print-reply", "--dest=org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher",
+                 "org.freedesktop.DBus.Properties.Get", "string:org.kde.StatusNotifierWatcher", "string:RegisteredStatusNotifierItems").count("/StatusNotifierItem")
+
+
+def start_tray():
+    config = temp / "panel"
+    folder = config / "xfce4/xfconf/xfce-perchannel-xml"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "xfce4-panel.xml").write_text(PANEL)
+    options = {"env": os.environ | {"XDG_CONFIG_HOME": str(config)}, "stdout": subprocess.DEVNULL, "stderr": open(temp / "panel.txt", "w")}
+    settings = subprocess.Popen(glob.glob("/usr/lib/*/xfce4/xfconf/xfconfd"), **options)
+    wait_for("Xfce's settings", lambda: "org.xfce.Xfconf" in shell("dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.DBus", "/", "org.freedesktop.DBus.ListNames"))
+    return subprocess.Popen(["xfce4-panel", "--disable-wm-check"], **options), settings
+
+
+def click_icon():
+    """Clicks the only icon in the panel, which is at its left end."""
+    panel = wait_for("the panel", lambda: shell("xdotool", "search", "--onlyvisible", "--class", "xfce4-panel").split())[-1]
+    shell("xdotool", "mousemove", "--window", panel, "25", "16", "sleep", "0.2", "click", "1", "sleep", "0.5")
+
+
+def run():
+    for kind in "native", "webview":
+        program = build(f"desktop.{kind}.main")
+
+        def start():
+            open_app(program), wait_text("Nothing yet.")
+
+        def bar():
+            start()
+            if kind == "native":
+                click("Bar"), wait_text("NoMenu")
+                return close_app()
+            click("Bar"), wait_text("The window has a menu bar")
+            open_bar(), choose("Wave"), wait_text("Somebody waved")
+            open_bar(), choose("Loud"), wait_text("It is loud")
+            open_bar(), choose("Loud"), wait_text("It is quiet")
+            open_bar(), choose("More"), choose("Leave")
+            if driver.app.wait(10) != 0:
+                raise Exception(f"the app ended with exit code {driver.app.returncode}")
+
+        def mouse():
+            start()
+            click("Menu")
+            if kind == "native":
+                wait_text("NoMenu")
+                return close_app()
+            choose("Wave"), wait_text("Somebody waved")
+            click("Menu"), choose("More"), choose("Leave")
+            if driver.app.wait(10) != 0:
+                raise Exception(f"the app ended with exit code {driver.app.returncode}")
+
+        def tray():
+            start()
+            click("Tray"), wait_text("NoTray")
+            running = start_tray()
+            try:
+                wait_for("the icon in a tray that starts later", lambda: icons() == 1)
+                click("Tray"), wait_text("The tray has an icon")
+                click_icon(), choose("Wave"), wait_text("Somebody waved")
+                click_icon(), choose("Loud"), wait_text("It is loud")
+                click_icon(), choose("More"), choose("Leave")
+                if driver.app.wait(10) != 0:
+                    raise Exception(f"the app ended with exit code {driver.app.returncode}")
+                wait_for("the icon to go", lambda: icons() == 0)
+            except Exception as error:
+                raise Exception(f"{error}; the panel said: {(temp / 'panel.txt').read_text()[-300:]}") from None
+            finally:
+                for program_of_xfce in running:
+                    program_of_xfce.kill(), program_of_xfce.wait()
+
+        test(f"a menu bar sends messages ({kind})", bar)
+        test(f"a menu opens at the mouse ({kind})", mouse)
+        test(f"an icon in the tray has a menu ({kind})", tray)

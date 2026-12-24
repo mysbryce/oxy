@@ -42,6 +42,14 @@ pub extern service DesktopSys {
     priv fn add_shortcut(modifiers: u32, key: u32, x_key: u32, message: [u8]) -> i32 = "oxy_desktop_add_shortcut"
     @target(os = "linux", os = "windows")
     priv fn remove_shortcut(modifiers: u32, key: u32, x_key: u32) = "oxy_desktop_remove_shortcut"
+    @target(os = "linux", os = "windows")
+    priv fn add_entry(kind: u32, flags: u32, text: [u8], message: [u8]) = "oxy_desktop_add_entry"
+    @target(os = "linux", os = "windows")
+    priv fn set_menu() -> i32 = "oxy_desktop_set_menu"
+    @target(os = "linux", os = "windows")
+    priv fn show_menu() -> i32 = "oxy_desktop_show_menu"
+    @target(os = "linux", os = "windows")
+    priv fn set_tray(id: [u8], title: [u8]) -> i32 = "oxy_desktop_set_tray"
 }
 
 /// Shows a notification under the title of `w`. The system decides how, and the person can turn it off.

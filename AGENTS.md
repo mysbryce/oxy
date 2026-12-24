@@ -38,11 +38,13 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **Several windows:** `oxy.open_window` and `oxy.close_window` wait in `message.c`, like messages, and both `run` functions do them after each turn. There is one state, and one `view` or page for all windows, which looks at the window's `id`. The first window is the app's own: `websites`, `one_window` and the data folder come from it, and the others close with it. In C, `App` has what all windows share, and `Window` what each one has. WebView2 can call back after a window has closed, so a `Window` is never freed.
 - **`oxy_window_newest`** finds the window that `pkg/ui` has just made, because `pkg/ui` does not give us its handle. It works only while one new window at a time has no place yet, so `show_window` opens them one by one.
 - **Desktop features** are in `oxy.desktop`, a package of its own, so that only apps that use it link it. An app's `update` calls them directly: it says `needs { oxy.desktop.DesktopSys }`, and the app's `main` provides that service. A dialog blocks `update` until the person answers, while C keeps the window alive.
-- **Messages from outside the window** (`oxy.send`, and the shortcuts of `oxy.desktop`) wait in `pkg/oxy/message.c` as JSON, and both `run` functions take them one at a time, after the window's own work. That is why every `Msg` needs `std.Json`. The webview then sends the page the new state. Use this for anything else that comes from the system, such as menus and the tray. C code sends one with `oxy_window_add_message`.
-- **`oxy.desktop` must build without a front end**, because a test of `update` has no window. So its C code knows `oxy_window_add_message` only as a weak symbol.
+- **Messages from outside the window** (`oxy.send`, and the shortcuts and menus of `oxy.desktop`) wait in `pkg/oxy/message.c` as JSON, and both `run` functions take them one at a time, after the window's own work. That is why every `Msg` needs `std.Json`. The webview then sends the page the new state. Use this for anything else that comes from the system. C code sends one with `oxy_window_add_message`.
+- **`oxy.desktop` must build without a front end**, because a test of `update` has no window. So its C code knows `oxy_window_add_message` only as a weak symbol, in `message.c`. Windows allows that in only one file.
 - **Native apps on Linux and GLib:** `oxy_native_share_turn` gives GLib a turn ten times a second, because the clipboard and shortcuts run on its loop, and `pkg/ui` has another one. It does nothing in an app without `oxy.desktop`.
 - **Secrets:** Windows encrypts them (DPAPI), and the result is `secret-<name>.bin` in the app's data folder. Its Credential Manager takes only 2560 bytes, which is too short for some tokens. On Linux they are in the desktop's keyring, through `libsecret`, which `linux/secret.c` opens while the app runs, so that apps need no other package to build. Without a keyring it fails. Never save a secret unencrypted instead.
 - **Opening things:** `open_link` takes only `https:`, `http:` and `mailto:`, and `open_path` refuses programs and scripts on Windows, because a path or link can come from a page. Keep both checks.
+- **Menus:** `menu.blood` sends the lines one by one to `menu.c`, and then says where the menu goes. A menu belongs to the app's own window: the first `set_menu` finds it, and later calls keep it. In a page on Linux it goes into the box that `linux/window.c` puts around the web view.
+- **The tray icon:** on Windows it has a hidden window of its own, `OxyTray`, so `oxy_desktop_window` must skip hidden ones. On Linux it is `StatusNotifierItem` with `com.canonical.dbusmenu`, written on GLib's D-Bus, because GTK 4 has no tray and the usual libraries need GTK 3. Every app has the same icon until `oxy build` can give it one.
 - **An app's own title bar:** `title_bar: false` in `oxy.Window`. Windows keeps its frame, so shadow, snapping and resizing still work, and only the top part goes. In a page, `data-oxy-drag` marks what moves the window: WebView2 reads it as `app-region`, and on Linux the relay sends the press to GTK. In a native app, `app-region: drag` does it: after each layout, `run` tells `native/win/frame.c` where those elements are. The buttons call `oxy.desktop.minimize`, `toggle_maximize` and `close`.
 - **End-to-end tests** (`check` and `check_serve`) run inside a plain Blood `test`, so a released app has nothing in it that could press its buttons. The webview's `check` adds a script to the page that asks for steps with `oxy.call("oxy.step")`; only `check` answers that name. The native `check` finds a control in the element tree, asks `ui` where it is, and puts real mouse and key events in the window's queue. `find` in `native/check.blood` has to build the same ids as `show_at` in `native/draw/`.
 - **Blood runs tests side by side**, each in its own process, and ends every program that a test started. So on Windows each webview test gets its own data folder, `%TEMP%\oxy-test-<process>`. With a shared folder the tests would share one browser and lose it.
@@ -95,10 +97,11 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     linux/           Linux, in C: `open.c` (what Blood calls), `window.c` (one window), `frame.c`, `again.c` (the app is open already), `place.c` (the size from last time), `page.c` (what to show, and the files of a folder), `bridge.c` (who may call), `rules.c` (where the page may go)
     rules.blood      checks the app's `websites`, and makes the page's policy from them
   desktop/           package `oxy.desktop`: what an app can ask of the system, for both front ends
-    desktop.blood    the API, except for the next four
+    desktop.blood    the API, except for the next five
     dialog.blood, settings.blood, secret.blood, shortcut.blood
+    menu.blood       the menu bar, menus at the mouse and the tray icon
     link.blood       which links may open
-    data.c, shortcut.c   settings and log, and the list of shortcuts, for every system
+    data.c, shortcut.c, menu.c, message.c   settings and log, the list of shortcuts, the lines of a menu, and messages for `update`, for every system
     answer.c         the path that a dialog gave, until Blood takes it, for every system
     win/, linux/     one C file for each feature
   files/             package `oxy.files`: keeps file names from a page inside a folder, no C code
@@ -106,7 +109,7 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
 examples/            one folder for each example app
 tests/attacked/      the app that the `bridge` and `leaks` tests attack. It takes its page and websites as arguments
 tests/leaks/         a page that tries every way to reach another website, for both systems
-tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `window`, `several`, `native`, `webview`, `bridge`, `leaks`, `desktop`, `system`, `titlebar`, `cli`)
+tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `window`, `several`, `native`, `webview`, `bridge`, `leaks`, `desktop`, `system`, `menu`, `titlebar`, `cli`)
 tests/linux.py       the same for Linux, with its files in `tests/linux/`
 ```
 
@@ -188,7 +191,7 @@ Easy to get wrong:
 - **A closure cannot change state it captured when that state has a generic type.** Own the loop instead, as `oxy.webview.run` does.
 - **Blood cannot put a file inside a program yet:** `@include_bytes` answers `not_built_yet`. So `oxy build` puts a webview app's page in a folder next to the program, and the app finds it as `app:FOLDER`. Never look for a built app's page in the current folder: a page from there could call the app's functions.
 - **Linux packages:** the webview needs `libwebkitgtk-6.0-dev`. Secrets need `libsecret-1-0` while the app runs. `oxy.desktop` needs GTK 4.10 or newer, which that package brings along; without it, install `libgtk-4-dev`. The native front end needs Clang 19 or newer, a Vulkan driver, `wgpu-native` v29 in `/usr/local`, and the development packages in `.avrea/workflows/ci.yml`. Fedora does not work yet: it keeps two header folders in `/usr/lib64`, which Blood does not allow in `c_flags`.
-- **The `system` tests** use the clipboard, the browser, the registry and the keyboard, so on Windows they run only when `CI` is set, like the F12 tests in `window`.
+- **The `system` and `menu` tests** use the clipboard, the browser, the registry, the keyboard and the mouse, so on Windows they run only when `CI` is set, like the F12 tests in `window`.
 - **The title bar tests put the window in front** of everything for a moment, because they read the screen and ask what the mouse would do there. They can fail while a full-screen program runs.
 - **Do not run two builds of this workspace at once.** The newer one cancels the older ("source was superseded").
 - **Apps that use `oxy.native` from Git** also need `grants: [Grant { via: ["oxy.native", "ui.app"], allow_ffi: true }]` and a direct `Dep` on `ui`.

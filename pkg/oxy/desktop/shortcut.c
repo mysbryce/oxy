@@ -1,16 +1,14 @@
 // The list of shortcuts that the app has now.
 #include "shortcut.h"
+#include "answer.h"
 #include <stdlib.h>
 #include <string.h>
 
 Shortcut *oxy_desktop_shortcuts;
 static int32_t last_id;
 
-// In the package `oxy`. A test of `update` without a window does not have it, and must still build.
-__attribute__((weak)) void oxy_window_add_message(const uint8_t *json, size_t len);
-
 void oxy_desktop_press(const Shortcut *shortcut) {
-    if (oxy_window_add_message) oxy_window_add_message(shortcut->message, shortcut->len);
+    oxy_desktop_send(shortcut->message, shortcut->len);
 }
 
 Shortcut *oxy_desktop_find_shortcut(uint32_t modifiers, uint32_t key) {
