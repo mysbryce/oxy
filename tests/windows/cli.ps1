@@ -125,8 +125,7 @@ if ($env:CI) {
     function Open-Setup($made) {
         $script:setup = Start-Process (Get-ChildItem "$($side[$made])\release\*-setup.exe").FullName -PassThru
         $null = $setup.Handle
-        $script:app = Wait-For 'the window of the installer' { Get-Process setup -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
-        if ($app.MainWindowTitle -ne "$made Setup") { throw "its title is '$($app.MainWindowTitle)'" }
+        $script:app = Wait-For 'the window of the installer' { Get-Process setup -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "$made Setup" } | Select-Object -First 1 }
     }
     function Wait-Setup($made) {
         if (-not $setup.WaitForExit(20000)) { throw 'the installer still runs' }
@@ -145,7 +144,7 @@ if ($env:CI) {
             if ($app.Path -ne "$env:LOCALAPPDATA\Programs\$made\$made.exe") { throw "it opened $($app.Path)" }
             Use-Counter
             Install "/x `"$($side[$made])\release\$made-0.1.0.msi`"" 0
-        }
+        } installer
     }
     Test 'the installer puts the app in the Start menu, and a newer one takes its place' {
         [IO.File]::WriteAllText("$temp\new-web\src-oxy\oxy.json", '{ "title": "My new app", "publisher": "Me", "page": "../src-webview" }')
@@ -165,17 +164,17 @@ if ($env:CI) {
             Open-App "$installed\new-web.exe" $env:SystemRoot
             Use-Counter
         }
-    }
+    } installer
     Test 'an older installer does not replace a newer app' {
         Install "/i `"$temp\new-web\src-oxy\release\new-web-0.1.0.msi`"" 1603
         if (@(Find-Installed)[0].Version -ne '0.2.0') { throw 'the newer app is gone' }
-    }
+    } installer
     Test 'Windows removes the app with all its files' {
         New-Item $notify -Force | Out-Null # `notify` makes this one
         Install "/x `"$temp\new-web\src-oxy\release\new-web-0.2.0.msi`"" 0
         foreach ($left in $installed, $start, $notify) { if (Test-Path $left) { throw "$left is still there" } }
         if (Find-Installed) { throw 'the app is still in the list' }
-    }
+    } installer
     foreach ($made in $apps) { $runs[$made] = Start-Oxy $made installer }
     foreach ($made in $apps) { $null = $runs[$made].WaitForExit(20000); $runs[$made] = Start-Oxy "$($side[$made].Substring("$temp\".Length))\installer" test }
     foreach ($made in $apps) { Test "oxy installer makes an installer for $made that passes its test" { Stop-Oxy $runs[$made] 0 } }
@@ -187,7 +186,7 @@ if ($env:CI) {
         Wait-Text 'Hello from my installer'
         Push-Button Close
         Wait-Setup new-native
-    }
+    } installer
 } else { Write-Host 'skip  the installer: it needs a computer that nobody uses' }
 
 Test 'oxy dev starts the web tool, shows its page, and stops it' {

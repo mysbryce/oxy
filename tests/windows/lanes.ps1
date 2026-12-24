@@ -1,0 +1,46 @@
+# Runs topics at the same time, for a computer with many processors that nobody uses: tests/windows/lanes.ps1 FOLDER [LANE...]
+# FOLDER needs a short path, because Blood's own files in it have long names, and Windows allows only 260 letters.
+# Blood builds a folder only once at a time, so each lane has its own copy of the repository. The copies stay in FOLDER,
+# and the next run builds only what has changed. Topics that open the same app share a lane.
+param([Parameter(Mandatory)][string]$Folder, [Parameter(ValueFromRemainingArguments)][string[]]$Only)
+$ErrorActionPreference = 'Stop'
+(Get-Process -Id $PID).PriorityClass = 'BelowNormal' # the computer has other work too, and every lane inherits this
+$repo = Split-Path (Split-Path $PSScriptRoot)
+$lanes = [ordered]@{}
+foreach ($topics in 'counter', 'several', 'native', 'webview', 'bridge leaks', 'desktop', 'cli', 'create', 'updates', 'react') { $lanes[$topics.Split(' ')[0]] = "blood pkg fetch; tests\windows.ps1 $topics; exit `$LASTEXITCODE" }
+$lanes.unit = 'blood pkg fetch; blood check; if ($LASTEXITCODE) { exit 1 }; blood test; exit $LASTEXITCODE'
+# These use the real mouse and keyboard, so they run when no other lane opens windows. Their programs are built before that.
+$lanes.screen = 'blood pkg fetch; foreach ($entry in "counter.native", "counter.webview", "attacked", "desktop.native", "desktop.webview", "titlebar.native", "titlebar.webview") { blood build "$entry.main" -o "$env:TEMP\$entry.exe"; if ($LASTEXITCODE) { exit 1 } }'
+$last = 'tests\windows.ps1 window system menu titlebar; exit $LASTEXITCODE'
+if ($Only) { foreach ($name in @($lanes.Keys)) { if ($name -notin $Only) { $lanes.Remove($name) } } }
+
+function Start-Lane($name, $command) {
+    $env:TEMP = $env:TMP = "$Folder\temp\$name"
+    $lane = Start-Process powershell "-NoProfile -ExecutionPolicy Bypass -EncodedCommand $([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes("`$ProgressPreference = 'SilentlyContinue'; $command")))" `
+        -WorkingDirectory "$Folder\$name" -NoNewWindow -PassThru -RedirectStandardOutput "$Folder\temp\$name.txt" -RedirectStandardError "$Folder\temp\$name.err.txt"
+    $null = $lane.Handle # without this, ExitCode stays empty
+    $lane | Add-Member lane $name -PassThru
+}
+
+function Wait-Lanes($running) {
+    foreach ($lane in $running) {
+        $lane.WaitForExit()
+        Write-Host "::group::$($lane.lane): exit code $($lane.ExitCode), $([int]($lane.ExitTime - $lane.StartTime).TotalSeconds) s"
+        Get-Content "$Folder\temp\$($lane.lane).txt", "$Folder\temp\$($lane.lane).err.txt" | Out-Host
+        Write-Host '::endgroup::'
+        if ($lane.ExitCode) { $script:failed += $lane.lane }
+    }
+}
+
+$failed = @()
+Remove-Item -Recurse -Force "$Folder\temp" -ErrorAction SilentlyContinue
+foreach ($name in $lanes.Keys) {
+    $null = New-Item -ItemType Directory -Force "$Folder\temp\$name"
+    robocopy $repo "$Folder\$name" /MIR /XD .blood node_modules /MT:16 /NFL /NDL /NJH /NJS | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "cannot copy the repository for $name" }
+}
+Wait-Lanes @(foreach ($name in $lanes.Keys) { Start-Lane $name $lanes[$name] })
+if ($lanes.Contains('screen')) { Wait-Lanes @(Start-Lane screen $last) }
+if ($failed) { Write-Host "failed: $($failed -join ', ')"; exit 1 }
+Write-Host 'all lanes passed'
+exit 0

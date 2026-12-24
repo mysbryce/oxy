@@ -78,9 +78,17 @@ function Close-App {
     if ($app.ExitCode -ne 0) { throw "the app closed with exit code $($app.ExitCode)" }
 }
 
-function Test($name, $body) {
+# Tests that name the same thing in $alone wait for each other, also in other lanes of `lanes.ps1`. Those of the `installer`
+# need a computer where people may install apps for themselves, and Windows Server does not let them by default.
+function Test($name, $body, $alone) {
+    if ($alone -eq 'installer' -and $env:OXY_NO_INSTALLER) { Write-Host "skip  $name"; return }
+    $lock = New-Object Threading.Mutex $false, "oxy-tests-$alone"
+    if ($alone) { try { $null = $lock.WaitOne() } catch [Threading.AbandonedMutexException] { } }
     $began = Get-Date
     try { & $body; Write-Host "ok    $name ($([int]((Get-Date) - $began).TotalSeconds) s)" }
     catch { Write-Host "FAIL  $name`: $_"; $script:failed++ }
-    finally { if ($app -and -not $app.HasExited) { $app.Kill() } }
+    finally {
+        if ($app -and -not $app.HasExited) { $app.Kill() }
+        if ($alone) { $lock.ReleaseMutex() }
+    }
 }

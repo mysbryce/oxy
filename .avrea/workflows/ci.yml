@@ -1,6 +1,7 @@
 name: CI
 
-# Everything reaches `main` through a pull request. To try something before that, push it to a branch such as `linux-trial`.
+# For pull requests from other people, because `.github/workflows/ci.yml` runs on our own computers, where no code of a stranger may run.
+# To try something on a clean machine, push it to a branch such as `linux-trial`.
 on:
   push:
     branches: ["*-trial"]
@@ -18,6 +19,7 @@ jobs:
   # such as `release-1.2.3`.
   pick:
     name: Pick the tests
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
     runs-on: avrea-ubuntu-24.04-4-vcpu
     timeout-minutes: 5
     outputs:

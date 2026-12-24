@@ -55,7 +55,7 @@ try {
         Wait-Text 'Link: new-updates://second'
         $open = @(Get-Process new-updates)
         if ($open.Count -ne 1) { throw "$($open.Count) of them are open" }
-    }
+    } installer
     Test 'a new version that somebody has changed is refused' {
         Open-App $home1
         $good = [IO.File]::ReadAllBytes($newer)
@@ -64,7 +64,7 @@ try {
             Push-Button Check; Wait-Text 'Updates: Ready 0.2.0'
             Push-Button Update; Wait-Text 'not the file that the developer signed'
         } finally { [IO.File]::WriteAllBytes($newer, $good) }
-    }
+    } installer
     Test 'the app replaces itself with the new version, and opens again' {
         Open-App $home1
         Push-Button Check; Wait-Text 'Updates: Ready 0.2.0'
@@ -79,5 +79,5 @@ try {
         $null = Wait-For 'the end of the installer' { -not (Get-Item "$env:TEMP\oxy-setup-*" -ErrorAction SilentlyContinue) }
         Install "/x `"$folder\release\new-updates-0.2.0.msi`"" 0
         if (Test-Path HKCU:\Software\Classes\new-updates) { throw 'Windows still knows the links' }
-    }
+    } installer
 } finally { Stop-Process $server -ErrorAction SilentlyContinue }

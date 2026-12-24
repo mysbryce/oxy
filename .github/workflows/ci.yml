@@ -1,0 +1,142 @@
+name: CI
+
+# Everything reaches `main` through a pull request, and these tests run for each push to its branch, on our own computers.
+# The repository is public, so nothing here may run for a pull request: a stranger could send one. `.avrea/workflows/ci.yml` tests
+# those, on machines that are deleted afterwards.
+on:
+  push:
+    branches-ignore: [main, gh-pages, "*-trial"]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # Only the tests that the change needs. A branch such as `release-1.2.3` runs all.
+  pick:
+    name: Pick the tests
+    runs-on: self-ubuntu
+    timeout-minutes: 5
+    outputs:
+      windows: ${{ steps.pick.outputs.windows_lanes }}
+      linux: ${{ steps.pick.outputs.linux_lanes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          clean: false
+          fetch-depth: 0
+      - id: pick
+        run: |
+          if [ "${{ startsWith(github.ref_name, 'release') }}" = true ]; then python3 tests/affected.py HEAD --all; exit; fi
+          python3 tests/affected.py "$(git merge-base origin/main HEAD)"
+  windows:
+    name: Windows
+    needs: pick
+    if: needs.pick.outputs.windows != ''
+    runs-on: self-windows
+    timeout-minutes: 45
+    env:
+      BLOOD_VERSION: 0.0.22
+      BLOOD_SHA256: 52292dd17861f8f33edab7b8f395e52487d184c5da01c6e2392d2cb2132cfbff
+    steps:
+      # They stay on this computer, so only the first run downloads them. The log is public, so it hides the names.
+      - name: Tools
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
+          "::add-mask::$env:USERNAME"; "::add-mask::$env:COMPUTERNAME"
+          $tools = "$env:RUNNER_TOOL_CACHE\oxy"; $null = New-Item -ItemType Directory -Force $tools
+          function Unpack($file, $to) {
+              $null = New-Item -ItemType Directory $to
+              tar.exe -xf $file -C $to
+              if ($LASTEXITCODE) { throw "cannot unpack $(Split-Path $file -Leaf)" }
+          }
+          function Get-Tool($name, $url, $hash, $install) {
+              $folder = "$tools\$name"
+              if (Test-Path "$folder.done") { return }
+              $file = "$tools\$(Split-Path $url -Leaf)"
+              curl.exe -fsSL --retry 3 -o $file $url
+              if ((Get-FileHash $file).Hash -ne $hash) { throw "$name does not match its hash" }
+              Remove-Item -Recurse -Force $folder -ErrorAction SilentlyContinue
+              & $install $file $folder
+              Remove-Item $file; $null = New-Item "$folder.done"
+          }
+          Get-Tool 'git-2.56.1.2' https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/MinGit-2.56.1.2-64-bit.zip e9a9cad9be796c049d2bf709aadb728d85615011675b8e0c67548bda66f30d28 { param($f, $to) Unpack $f $to }
+          Get-Tool "blood-$env:BLOOD_VERSION" "https://github.com/anomalyco/blood/releases/download/v$env:BLOOD_VERSION/blood-$env:BLOOD_VERSION-windows-x86_64.zip" $env:BLOOD_SHA256 { param($f, $to) Unpack $f $to }
+          Get-Tool 'llvm-20.1.8' https://github.com/llvm/llvm-project/releases/download/llvmorg-20.1.8/LLVM-20.1.8-win64.exe 3197846a2b19063687dd56e93e34cd941e3548d907f23a6131571321bdf9fe7b { param($f, $to) Start-Process $f "/S /D=$to" -Wait; if (-not (Test-Path "$to\bin\clang.exe")) { throw 'LLVM is not there' } }
+          foreach ($name in 'blood', 'bdev') { "$name.exe is there: $(Test-Path "$tools\blood-$env:BLOOD_VERSION\bin\$name.exe")" }
+          "$tools\git-2.56.1.2\cmd", "$tools\blood-$env:BLOOD_VERSION\bin", "$tools\llvm-20.1.8\bin" | ForEach-Object { $_ >> $env:GITHUB_PATH }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          clean: false # keeps `.blood`, where Blood has what it has built
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # Without a screen, nobody can click. After somebody closes a remote desktop, its session goes to the computer's own screen.
+      - name: Screen
+        shell: powershell
+        run: |
+          git clean -ffdq
+          $id = (Get-Process -Id $PID).SessionId
+          $away = (query session) -match "\s$id\s+Disc"
+          "the session is $(if ($away) { 'closed, and moves to the screen of the computer' } else { 'open' })"
+          if ($away) { tscon $id /dest:console; Start-Sleep 3 }
+          Add-Type -AssemblyName System.Windows.Forms; "screen: $([Windows.Forms.SystemInformation]::PrimaryMonitorSize)"
+          exit 0
+      # Windows Server refuses apps that are installed for one person, and other Windows versions do not. The file has the
+      # value from before, also when the computer stops in the middle of a run.
+      - name: Allow installers
+        id: msi
+        shell: powershell
+        run: |
+          if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')) {
+              '::warning::The tests that install an app are left out. Start the runner as administrator to run them.'
+              'OXY_NO_INSTALLER=1' >> $env:GITHUB_ENV; exit 0
+          }
+          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer'; $before = "$env:RUNNER_TOOL_CACHE\oxy\DisableMSI.txt"
+          if (-not (Test-Path $before)) { "$((Get-ItemProperty $key -ErrorAction SilentlyContinue).DisableMSI)" | Set-Content $before }
+          if (-not (Test-Path $key)) { $null = New-Item $key -Force }
+          Set-ItemProperty $key DisableMSI 0 -Type DWord
+      - name: Get packages
+        shell: powershell
+        run: blood pkg fetch
+      - name: Tests
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows\lanes.ps1 C:\oxy-lanes ${{ needs.pick.outputs.windows }}
+      - name: Put the rule for installers back
+        if: always() && steps.msi.outcome == 'success' && env.OXY_NO_INSTALLER == ''
+        shell: powershell
+        run: |
+          $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer'; $before = "$env:RUNNER_TOOL_CACHE\oxy\DisableMSI.txt"
+          $value = "$(Get-Content $before)".Trim()
+          if ($value) { Set-ItemProperty $key DisableMSI ([int]$value) -Type DWord } else { Remove-ItemProperty $key DisableMSI -ErrorAction SilentlyContinue }
+          Remove-Item $before
+  linux:
+    name: Linux
+    needs: pick
+    if: needs.pick.outputs.linux != ''
+    runs-on: self-ubuntu
+    timeout-minutes: 45
+    steps:
+      - name: Tools
+        timeout-minutes: 5
+        run: |
+          echo "::add-mask::$(id -un)"
+          if ! command -v docker > /dev/null; then
+            sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -yqq --no-install-recommends docker.io docker-buildx iptables > /dev/null
+          fi
+          sudo -n true || { echo '::error::Docker needs the rights of root. Start this runner again with `sudo -v && ./run.sh`.'; exit 1; }
+          # After the computer has stopped in the middle of a run, Docker can hang.
+          sudo -n timeout 30 docker version --format '{{.Server.Version}}' || { sudo -n timeout 60 systemctl restart docker; sudo -n timeout 30 docker version --format '{{.Server.Version}}'; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          clean: false
+      - name: The system for the tests
+        run: |
+          git clean -ffdq
+          sudo docker build -q --build-arg UID=$(id -u) -t oxy-ci - < tests/linux/Dockerfile
+      - name: Tests
+        run: bash tests/linux/lanes.sh ${{ needs.pick.outputs.linux }}

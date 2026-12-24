@@ -2,7 +2,7 @@
 import os
 import subprocess
 
-from driver import build, click, close_app, open_app, temp, test, wait_text
+from driver import build, click, close_app, open_app, run as shell, temp, test, wait_text
 
 
 def run():
@@ -25,19 +25,17 @@ def run():
             close_app()
 
     def no_sandbox():
-        limit = "/proc/sys/user/max_user_namespaces"
-        before = open(limit).read().strip()
-        allow = lambda count: subprocess.run(["sudo", "-n", "tee", limit], input=count, text=True, stdout=subprocess.DEVNULL, check=True)
-        allow("0")
+        # A `bwrap` that fails, as it does where the system does not allow it.
+        shell("sudo", "-n", "sh", "-c", "mv /usr/bin/bwrap /usr/bin/bwrap.real && cp /bin/false /usr/bin/bwrap", check=True)
         try:
             calls()
             if "without it" not in (temp / "stderr.txt").read_text():
                 raise Exception("the app did not say that it has no sandbox")
         finally:
-            allow(before)
+            shell("sudo", "-n", "mv", "/usr/bin/bwrap.real", "/usr/bin/bwrap", check=True)
 
     test("a page calls an allowed function, and no other", calls)
     test("a missing page is an error", missing_page)
     test("closing before the page loads is not an error", early)
-    if os.environ.get("CI"):  # it changes a setting of the whole system for a moment
+    if os.environ.get("CI"):  # it changes a program of the system for a moment
         test("a page works on a system that does not allow the sandbox", no_sandbox)
