@@ -72,6 +72,27 @@ def run():
                 raise Exception("it still starts")
             close_app()
 
+        def secrets():
+            if kind == "native":  # WebKitGTK's sandbox does not start with this address
+                open_app(program, DBUS_SESSION_BUS_ADDRESS="unix:path=/nowhere"), wait_text("Nothing yet.")
+                click("Keep"), wait_text("NoKeyring")
+                close_app()
+            keyring = subprocess.Popen(["gnome-keyring-daemon", "--foreground", "--unlock", "--components=secrets"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                keyring.stdin.write(b"for the test"), keyring.stdin.close()
+                wait_for("the keyring", lambda: "org.freedesktop.secrets" in shell("dbus-send", "--session", "--print-reply", "--dest=org.freedesktop.DBus", "/", "org.freedesktop.DBus.ListNames"))
+                start()
+                click("Look"), wait_text("There is no token")
+                click("Keep"), wait_text("The token is safe")
+                close_app()
+                start()
+                click("Look"), wait_text("The token has 7 letters")
+                click("Forget"), wait_text("The token is gone")
+                click("Look"), wait_text("There is no token")
+                close_app()
+            finally:
+                keyring.kill(), keyring.wait()
+
         def links():
             opened.write_text("")
             start()
@@ -84,4 +105,5 @@ def run():
         test(f"a shortcut works while another program is in front, and the app remembers it ({kind})", shortcut)
         test(f"text goes to the clipboard and comes back ({kind})", clipboard)
         test(f"the app can start with the computer ({kind})", autostart)
+        test(f"a token stays in the keyring until the app deletes it ({kind})", secrets)
         test(f"a link and a folder open in the program for them ({kind})", links)

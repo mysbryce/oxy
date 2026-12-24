@@ -5,38 +5,49 @@
 #include <string.h>
 #include <time.h>
 
-static char *to_text(const uint8_t *text, size_t len) {
+char *oxy_desktop_to_text(const uint8_t *text, size_t len) {
     char *out = calloc(len + 1, 1);
     if (out && len) memcpy(out, text, len);
     return out;
 }
 
+char *oxy_desktop_read_data(const char *id, const char *name, size_t *len) {
+    char *data = NULL;
+    FILE *f = oxy_desktop_open_data(id, name, "rb");
+    long size = f && !fseek(f, 0, SEEK_END) ? ftell(f) : -1;
+    if (size >= 0 && !fseek(f, 0, SEEK_SET)) data = calloc((size_t)size + 1, 1);
+    if (data && fread(data, 1, (size_t)size, f) != (size_t)size) free(data), data = NULL;
+    if (f) fclose(f);
+    *len = data ? (size_t)size : 0;
+    return data;
+}
+
+bool oxy_desktop_write_data(const char *id, const char *name, const void *data, size_t len) {
+    FILE *f = oxy_desktop_open_data(id, "data.new", "wb");
+    bool good = f && fwrite(data, 1, len, f) == len;
+    if (f && fclose(f)) good = false;
+    return good && oxy_desktop_replace_data(id, "data.new", name);
+}
+
 // The length of the settings, or -1 when there are none yet.
 int64_t oxy_desktop_load(const uint8_t *id, size_t id_len) {
-    char *app = to_text(id, id_len), *text = NULL;
-    FILE *f = app ? oxy_desktop_open_data(app, "settings.json", "rb") : NULL;
-    long size = f && !fseek(f, 0, SEEK_END) ? ftell(f) : -1;
-    if (size >= 0 && !fseek(f, 0, SEEK_SET)) text = calloc((size_t)size + 1, 1);
-    if (text && fread(text, 1, (size_t)size, f) != (size_t)size) free(text), text = NULL;
-    if (f) fclose(f);
+    size_t len = 0;
+    char *app = oxy_desktop_to_text(id, id_len), *text = app ? oxy_desktop_read_data(app, "settings.json", &len) : NULL;
     free(app);
     return text ? oxy_desktop_keep(text) : -1;
 }
 
-// Returns 0, or 1 when the disk refuses. The old settings stay until the new ones are complete.
+// Returns 0, or 1 when the disk refuses.
 int32_t oxy_desktop_save(const uint8_t *id, size_t id_len, const uint8_t *json, size_t len) {
-    char *app = to_text(id, id_len);
-    FILE *f = app ? oxy_desktop_open_data(app, "settings.new", "wb") : NULL;
-    bool good = f && fwrite(json, 1, len, f) == len;
-    if (f && fclose(f)) good = false;
-    good = good && oxy_desktop_replace_data(app, "settings.new", "settings.json");
+    char *app = oxy_desktop_to_text(id, id_len);
+    bool good = app && oxy_desktop_write_data(app, "settings.json", json, len);
     free(app);
     return good ? 0 : 1;
 }
 
 // Adds a line with the time. A log that passes one megabyte becomes `app.old.log`, and a new one starts.
 void oxy_desktop_log(const uint8_t *id, size_t id_len, const uint8_t *text, size_t len) {
-    char *app = to_text(id, id_len), when[32] = "";
+    char *app = oxy_desktop_to_text(id, id_len), when[32] = "";
     time_t now = time(NULL);
     struct tm *local = localtime(&now);
     if (local) strftime(when, sizeof when, "%Y-%m-%d %H:%M:%S", local);

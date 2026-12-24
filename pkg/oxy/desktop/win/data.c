@@ -27,6 +27,14 @@ FILE *oxy_desktop_open_data(const char *id, const char *name, const char *mode) 
     return f;
 }
 
+// Returns 0, also when there is no such file, or an error code.
+int32_t oxy_desktop_delete_data(const char *id, const char *name) {
+    wchar_t *path = path_of(id, name, false);
+    DWORD code = !path ? ERROR_NOT_ENOUGH_MEMORY : DeleteFileW(path) ? 0 : GetLastError();
+    free(path);
+    return code == ERROR_FILE_NOT_FOUND || code == ERROR_PATH_NOT_FOUND ? 0 : (int32_t)code;
+}
+
 bool oxy_desktop_replace_data(const char *id, const char *from, const char *to) {
     wchar_t *old = path_of(id, from, false), *new = path_of(id, to, false);
     bool good = old && new && MoveFileExW(old, new, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);

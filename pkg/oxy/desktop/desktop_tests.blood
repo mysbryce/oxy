@@ -62,3 +62,27 @@ test "a program or a script does not open" {
         assert (try { open_path(stream)?; "allowed" } catch { e => "$e" }) == "Error.BadPath"
     }
 }
+
+// On Linux, `tests/linux/system.py` does this, because it needs a keyring.
+@target(os = "windows")
+test "a secret comes back whole, and its file does not show it" {
+    provide { DesktopSys, std.sys.SystemFs, std.sys.SystemEnv } {
+        let long = "token-ö\0-${"x".repeat(5000)}"
+        save_secret(APP, "long", long)?
+        save_secret(APP, "short", "abc-123")?
+        assert load_secret(APP, "long")? == .Some(long)
+        assert load_secret(APP, "short")? == .Some("abc-123")
+
+        let folder = "${std.sys.Env.var_non_empty("LOCALAPPDATA") ?? ""}/oxy-settings-test"
+        let file = std.sys.Fs.read("$folder/secret-short.bin")?
+        assert file.len() > 0
+        assert !std.text.from_utf8_lossy(file).contains("abc-123")
+        // A file under another name does not open.
+        std.sys.Fs.write_atomic("$folder/secret-long.bin", file)?
+        assert (try { load_secret(APP, "long")?; "allowed" } catch { e => "$e" }).starts_with("Error.Failed")
+
+        for name in ["long", "short", "short"] { delete_secret(APP, name)? }
+        assert load_secret(APP, "short")? is .None
+        assert (try { save_secret(APP, "../short", "x")?; "allowed" } catch { e => "$e" }) == "Error.BadId"
+    }
+}

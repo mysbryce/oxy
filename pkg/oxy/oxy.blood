@@ -24,7 +24,7 @@ namespace oxy
 
 /// Why the window could not open, or had to close.
 @derive(Copy, Eq, Show) pub enum Error {
-    /// The `id` is empty or has a character other than letters, digits, `.`, `-` and `_`.
+    /// The `id`, or the name of a secret, is empty or has a character other than letters, digits, `.`, `-` and `_`.
     BadId
     /// Webview only: the WebView2 runtime is not installed.
     NoRuntime
@@ -42,6 +42,8 @@ namespace oxy
     BadShortcut
     /// Another program has this shortcut already.
     ShortcutTaken
+    /// Linux only: the desktop has no keyring, such as GNOME Keyring or KWallet, so the app cannot keep a secret.
+    NoKeyring
     /// The system refused, with this error code. On Linux the number has no meaning.
     Failed { code: i32 }
 }

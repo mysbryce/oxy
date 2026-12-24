@@ -4,6 +4,14 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.7.2 - 2026-12-24
+
+Not published yet.
+
+### Added
+
+- `oxy.desktop` keeps passwords and tokens encrypted: `save_secret`, `load_secret` and `delete_secret`. Windows encrypts them for the person's account. On Linux they go into the desktop's keyring.
+
 ## 0.7.1 - 2026-12-24
 
 Not published yet.

@@ -8,3 +8,10 @@
 FILE *oxy_desktop_open_data(const char *id, const char *name, const char *mode);
 // Puts the file `from` in the place of `to`, in one step.
 bool oxy_desktop_replace_data(const char *id, const char *from, const char *to);
+
+// In `data.c`. Copies text from Blood, and ends it with a zero.
+char *oxy_desktop_to_text(const uint8_t *text, size_t len);
+// The whole file, with a zero after it, or NULL. Free it with `free`.
+char *oxy_desktop_read_data(const char *id, const char *name, size_t *len);
+// The old file stays until the new one is complete.
+bool oxy_desktop_write_data(const char *id, const char *name, const void *data, size_t len);

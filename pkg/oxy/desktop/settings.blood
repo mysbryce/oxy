@@ -8,7 +8,7 @@ pub fn load_settings<T: std.Json>(w: oxy.Window, move defaults: T) -> T needs { 
     try { std.json.decode_bytes<T>(taken(len))? } catch { std.json.Bad { .. } => move defaults }
 }
 
-/// Keeps `settings` in the app's data folder until the next time. Not for passwords: the file is not encrypted.
+/// Keeps `settings` in the app's data folder until the next time. Not for passwords, because the file is not encrypted: use `save_secret`.
 pub fn save_settings<T: std.Json>(w: oxy.Window, settings: T) needs { DesktopSys } fails { oxy.Error } {
     if !oxy.valid_id(w.id) { fail .BadId }
     done(DesktopSys.save(w.id, std.json.encode(settings)))?

@@ -71,6 +71,7 @@ fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
 |---|---|
 | Files | `open_file`, `open_folder`, `save_file` |
 | Settings that stay after the app closes | `save_settings`, `load_settings` |
+| Passwords and tokens, encrypted | `save_secret`, `load_secret`, `delete_secret` |
 | Clipboard | `write_clipboard`, `read_clipboard` |
 | Other programs | `open_link`, `open_path` |
 | A shortcut that works in every program | `shortcut`, `remove_shortcut` |
@@ -79,6 +80,8 @@ fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
 | Your own title bar | `minimize`, `toggle_maximize`, `close` |
 
 `oxy.send(Msg.Start)` sends a message to `update` from your own code. Call it in `main`, before `run`, for what the app does when it starts.
+
+A webview's page gets the whole state, so do not put a password or a token in it. Load it in `update`, where the app uses it. On Linux it needs a keyring, such as GNOME Keyring or KWallet; without one, `save_secret` fails and saves nothing.
 
 On Linux, shortcuts work only with X11, because Wayland does not allow them. `examples/desktop` uses all of these except the title bar, which `examples/titlebar` has.
 

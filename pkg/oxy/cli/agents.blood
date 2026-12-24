@@ -78,6 +78,7 @@ Call these from `update`. They need no setup, and work the same in a webview app
 |---|---|
 | `open_file(.{ extensions: ["txt"] })`, `open_folder(.{})`, `save_file(.{ name: "a.txt" })` | asks the person for a path, `.None` when they cancel |
 | `save_settings(WINDOW, value)`, `load_settings(WINDOW, defaults)` | keeps a struct with `@derive(std.Json)` until the next start |
+| `save_secret(WINDOW, "token", text)`, `load_secret(WINDOW, "token")`, `delete_secret(WINDOW, "token")` | keeps a password or a token encrypted. Never put one in `State`: the page gets all of it |
 | `notify(WINDOW, "Title", "Text")` | shows a notification |
 | `open_link("https://...")`, `open_path(path)` | opens it in the person's own program |
 | `write_clipboard(text)`, `read_clipboard()` | text on the clipboard |

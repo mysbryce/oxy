@@ -5,9 +5,9 @@ namespace desktop
 @derive(std.Json) pub struct State { text: str = "Nothing yet.", settings: Settings = Settings {} }
 /// What stays after the app closes.
 @derive(Copy, std.Json) pub struct Settings { pressed: u64 = 0 }
-@derive(Copy, Eq, std.Json) pub enum Msg { Begin, Pressed, Open, Folder, Save, Notify, Link, Show, Copy, Paste, Autostart }
+@derive(Copy, Eq, std.Json) pub enum Msg { Begin, Pressed, Open, Folder, Save, Notify, Link, Show, Copy, Paste, Autostart, Keep, Look, Forget }
 
-pub const WINDOW: oxy.Window = oxy.Window { id: "oxy-desktop-example", title: "Desktop", width: 520.0, height: 260.0 }
+pub const WINDOW: oxy.Window = oxy.Window { id: "oxy-desktop-example", title: "Desktop", width: 520.0, height: 300.0 }
 
 /// What `main` does before the window opens. It returns the first state, with the settings from last time.
 pub fn begin() -> State needs { oxy.WindowSys, oxy.desktop.DesktopSys } {
@@ -55,6 +55,16 @@ fn react(mut s: State, msg: Msg) -> str needs { oxy.desktop.DesktopSys } fails {
             let on = !oxy.desktop.starts_with_computer(WINDOW)
             oxy.desktop.start_with_computer(WINDOW, on)?
             if on { "Starts with the computer." } else { "Does not start with the computer." }
+        }
+        .Keep => {
+            oxy.desktop.save_secret(WINDOW, "token", "abc-123")?
+            "The token is safe."
+        }
+        // The state goes to the page, so it never has the token itself.
+        .Look => if oxy.desktop.load_secret(WINDOW, "token")? is .Some(token) { "The token has ${token.len()} letters." } else { "There is no token." }
+        .Forget => {
+            oxy.desktop.delete_secret(WINDOW, "token")?
+            "The token is gone."
         }
     }
 }

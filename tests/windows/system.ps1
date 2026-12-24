@@ -58,6 +58,20 @@ foreach ($exe in (Build-App desktop.native.main), (Build-App desktop.webview.mai
         Close-App
     }
 
+    Test "a token stays encrypted until the app deletes it ($kind)" {
+        Remove-Item "$data\secret-token.bin" -ErrorAction SilentlyContinue
+        Open-App $exe; Wait-Text 'Nothing yet.'
+        Push-Button Look; Wait-Text 'There is no token.'
+        Push-Button Keep; Wait-Text 'The token is safe.'
+        Close-App
+        if ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$data\secret-token.bin")) -match 'abc-123') { throw 'the file shows the token' }
+        Open-App $exe; Wait-Text 'Nothing yet.'
+        Push-Button Look; Wait-Text 'The token has 7 letters.'
+        Push-Button Forget; Wait-Text 'The token is gone.'
+        Push-Button Look; Wait-Text 'There is no token.'
+        Close-App
+    }
+
     Test "a link opens in the browser, and a folder in the file manager ($kind)" {
         Open-App $exe; Wait-Text 'Nothing yet.'
         Push-Button Link; Wait-Text 'The browser has it.'

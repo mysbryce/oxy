@@ -1,14 +1,14 @@
 /// `oxy.desktop`: what an app can ask of the system, such as file dialogs, settings, the clipboard and shortcuts, for both front ends.
 Package {
     name: "oxy.desktop"
-    version: "0.7.1"
+    version: "0.7.2"
     caps: []
     test_caps: [.Env, .Fs]
     deps: [Dep { name: "oxy", allow_ffi: true }]
     ffi: .Some { value: Ffi {
         symbols: ["oxy_desktop_*"]
         linux: Link {
-            c_sources: ["answer.c", "linux/dialog.c", "linux/window.c", "linux/notify.c", "data.c", "linux/data.c", "linux/open.c", "linux/clipboard.c", "linux/start.c", "shortcut.c", "linux/shortcut.c"]
+            c_sources: ["answer.c", "linux/dialog.c", "linux/window.c", "linux/notify.c", "data.c", "linux/data.c", "linux/secret.c", "linux/open.c", "linux/clipboard.c", "linux/start.c", "shortcut.c", "linux/shortcut.c"]
             // Where `pkg-config gtk4` points on Debian, Ubuntu and Arch. Folders that a system lacks do no harm.
             // shortcut: Fedora keeps two of these in `/usr/lib64`, which Blood does not allow, add it when Blood does
             c_flags: [
@@ -22,9 +22,9 @@ Package {
             libs: ["gtk-4", "gio-2.0", "gobject-2.0", "glib-2.0", "xcb"]
         }
         windows: Link {
-            c_sources: ["answer.c", "win/text.c", "win/dialog.c", "win/window.c", "win/notify.c", "data.c", "win/data.c", "win/open.c", "win/clipboard.c", "win/start.c", "shortcut.c", "win/shortcut.c"]
+            c_sources: ["answer.c", "win/text.c", "win/dialog.c", "win/window.c", "win/notify.c", "data.c", "win/data.c", "win/secret.c", "win/open.c", "win/clipboard.c", "win/start.c", "shortcut.c", "win/shortcut.c"]
             c_flags: ["-std=c23", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS", "-D_CRT_SECURE_NO_WARNINGS"]
-            libs: ["user32", "ole32", "uuid", "shell32", "shlwapi", "advapi32", "runtimeobject"]
+            libs: ["user32", "ole32", "uuid", "shell32", "shlwapi", "advapi32", "crypt32", "runtimeobject"]
         }
     } }
 }

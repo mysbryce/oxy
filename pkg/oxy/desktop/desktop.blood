@@ -21,6 +21,12 @@ pub extern service DesktopSys {
     @target(os = "linux", os = "windows")
     priv fn log(id: [u8], text: [u8]) = "oxy_desktop_log"
     @target(os = "linux", os = "windows")
+    priv fn save_secret(id: [u8], title: [u8], name: [u8], text: [u8]) -> i32 = "oxy_desktop_save_secret"
+    @target(os = "linux", os = "windows")
+    priv fn load_secret(id: [u8], name: [u8]) -> i64 = "oxy_desktop_load_secret"
+    @target(os = "linux", os = "windows")
+    priv fn delete_secret(id: [u8], name: [u8]) -> i32 = "oxy_desktop_delete_secret"
+    @target(os = "linux", os = "windows")
     priv fn open_link(link: [u8]) -> i32 = "oxy_desktop_open_link"
     @target(os = "linux", os = "windows")
     priv fn open_path(path: [u8]) -> i32 = "oxy_desktop_open_path"
