@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: task 21.** Done: tasks 1 to 7, and 10 to 20. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
+**Now: task 23.** Done: tasks 1 to 7, 10 to 22, and 24. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.
@@ -103,9 +103,14 @@ Work from top to bottom. Finish one task before starting the next.
 24. **Make a logo and a banner.**
     Code draws both, in the approved colors. They are at the top of the README, on the website and on new apps.
 
-25. **Build the docs website.**
+25. **Add many native components.**
+    Think of shadcn/ui and Radix: dialogs, menus, tabs, selects, sliders, tables, dates, toasts and more. Each one works with the keyboard and a screen reader, and looks good without any work. A developer can restyle it, or copy its code into the app and change it.
+    Webview apps get none of this, because their developers choose their own components.
+    Done when an example shows every one, and tests use them on Windows and Linux.
+
+26. **Build the docs website.**
     Use the approved design. It is easy to read, and it is there in several languages.
     Done when it is on GitHub Pages at `oxy.bloodpkgs.org`, a free name from [bloodpkgs.org](https://bloodpkgs.org/), and covers installing Oxy, a first app, both front ends and every component.
 
-26. **Publish the first version.**
+27. **Publish the first version.**
     Done when the changelog is written and people can download Oxy.

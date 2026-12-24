@@ -57,16 +57,19 @@ const AGENTS_NATIVE: str = r##"
 1. Add a field to `State`, such as `name: str = ""`.
 2. Add a message to `Msg`, such as `Clear` or `Rename(str)`. With text or a list in it, `Msg` can no longer be `Copy`: write `@derive(std.Json)`. Do not derive `Clone`, which it has already.
 3. Say in `update` what it does: `.Rename(name) => s.name = name`. The compiler shows every message that you forget.
-4. Show it in `view`, with the elements `div`, `h1`, `h2`, `h3`, `p`, `span`, `button`, `input`, `label`, `ul` and `li`:
+4. Show it in `view`, with the elements `div`, `h1`, `h2`, `h3`, `p`, `span`, `button`, `input`, `label`, `ul`, `li` and `canvas`:
    - a button: `o.button("Clear").onClick(.Clear)`
    - a text field: `o.input(.{ value: s.name.clone(), placeholder: "Your name" }).onChange(Msg.Rename)`
    - a checkbox with words: `o.label(.{}, [o.input(.{ type: "checkbox", checked: s.done }).onClick(.Toggle), o.span("Done")])`
    - one element for each item: make a `Vec` with a loop, and give it to `o.ul(.{}, items)`
+   - a drawing: `o.canvas(draw, .{ width: 200.0, height: 80.0 }, [])`, with `fn draw(mut c: oxy.native.Canvas) { c.fillStyle = "#4a7ff2"; c.fillRect(0.0, 0.0, 50.0, 80.0) }`. The elements in the list are in front of it
 
    `view` only reads the state, so text that goes into an element needs `.clone()`.
 5. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `.Click` also ticks a checkbox, by the words of its label. Give buttons with the same words different names with `.ariaLabel("Remove Milk")`.
 
 Props have React's names (`className`, `borderRadius`), and work in `.{ ... }` or as a call: `.className("quiet")`.
+
+For another font, put the file in `fonts/`, and write in a `.style` file: `@font-face { font-family: Doto; font-weight: 900; src: url("fonts/Doto-Black.ttf") }`. Then `font-family: Doto` uses it. `oxy build` packs the file.
 "##
 
 const AGENTS_END: str = r##"

@@ -1,9 +1,9 @@
 name: CI
 
-# Not on `main`: a commit gets there only after it has passed on another branch or in a pull request.
+# Everything reaches `main` through a pull request. To try something before that, push it to a branch such as `linux-trial`.
 on:
   push:
-    branches-ignore: [main]
+    branches: ["*-trial"]
   pull_request:
 
 permissions:

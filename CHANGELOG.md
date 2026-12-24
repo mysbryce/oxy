@@ -4,18 +4,35 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.7.5 - 2026-12-24
+
+Not published yet.
+
+### Added
+
+- `oxy build setup` makes `setup.exe` on Windows: one file with a window that installs the app and opens it. `oxy installer` puts that window into your app as a folder, so that you can design it.
+- Native apps can use their own fonts, with `@font-face` and `font-family` in a `.style` file. `oxy build` packs the files.
+- Native apps can draw: `o.canvas` gives a function a `Canvas` with `fillStyle` and `fillRect`.
+
+### Fixed
+
+- `oxy new` can be asked again after the disk was full. Before, a half-made folder stood in its way.
+
+## 0.7.4 - 2026-12-24
+
+Not published yet.
+
+### Changed
+
+- **Every app has to change one line.** Oxy needs Blood 0.0.22: change `toolchain` in `package.blood`, and run `blood pkg update`.
+- `oxy.json` needs a `page` in a webview app, also when it is `web`. A native app can have the file too.
+- `oxy build` puts the app in `release/<name>/`, and its installers next to that folder.
+
 ### Added
 
 - `oxy build` makes installers: an `.msi` for Windows and a `.deb` for Linux. It also makes a portable version for each. `oxy build msi`, `deb` or `portable` makes only one.
 - `oxy.json` has a `title`, a `publisher` and a `description`, which people see when they install the app. `icon.png` next to it is the app's picture.
 - A built app on Windows opens no console window and does not need `VCRUNTIME140.dll`. Without WebView2 it says so, and offers to download it.
-
-### Changed
-
-- `oxy.json` needs a `page` in a webview app, also when it is `web`. A native app can have the file too.
-- `oxy build` puts the app in `release/<name>/`, and its installers next to that folder.
-
-- Oxy needs Blood 0.0.22. In your app, change `toolchain` in `package.blood`, and run `blood pkg update`.
 
 ## 0.7.3 - 2026-12-24
 

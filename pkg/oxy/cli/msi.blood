@@ -60,8 +60,9 @@ fn write_msi(app: Project, folder: str, program: str, icon: [u8]) -> str needs {
     let target = "$OUT/${app.name}-${app.version}.msi"
     let steps = msi_steps(app, all, program, full_path(work)?, guid(seed), icon)?
     let step: i32 = 0
-    let code = PackSys.make_msi(target, steps, mut step)
+    let code = PackSys.make_msi("$work/app.msi", steps, mut step)
     if code != 0 { fail Stop { why: "cannot make $target: Windows error $code in step $step" } }
+    finish("$work/app.msi", target)?
     delete_folder(work)?
     move target
 }

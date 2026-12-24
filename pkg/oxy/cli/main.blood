@@ -6,7 +6,8 @@ const USAGE: str = r#"usage:
   oxy dev                 run the app in this folder
   oxy test                run the app's tests; `oxy test -k NAME` runs only those with NAME in their name
   oxy build               build the app for release, and make its installers, in the folder `release`
-  oxy build KIND          make only one kind: `msi` or `portable` on Windows, `deb` or `portable` on Linux"#
+  oxy build KIND          make only one kind: `setup`, `msi` or `portable` on Windows, `deb` or `portable` on Linux
+  oxy installer           put the window of `setup` into the app, to change it"#
 
 /// Ends the command. `why` is for the person who ran it, and is empty when they have already seen the reason.
 pub struct Stop { why: str, code: u8 = 1 }
@@ -20,6 +21,7 @@ fn start(args: Vec<str>) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys
     else if verb == "dev" && args.len() == 1 { dev()? }
     else if verb == "test" { run_tests(args[1..])? }
     else if verb == "build" { build(args[1..])? }
+    else if verb == "installer" && args.len() == 1 { new_installer()? }
     else { fail Stop { why: USAGE, code: 2 } }
 }
 

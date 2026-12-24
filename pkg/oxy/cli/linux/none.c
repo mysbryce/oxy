@@ -12,3 +12,6 @@ int32_t oxy_cli_make_msi(const uint8_t *path, size_t path_len, const uint8_t *st
     *failed = 0;
     return -1;
 }
+
+int32_t oxy_cli_add_files(const uint8_t *path, size_t path_len, const uint8_t *files, size_t files_len) { return (void)path, (void)path_len, (void)files, (void)files_len, -1; }
+int32_t oxy_cli_own_path(uint8_t *out, size_t room) { return (void)out, (void)room, 0; }

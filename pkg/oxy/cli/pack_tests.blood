@@ -50,3 +50,13 @@ test "a zip archive has each file and a list of them" {
 test "a new app has an icon that `oxy build` takes" {
     assert is_icon(first_icon())
 }
+
+test "the installer gets Oxy from where the app gets it" {
+    let app = "Package { deps: [Dep { name: \"oxy\", source: .Git { url: \"https://example.com/oxy\", tag: \"v1.0.0\", path: \"pkg/oxy\" }, allow_ffi: true }] }"
+    for webview in [true, false] {
+        let made = try { installer_manifest(app, webview)? } catch { Stop { why, .. } => why }
+        assert made.contains("Dep { name: \"oxy.installer\", source: .Git { url: \"https://example.com/oxy\", tag: \"v1.0.0\", path: \"pkg/oxy/installer\" }")
+        assert !made.contains("github.com") && !made.contains("oxy.desktop")
+    }
+    assert (try { installer_manifest("Package { name: \"x\" }", true)? } catch { Stop { why, .. } => why }).starts_with("package.blood has no")
+}
