@@ -78,7 +78,7 @@ static DWORD WINAPI install(void *unused) {
         for (int i = 4; i < 100; i += 4) send_percent(i), Sleep(40);
         return oxy_window_send("\"Done\""), 0;
     }
-    if (!wait_for_old_app()) return send_failure(ERROR_TIMEOUT), 0;
+    if (!wait_for_old_app()) return send_failure(ERROR_SHARING_VIOLATION), 0; // its text says that another process uses the file
     MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
     MsiSetExternalUIRecord(on_message, INSTALLLOGMODE_PROGRESS | INSTALLLOGMODE_ERROR | INSTALLLOGMODE_FATALEXIT, NULL, NULL);
     UINT code = MsiInstallProductW(path, L"REBOOT=ReallySuppress");

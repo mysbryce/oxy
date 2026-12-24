@@ -42,3 +42,11 @@ test "a message from outside the window changes it too" {
         ])?
     }
 }
+
+test "check scrolls to a control outside the window, and back" {
+    provide { Host } {
+        check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 120.0 }, Form {}, edit, form, [
+            .Click("Like"), .See("likes=1"), .Type("Name", "Ann"), .See("name=Ann"), .Click("Like"), .See("likes=2")
+        ])?
+    }
+}
