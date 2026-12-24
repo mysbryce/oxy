@@ -7,11 +7,21 @@ fn has_class(names: str, want: str) -> bool {
 fn part_fits(n: Node, p: oxy.style.Part) -> bool {
     if p.tag.len() > 0 && p.tag != n.tag.name() { return false }
     if p.id.len() > 0 && p.id != n.props.id { return false }
-    if p.type.len() > 0 && (n.tag != .Input || p.type != n.props.type) { return false }
-    if p.role.len() > 0 && p.role != n.props.role { return false }
+    for a in p.attributes { if a.value != attribute(n, a.name) { return false } }
     if p.checked && !n.props.checked { return false }
+    if p.disabled && !n.props.disabled { return false }
     for want in p.class { if !has_class(n.props.className, want) { return false } }
     true
+}
+fn attribute(n: Node, name: str) -> str {
+    match name {
+        "type" => if n.tag == .Input { n.props.type.clone() } else { "" }
+        "role" => n.props.role.clone()
+        "variant" => n.props.variant.clone()
+        "size" => n.props.size.clone()
+        "side" => n.props.side.clone()
+        _ => ""
+    }
 }
 /// `path` lists the element's ancestors, then the element. Matches the first `parts` steps to the first `depth` of it.
 fn fits<Msg>(e: Element<Msg>, rule: oxy.style.Rule, parts: u64, path: Vec<u64>, depth: u64) -> bool {

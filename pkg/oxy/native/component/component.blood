@@ -1,0 +1,17 @@
+namespace oxy.native
+
+/// Puts a component's own class in front of the app's. The theme has the look of each class, and an app's style file can change it.
+fn styled(move p: Props, class: str) -> Props {
+    p.className = if p.className.len() == 0 { class.clone() } else { "$class ${p.className}" }
+    move p
+}
+
+/// Checks the button, radio button or option in it that has this value.
+fn Element.choose<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> {
+    if value.len() == 0 { return move e }
+    for i in 0..e.nodes.len() {
+        let n = e.nodes[i]
+        if (n.tag == .Button || n.tag == .Option || is_toggle(n)) && value_of(n) == value { e.nodes[i].props.checked = true }
+    }
+    move e
+}

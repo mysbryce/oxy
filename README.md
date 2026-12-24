@@ -109,6 +109,37 @@ oxy.on_link("my-app", Msg.Link)    // for `Link(str)` in `Msg`
 
 If the app is open already, it gets the link too, and no second one starts. Any website can make such a link, so check what is in it before you use it.
 
+### Use components
+
+A native app is a tree of elements, made with `o`. Their names are those of HTML, their props are those of React, and Oxy adds the components that most apps need:
+
+```blood
+o.card(.{}, [
+    o.field("Name", o.input(.{ value: s.name.clone() }).onChange(Msg.Name), "Other people see it."),
+    o.field("Country", o.select(.{ value: s.country.clone() }, [o.option("Japan", .{ value: "jp" }), o.option("Thailand", .{ value: "th" })]).onChange(Msg.Country)),
+    o.button("Save", .{ variant: "outline" }).onClick(.Save),
+])
+```
+
+| | Components |
+|---|---|
+| Buttons | `button` with the variants `secondary`, `outline`, `ghost`, `danger` and `link`, `button_group`, `toggle`, `toggle_group` |
+| Forms | `field`, `input` (text, checkbox, switch, radio button, slider), `input_group`, `select`, `combobox`, `radio_group`, `calendar`, `date_picker` |
+| Pages | `tabs`, `sidebar`, `breadcrumb`, `pagination`, `accordion`, `details` |
+| Content | `card`, `item`, `table`, `badge`, `avatar`, `alert`, `empty`, `progress`, `spinner`, `skeleton`, `hr`, `kbd`, `code`, `a`, and `i` for symbols |
+| In front of the window | `dialog`, also at a side of the window, `menu`, `popover`, `toasts`, `command`, and `title` on any element for a tooltip |
+
+An element with an `onChange` gets the `value` of the button or option in it that somebody clicks, so tabs, menus and radio buttons need one message for the whole group. Menus and popovers remember by themselves whether they are open. They close with Escape, and the arrow keys move in a menu.
+
+Every part of a component is an element that a `.style` file can change:
+
+```css
+.oxy-card { background: #1b1430; border-radius: 0 }
+button[variant=brand] { background: rebeccapurple }
+```
+
+A component of your own is a function that returns an element. [`examples/components`](examples/components) shows all of ours. There is no text field with several lines yet, because `pkg/ui` does not send the keyboard to one.
+
 ### Use the system
 
 The functions in `oxy.desktop` need no setup, and both front ends use the same ones. Call them from `update`:
@@ -135,7 +166,7 @@ fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
 | Notifications and a log file | `notify`, `log` |
 | Your own title bar | `minimize`, `toggle_maximize`, `close` |
 
-`oxy.send(Msg.Start)` sends a message to `update` from your own code. Call it in `main`, before `run`, for what the app does when it starts.
+`oxy.send(Msg.Start)` sends a message to `update` from your own code. Call it in `main`, before `run`, for what the app does when it starts. `oxy.send_after(1000, Msg.Tick)` sends it a second later.
 
 A webview's page gets the whole state, so do not put a password or a token in it. Load it in `update`, where the app uses it. On Linux it needs a keyring, such as GNOME Keyring or KWallet; without one, `save_secret` fails and saves nothing.
 

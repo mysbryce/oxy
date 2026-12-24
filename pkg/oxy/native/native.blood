@@ -28,7 +28,7 @@ pub bundle Host = { ui.WindowHost, NativeSys, oxy.WindowSys }
 /// `sheet` is the app's own style. It is stronger than Oxy's theme and weaker than an element's own props.
 pub fn run<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet = oxy.style.Sheet {}) needs { Host } fails { oxy.Error } {
     if w.one_window && !oxy.WindowSys.first(w.id) { return }
-    show_window(w, move state, update, view, sheet, false) { _id, _page, _scene, _window => true }?
+    show_window(w, move state, update, view, sheet, false) { _id, _number, _notes, _scene, _window => true }?
 }
 
 /// One open window. The first one is the app's own, and the app ends when it closes.
@@ -41,13 +41,13 @@ struct Open {
 
 /// The loop that `run` and `check` share. When `testing`, a turn also comes without any event, and after each one
 /// `go_on` gets the `id` of every window and what it shows, and says whether to continue.
-fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet, testing: bool, go_on: |str, Element<Msg>, ui.Scene<Msg>, ui.Window| -> bool) needs { Host } fails { oxy.Error } {
+fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet, testing: bool, go_on: |str, u64, Notes, ui.Scene<Event<Msg>>, ui.Window| -> bool) needs { Host } fails { oxy.Error } {
     if !oxy.valid_id(w.id) { fail .BadId }
-    let windows = ui.app.Runner.open<u64, Msg>()
+    let windows = ui.app.Runner.open<u64, Event<Msg>>()
     defer windows.close()
-    let s = move state
+    let s = Session { app: move state, memory: Memory {} }
     let clear = see_through(sheet)
-    let grips: Vec<Grip> = []
+    let notes = Notes { testing }
     let open: Vec<Open> = [Open { number: 0, window: w.clone() }]
     let last: u64 = 0
     // The same windows again, because Blood does not let two closures of one call read the same list.
@@ -62,10 +62,10 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
         },
         { number, s, mut v =>
             for o in drawn {
-                if o.number == number { show(view(s, Build { window: o.window.id.clone() }), if o.window.transparent { clear } else { sheet }, number, mut grips, mut v) }
+                if o.number == number { show(view(s.app, Build { window: o.window.id.clone() }), if o.window.transparent { clear } else { sheet }, number, s.memory, mut notes, mut v) }
             }
         },
-        { mut s, move msg, mut _cmds => update(mut s, move msg) }) {
+        { mut s, move msg, mut cmds => take(mut s, move msg, mut cmds, update) }) {
         if !windows.is_open(0) {
             if open[0].ready { return }
             fail .Failed { code: 2 }
@@ -86,7 +86,7 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
             else { let _ = open.try_remove(i) }
         }
         if oxy.next_message<Msg>() is .Some(msg) {
-            let _ = windows.send(mut s, 0, move msg) { mut s, move msg, mut _cmds => update(mut s, move msg) }
+            let _ = windows.send(mut s, 0, Event.App(move msg)) { mut s, move msg, mut cmds => take(mut s, move msg, mut cmds, update) }
         }
         while oxy.next_change() is .Some(change) {
             match change {
@@ -102,26 +102,60 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
                     if id == w.id { return }
                     open.retain { o => o.window.id != id }
                 }
+                .After { ms, msg } => if oxy.read_message<Msg>(msg) is .Some(later) {
+                    let _ = windows.send(mut s, 0, Event.After { ms, msg: move later }) { mut s, move msg, mut cmds => take(mut s, move msg, mut cmds, update) }
+                }
             }
             windows.wake_now()
         }
         drawn = open.clone()
         // On Linux, `oxy.desktop` needs a turn now and then, also when nothing happens in the window.
         if NativeSys.share_turn() { windows.set_idle_wait_ms(100) }
+        let places: Vec<Place> = []
         for o in open {
             let more = true
             if windows.find_slot(o.number) is .Some(place) && windows.take_slot(place) is .Some(slot) {
-                if !o.window.title_bar { show_grips(o.number, grips, slot.session.scene) }
-                if testing && o.ready {
-                    let app: Element<Msg> = view(s, Build { window: o.window.id.clone() })
-                    let page: Element<Msg> = element(.Body, "", Props {}, [move app])
-                    more = go_on(o.window.id, page, slot.session.scene, slot.sh)
-                }
+                if !o.window.title_bar { show_grips(o.number, notes.grips, slot.session.scene) }
+                for want in notes.wants { if want.window == o.number && slot.session.scene.rect_of(want.id) is .Some(at) { places.push(Place { id: want.id, at }) } }
+                if testing && o.ready { more = go_on(o.window.id, o.number, notes, slot.session.scene, slot.sh) }
                 windows.restore_slot(place, move slot)
             }
             if !more { return }
         }
+        // A menu shows only when the place of its control is known, so the window is drawn again then.
+        if s.memory.moved(places) {
+            s.memory.places = move places
+            windows.invalidate_all()
+            windows.wake_now()
+        }
+        if new_front(s.memory, notes.fronts) is .Some(front) {
+            s.memory.seen.push(front.id)
+            let _ = windows.send(mut s, front.window, Event.Focus(front.first ?? front.id)) { mut s, move msg, mut cmds => take(mut s, move msg, mut cmds, update) }
+        }
+        s.memory.seen.retain { id => notes.fronts.find_index({ f => f.id == id }) is .Some(_) }
     }
+}
+
+/// Does what a control asks for.
+fn take<S: std.Storable, Msg: std.Clone + std.Storable>(mut s: Session<S>, move event: Event<Msg>, mut cmds: ui.Cmds<Event<Msg>>, update: |mut S, move Msg| -> ()) {
+    match move event {
+        .App(msg) => update(mut s.app, move msg)
+        .Pick(msg) => {
+            if s.memory.close_all() is .Some(id) { cmds.focus(id) }
+            update(mut s.app, move msg)
+        }
+        .Open(id) => if s.memory.open.contains(id) { s.memory.open.retain { o => o != id } } else { s.memory.open.push(id) }
+        .Close => if s.memory.close() is .Some(id) { cmds.focus(id) }
+        .Turn { id, name } => s.memory.turn(id, name)
+        .Focus(id) => cmds.focus(id)
+        .After { ms, msg } => cmds.after(std.time.millis(ms.to_i64()), Event.App(move msg))
+    }
+}
+
+/// A menu or dialog that has come since the last turn, and has a control that can take the keyboard.
+fn new_front(m: Memory, fronts: Vec<Shown>) -> Option<Shown> {
+    for f in fronts { if f.first is .Some(_) && !m.seen.contains(f.id) { return .Some(f) } }
+    .None
 }
 
 /// Tells a window where its own title bar is, after the layout of this turn.

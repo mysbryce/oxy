@@ -1,0 +1,114 @@
+namespace oxy.native
+
+/// What a control sends: a message for the app, or something that only the window has to know.
+enum Event<Msg> {
+    App(Msg)
+    /// A message from a menu or a select, which closes then.
+    Pick(Msg)
+    /// Opens what belongs to this control.
+    Open(ui.Id)
+    /// Closes the menu in front.
+    Close
+    /// Opens or closes a `details`. Of those with the same `name`, only one is open.
+    Turn { id: ui.Id, name: str }
+    Focus(ui.Id)
+    After { ms: u64, msg: Msg }
+}
+
+/// The app's state, and what the windows remember by themselves, so that an app does not have to know which menu is open.
+struct Session<S> { app: S, memory: Memory }
+
+struct Memory {
+    /// The open menus, each known by the control that opened it. The innermost comes last.
+    open: Vec<ui.Id> = []
+    /// Each `details` that a person has opened, or closed when it starts open.
+    turned: Vec<ui.Id> = []
+    /// The open one of each group of `details`.
+    groups: Vec<Group> = []
+    /// Where some elements were in the last drawing.
+    places: Vec<Place> = []
+    /// The menus and dialogs that have had the keyboard already.
+    seen: Vec<ui.Id> = []
+}
+struct Group { name: str, id: ui.Id }
+@derive(Copy) struct Place { id: ui.Id, at: ui.Rect }
+
+fn Memory.close(mut m: Memory) -> Option<ui.Id> {
+    if m.open.len() == 0 { .None } else { .Some(m.open.pop() ?? ui.Id.none()) }
+}
+
+/// Closes every menu, and says which control opened the first.
+fn Memory.close_all(mut m: Memory) -> Option<ui.Id> {
+    if m.open.len() == 0 { return .None }
+    let first = m.open[0]
+    m.open = []
+    .Some(first)
+}
+
+fn Memory.turn(mut m: Memory, id: ui.Id, name: str) {
+    if name.len() == 0 {
+        if m.turned.contains(id) { m.turned.retain { t => t != id } } else { m.turned.push(id) }
+        return
+    }
+    let closes = m.groups.find_index({ g => g.name == name && g.id == id }) is .Some(_)
+    m.groups.retain { g => g.name != name }
+    m.groups.push(Group { name: name.clone(), id: if closes { ui.Id.none() } else { id } })
+}
+
+/// Whether the `details` with these props is open.
+fn Memory.is_open(m: Memory, id: ui.Id, p: Props) -> bool {
+    if p.name.len() == 0 { return p.open != m.turned.contains(id) }
+    match m.groups.find_index({ g => g.name == p.name }) { .Some(i) => m.groups[i].id == id, .None => p.open }
+}
+
+fn Memory.place(m: Memory, id: ui.Id) -> Option<ui.Rect> {
+    for p in m.places { if p.id == id { return .Some(p.at) } }
+    .None
+}
+
+/// Whether something is at another place than in the last drawing.
+fn Memory.moved(m: Memory, now: Vec<Place>) -> bool {
+    if now.len() != m.places.len() { return true }
+    for i in 0..now.len() {
+        let (a, b) = (now[i], m.places[i])
+        if a.id != b.id || a.at.x != b.at.x || a.at.y != b.at.y || a.at.w != b.at.w || a.at.h != b.at.h { return true }
+    }
+    false
+}
+
+/// What the drawing of a window leaves for the loop, and for a test.
+struct Notes {
+    grips: Vec<Grip> = []
+    /// Elements whose place the next drawing needs.
+    wants: Vec<Want> = []
+    /// The menus and dialogs that show, and the control in each that gets the keyboard first.
+    fronts: Vec<Shown> = []
+    /// Only for tests: every control and every text.
+    testing: bool = false
+    controls: Vec<Control> = []
+    texts: Vec<Text> = []
+}
+@derive(Copy) struct Want { window: u64, id: ui.Id }
+@derive(Copy) struct Shown { window: u64, id: ui.Id, first: Option<ui.Id> }
+struct Control { window: u64, id: ui.Id, name: str, field: bool }
+struct Text { window: u64, text: str }
+
+fn Notes.clear(mut n: Notes, window: u64) {
+    n.grips.retain { g => g.window != window }
+    n.wants.retain { w => w.window != window }
+    n.fronts.retain { f => f.window != window }
+    n.controls.retain { c => c.window != window }
+    n.texts.retain { t => t.window != window }
+}
+
+/// The chosen line of a select gets the keyboard before the others.
+@derive(Copy, Eq) enum Use { Press, Field, Chosen }
+
+fn Notes.control(mut n: Notes, spot: Spot, id: ui.Id, name: str, how: Use) {
+    if n.testing { n.controls.push(Control { window: spot.window, id, name: name.clone(), field: how == .Field }) }
+    if spot.front is .Some(i) && (how == .Chosen || n.fronts[i].first is .None) { n.fronts[i] = Shown { first: .Some(id), ..n.fronts[i] } }
+}
+
+fn Notes.text(mut n: Notes, spot: Spot, text: str) {
+    if n.testing && text.len() > 0 { n.texts.push(Text { window: spot.window, text: text.clone() }) }
+}

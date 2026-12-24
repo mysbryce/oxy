@@ -10,111 +10,213 @@ struct Spot {
     name: str = ""
     /// The control that a click on that `label` belongs to.
     owner: Option<ui.Id> = Option.None
+    /// It opens the menu that belongs to it.
+    opens: bool = false
+    /// The `details` around a `summary`, and whether it is open.
+    fold: Option<ui.Id> = Option.None
+    unfolded: bool = false
+    /// It is the box of a menu or dialog in front, and not only the place where a dialog was written.
+    shows: bool = false
+    /// The menu or dialog that it is in, as a position in `Notes.fronts`.
+    front: Option<u64> = Option.None
+    /// The id of the element around the lines of a menu.
+    scope: Option<ui.Id> = Option.None
+    /// It is a line of a menu: the arrow keys go to the next one, and a click closes the menu.
+    in_menu: bool = false
+    /// The least width, which the list of a select gets from the select.
+    least: f32 = 0.0
+    /// The select that it is an option of.
+    select: Option<u64> = Option.None
+    /// The nearest element around it with an `onChange`, which gets the `value` of what somebody clicks.
+    group: Option<u64> = Option.None
 }
 
 /// A place where the mouse moves a window without a title bar, or a control in front of one.
 @derive(Copy) struct Grip { window: u64, id: ui.Id, moves: bool }
 
-fn show<Msg: std.Clone>(move e: Element<Msg>, sheet: oxy.style.Sheet, window: u64, mut grips: Vec<Grip>, mut v: ui.View<Msg>) {
-    grips.retain { g => g.window != window }
+fn show<Msg: std.Clone>(move e: Element<Msg>, sheet: oxy.style.Sheet, window: u64, m: Memory, mut notes: Notes, mut v: ui.View<Event<Msg>>) {
+    notes.clear(window)
     let body: Element<Msg> = element(.Body, "", Props {}, [move e])
-    let path: Vec<u64> = [0]
-    show_at(body, sheet, mut path, Look {}, Spot { window }, mut grips, mut v)
+    let fronts: Vec<Front> = []
+    v.stack("window$window", ui.Box.fill()) { mut v =>
+        let path: Vec<u64> = [0]
+        show_at(body, sheet, m, mut path, Look {}, Spot { window }, mut notes, mut fronts, mut v)
+        // A menu can open another one, so the list can grow here.
+        let i: u64 = 0
+        while i < fronts.len() {
+            let f = fronts[i].clone()
+            show_front(body, sheet, m, f, i, window, mut notes, mut fronts, mut v)
+            i = i + 1
+        }
+    }
 }
 
-fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Vec<u64>, parent: Look, spot: Spot, mut grips: Vec<Grip>, mut v: ui.View<Msg>) {
+fn key_of(p: Props, place: u64) -> str { if p.key.len() > 0 { p.key.clone() } else { "$place" } }
+
+/// A control with something in front of its words: they are for the screen reader then, and the face is a drawing.
+fn has_face<Msg>(e: Element<Msg>, ix: u64) -> bool { e.nodes[ix].props.ariaLabel.len() > 0 || e.nodes[ix].size > 1 }
+
+fn is_toggle(n: Node) -> bool { n.tag == .Input && (n.props.type == "checkbox" || n.props.type == "radio") }
+
+/// What a click on the element sends. `id` is that of its control.
+fn event<Msg: std.Clone>(e: Element<Msg>, ix: u64, id: ui.Id, spot: Spot) -> Option<Event<Msg>> {
+    let n = e.nodes[ix]
+    // The `msg` of a dialog is for closing it, and not for a click in it.
+    if n.props.disabled || n.tag == .Dialog { return .None }
+    if spot.opens { return .Some(Event.Open(id)) }
+    let sent: Option<Msg> = if n.msg is .Some(m) { .Some(e.msgs[m].clone()) }
+        else if !is_toggle(n) && n.tag != .Button && n.tag != .A && n.tag != .Option { .None }
+        else if n.change is .Some(c) { .Some(change(e, c, value_of(n))) }
+        else if spot.group is .Some(g) && value_of(n).len() > 0 && e.nodes[g].change is .Some(c) { .Some(change(e, c, value_of(n))) } else { .None }
+    match move sent { .Some(msg) => .Some(if spot.in_menu || n.tag == .Option || n.props.role == "option" { Event.Pick(move msg) } else { Event.App(move msg) }), .None => .None }
+}
+
+fn change<Msg>(e: Element<Msg>, c: u64, value: str) -> Msg {
+    let f = e.changes[c]
+    f(value.clone())
+}
+
+fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, mut path: Vec<u64>, parent: Look, spot: Spot, mut notes: Notes, mut fronts: Vec<Front>, mut v: ui.View<Event<Msg>>) {
     let ix = path[path.len() - 1]
     let tag = e.nodes[ix].tag
     let p = e.nodes[ix].props
     let text = e.nodes[ix].text
+    if tag == .Popover {
+        show_opener(e, sheet, m, mut path, parent, spot, mut notes, mut fronts, mut v)
+        return
+    }
+    let key = key_of(p, spot.place)
+    let id = v.scope_id().child(key)
+    if tag == .Dialog && !spot.shows {
+        if p.open { fronts.push(Front { path: path.clone(), parent: parent.clone(), anchor: id, kind: .Dialog }) }
+        return
+    }
     let l = look(e, sheet, path, parent)
     if tag == .Canvas { // as large as on the web, when nobody says how large
         l.width = .Some(l.width ?? 300.0)
         l.height = .Some(l.height ?? 150.0)
     }
-    let key = if p.key.len() > 0 { p.key.clone() } else { "${spot.place}" }
-    let checkbox = tag == .Input && p.type == "checkbox"
-    let control = tag == .Input || e.nodes[ix].msg is .Some(_)
-    if l.grip is .Some(grip) { grips.push(Grip { window: spot.window, id: v.scope_id().child(key), moves: grip == .Drag }) }
-    else if control { grips.push(Grip { window: spot.window, id: v.scope_id().child(key), moves: false }) }
-    let hugs = tag == .Button || tag == .Span || (spot.in_row && tag != .Input)
-    let w: ui.Sizing = if l.width is .Some(n) { ui.Sizing.fixed(n) } else if hugs && !(spot.in_row && l.flexGrow > 0.0) { .Hug } else { .Fill }
-    let h: ui.Sizing = if l.height is .Some(n) { ui.Sizing.fixed(n) } else if tag == .Body || (!spot.in_row && l.flexGrow > 0.0) { .Fill } else { .Hug }
-    let style = v.style(paint(l))
-    let box = ui.Box { style, w, h, gap: l.gap, align: l.align, justify: l.justify }
+    let control = tag == .Input || tag == .Select || tag == .Summary || spot.opens || e.nodes[ix].msg is .Some(_)
+    if l.grip is .Some(grip) { notes.grips.push(Grip { window: spot.window, id, moves: grip == .Drag }) }
+    else if control { notes.grips.push(Grip { window: spot.window, id, moves: false }) }
+    let grows = l.flexGrow > 0.0
+    if tag == .Hr && spot.in_row { // between things in a row, the line goes down
+        let thick = l.height
+        l.height = .Some(l.width ?? 20.0)
+        l.width = thick
+    }
+    if tag == .Dialog && (p.side == "top" || p.side == "bottom") { l.width = .Some(oxy.style.FULL) }
+    let hugs = tag == .Button || tag == .Span || tag == .A || tag == .Kbd || tag == .Code || tag == .I || (spot.in_row && tag != .Input && tag != .Select && tag != .Progress && tag != .Td && tag != .Th)
+    let w: ui.Sizing = if l.width is .Some(n) { sizing(n) } else if hugs && !(spot.in_row && grows) { .Hug } else { .Fill }
+    let tall = tag == .Body || (!spot.in_row && grows) || (tag == .Dialog && (p.side == "left" || p.side == "right"))
+    let h: ui.Sizing = if l.height is .Some(n) { sizing(n) } else if tall { .Fill } else { .Hug }
+    // Otherwise a click on an empty part of a menu goes through it, and closes it.
+    let style = v.style(ui.Style { overlay: spot.shows, blocks_input: spot.shows, ..paint(l) })
+    let box = ui.Box { style, w, h, gap: l.gap, align: l.align, justify: l.justify, min_w: std.f32.max(l.minWidth, spot.least), max_w: l.maxWidth, min_h: l.minHeight, max_h: l.maxHeight }
+    if p.title.len() > 0 && v.hover_within(id) { fronts.push(Front { path: path.clone(), parent: parent.clone(), anchor: id, kind: .Tip }) }
 
-    if checkbox {
+    if is_toggle(e.nodes[ix]) {
         // Inside a label, the label is the control and this is only its picture.
         if spot.owner is .Some(owner) { v.stack(key, ui.Box { w, h }) { mut v => mark(p, l, owner, mut v) } }
-        else { v.stack(key, ui.Box { w, h }) { mut v => mark(p, l, press(e, ix, p.ariaLabel, mut v), mut v) } }
+        else { v.stack(key, ui.Box { w, h }) { mut v => mark(p, l, press(e, ix, p.ariaLabel, spot, mut notes, mut v), mut v) } }
+        return
+    }
+    if tag == .Input && p.type == "range" {
+        slider(e, ix, key, spot, l, ui.Box { w, h }, mut notes, mut v)
         return
     }
     if tag == .Input {
-        text_field(e, ix, key, spot.name, l, ui.Box { style, w, h }, mut v)
+        text_field(e, ix, key, spot, l, ui.Box { style, w, h }, mut notes, mut v)
         return
     }
-    if tag == .Button && e.nodes[ix].msg is .Some(m) {
-        if p.ariaLabel.len() > 0 { v.stack(key, ui.Box { w, h }) { mut v => named_button(p.ariaLabel, text, l, w, h, e.msgs[m].clone(), mut v) } }
-        else { v.button_box(key, text, w, h, style, e.msgs[m].clone()) }
+    if tag == .Progress {
+        progress(p, key, l, ui.Box { style, w, h }, mut v)
         return
     }
-    if tag == .H1 || tag == .H2 || tag == .H3 || tag == .P || tag == .Span || tag == .Button {
-        v.text_box(key, text, w, h, style)
-        if e.nodes[ix].msg is .Some(m) { v.on_click(e.msgs[m].clone()) }
+    if tag == .I {
+        symbol(key, text, l, mut v)
+        return
+    }
+    if tag == .Select {
+        choice(e, ix, key, spot, l, ui.Box { style, w, h }, mut notes, mut v)
+        if m.open.contains(id.child("control")) { path.push(ix + 1); fronts.push(Front { path: path.clone(), parent: l.clone(), anchor: id.child("control"), kind: .Menu, select: .Some(ix) }); let _ = path.pop() ?? 0 }
+        return
+    }
+    if tag == .Option || tag == .Summary || ((tag == .Button || tag == .A) && (p.disabled || event(e, ix, id, spot) is .Some(_))) {
+        show_button(e, sheet, m, mut path, key, l, spot, box, mut notes, mut fronts, mut v)
+        return
+    }
+    if e.nodes[ix].size == 1 && (text.len() > 0 || tag == .P || tag == .Span) {
+        notes.text(spot, text)
+        let sends = event(e, ix, id, spot)
+        if sends is .Some(_) { notes.control(spot, id, text, .Press) }
+        text_box(key, text, l, box, sends, mut v)
         return
     }
 
     let name = if tag == .Label { words(e, ix) } else { spot.name.clone() }
-    let below = Spot { window: spot.window, in_row: l.direction == .Row, name: move name, owner: spot.owner }
+    let below = Spot { in_row: l.direction == .Row, name: move name, opens: false, fold: .None, shows: false, place: 0, least: 0.0, ..spot.clone() }
     if tag == .Label && spot.owner is .None && toggle_in(e, ix) is .Some(input) {
         v.stack(key, ui.Box { w, h }) { mut v =>
-            let inside = Spot { owner: .Some(press(e, input, below.name, mut v)), name: below.name.clone(), ..below }
+            let inside = Spot { owner: .Some(press(e, input, below.name, spot, mut notes, mut v)), ..below.clone() }
             v.row("face", box) { mut v =>
                 v.decorative()
-                show_kids(e, sheet, mut path, l, inside, mut grips, mut v)
+                show_kids(e, sheet, m, mut path, l, inside, mut notes, mut fronts, mut v)
             }
         }
         return
     }
-    if l.overflow == .Auto { v.scroll(key, box) { mut v => show_kids(e, sheet, mut path, l, below, mut grips, mut v) } }
-    else if l.direction == .Row { v.row(key, box) { mut v => drawing(e, ix, l, mut v); clickable(e, ix, mut v); show_kids(e, sheet, mut path, l, below, mut grips, mut v) } }
-    else { v.col(key, box) { mut v => drawing(e, ix, l, mut v); clickable(e, ix, mut v); show_kids(e, sheet, mut path, l, below, mut grips, mut v) } }
+    if e.nodes[ix].change is .Some(_) { below = Spot { group: .Some(ix), ..below.clone() } }
+    if tag == .Details { below = Spot { fold: .Some(id), unfolded: m.is_open(id, p), ..below.clone() } }
+    if l.overflow == .Auto { v.scroll(key, box) { mut v => show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
+    else if l.direction == .Row { v.row(key, box) { mut v => drawing(e, ix, l, mut v); clickable(e, ix, id, spot, mut notes, mut v); show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
+    else { v.col(key, box) { mut v => if tag == .Dialog && p.role != "status" { v.describe_dialog() }; drawing(e, ix, l, mut v); clickable(e, ix, id, spot, mut notes, mut v); show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
 }
 
-fn show_kids<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Vec<u64>, parent: Look, spot: Spot, mut grips: Vec<Grip>, mut v: ui.View<Msg>) {
+fn sizing(n: f32) -> ui.Sizing { if n == oxy.style.FULL { .Fill } else { ui.Sizing.fixed(n) } }
+
+/// `ui` draws no background behind a text, so such a text is in a box of its own.
+fn text_box<Msg: std.Clone>(key: str, text: str, l: Look, box: ui.Box, sends: Option<Event<Msg>>, mut v: ui.View<Event<Msg>>) {
+    if l.background.normal is .None && l.borderWidth == 0.0 {
+        v.text_box(key, text, box.w, box.h, box.style)
+        if sends is .Some(sent) { v.on_click(sent.clone()) }
+        return
+    }
+    v.col(key, ui.Box { justify: .Center, ..box }) { mut v =>
+        if sends is .Some(sent) { v.on_click(sent.clone()) }
+        let words = v.style(ui.Style { font: font(l), color: color(l.color.normal), hover_color: color(l.color.hover), text_align: .Some(l.textAlign) })
+        v.text_box("text", text, if box.w is .Hug { .Hug } else { .Fill }, .Hug, words)
+    }
+}
+
+fn show_kids<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, mut path: Vec<u64>, parent: Look, spot: Spot, mut notes: Notes, mut fronts: Vec<Front>, mut v: ui.View<Event<Msg>>) {
     let ix = path[path.len() - 1]
     let at = ix + 1
     let place: u64 = 0
     while at < ix + e.nodes[ix].size {
+        // Of a closed `details`, only the first child shows.
+        if place > 0 && spot.fold is .Some(_) && !spot.unfolded { return }
         path.push(at)
-        show_at(e, sheet, mut path, parent, Spot { place, name: spot.name.clone(), ..spot }, mut grips, mut v)
+        show_at(e, sheet, m, mut path, parent, Spot { place, ..spot.clone() }, mut notes, mut fronts, mut v)
         let _ = path.pop() ?? 0
         at = at + e.nodes[at].size
         place = place + 1
     }
 }
 
-/// A button that a screen reader calls `name`. `ui` reads out a button's text, so that text is `name`, unseen, with `text` over it.
-fn named_button<Msg: std.Clone>(name: str, text: str, l: Look, w: ui.Sizing, h: ui.Sizing, move msg: Msg, mut v: ui.View<Msg>) {
-    let none: Option<ui.Color> = .Some(ui.Color.clear())
-    let unseen = v.style(ui.Style { color: none, hover_color: none, pressed_color: none, ..paint(l) })
-    v.button_box("control", name, .Fill, .Fill, unseen, move msg)
-    v.stack("face", ui.Box { w, h }) { mut v =>
-        v.decorative()
-        v.text_box("text", text, w, h, v.style(ui.Style { pad: l.padding, font: font(l), color: color(l.color.normal) }))
+fn clickable<Msg: std.Clone>(e: Element<Msg>, ix: u64, id: ui.Id, spot: Spot, mut notes: Notes, mut v: ui.View<Event<Msg>>) {
+    if event(e, ix, id, spot) is .Some(sends) {
+        v.on_click(move sends)
+        notes.control(spot, id, words(e, ix), .Press)
     }
 }
 
-fn clickable<Msg: std.Clone>(e: Element<Msg>, ix: u64, mut v: ui.View<Msg>) {
-    if e.nodes[ix].msg is .Some(m) { v.on_click(e.msgs[m].clone()) }
-}
-
-/// All the text inside the element at `ix`.
+/// All the text inside the element at `ix`, without symbols and keys.
 fn words<Msg>(e: Element<Msg>, ix: u64) -> str {
-    let out = ""
+    let out = e.nodes[ix].text.clone()
     for at in ix + 1..ix + e.nodes[ix].size {
         let text = e.nodes[at].text
-        if text.len() == 0 { continue }
+        if text.len() == 0 || e.nodes[at].tag == .I || e.nodes[at].tag == .Kbd { continue }
         if out.len() > 0 { out.push(" ") }
         out.push(text)
     }

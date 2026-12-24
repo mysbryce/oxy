@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: task 25.** Done: tasks 1 to 7, and 10 to 24. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
+**Now: task 26.** Done: tasks 1 to 7, and 10 to 25. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.
@@ -104,7 +104,7 @@ Work from top to bottom. Finish one task before starting the next.
     Code draws both, in the approved colors. They are at the top of the README, on the website and on new apps.
 
 25. **Add many native components.**
-    Think of shadcn/ui and Radix: dialogs, menus, tabs, selects, sliders, tables, dates, toasts and more. Each one works with the keyboard and a screen reader, and looks good without any work. A developer can restyle it, or copy its code into the app and change it.
+    Think of shadcn/ui and Radix: dialogs, menus, tabs, selects, sliders, tables, dates, toasts and more. Each one works with the keyboard and a screen reader, and looks good without any work. A developer can restyle it, or make other components from the same elements.
     Webview apps get none of this, because their developers choose their own components.
     Done when an example shows every one, and tests use them on Windows and Linux.
 

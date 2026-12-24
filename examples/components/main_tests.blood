@@ -1,0 +1,45 @@
+namespace components
+
+test "buttons, toggles and a menu send what they stand for" {
+    provide { oxy.native.Host } {
+        oxy.native.check(WINDOW, State {}, update, view, [
+            .Click("Outline"), .See("The last one was: Outline"),
+            .Click("Settings"), .See("The last one was: Settings"),
+            .Gone("New"), .Click("File"), .See("New"), .Click("Open"), .See("The last one was: Open"), .Gone("Delete")
+        ], STYLE)?
+    }
+}
+
+test "every kind of field changes the state" {
+    provide { oxy.native.Host } {
+        oxy.native.check(WINDOW, State { page: "forms" }, update, view, [
+            .Type("Name", "A name with too many letters"), .See("At most 20 letters"),
+            .Click("Country"), .See("Brazil"), .Click("Japan"), .Gone("Brazil"), .See("Japan"),
+            .Click("Choose"), .Type("Search", "NOTO"), .See("Noto Sans"), .Gone("Roboto"), .Click("Noto Sans"), .Gone("Search"), .See("Noto Sans"),
+            .Click("Choose a day"), .See("December 2026"), .Click("2027-01"), .See("January 2027"), .Click("31"), .See("2027-01-31"), .Gone("January"),
+            .Click("Volume"), .See("Volume: 50")
+        ], STYLE)?
+    }
+}
+
+test "tabs, pages and details show what belongs to them" {
+    provide { oxy.native.Host } {
+        oxy.native.check(WINDOW, State { page: "content" }, update, view, [
+            .See("Ada Lovelace"), .Click("Files"), .Gone("Ada Lovelace"), .See("notes-1.txt"),
+            .Click(">"), .See("notes-2.txt"), .Click("3"), .See("No files"),
+            .Click("Help"), .Gone("Yes."), .Click("Can I change how it looks?"), .See("Write a rule"),
+            .Click("Does it work with the keyboard?"), .See("Tab goes to the next control"), .Gone("Write a rule"),
+            .Click("Home"), .See("The last one was")
+        ], STYLE)?
+    }
+}
+
+test "dialogs, a popover and a message come and go" {
+    provide { oxy.native.Host } {
+        oxy.native.check(WINDOW, State { page: "windows" }, update, view, [
+            .Click("Dialog"), .See("Otherwise they are lost."), .Click("Save"), .Gone("Otherwise"), .See("Message 1"), .Gone("Message 1"),
+            .Click("Popover"), .See("Any elements"),
+            .Click("Search"), .Gone("Any elements"), .Click("Search"), .Type("Search", "zebra"), .See("Nothing found"), .Type("Search", "FORM"), .Gone("Nothing found"), .Click("Forms"), .See("Other people see it.")
+        ], STYLE)?
+    }
+}

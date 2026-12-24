@@ -1,0 +1,79 @@
+namespace oxy.native
+
+/// A `button`, a link, the `summary` of a `details`, or an `option` of a select.
+fn show_button<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, mut path: Vec<u64>, key: str, l: Look, spot: Spot, box: ui.Box, mut notes: Notes, mut fronts: Vec<Front>, mut v: ui.View<Event<Msg>>) {
+    let ix = path[path.len() - 1]
+    let n = e.nodes[ix]
+    let faced = has_face(e, ix) || n.tag == .Summary
+    let id = if faced { v.scope_id().child(key).child("control") } else { v.scope_id().child(key) }
+    let name = if n.props.ariaLabel.len() > 0 { n.props.ariaLabel.clone() } else { words(e, ix) }
+    let chosen = n.props.checked || spot.select is .Some(s) && e.nodes[s].props.value == value_of(n)
+    let sends: Option<Event<Msg>> = if n.tag == .Summary { if spot.fold is .Some(fold) { .Some(Event.Turn { id: fold, name: e.nodes[path[path.len() - 2]].props.name.clone() }) } else { .None } }
+        else if spot.select is .Some(s) && !n.props.disabled { if e.nodes[s].change is .Some(c) { .Some(Event.Pick(change(e, c, value_of(n)))) } else { .None } }
+        else { event(e, ix, id, spot) }
+    if n.text.len() > 0 { notes.text(spot, n.text) }
+    if !faced {
+        press_button(key, name, l, box, sends, neighbors(e, path, id, spot), mut v)
+        if chosen { v.describe(ui.SELECTABLE | ui.SELECTED, "") }
+        if sends is .Some(_) { notes.control(spot, id, name, if chosen { .Chosen } else { .Press }) }
+        return
+    }
+    if sends is .Some(_) { notes.control(spot, id, name, if chosen { .Chosen } else { .Press }) }
+    v.stack(key, ui.Box { w: box.w, h: box.h }) { mut v =>
+        // `ui` reads out a button's text, so the name is that text, unseen, and the face goes over it.
+        let none: Option<ui.Color> = .Some(ui.Color.clear())
+        let unseen = v.style(ui.Style { color: none, hover_color: none, pressed_color: none, ..paint(l) })
+        press_button("control", name, l, ui.Box { style: unseen, w: .Fill, h: .Fill }, sends, neighbors(e, path, id, spot), mut v)
+        if n.tag == .Summary && spot.unfolded { v.describe(ui.EXPANDED, "") }
+        if chosen { v.describe(ui.SELECTABLE | ui.SELECTED, "") }
+        let face = v.style(ui.Style { pad: l.padding, font: font(l), color: color(l.color.normal), opacity: l.opacity, text_align: .Some(l.textAlign) })
+        v.row("face", ui.Box { style: face, w: box.w, h: box.h, gap: l.gap, align: l.align, justify: l.justify }) { mut v =>
+            v.decorative()
+            if n.text.len() > 0 { v.text_box("text", n.text, if n.tag == .Summary { .Fill } else { .Hug }, .Hug, v.style(ui.Style { font: font(l), color: color(l.color.normal) })) }
+            show_kids(e, sheet, m, mut path, l, Spot { in_row: true, fold: .None, opens: false, in_menu: false, place: 0, ..spot.clone() }, mut notes, mut fronts, mut v)
+            if n.tag == .Summary { v.system_symbol("arrow", if spot.unfolded { "chevron.up" } else { "chevron.down" }, 14.0, 11.0, 1, .Color { color: color(l.color.normal) ?? ui.Color.clear() }) }
+        }
+    }
+}
+
+/// A button that sends nothing is only a text, which nobody can press.
+fn press_button<Msg: std.Clone>(key: str, name: str, l: Look, box: ui.Box, sends: Option<Event<Msg>>, near: Vec<Near>, mut v: ui.View<Event<Msg>>) {
+    if sends is .Some(sent) {
+        v.button_box(key, name, box.w, box.h, box.style, sent.clone())
+        for n in near { v.on_key(n.key, ui.Mods {}, Event.Focus(n.id)) }
+    } else {
+        text_box(key, name, l, box, .None, mut v)
+        v.describe(ui.DISABLED, "")
+    }
+}
+
+/// Where an arrow key goes from a line of a menu.
+@derive(Copy) struct Near { key: ui.KeyIn, id: ui.Id }
+
+fn neighbors<Msg>(e: Element<Msg>, path: Vec<u64>, id: ui.Id, spot: Spot) -> Vec<Near> {
+    if !spot.in_menu || path.len() < 2 || spot.scope is .None { return [] }
+    let menu = path[path.len() - 2]
+    let lines: Vec<ui.Id> = []
+    let at = menu + 1
+    let place: u64 = 0
+    while at < menu + e.nodes[menu].size {
+        let n = e.nodes[at]
+        if (n.tag == .Button || n.tag == .Option) && !n.props.disabled {
+            let line = (spot.scope ?? id).child(key_of(n.props, place))
+            lines.push(if has_face(e, at) { line.child("control") } else { line })
+        }
+        at = at + n.size
+        place = place + 1
+    }
+    let Some(mine) = lines.find_index({ line => line == id }) else { return [] }
+    let last = lines.len() - 1
+    [
+        Near { key: .Down, id: lines[if mine == last { 0 } else { mine + 1 }] }
+        Near { key: .Up, id: lines[if mine == 0 { last } else { mine - 1 }] }
+        Near { key: .Home, id: lines[0] }
+        Near { key: .End, id: lines[last] }
+    ]
+}
+
+/// What a control stands for: its `value`, or its text.
+fn value_of(n: Node) -> str { if n.props.value.len() > 0 || n.tag != .Option { n.props.value.clone() } else { n.text.clone() } }

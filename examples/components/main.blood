@@ -1,0 +1,72 @@
+/// Every component of the native front end. Run it with `blood run components.main`.
+namespace components
+
+const WINDOW: oxy.Window = oxy.Window { id: "oxy-components-example", title: "Oxy components", width: 860.0, height: 620.0 }
+
+@derive(std.Json) pub enum Msg {
+    Page(str), Menu(str), Bold, Align(str)
+    Name(str), Size(str), Volume(str), Country(str), Font(str), FontQuery(str), Day(str), Month(str), Sync
+    Tab(str), Table(str)
+    Dialog(bool), Drawer(bool), Search(bool), Query(str), Save, Forget
+}
+
+/// `toasts` is how many messages show.
+pub struct State {
+    page: str = "actions", said: str = "Nothing yet", bold: bool = false, align: str = "left"
+    name: str = "", size: str = "medium", volume: str = "40", country: str = "", font: str = "", font_query: str = "", day: str = "", month: str = "2026-12", sync: bool = true
+    tab: str = "account", table: str = "1"
+    dialog: bool = false, drawer: bool = false, search: bool = false, query: str = "", toasts: u64 = 0
+}
+
+pub fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys } {
+    match move msg {
+        .Page(id) => { s.page = move id; s.search = false }
+        .Menu(name) => s.said = move name
+        .Bold => s.bold = !s.bold
+        .Align(side) => s.align = move side
+        .Name(name) => s.name = move name
+        .Size(size) => s.size = move size
+        .Volume(volume) => s.volume = move volume
+        .Country(id) => s.country = move id
+        .Font(id) => s.font = move id
+        .FontQuery(text) => s.font_query = move text
+        .Day(day) => s.day = move day
+        .Month(month) => s.month = move month
+        .Sync => s.sync = !s.sync
+        .Tab(id) => s.tab = move id
+        .Table(page) => s.table = move page
+        .Dialog(open) => s.dialog = open
+        .Drawer(open) => s.drawer = open
+        .Search(open) => { s.search = open; s.query = "" }
+        .Query(text) => s.query = move text
+        .Save => {
+            s.dialog = false
+            s.toasts = s.toasts + 1
+            oxy.send_after(4000, Msg.Forget)
+        }
+        .Forget => if s.toasts > 0 { s.toasts = s.toasts - 1 }
+    }
+}
+
+pub fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    o.div(.{ className: "app" }, [
+        o.sidebar(.{ value: s.page.clone() }, [
+            o.sidebar_item("actions", "Actions", "play.fill"),
+            o.sidebar_item("forms", "Forms", "doc.text"),
+            o.sidebar_item("content", "Content", "folder.fill"),
+            o.sidebar_item("windows", "In front", "star.fill"),
+        ]).onChange(Msg.Page),
+        o.div(.{ className: "page", key: s.page.clone() }, [
+            match s.page {
+                "forms" => forms(s, o)
+                "content" => content(s, o)
+                "windows" => windows(s, o)
+                _ => actions(s, o)
+            },
+        ]),
+    ])
+}
+
+pub fn main() fails { oxy.Error } {
+    provide { oxy.native.Host } { oxy.native.run(WINDOW, State {}, update, view, STYLE)? }
+}

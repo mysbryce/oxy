@@ -62,12 +62,13 @@ static DWORD old_app(void) {
 
 bool oxy_installer_is_update(void) { return old_app() != 0; }
 
-// Windows cannot replace a program that runs.
-static void wait_for_old_app(void) {
+// Windows cannot replace a program that runs. False when it still runs after a minute.
+static bool wait_for_old_app(void) {
     HANDLE app = old_app() ? OpenProcess(SYNCHRONIZE, FALSE, old_app()) : NULL;
-    if (!app) return;
-    WaitForSingleObject(app, 60000);
+    if (!app) return true;
+    DWORD ended = WaitForSingleObject(app, 60000);
     CloseHandle(app);
+    return ended == WAIT_OBJECT_0;
 }
 
 static DWORD WINAPI install(void *unused) {
@@ -77,7 +78,7 @@ static DWORD WINAPI install(void *unused) {
         for (int i = 4; i < 100; i += 4) send_percent(i), Sleep(40);
         return oxy_window_send("\"Done\""), 0;
     }
-    wait_for_old_app();
+    if (!wait_for_old_app()) return send_failure(ERROR_TIMEOUT), 0;
     MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
     MsiSetExternalUIRecord(on_message, INSTALLLOGMODE_PROGRESS | INSTALLLOGMODE_ERROR | INSTALLLOGMODE_FATALEXIT, NULL, NULL);
     UINT code = MsiInstallProductW(path, L"REBOOT=ReallySuppress");

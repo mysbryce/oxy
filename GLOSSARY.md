@@ -10,7 +10,7 @@ Words we use in Oxy's code and docs. Use the same word for the same thing everyw
 - **Webview front end:** a front end made of HTML, CSS and JavaScript and shown in a webview.
 - **State:** the data an app shows. Only `update` changes it.
 - **Message:** what a person did, such as `Add`. Each one goes to `update`.
-- **Component:** a ready-made piece of native interface, such as a button or a switch.
+- **Component:** a ready-made piece of native interface, such as a card, tabs or a date picker. It is made of elements.
 - **Element:** one piece of the tree that a native `view` returns, such as `o.button("Add")`.
 - **The app's own window:** the window that `run` opens. The app ends when it closes. `oxy.open_window` opens the others.
 - **Link:** what `oxy dev` and `oxy build` do before they build: they write the app's style files, or the address of its page, into `linked.blood`.

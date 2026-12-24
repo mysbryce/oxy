@@ -1,0 +1,38 @@
+namespace oxy.native
+
+/// A word or a number, such as the state of something. `variant`: `"secondary"`, `"outline"` or `"danger"`.
+pub fn Build.badge<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.Span, text, styled(move props, "oxy-badge"), []) }
+
+/// Something that people should read before they go on. `variant: "danger"` is for what went wrong.
+pub fn Build.alert<Msg>(o: Build<Msg>, title: str, text: str, move props: Props = Props {}) -> Element<Msg> {
+    let icon = if props.variant == "danger" { "exclamationmark.triangle" } else { "info.circle" }
+    element(.Div, "", styled(move props, "oxy-alert"), [o.i(icon), o.two_lines(title, text)])
+}
+
+/// The first letters of a name, in a circle.
+pub fn Build.avatar<Msg>(_o: Build<Msg>, letters: str, move props: Props = Props {}) -> Element<Msg> { element(.Span, letters, styled(move props, "oxy-avatar"), []) }
+
+/// Keeps the place of something that is still loading. Give it that thing's `width` and `height`.
+pub fn Build.skeleton<Msg>(_o: Build<Msg>, move props: Props = Props {}) -> Element<Msg> { element(.Div, "", styled(move props, "oxy-skeleton"), []) }
+
+pub fn Build.spinner<Msg>(_o: Build<Msg>, move props: Props = Props {}) -> Element<Msg> { element(.I, "spinner", styled(move props, "oxy-spinner"), []) }
+
+/// What a list shows when it has nothing. The children are usually a button that adds the first thing.
+pub fn Build.empty<Msg>(o: Build<Msg>, icon: str, title: str, text: str, move children: Vec<Element<Msg>> = []) -> Element<Msg> {
+    let parts: Vec<Element<Msg>> = [o.i(icon), o.span(title).className("oxy-title"), o.p(text)]
+    for kid in move children { parts.push(move kid) }
+    element(.Div, "", Props { className: "oxy-empty" }, move parts)
+}
+
+/// Short messages in the corner of the window, which leave the rest of it usable. It shows nothing without children.
+/// Take a message out of the state again with `oxy.send_after`.
+pub fn Build.toasts<Msg>(_o: Build<Msg>, move children: Vec<Element<Msg>>) -> Element<Msg> {
+    element(.Dialog, "", Props { className: "oxy-toasts", role: "status", open: children.len() > 0 }, move children)
+}
+pub fn Build.toast<Msg>(o: Build<Msg>, title: str, text: str = "", move props: Props = Props {}) -> Element<Msg> { element(.Div, "", styled(move props, "oxy-toast"), [o.two_lines(title, text)]) }
+
+fn Build.two_lines<Msg>(o: Build<Msg>, title: str, text: str) -> Element<Msg> {
+    let lines: Vec<Element<Msg>> = [o.span(title).className("oxy-title")]
+    if text.len() > 0 { lines.push(o.p(text)) }
+    element(.Div, "", Props { className: "oxy-lines" }, move lines)
+}

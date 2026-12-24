@@ -1,18 +1,22 @@
 namespace oxy.native
 
-/// A text field. `label` is the text of the `label` around it.
-fn text_field<Msg: std.Clone>(e: Element<Msg>, ix: u64, key: str, label: str, l: Look, box: ui.Box, mut v: ui.View<Msg>) {
+/// A text field. Its name is the text of the `label` around it.
+fn text_field<Msg: std.Clone>(e: Element<Msg>, ix: u64, key: str, spot: Spot, l: Look, box: ui.Box, mut notes: Notes, mut v: ui.View<Event<Msg>>) {
     let p = e.nodes[ix].props
+    let label = spot.name
+    notes.text(spot, p.value)
     let name = if p.ariaLabel.len() > 0 { p.ariaLabel } else if label.len() > 0 { label } else { p.placeholder }
     // pkg/ui shows an empty field's name as its placeholder, so an empty field gets the placeholder as its name.
     let shown = if p.value.len() == 0 && p.placeholder.len() > 0 { p.placeholder } else { name }
-    let .Some(c) = e.nodes[ix].change else {
+    let sends: Option<u64> = if p.disabled { .None } else { e.nodes[ix].change }
+    let .Some(c) = sends else {
         v.text_box(key, p.value, box.w, box.h, box.style)
         return
     }
     let change = e.changes[c]
     let ink = color(l.color.normal)
     let faint = v.style(ui.Style { color: if ink is .Some(c) { .Some(c.with_alpha(0.5)) } else { .None }, caret_ink: ink, ..paint(l) })
-    v.field(key, shown, p.value, .{ w: box.w, h: box.h, style: if p.value.len() == 0 { faint } else { box.style }, font: .Some(font(l)) }) { move s => change(move s) }
+    v.field(key, shown, p.value, .{ w: box.w, h: box.h, style: if p.value.len() == 0 { faint } else { box.style }, font: .Some(font(l)) }) { move s => Event.App(change(move s)) }
     if shown != name { v.describe(0, name) }
+    notes.control(spot, v.scope_id().child(key), name, .Field)
 }

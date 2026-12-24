@@ -18,6 +18,7 @@ extern Call *oxy_webview_first_call;
 
 // In `../message.c`: whether a message from `oxy.send` waits. `oxy_webview_next` then returns -2.
 bool oxy_window_has_message(void);
+void oxy_window_add_message(const uint8_t *json, size_t len);
 
 // Adds a call with room for `len` bytes and returns that room, or NULL when there is no memory.
 char *oxy_webview_add_call(void *from, size_t len);
