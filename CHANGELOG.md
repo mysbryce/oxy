@@ -4,10 +4,21 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-24
+
+Not published yet.
+
 ### Added
 
 - `oxy.desktop`: file dialogs (`open_file`, `open_folder`, `save_file`) and notifications (`notify`), for both front ends.
+- `title_bar: false` in `oxy.Window`: an app draws its own title bar. `data-oxy-drag` in a page, or `app-region: drag` in a native app, marks what moves the window, and `oxy.desktop` has `minimize`, `toggle_maximize` and `close`.
+- `transparent: true` in `oxy.Window`: the window shows what is behind it wherever the app draws no background.
+- Native buttons take `ariaLabel`, so that a screen reader can name a button that shows only a symbol.
 - Linux: `oxy.webview` and the `oxy` command work there, with WebKitGTK. Native apps wait for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
+
+### Changed
+
+- A native app's `main` now says `provide { oxy.native.Host }` instead of `provide { ui.WindowHost }`, and its `Dep` on `oxy.native` needs `allow_ffi: true`.
 
 ## 0.2.0 - 2026-12-24
 

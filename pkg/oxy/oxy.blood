@@ -7,6 +7,12 @@ pub struct Window {
     title: str
     width: f32 = 800.0
     height: f32 = 600.0
+    /// `false` hides the system's title bar, so that the app can draw its own. In a web page, `data-oxy-drag` marks the
+    /// element that moves the window. In a native app, `app-region: drag` does. `oxy.desktop` has `minimize`, `toggle_maximize` and `close`.
+    /// A native app on Linux keeps the system's title bar for now.
+    title_bar: bool = true
+    /// Shows what is behind the window wherever the app draws no background.
+    transparent: bool = false
 }
 
 /// Why the window could not open, or had to close.

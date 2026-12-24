@@ -6,6 +6,7 @@ struct Look {
     justify: ui.Justify = .Start
     align: ui.Align = .Start
     overflow: oxy.style.Overflow = .Visible
+    grip: Option<oxy.style.Region> = Option.None
     flexGrow: f32 = 0.0
     gap: f32 = 0.0
     padding: ui.Insets = ui.Insets.all(0.0)
@@ -39,6 +40,7 @@ fn apply(mut look: Look, state: oxy.style.State, d: oxy.style.Decl) {
         .JustifyContent(v) => look.justify = justify(v)
         .AlignItems(v) => look.align = align(v)
         .Overflow(v) => look.overflow = v
+        .AppRegion(v) => look.grip = .Some(v)
         .FlexGrow(n) => look.flexGrow = n
         .Gap(n) => look.gap = n
         .Padding(n) => look.padding = ui.Insets { top: n.top, right: n.right, bottom: n.bottom, left: n.left }
@@ -93,6 +95,7 @@ fn look<Msg>(e: Element<Msg>, sheet: oxy.style.Sheet, path: Vec<u64>, parent: Lo
     set(mut out, "justify-content", p.justifyContent)
     set(mut out, "align-items", p.alignItems)
     set(mut out, "overflow", p.overflow)
+    set(mut out, "app-region", p.appRegion)
     set(mut out, "background", p.background)
     set(mut out, "color", p.color)
     set(mut out, "border-color", p.borderColor)

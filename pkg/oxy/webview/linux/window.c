@@ -18,7 +18,7 @@ static void check_sandbox(void) {
     g_setenv("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS", "1", false);
 }
 
-static int32_t open_window(const char *id, const char *title, const char *page, const char *script, float width, float height) {
+static int32_t open_window(const char *id, const char *title, const char *page, const char *script, float width, float height, bool title_bar, bool transparent) {
     g_set_prgname(id); // the desktop matches the window with the app's icon by this name
     if (!gtk_init_check()) return OXY_FAILED;
     int32_t found = oxy_webview_find_page(page);
@@ -40,15 +40,16 @@ static int32_t open_window(const char *id, const char *title, const char *page, 
     gtk_window_set_title(GTK_WINDOW(app.window), title);
     gtk_window_set_default_size(GTK_WINDOW(app.window), (int)width, (int)height);
     gtk_window_set_child(GTK_WINDOW(app.window), GTK_WIDGET(app.view));
+    oxy_webview_start_frame(title_bar, transparent);
     webkit_web_view_load_uri(app.view, app.address);
     gtk_window_present(GTK_WINDOW(app.window));
     return OXY_OK;
 }
 
 // Shows the window. Always follow with `oxy_webview_close`, also after a failure.
-int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height) {
+int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height, bool title_bar, bool transparent) {
     char *texts[] = {g_strndup((const char *)id, id_len), g_strndup((const char *)title, title_len), g_strndup((const char *)page, page_len), g_strndup((const char *)script, script_len)};
-    int32_t result = open_window(texts[0], texts[1], texts[2], texts[3], width, height);
+    int32_t result = open_window(texts[0], texts[1], texts[2], texts[3], width, height, title_bar, transparent);
     for (size_t i = 0; i < G_N_ELEMENTS(texts); i++) g_free(texts[i]);
     return result;
 }

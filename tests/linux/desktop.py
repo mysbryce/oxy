@@ -2,7 +2,7 @@
 import subprocess
 import time
 
-from driver import build, click, close_app, open_app, press, run as shell, temp, test, wait_for, wait_text, windows, write
+from driver import build, click, close_app, open_app, press, run as shell, temp, test, wait_for, wait_text, windows, words, write
 
 
 def answer(path, title=None):
@@ -11,17 +11,17 @@ def answer(path, title=None):
     name = shell("xdotool", "getwindowname", dialog).strip()
     if title and name != title:
         raise Exception(f"the title is '{name}'")
-    time.sleep(0.5)  # the dialog takes no keys while it opens
-    closed = lambda: len(windows()) == 1
+    wait_for("the dialog to take the keyboard", lambda: shell("xdotool", "getactivewindow").strip() == dialog)
+    time.sleep(0.5)
     if path:
-        write(str(path)), time.sleep(0.5), press("Return")
+        write(str(path)), time.sleep(0.5)
+    for _ in range(4):  # the first Enter can go to GTK's list of matching files
+        press("Return" if path else "Escape")
         try:
-            wait_for("the dialog to close", closed, 2)
-        except Exception:
-            press("Return")  # the first one only closed GTK's list of matching files
-    else:
-        press("Escape")
-    wait_for("the dialog to close", closed)
+            return wait_for("the dialog to close", lambda: len(windows()) == 1, 3)
+        except Exception as error:
+            problem = error
+    raise Exception(f"{problem} after '{path or 'Escape'}', and it shows '{' '.join(word for word, _, _ in words())}'")
 
 
 def run():

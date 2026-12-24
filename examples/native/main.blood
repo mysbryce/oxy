@@ -46,5 +46,5 @@ pub fn update(mut s: Settings, move msg: Msg) {
 
 pub fn main() fails { oxy.Error } {
     let window = oxy.Window { id: "oxy-native-example", title: "Oxy", width: 420.0, height: 460.0 }
-    provide { ui.WindowHost } { oxy.native.run(window, Settings {}, update, view, STYLE)? }
+    provide { oxy.native.Host } { oxy.native.run(window, Settings {}, update, view, STYLE)? }
 }

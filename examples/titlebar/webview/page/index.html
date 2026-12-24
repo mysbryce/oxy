@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Title bar</title>
+<style>
+  html { height: 100% }
+  body { margin: 0; height: 100%; display: flex; flex-direction: column; font: 14px system-ui; color: #E6E8EC }
+  header { display: flex; align-items: center; height: 40px; padding-left: 14px; background: #16191E }
+  header span { flex: 1 }
+  header button { width: 46px; height: 100%; border: 0; font: inherit; color: inherit; background: none }
+  header button:hover { background: #23272E }
+  main { flex: 1; padding: 20px; background: #0F1114CC }
+  footer { height: 60px }
+</style>
+<header data-oxy-drag>
+  <span>Title bar</span>
+  <button aria-label="Minimize">&#x2013;</button>
+  <button aria-label="Maximize">&#x25A1;</button>
+  <button aria-label="Close">&#x2715;</button>
+</header>
+<main><p>The page draws this title bar. The strip below shows what is behind the window.</p></main>
+<footer></footer>
+<script>
+  for (const button of document.querySelectorAll("button")) button.addEventListener("click", () => oxy.send(button.ariaLabel));
+</script>
+</html>

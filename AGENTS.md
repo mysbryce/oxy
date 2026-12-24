@@ -36,6 +36,8 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **The `oxy` command** writes what it links into `linked.blood`, which Git ignores: `STYLE` for a native app, `PAGE` for a webview app. `oxy.json` marks a webview app and names its page folder and its web tool's commands. When you change the Blood version, also change it in `pkg/oxy/cli/template.blood`.
 - **Front ends are separate packages**, so that a native app never links WebView2. The webview can open one window per program.
 - **Desktop features** are in `oxy.desktop`, a package of its own, so that only apps that use it link it. An app's `update` calls them directly: it says `needs { oxy.desktop.DesktopSys }`, and the app's `main` provides that service. A dialog blocks `update` until the person answers, while C keeps the window alive.
+- **An app's own title bar:** `title_bar: false` in `oxy.Window`. Windows keeps its frame, so shadow, snapping and resizing still work, and only the top part goes. In a page, `data-oxy-drag` marks what moves the window: WebView2 reads it as `app-region`, and on Linux the relay sends the press to GTK. In a native app, `app-region: drag` does it: after each layout, `run` tells `native/win/frame.c` where those elements are. The buttons call `oxy.desktop.minimize`, `toggle_maximize` and `close`.
+- **`transparent: true`** needs a webview, or a native app on Windows. `pkg/ui` gives no way to change its window on Linux, so a native app there also keeps the system's title bar.
 - **Windows notifications** need an app that Windows knows by name, so `notify` writes the window's title under `HKCU\Software\Classes\AppUserModelId\<id>`. An uninstaller has to remove that key.
 - **Bridge:** with `run`, the page uses `oxy.onState(fn)` and `oxy.send(msg)`, and can only send messages that the app's enum has. With `serve`, it uses `await oxy.call(name, args)`, and the names in the closure's `match` are the only functions it can reach. Blood pulls calls from a queue in C (`oxy_webview_next`), so apps have no callbacks to approve. Keep it that way.
 - **Bridge security:** a call is accepted, and a reply sent, only when the top page has the same scheme, host and port as the app's own page (on Windows `is_own_site`, on Linux the relay in `linux/bridge.c`). Other websites and foreign frames get nothing. A page on another computer must use `https`. `tests/windows.ps1` and `tests/linux.py` attack every way in; run them after any change to `pkg/oxy/webview/`.
@@ -46,6 +48,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - `tests/linux.py`: the same for Linux, on a virtual screen. It reads the windows from pictures, because `pkg/ui` has no accessibility on Linux yet. `tests/linux/own_ui.sh` works around blood#229 for CI: it copies the downloaded `ui` into the workspace, where Blood accepts it. It changes the manifests, so do not run it in a folder with work in it. Delete it when Blood is fixed.
 - `examples/counter`: one app in both front ends. `app/` is shared, and `native/` and `webview/` are separate packages because Blood allows one entry point per package.
 - `examples/desktop`: every desktop feature, in one app with both front ends, laid out like `examples/counter`.
+- `examples/titlebar`: an app with its own title bar in a transparent window, laid out like `examples/counter`.
 - `examples/webview`: a local HTML page that calls Blood functions through `serve`.
 - `examples/native`: every native component in one window, with its own style.
 
@@ -59,20 +62,21 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     element/         the tree: tags, props, and the functions that make elements
     look/            Oxy's theme, and which rule wins for an element
     draw/            turns the tree into `pkg/ui` calls, with one file for each kind of control
+    win/, linux/     in C: `frame.c`, the window without the system's title bar
   webview/           package `oxy.webview`
     webview.blood    the API: `run` and `serve`
     call.blood       one call from the page, and its answer
     script.blood     the JavaScript that every page gets
     queue.c          the calls that wait for Blood, for every system
-    win/             Windows, in C: `window.c`, `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call)
-    linux/           Linux, in C: `window.c`, `page.c` (what to show, and the files of a folder), `bridge.c` (who may call)
-  desktop/           package `oxy.desktop`: file dialogs and notifications, for both front ends
+    win/             Windows, in C: `window.c`, `frame.c` (title bar and transparency), `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call)
+    linux/           Linux, in C: `window.c`, `frame.c`, `page.c` (what to show, and the files of a folder), `bridge.c` (who may call)
+  desktop/           package `oxy.desktop`: file dialogs, notifications and the buttons of a title bar, for both front ends
     desktop.blood    the API
     answer.c         the path that a dialog gave, until Blood takes it, for every system
     win/, linux/     one C file for each feature
   cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `run.blood` (`dev` and `build`), `link.blood`, `template.blood` (the files of a new app)
 examples/            one folder for each example app
-tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `native`, `webview`, `bridge`, `desktop`, `cli`)
+tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `native`, `webview`, `bridge`, `desktop`, `titlebar`, `cli`)
 tests/linux.py       the same for Linux, with its files in `tests/linux/`
 ```
 
@@ -150,10 +154,11 @@ Easy to get wrong:
 - **Windows support in Blood is experimental.** The target is `x86_64-pc-windows-msvc`. It needs Clang 16+, `lld-link`, the Visual Studio C++ Build Tools and a Windows SDK. Blood's own docs say `pkg/ui` desktop apps on Windows passed only on an earlier compiler, but `examples/native` works with v0.0.21.
 - **Put WebView2's COM code in C.** Calling a COM vtable from Blood requires `std.Unsafe`, which only `std`, the compiler and local packages declaring `ffi` may hold. Oxy is an external dependency in its users' apps, so it cannot rely on it. Instead, compile C files through `ffi: Ffi { windows: Link { c_sources: [...], libs: [...] } }`, expose flat C functions, and bind them with `extern service`. Blood's `pkg/ui/win/*.c` and `pkg/ui/package.blood` are the working example.
 - **Callbacks from C into Blood** use `@c_fn("symbol")`.
-- **`provide`** is allowed only in a package's own entry `main`, never inside a library, so every app writes `provide { oxy.webview.WebviewSys }` or `provide { ui.WindowHost }` itself.
+- **`provide`** is allowed only in a package's own entry `main`, never inside a library, so every app writes `provide { oxy.webview.WebviewSys }` or `provide { oxy.native.Host }` itself.
 - **A closure cannot change state it captured when that state has a generic type.** Own the loop instead, as `oxy.webview.run` does.
 - **Blood cannot put a file inside a program yet:** `@include_bytes` answers `not_built_yet`. So `oxy build` puts a webview app's page in a folder next to the program, and the app finds it as `app:FOLDER`. Never look for a built app's page in the current folder: a page from there could call the app's functions.
 - **Linux packages:** the webview needs `libwebkitgtk-6.0-dev`. `oxy.desktop` needs GTK 4.10 or newer, which that package brings along; without it, install `libgtk-4-dev`. The native front end needs Clang 19 or newer, a Vulkan driver, `wgpu-native` v29 in `/usr/local`, and the development packages in `.avrea/workflows/ci.yml`. Fedora does not work yet: it keeps two header folders in `/usr/lib64`, which Blood does not allow in `c_flags`.
+- **The title bar tests put the window in front** of everything for a moment, because they read the screen and ask what the mouse would do there. They can fail while a full-screen program runs.
 - **Do not run two builds of this workspace at once.** The newer one cancels the older ("source was superseded").
 - **Apps that use `oxy.native` from Git** also need `grants: [Grant { via: ["oxy.native", "ui.app"], allow_ffi: true }]` and a direct `Dep` on `ui`.
 - **Apps that depend on Oxy** must set `allow_ffi: true` on the `Dep` and list Oxy's callbacks in `allow_callbacks`. Keep that callback list short and stable, because it is part of the public API.

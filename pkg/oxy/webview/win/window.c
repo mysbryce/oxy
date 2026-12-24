@@ -19,11 +19,16 @@ HRESULT oxy_webview_give_up(HRESULT hr) {
 
 void oxy_webview_fit(void) {
     RECT r;
-    if (app.controller && GetClientRect(app.window, &r)) ICoreWebView2Controller_put_Bounds(app.controller, r);
+    if (!app.controller || !GetClientRect(app.window, &r)) return;
+    ICoreWebView2Controller_put_Bounds(app.controller, r);
+    oxy_webview_fit_edge(r.right);
 }
 
 static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l) {
     switch (message) {
+    case WM_NCCALCSIZE:
+        if (!app.title_bar) return oxy_webview_cover_title_bar(window, w, l);
+        break;
     case WM_SIZE:
         if (w != SIZE_MINIMIZED) oxy_webview_fit();
         return 0;
@@ -69,7 +74,7 @@ static int32_t open_window(const wchar_t *id, const wchar_t *title, wchar_t *pag
         .hInstance = GetModuleHandleW(NULL),
         .hCursor = LoadCursorW(NULL, IDC_ARROW),
         .hIcon = LoadIconW(NULL, IDI_APPLICATION),
-        .hbrBackground = GetSysColorBrush(COLOR_WINDOW),
+        .hbrBackground = app.transparent ? GetStockObject(BLACK_BRUSH) : GetSysColorBrush(COLOR_WINDOW), // Windows shows this black as nothing
         .lpszClassName = L"OxyWebview",
     };
     RegisterClassExW(&class);
@@ -79,6 +84,7 @@ static int32_t open_window(const wchar_t *id, const wchar_t *title, wchar_t *pag
     UINT dpi = GetDpiForWindow(app.window);
     RECT r = {0, 0, (LONG)(width * (float)dpi / 96), (LONG)(height * (float)dpi / 96)};
     AdjustWindowRectExForDpi(&r, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi);
+    if (!app.title_bar) r.top = 0;
     SetWindowPos(app.window, NULL, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER);
     ShowWindow(app.window, SW_SHOWDEFAULT);
 
@@ -88,7 +94,8 @@ static int32_t open_window(const wchar_t *id, const wchar_t *title, wchar_t *pag
 }
 
 // Shows the window. Always follow with `oxy_webview_close`, also after a failure.
-int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height) {
+int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height, bool title_bar, bool transparent) {
+    app.title_bar = title_bar, app.transparent = transparent;
     app.error = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
     if (FAILED(app.error)) return OXY_FAILED;
     app.com = true;

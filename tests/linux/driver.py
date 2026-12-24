@@ -41,10 +41,11 @@ def screen():
     try:
         wait_for("the screen", lambda: Path(f"/tmp/.X11-unix/X{number}").exists())
         manager = subprocess.Popen(["openbox"], **quiet)
+        compositor = subprocess.Popen(["xcompmgr"], **quiet)  # without one, no window can be transparent
         bus = subprocess.Popen(["dbus-daemon", "--session", "--nofork", "--print-address"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         os.environ["DBUS_SESSION_BUS_ADDRESS"] = bus.stdout.readline().strip()
         yield
-        manager.terminate(), bus.terminate()
+        manager.terminate(), compositor.terminate(), bus.terminate()
     finally:
         server.terminate()
         shutil.rmtree(temp, ignore_errors=True)
@@ -86,6 +87,11 @@ def open_app(program, folder=ROOT, **env):
         return windows()
 
     wait_for("the window", ready)
+    return app
+
+
+def app_window():
+    return windows()[-1]
 
 
 def close_app():
@@ -143,6 +149,25 @@ def click(text, below=0):
 
 def write(text):
     run("xdotool", "type", "--delay", "30", text)
+
+
+def click_at(x, y):
+    """Clicks a place in the window. Without a title bar from the system, the picture reader finds no buttons there."""
+    run("xdotool", "mousemove", "--window", app_window(), str(x), str(y), "click", "1")
+
+
+def drag(x, y, right, down):
+    """Presses the mouse at a place in the window, moves it in steps as a hand does, and lets go."""
+    run("xdotool", "mousemove", "--window", app_window(), str(x), str(y), "sleep", "0.2", "mousedown", "1", "sleep", "0.3")
+    for _ in range(10):
+        run("xdotool", "mousemove_relative", "--", str(right // 10), str(down // 10), "sleep", "0.03")
+    run("xdotool", "sleep", "0.2", "mouseup", "1", "sleep", "0.3")
+
+
+def screen_color(x, y):
+    """Red, green and blue of one point on the screen, from 0 to 255."""
+    text = run("import", "-window", "root", "-crop", f"1x1+{x}+{y}", "-depth", "8", "txt:-", check=True)
+    return tuple(int(n) for n in re.search(r"\((\d+),(\d+),(\d+)", text).groups())
 
 
 def press(key):

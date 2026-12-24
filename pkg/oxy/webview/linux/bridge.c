@@ -13,6 +13,7 @@ static const char RELAY[] =
     "  if (location.protocol !== own.protocol || location.host !== own.host) return;\n"
     "  window.addEventListener('oxy-call', (event) => webkit.messageHandlers.oxy.postMessage(String(event.detail)));\n"
     "  globalThis.answer = (json) => window.dispatchEvent(new CustomEvent('oxy-answer', { detail: json }));\n"
+    "%s"
     "})();";
 
 static void message_received(WebKitUserContentManager *content, JSCValue *message, gpointer unused) {
@@ -29,7 +30,9 @@ WebKitUserContentManager *oxy_webview_listen(const char *script) {
     g_signal_connect(content, "script-message-received::oxy", G_CALLBACK(message_received), NULL);
     webkit_user_content_manager_register_script_message_handler(content, "oxy", WORLD);
 
-    char *address = g_uri_escape_string(app.address, NULL, false), *source = g_strdup_printf(RELAY, address);
+    oxy_webview_listen_for_drag(content, WORLD);
+
+    char *address = g_uri_escape_string(app.address, NULL, false), *source = g_strdup_printf(RELAY, address, OXY_WEBVIEW_DRAG);
     WebKitUserScript *relay = webkit_user_script_new_for_world(source, WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, WORLD, NULL, NULL);
     WebKitUserScript *for_page = webkit_user_script_new(script, WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL);
     webkit_user_content_manager_add_script(content, relay);

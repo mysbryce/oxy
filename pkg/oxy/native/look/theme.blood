@@ -22,3 +22,11 @@ input[type=checkbox]:checked { background: #12329A; border-color: #4A7FF2 }
 ul { gap: 0; background: #16191E; border-width: 1px; border-color: #23272E; border-radius: 6px }
 li { flex-direction: row; align-items: center; gap: 10px; padding: 9px 12px }
 "##)
+
+/// `sheet` for a transparent window: the theme's background goes, and the app's own style can still set one.
+fn see_through(sheet: oxy.style.Sheet) -> oxy.style.Sheet {
+    let rules = CLEAR.rules.clone()
+    for rule in sheet.rules { rules.push(rule.clone()) }
+    oxy.style.Sheet { rules: move rules }
+}
+const CLEAR: oxy.style.Sheet = oxy.style.sheet("body { background: transparent }")

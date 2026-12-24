@@ -14,6 +14,11 @@ typedef struct App {
 #define app oxy_webview_app
 extern App app;
 
+// frame.c
+extern const char OXY_WEBVIEW_DRAG[];
+void oxy_webview_listen_for_drag(WebKitUserContentManager *content, const char *world);
+void oxy_webview_start_frame(bool title_bar, bool transparent);
+
 // page.c
 int32_t oxy_webview_find_page(const char *page);
 void oxy_webview_serve_folder(WebKitWebContext *context);

@@ -46,7 +46,7 @@ fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
 pub fn main() fails { oxy.Error } {
     let window = oxy.Window { id: "{{name}}", title: "{{name}}", width: 360.0, height: 220.0 }
     // `oxy dev` and `oxy build` make STYLE from the `.style` files in this folder.
-    provide { ui.WindowHost } { oxy.native.run(window, State {}, update, view, STYLE)? }
+    provide { oxy.native.Host } { oxy.native.run(window, State {}, update, view, STYLE)? }
 }
 "##
 

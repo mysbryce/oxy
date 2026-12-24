@@ -1,7 +1,7 @@
 namespace counter.native
 
 pub fn main() fails { oxy.Error } {
-    provide { ui.WindowHost } { oxy.native.run(counter.WINDOW, counter.Counter {}, counter.update, view)? }
+    provide { oxy.native.Host } { oxy.native.run(counter.WINDOW, counter.Counter {}, counter.update, view)? }
 }
 
 fn view(s: counter.Counter, o: oxy.native.Build<counter.Msg>) -> oxy.native.Element<counter.Msg> {

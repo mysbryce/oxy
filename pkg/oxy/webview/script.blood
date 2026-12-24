@@ -40,6 +40,13 @@ const SCRIPT: str = r#"
     else if (listeners.size === 1) call("oxy.state").then(publish);
     return () => { listeners.delete(listener); };
   };
+  // `data-oxy-drag` marks the part of the page that moves the window. On Linux, `linux/frame.c` does this.
+  if (host) {
+    const drag = new CSSStyleSheet();
+    drag.replaceSync(`[data-oxy-drag] { app-region: drag }
+      [data-oxy-drag=false], [data-oxy-drag] :is(a, button, input, label, select, summary, textarea) { app-region: no-drag }`);
+    document.adoptedStyleSheets.push(drag);
+  }
   Object.defineProperty(window, "oxy", { value: Object.freeze({ call, send, onState }) });
 })();
 "#

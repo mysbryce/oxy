@@ -3,6 +3,8 @@ namespace oxy.style
 @derive(Copy, Eq) pub enum FlexDirection { Column, Row }
 /// `Auto` scrolls when the content does not fit.
 @derive(Copy, Eq) pub enum Overflow { Visible, Auto }
+/// `Drag` marks what moves a window that has no title bar.
+@derive(Copy, Eq) pub enum Region { Drag, NoDrag }
 /// Where children go along the direction of their parent, and across it.
 @derive(Copy, Eq) pub enum Justify { Start, Center, End, SpaceBetween, SpaceAround, SpaceEvenly }
 @derive(Copy, Eq) pub enum Align { Start, Center, End, Baseline }
@@ -12,17 +14,18 @@ namespace oxy.style
 @derive(Copy) pub enum Decl {
     FlexDirection(FlexDirection), JustifyContent(Justify), AlignItems(Align), Overflow(Overflow), FlexGrow(f32), Gap(f32)
     Padding(Sides), Width(f32), Height(f32), Background(u32), Color(u32), BorderColor(u32), BorderWidth(f32), BorderRadius(f32)
-    FontSize(f32), FontWeight(f32), Opacity(f32)
+    FontSize(f32), FontWeight(f32), Opacity(f32), AppRegion(Region)
 }
 
 /// Every name that `decl` reads.
-const NAMES: str = " flex-direction justify-content align-items overflow flex-grow gap padding width height background background-color color border-color border-width border-radius font-size font-weight opacity "
+const NAMES: str = " flex-direction justify-content align-items overflow flex-grow gap padding width height background background-color color border-color border-width border-radius font-size font-weight opacity app-region "
 fn is_name(name: str) -> bool { name.len() > 0 && !name.contains(" ") && NAMES.contains(" $name ") }
 
 /// Reads one name and value. `None` when Oxy does not know the name or cannot read the value.
 pub fn decl(name: str, value: str) -> Option<Decl> {
     if name == "flex-direction" { return if value == "row" { .Some(.FlexDirection(.Row)) } else if value == "column" { .Some(.FlexDirection(.Column)) } else { .None } }
     if name == "overflow" { return if value == "auto" { .Some(.Overflow(.Auto)) } else if value == "visible" { .Some(.Overflow(.Visible)) } else { .None } }
+    if name == "app-region" { return if value == "drag" { .Some(.AppRegion(.Drag)) } else if value == "no-drag" { .Some(.AppRegion(.NoDrag)) } else { .None } }
     if name == "align-items" {
         return if value == "center" { .Some(.AlignItems(.Center)) } else if value == "start" || value == "flex-start" { .Some(.AlignItems(.Start)) }
             else if value == "end" || value == "flex-end" { .Some(.AlignItems(.End)) } else if value == "baseline" { .Some(.AlignItems(.Baseline)) } else { .None }

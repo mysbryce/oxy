@@ -8,6 +8,12 @@ pub extern service DesktopSys {
     priv fn take(mut out: [u8]) = "oxy_desktop_take"
     @target(os = "linux", os = "windows")
     priv fn show(id: [u8], app: [u8], title: [u8], body: [u8]) -> i32 = "oxy_desktop_show"
+    @target(os = "linux", os = "windows")
+    priv fn minimize() = "oxy_desktop_minimize"
+    @target(os = "linux", os = "windows")
+    priv fn toggle_maximize() = "oxy_desktop_toggle_maximize"
+    @target(os = "linux", os = "windows")
+    priv fn close() = "oxy_desktop_close"
 }
 
 /// What a file dialog shows. Everything has a default, so `.{}` is enough.
@@ -37,6 +43,16 @@ pub fn notify(w: oxy.Window, title: str, body: str) needs { DesktopSys } fails {
     let code = DesktopSys.show(w.id, w.title, title, body)
     if code != 0 { fail .Failed { code } }
 }
+
+/// Hides the window in the taskbar. These three are for an app that draws its own title bar (`title_bar: false`).
+/// They do nothing in a native app on Linux.
+pub fn minimize() needs { DesktopSys } { DesktopSys.minimize() }
+
+/// Fills the screen with the window, or gives it its old size back.
+pub fn toggle_maximize() needs { DesktopSys } { DesktopSys.toggle_maximize() }
+
+/// Closes the window, after `update` has returned.
+pub fn close() needs { DesktopSys } { DesktopSys.close() }
 
 priv fn choose(kind: i32, d: Dialog) -> Option<str> needs { DesktopSys } fails { oxy.Error } {
     let len = DesktopSys.choose(kind, d.title, d.name, std.text.join(d.extensions, ";"))

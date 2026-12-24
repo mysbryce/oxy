@@ -5,6 +5,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+// window.c
+HWND oxy_desktop_window(void);
+
 // text.c
 wchar_t *oxy_desktop_to_wide(const uint8_t *text, size_t len);
 char *oxy_desktop_to_utf8(const wchar_t *text);

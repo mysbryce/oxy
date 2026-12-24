@@ -11,13 +11,17 @@ struct Spot {
     owner: Option<ui.Id> = Option.None
 }
 
-fn show<Msg: std.Clone>(move e: Element<Msg>, sheet: oxy.style.Sheet, mut v: ui.View<Msg>) {
+/// A place where the mouse moves a window without a title bar, or a control in front of one.
+@derive(Copy) struct Grip { id: ui.Id, moves: bool }
+
+fn show<Msg: std.Clone>(move e: Element<Msg>, sheet: oxy.style.Sheet, mut grips: Vec<Grip>, mut v: ui.View<Msg>) {
+    grips.clear()
     let body: Element<Msg> = element(.Body, "", Props {}, [move e])
     let path: Vec<u64> = [0]
-    show_at(body, sheet, mut path, Look {}, Spot {}, mut v)
+    show_at(body, sheet, mut path, Look {}, Spot {}, mut grips, mut v)
 }
 
-fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Vec<u64>, parent: Look, spot: Spot, mut v: ui.View<Msg>) {
+fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Vec<u64>, parent: Look, spot: Spot, mut grips: Vec<Grip>, mut v: ui.View<Msg>) {
     let ix = path[path.len() - 1]
     let tag = e.nodes[ix].tag
     let p = e.nodes[ix].props
@@ -25,6 +29,9 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Ve
     let l = look(e, sheet, path, parent)
     let key = if p.key.len() > 0 { p.key.clone() } else { "${spot.place}" }
     let checkbox = tag == .Input && p.type == "checkbox"
+    let control = tag == .Input || e.nodes[ix].msg is .Some(_)
+    if l.grip is .Some(grip) { grips.push(Grip { id: v.scope_id().child(key), moves: grip == .Drag }) }
+    else if control { grips.push(Grip { id: v.scope_id().child(key), moves: false }) }
     let hugs = tag == .Button || tag == .Span || (spot.in_row && tag != .Input)
     let w: ui.Sizing = if l.width is .Some(n) { ui.Sizing.fixed(n) } else if hugs && !(spot.in_row && l.flexGrow > 0.0) { .Hug } else { .Fill }
     let h: ui.Sizing = if l.height is .Some(n) { ui.Sizing.fixed(n) } else if tag == .Body || (!spot.in_row && l.flexGrow > 0.0) { .Fill } else { .Hug }
@@ -42,7 +49,8 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Ve
         return
     }
     if tag == .Button && e.nodes[ix].msg is .Some(m) {
-        v.button_box(key, text, w, h, style, e.msgs[m].clone())
+        if p.ariaLabel.len() > 0 { v.stack(key, ui.Box { w, h }) { mut v => named_button(p.ariaLabel, text, l, w, h, e.msgs[m].clone(), mut v) } }
+        else { v.button_box(key, text, w, h, style, e.msgs[m].clone()) }
         return
     }
     if tag == .H1 || tag == .H2 || tag == .H3 || tag == .P || tag == .Span || tag == .Button {
@@ -58,26 +66,37 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Ve
             let inside = Spot { owner: .Some(press(e, input, below.name, mut v)), name: below.name.clone(), ..below }
             v.row("face", box) { mut v =>
                 v.decorative()
-                show_kids(e, sheet, mut path, l, inside, mut v)
+                show_kids(e, sheet, mut path, l, inside, mut grips, mut v)
             }
         }
         return
     }
-    if l.overflow == .Auto { v.scroll(key, box) { mut v => show_kids(e, sheet, mut path, l, below, mut v) } }
-    else if l.direction == .Row { v.row(key, box) { mut v => clickable(e, ix, mut v); show_kids(e, sheet, mut path, l, below, mut v) } }
-    else { v.col(key, box) { mut v => clickable(e, ix, mut v); show_kids(e, sheet, mut path, l, below, mut v) } }
+    if l.overflow == .Auto { v.scroll(key, box) { mut v => show_kids(e, sheet, mut path, l, below, mut grips, mut v) } }
+    else if l.direction == .Row { v.row(key, box) { mut v => clickable(e, ix, mut v); show_kids(e, sheet, mut path, l, below, mut grips, mut v) } }
+    else { v.col(key, box) { mut v => clickable(e, ix, mut v); show_kids(e, sheet, mut path, l, below, mut grips, mut v) } }
 }
 
-fn show_kids<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Vec<u64>, parent: Look, spot: Spot, mut v: ui.View<Msg>) {
+fn show_kids<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Vec<u64>, parent: Look, spot: Spot, mut grips: Vec<Grip>, mut v: ui.View<Msg>) {
     let ix = path[path.len() - 1]
     let at = ix + 1
     let place: u64 = 0
     while at < ix + e.nodes[ix].size {
         path.push(at)
-        show_at(e, sheet, mut path, parent, Spot { place, name: spot.name.clone(), ..spot }, mut v)
+        show_at(e, sheet, mut path, parent, Spot { place, name: spot.name.clone(), ..spot }, mut grips, mut v)
         let _ = path.pop() ?? 0
         at = at + e.nodes[at].size
         place = place + 1
+    }
+}
+
+/// A button that a screen reader calls `name`. `ui` reads out a button's text, so that text is `name`, unseen, with `text` over it.
+fn named_button<Msg: std.Clone>(name: str, text: str, l: Look, w: ui.Sizing, h: ui.Sizing, move msg: Msg, mut v: ui.View<Msg>) {
+    let none: Option<ui.Color> = .Some(ui.Color.clear())
+    let unseen = v.style(ui.Style { color: none, hover_color: none, pressed_color: none, ..paint(l) })
+    v.button_box("control", name, .Fill, .Fill, unseen, move msg)
+    v.stack("face", ui.Box { w, h }) { mut v =>
+        v.decorative()
+        v.text_box("text", text, w, h, v.style(ui.Style { pad: l.padding, font: font(l), color: color(l.color.normal) }))
     }
 }
 

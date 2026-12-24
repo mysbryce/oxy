@@ -1,7 +1,5 @@
 # File dialogs and notifications, in both front ends.
 
-Add-Type -Namespace Win -Name Dialog -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr w, string text);'
-
 # The file dialog that the app opened. `$box` is where the person types a name: Windows gives it a number.
 function Find-Dialog($box) {
     $kind = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ClassNameProperty), '#32770'
@@ -15,7 +13,13 @@ function Find-Dialog($box) {
 
 # Types $name and presses the button that accepts (1), or only presses the one that cancels (2).
 function Close-Dialog($dialog, $button, $name) {
-    if ($name) { $null = [Win.Dialog]::SendMessage([IntPtr]$dialog.Edit.Current.NativeWindowHandle, 0xC, [IntPtr]::Zero, $name) } # WM_SETTEXT
+    if ($name) {
+        # Letter by letter, as a person does. Windows Server ignores a text that is set at once.
+        $box = [IntPtr]$dialog.Edit.Current.NativeWindowHandle
+        $null = [Win.Api]::PostMessage($box, 0xB1, [IntPtr]::Zero, [IntPtr]-1) # EM_SETSEL, everything
+        foreach ($letter in $name.ToCharArray()) { $null = [Win.Api]::PostMessage($box, 0x102, [IntPtr][int]$letter, [IntPtr]1) } # WM_CHAR
+        $null = Wait-For "'$name' in the dialog" { $dialog.Edit.Current.Name -eq $name }
+    }
     $null = [Win.Api]::PostMessage($dialog.Window, 0x111, [IntPtr]$button, [IntPtr]::Zero) # WM_COMMAND
 }
 
@@ -41,13 +45,16 @@ foreach ($exe in (Build-App desktop.native.main), (Build-App desktop.webview.mai
         Push-Button Folder
         $dialog = Find-Dialog 1152
         if ($dialog.Title -ne 'Choose a folder') { throw "the title is '$($dialog.Title)'" }
-        Close-Dialog $dialog 1 $folder # this goes to the folder, and the next press chooses it
-        $null = Wait-For 'the folder' { $dialog.Edit.Current.Name -eq 'some files' }
-        Close-Dialog $dialog 1; Wait-Text "Folder: $folder"
+        Close-Dialog $dialog 1 $folder
+        # Often this only goes to the folder, and the next press chooses it.
+        $null = Wait-For 'the folder' {
+            try { $name = $dialog.Edit.Current.Name } catch { return $true } # the dialog has closed
+            if ($name -eq 'some files') { Close-Dialog $dialog 1; $true }
+        }
+        Wait-Text "Folder: $folder"
         Push-Button Save
         $dialog = Find-Dialog 1001
-        $name = $dialog.Edit.Current.Name # Windows can hide the ending
-        if ($name -notin 'notes.txt', 'notes') { throw "the save dialog starts with '$name'" }
+        $null = Wait-For 'the name in the save dialog' { $dialog.Edit.Current.Name -in 'notes.txt', 'notes' } # Windows can hide the ending
         Close-Dialog $dialog 1 "$folder\new"; Wait-Text "Save: $folder\new.txt"
         Close-App
     }

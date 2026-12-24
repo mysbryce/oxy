@@ -1,0 +1,12 @@
+Package {
+    name: "titlebar.native"
+    entry: "titlebar.native.main"
+    deps: [
+        Dep { name: "titlebar" }
+        Dep { name: "oxy" }
+        Dep { name: "oxy.style" }
+        Dep { name: "oxy.desktop", allow_ffi: true }
+        Dep { name: "oxy.native", allow_ffi: true }
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+    ]
+}

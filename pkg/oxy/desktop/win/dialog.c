@@ -2,19 +2,6 @@
 #include "desktop.h"
 #include <shobjidl.h>
 
-static BOOL CALLBACK first_visible(HWND window, LPARAM found) {
-    if (!IsWindowVisible(window)) return TRUE;
-    *(HWND *)found = window;
-    return FALSE;
-}
-
-// The app's window. The dialog must belong to it, so that the person cannot use the app until they answer.
-static HWND owner(void) {
-    HWND window = GetActiveWindow();
-    if (!window) EnumThreadWindows(GetCurrentThreadId(), first_visible, (LPARAM)&window);
-    return window;
-}
-
 // `txt;md` becomes `*.txt;*.md`.
 static wchar_t *patterns(const wchar_t *extensions) {
     size_t count = 1;
@@ -43,7 +30,7 @@ static HRESULT ask(IFileDialog *dialog, int32_t kind, const wchar_t *title, cons
         if (SUCCEEDED(hr)) hr = IFileDialog_SetDefaultExtension(dialog, extensions); // it reads up to the first `;`
         free(shown);
     }
-    if (SUCCEEDED(hr)) hr = IFileDialog_Show(dialog, owner());
+    if (SUCCEEDED(hr)) hr = IFileDialog_Show(dialog, oxy_desktop_window());
     IShellItem *item = NULL;
     if (SUCCEEDED(hr)) hr = IFileDialog_GetResult(dialog, &item);
     if (FAILED(hr)) return hr;

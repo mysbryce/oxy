@@ -12,6 +12,7 @@
 // shortcut: one webview window per program, make this a per-window allocation when Oxy opens several
 typedef struct App {
     HWND window;
+    HWND edge; // over the top of the page, when there is no title bar
     ICoreWebView2Controller *controller;
     ICoreWebView2 *view;
     wchar_t *folder; // NULL when `address` is a web address
@@ -19,6 +20,7 @@ typedef struct App {
     wchar_t *script; // runs in every page before the page's own code
     IUri *site;      // `address`, parsed; only pages from this site may call Blood
     wchar_t *page;   // what the app asked for; `address` may point into it
+    bool title_bar, transparent;
     bool com;
     HRESULT error;
     bool closing; // WebView2 can still call back while the window closes, with an "aborted" error
@@ -32,6 +34,11 @@ extern App app;
 wchar_t *oxy_webview_to_wide(const uint8_t *text, size_t len);
 HRESULT oxy_webview_give_up(HRESULT hr);
 void oxy_webview_fit(void);
+
+// frame.c
+LRESULT oxy_webview_cover_title_bar(HWND window, WPARAM w, LPARAM l);
+void oxy_webview_fit_edge(int width);
+HRESULT oxy_webview_start_frame(ICoreWebView2 *view);
 
 // page.c
 int32_t oxy_webview_find_page(wchar_t *page);

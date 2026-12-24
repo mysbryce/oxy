@@ -1,0 +1,28 @@
+// What the buttons of a title bar do.
+#include "desktop.h"
+
+static BOOL CALLBACK first_visible(HWND window, LPARAM found) {
+    if (!IsWindowVisible(window)) return TRUE;
+    *(HWND *)found = window;
+    return FALSE;
+}
+
+// The app's window, whichever front end made it.
+HWND oxy_desktop_window(void) {
+    HWND window = GetActiveWindow();
+    if (!window) EnumThreadWindows(GetCurrentThreadId(), first_visible, (LPARAM)&window);
+    return window;
+}
+
+void oxy_desktop_minimize(void) {
+    PostMessageW(oxy_desktop_window(), WM_SYSCOMMAND, SC_MINIMIZE, 0);
+}
+
+void oxy_desktop_toggle_maximize(void) {
+    HWND window = oxy_desktop_window();
+    PostMessageW(window, WM_SYSCOMMAND, IsZoomed(window) ? SC_RESTORE : SC_MAXIMIZE, 0);
+}
+
+void oxy_desktop_close(void) {
+    PostMessageW(oxy_desktop_window(), WM_CLOSE, 0, 0);
+}

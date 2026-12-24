@@ -29,10 +29,12 @@ static HRESULT STDMETHODCALLTYPE controller_ready(ICoreWebView2CreateCoreWebView
             ICoreWebView2_3_Release(view3);
         }
     }
+    if (SUCCEEDED(hr)) hr = oxy_webview_start_frame(view);
     if (SUCCEEDED(hr)) hr = oxy_webview_listen(view);
     if (SUCCEEDED(hr)) hr = ICoreWebView2_AddScriptToExecuteOnDocumentCreated(view, app.script, NULL);
     if (SUCCEEDED(hr)) hr = ICoreWebView2_Navigate(view, app.address);
     app.view = view;
+    oxy_webview_fit();
     return FAILED(hr) ? oxy_webview_give_up(hr) : S_OK;
 }
 

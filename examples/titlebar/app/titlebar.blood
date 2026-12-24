@@ -1,0 +1,17 @@
+/// An app that draws its own title bar in a see-through window, with two front ends.
+/// Run `titlebar.native.main` or `titlebar.webview.main` from the repository folder.
+namespace titlebar
+
+@derive(Copy, std.Json) pub struct State { presses: u64 = 0 }
+@derive(Copy, Eq, std.Json) pub enum Msg { Minimize, Maximize, Close, Press }
+
+pub const WINDOW: oxy.Window = oxy.Window { id: "oxy-titlebar-example", title: "Title bar", width: 480.0, height: 260.0, title_bar: false, transparent: true }
+
+pub fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
+    match msg {
+        .Minimize => oxy.desktop.minimize()
+        .Maximize => oxy.desktop.toggle_maximize()
+        .Close => oxy.desktop.close()
+        .Press => s.presses = s.presses + 1
+    }
+}

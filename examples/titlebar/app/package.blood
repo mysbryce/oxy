@@ -1,0 +1,4 @@
+Package {
+    name: "titlebar"
+    deps: [Dep { name: "oxy" }, Dep { name: "oxy.desktop", allow_ffi: true }]
+}
