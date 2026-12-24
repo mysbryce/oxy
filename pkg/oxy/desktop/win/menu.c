@@ -51,7 +51,7 @@ int32_t oxy_desktop_show_menu(void) {
     if (good && menu) {
         // A key can open the menu while the mouse is somewhere else. Then it opens at the nearest place in the window.
         MapWindowPoints(window, NULL, (POINT *)&inside, 2);
-        mouse.x = max(inside.left, min(mouse.x, inside.right)), mouse.y = max(inside.top, min(mouse.y, inside.bottom));
+        mouse.x = max(inside.left, min(mouse.x, inside.right - 1)), mouse.y = max(inside.top, min(mouse.y, inside.bottom - 1));
         oxy_desktop_pop_up(window, menu, mouse);
     }
     oxy_desktop_free_menu(menu);
@@ -83,7 +83,7 @@ int32_t oxy_desktop_set_menu(void) {
         MENUBARINFO place = {.cbSize = sizeof place};
         POINT top = {0};
         ClientToScreen(window, &top);
-        if (GetMenuBarInfo(window, OBJID_MENU, 0, &place) && top.y < place.rcBar.bottom) SetMenu(window, NULL), code = -1;
+        if (GetMenuBarInfo(window, OBJID_MENU, 0, &place) && top.y < place.rcBar.bottom) SetMenu(window, old), code = -1;
     }
     if (code) {
         if (new) DestroyMenu(new);
