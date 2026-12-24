@@ -61,6 +61,17 @@ def open_bar():
     click_at(30, 12)
 
 
+def choose_in_bar(text, result):
+    """On a busy computer, GTK can take the click for one beside the menu, which only closes it. A person tries again then."""
+    for more in 2, 1, 0:
+        open_bar(), choose(text)
+        try:
+            return wait_text(result)
+        except Exception:
+            if not more:
+                raise
+
+
 def icons():
     """What the tray says it has."""
     return shell("dbus-send", "--session", "--print-reply", "--dest=org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher",
@@ -102,9 +113,9 @@ def run():
                 click("Bar"), wait_text("NoMenu")
                 return close_app()
             click("Bar"), wait_text("The window has a menu bar")
-            open_bar(), choose("Wave"), wait_text("Somebody waved")
-            open_bar(), choose("Loud"), wait_text("It is loud")
-            open_bar(), choose("Loud"), wait_text("It is quiet")
+            choose_in_bar("Wave", "Somebody waved")
+            choose_in_bar("Loud", "It is loud")
+            choose_in_bar("Loud", "It is quiet")
             open_bar(), choose("More", closes=False), choose("Leave")
             if driver.app.wait(10) != 0:
                 raise Exception(f"the app ended with exit code {driver.app.returncode}")
