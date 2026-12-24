@@ -1,7 +1,16 @@
 // The functions that Blood calls to open and close the windows of an app.
 #include "webview.h"
+#include <shellapi.h>
 
 App app;
+
+// A built app has no console, so this says why it cannot start. The page is `app:FOLDER` only in a built app.
+static void ask_for_runtime(const uint8_t *title, size_t title_len) {
+    wchar_t *name = oxy_webview_to_wide(title, title_len);
+    int answer = MessageBoxW(NULL, L"This app needs the WebView2 Runtime, a free part of Windows from Microsoft.\n\nDo you want to download it now?", name ? name : L"", MB_YESNO | MB_ICONWARNING);
+    if (answer == IDYES) ShellExecuteW(NULL, NULL, L"https://go.microsoft.com/fwlink/p/?LinkId=2124703", NULL, NULL, SW_SHOWNORMAL);
+    free(name);
+}
 
 // On Windows, `oxy.WindowSys` has done this already.
 bool oxy_webview_first(const uint8_t *id, size_t len) { return (void)id, (void)len, true; }
@@ -19,7 +28,10 @@ int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title,
     LPWSTR version = NULL;
     app.error = GetAvailableCoreWebView2BrowserVersionString(NULL, &version);
     CoTaskMemFree(version);
-    if (FAILED(app.error)) return OXY_NO_RUNTIME;
+    if (FAILED(app.error)) {
+        if (!testing && wcsncmp(app.page, L"app:", 4) == 0) ask_for_runtime(title, title_len);
+        return OXY_NO_RUNTIME;
+    }
     int32_t found = oxy_webview_find_page(app.page);
     if (found != OXY_OK) return found;
 

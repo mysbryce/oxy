@@ -1,0 +1,39 @@
+namespace oxy.cli
+
+/// Makes `NAME-VERSION-portable.zip`: the app in one folder, which runs from where the person puts it.
+fn write_zip(app: Project, folder: str) -> str needs { std.sys.Fs } fails { Stop } {
+    let files: Vec<(str, Vec<u8>)> = []
+    for p in parts(folder, "")? { files.push(("${app.name}/${p.path()}", read_bytes("$folder/${p.path()}")?)) }
+    let target = "$OUT/${app.name}-${app.version}-portable.zip"
+    write_bytes(target, zip(files))?
+    move target
+}
+
+/// A zip archive: https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT
+fn zip(files: [(str, Vec<u8>)]) -> Vec<u8> {
+    let out: Vec<u8> = []
+    let index: Vec<u8> = []
+    for (name, data) in files {
+        let at = out.len()
+        let small = std.compress.deflate.deflate(data)
+        // The same in both places: a version, UTF-8 names, the method, a fixed date (1 January 1980), the sum and the sizes.
+        let facts: Vec<u8> = []
+        for (n, bytes) in [(20u64, 2u64), (0x800, 2), (8, 2), (0, 2), (33, 2), (std.hash.crc32(data).to_u64(), 4), (small.len(), 4), (data.len(), 4), (name.len(), 2), (0, 2)] { little(mut facts, n, bytes) }
+        push(mut out, b"PK\x03\x04")
+        push(mut out, facts)
+        push(mut out, name)
+        push(mut out, small)
+        push(mut index, b"PK\x01\x02\x14\0")
+        push(mut index, facts)
+        for (n, bytes) in [(0u64, 2u64), (0, 2), (0, 2), (0, 4), (at, 4)] { little(mut index, n, bytes) }
+        push(mut index, name)
+    }
+    let start = out.len()
+    push(mut out, index)
+    push(mut out, b"PK\x05\x06")
+    for (n, bytes) in [(0u64, 2u64), (0, 2), (files.len(), 2), (files.len(), 2), (index.len(), 4), (start, 4), (0, 2)] { little(mut out, n, bytes) }
+    move out
+}
+
+/// Adds a number, with its smallest byte first.
+fn little(mut out: Vec<u8>, n: u64, bytes: u64) { for i in 0..bytes { out.push(((n >> (i * 8)) & 255).to_u8()) } }

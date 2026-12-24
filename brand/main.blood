@@ -1,0 +1,26 @@
+namespace brand
+
+/// Writes the pictures again: next to this file, and the icon also into the `oxy` command, which gives it to new apps.
+pub fn main() -> u8 {
+    provide { std.sys.SystemFs, std.sys.SystemStdio } {
+        let logo = logo()
+        let icon = logo.png(4)
+        let code = "namespace oxy.cli\n\n/// The picture of a new app, until it has its own. `blood run brand.main` writes this file.\nconst ICON: str = \"${std.enc.base64_str(icon, .Standard)}\"\n"
+        let files: Vec<(str, Vec<u8>)> = [
+            ("brand/logo.svg", bytes(logo.svg()))
+            ("brand/icon.png", move icon)
+            ("pkg/oxy/cli/icon.blood", bytes(code))
+            ("brand/banner.png", banner().png(4))
+        ]
+        let failed: u8 = 0
+        for (path, data) in files {
+            try { std.sys.Fs.write_atomic(path, data)? } catch {
+                std.sys.IoError { kind, .. } => {
+                    failed = 1
+                    std.sys.Stdio.eprintln("cannot write $path: $kind. Run it from the repository root.")
+                }
+            }
+        }
+        failed
+    }
+}

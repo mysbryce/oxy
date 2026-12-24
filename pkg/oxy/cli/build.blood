@@ -1,0 +1,61 @@
+namespace oxy.cli
+
+/// The folder that `oxy build` writes: the app in a folder of its own, and the installer next to it.
+const OUT: str = "release"
+
+/// What `oxy build` can make besides the app's folder, on each system.
+fn kinds(windows: bool) -> Vec<str> { if windows { ["msi", "portable"] } else { ["deb", "portable"] } }
+
+/// `oxy build`: makes the release version, and packs it in the ways that `wanted` names, or in all of them. A webview
+/// app's page goes next to the program.
+fn build(wanted: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, PackSys } fails { Stop } {
+    let app = Project.open()?
+    let all = kinds(on_windows())
+    for kind in wanted { if !all.contains(kind) { fail Stop { why: "`oxy build` cannot make `$kind` here. It can make: ${std.text.join(all, ", ")}", code: 2 } } }
+    if !is_version(app.version) { fail Stop { why: "package.blood needs a version of three numbers, such as `version: \"1.0.0\"`" } }
+    let icon = read_icon()?
+    if app.web is .Some(web) {
+        if overlap(full_path(web.page)?, "${full_path(".")?}/$OUT") { fail Stop { why: "oxy.json: `page` and `$OUT` cannot be inside each other, because `oxy build` replaces what is in `$OUT`" } }
+        if web.build.len() > 0 { run_shell(web.build)? }
+        if !is_there("${web.page}/index.html") { fail Stop { why: "${web.page} has no index.html" } }
+        link_page(app, "app:${leaf(web.page)}")?
+    } else { link_styles(app)? }
+    get_packages()?
+    // Web tools give files new names in every build, so the old files have to go first.
+    let folder = "$OUT/${app.name}"
+    delete_folder(folder)?
+    create_folder(folder)?
+    let program = "${app.name}${if on_windows() { ".exe" } else { "" }}"
+    blood(["build", app.entry.clone(), "--release", "-o", "$folder/$program"])?
+    if app.web is .Some(web) { copy_folder(web.page, "$folder/${leaf(web.page)}")? }
+    if on_windows() { finish_program(app, "$folder/$program", icon)? }
+    say("The app is in `$folder`.")
+    for kind in all {
+        if wanted.len() > 0 && wanted.find_index({ k => k == kind }) is .None { continue }
+        let made = match kind {
+            "msi" => write_msi(app, folder, program, icon)?
+            "deb" => write_deb(app, folder, program, icon)?
+            _ => if on_windows() { write_zip(app, folder)? } else { write_tar(app, folder, program)? }
+        }
+        say("Made `$made`.")
+    }
+}
+
+/// Without a console window, and with the app's icon and name. Blood cannot do this yet.
+fn finish_program(app: Project, path: str, icon: [u8]) needs { PackSys } fails { Stop } {
+    let code = PackSys.finish_program(path, icon, app.settings.title, app.settings.publisher, app.version)
+    if code != 0 { fail Stop { why: "cannot finish $path: Windows error $code" } }
+}
+
+fn on_windows() -> bool needs { std.sys.Env } { std.sys.Env.var_non_empty("ComSpec") is .Some(_) }
+
+/// True when one of two full paths is the other, or is inside it. Windows ignores the difference between `A` and `a`.
+fn overlap(a: str, b: str) -> bool {
+    let one = std.text.lower("$a/".replace("\\", "/"))
+    let two = std.text.lower("$b/".replace("\\", "/"))
+    one.starts_with(two) || two.starts_with(one)
+}
+
+fn full_path(folder: str) -> str needs { std.sys.Fs } fails { Stop } {
+    try { std.sys.Fs.resolve(folder)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot open $folder: $kind" } }
+}

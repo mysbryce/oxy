@@ -1,0 +1,52 @@
+namespace oxy.cli
+
+test "a version has three numbers, as Windows and Debian want" {
+    for good in ["0.1.0", "1.0.0", "255.255.65535"] { assert is_version(good) }
+    for bad in ["", "1", "1.0", "1.0.0.0", "1.0.0-beta", "01.0.0", "256.0.0", "1.0.65536", "1..0", "1.0.0 "] { assert !is_version(bad) }
+}
+
+test "an icon is a PNG picture of 256 pixels" {
+    let good = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\x01\0\0\0\x01\0\x08\x06"
+    assert is_icon(good)
+    assert !is_icon(b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\x02\0\0\0\x02\0\x08\x06")
+    assert !is_icon(b"GIF89a")
+    let file = ico(good)
+    assert file.len() == good.len() + 22 && file[18] == 22 && file[14] == good.len().to_u8()
+}
+
+test "the same text always gives the same number for Windows" {
+    let one = guid("oxy app my-app")
+    assert one.len() == 38 && one == guid("oxy app my-app") && one != guid("oxy app my-apq")
+    assert file_name("A/B: \"C\"?") == "A B   C"
+}
+
+test "a tar entry has its size and sum, and long names in two parts" {
+    let tar: Vec<u8> = []
+    try { add_entry(mut tar, 0, "usr/bin/app", 'x', "", b"hello")? } catch { Stop { why, .. } => assert why == "" }
+    assert tar.len() == 1024 && tar[512..517] == b"hello"
+    assert tar[0..11] == b"usr/bin/app" && tar[100..107] == b"0000755" && tar[124..135] == b"00000000005" && tar[156] == '0'
+    let sum: u64 = 0
+    for i in 0u64..512 { sum = sum + (if i >= 148 && i < 156 { 32 } else { tar[i].to_u64() }) }
+    for i in 0u64..6 { assert tar[148 + i] == octal(sum, 6).byte(i) }
+
+    let long: Vec<u8> = []
+    let folder = "a".repeat(60)
+    try { add_entry(mut long, 0, "$folder/$folder/file", '0', "", [])? } catch { Stop { why, .. } => assert why == "" }
+    assert long[60] == '/' && long[61..66] == b"file\0" && long[404] == 'a' && long[405] == 0
+    assert (try { add_entry(mut long, 0, "b".repeat(101), '0', "", [])?; "" } catch { Stop { why, .. } => why }).starts_with("the file name is too long")
+}
+
+test "a zip archive has each file and a list of them" {
+    let data: Vec<u8> = []
+    push(mut data, b"hello hello hello")
+    let out = zip([("app/a.txt", move data)])
+    assert out[0..4] == b"PK\x03\x04" && out[30..39] == b"app/a.txt"
+    let end = out.len() - 22
+    assert out[end..end + 4] == b"PK\x05\x06" && out[end + 10] == 1
+    let list = out[end + 16].to_u64()
+    assert out[list..list + 4] == b"PK\x01\x02" && out[list + 46..list + 55] == b"app/a.txt"
+}
+
+test "a new app has an icon that `oxy build` takes" {
+    assert is_icon(first_icon())
+}

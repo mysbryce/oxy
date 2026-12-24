@@ -1,0 +1,55 @@
+namespace oxy.cli
+
+/// Makes `NAME_VERSION_ARCH.deb`, for Debian, Ubuntu and Linux Mint. The app goes into `/usr/lib/NAME`, with a command in
+/// `/usr/bin`, an entry in the list of apps, and its icon. No tool is needed for it.
+fn write_deb(app: Project, folder: str, program: str, icon: [u8]) -> str needs { std.sys.Fs, std.sys.Process } fails { Stop } {
+    let made = time_of("$folder/$program")?
+    let files: Vec<u8> = []
+    let home = "usr/lib/${app.name}"
+    for dir in ["usr/", "usr/bin/", "usr/lib/", "$home/", "usr/share/", "usr/share/applications/"] { add_entry(mut files, made, dir, '5', "", [])? }
+    let size = add_app(mut files, made, home, folder, program)?
+    add_entry(mut files, made, "usr/bin/${app.name}", '2', "../lib/${app.name}/$program", [])?
+    add_entry(mut files, made, "usr/share/applications/${app.name}.desktop", '0', "", desktop_file(app, icon.len() > 0))?
+    if icon.len() > 0 {
+        for dir in ["usr/share/icons/", "usr/share/icons/hicolor/", "usr/share/icons/hicolor/256x256/", "usr/share/icons/hicolor/256x256/apps/"] { add_entry(mut files, made, dir, '5', "", [])? }
+        add_entry(mut files, made, "usr/share/icons/hicolor/256x256/apps/${app.name}.png", '0', "", icon)?
+    }
+
+    let arch = architecture()?
+    let control: Vec<u8> = []
+    add_entry(mut control, made, "control", '0', "", control_file(app, arch, size / 1024 + 1))?
+    let out: Vec<u8> = []
+    push(mut out, "!<arch>\n")
+    member(mut out, made, "debian-binary", "2.0\n")
+    member(mut out, made, "control.tar.gz", archive(move control))
+    member(mut out, made, "data.tar.gz", archive(move files))
+    let target = "$OUT/${app.name}_${app.version}_$arch.deb"
+    write_bytes(target, out)?
+    move target
+}
+
+fn control_file(app: Project, arch: str, kilobytes: u64) -> str {
+    // shortcut: it does not say which version of glibc the program needs, read that from the program when people ask for it
+    let needs_page = if app.web is .Some(_) { "Depends: libwebkitgtk-6.0-4\nRecommends: libsecret-1-0\n" } else { "Depends: libvulkan1\n" }
+    let maker = if app.settings.publisher.len() > 0 { app.settings.publisher.clone() } else { app.settings.title.clone() }
+    let what = if app.settings.description.len() > 0 { app.settings.description.clone() } else { app.settings.title.clone() }
+    "Package: ${app.name.replace("_", "-")}\nVersion: ${app.version}\nArchitecture: $arch\nMaintainer: $maker\nInstalled-Size: $kilobytes\n${needs_page}Section: misc\nPriority: optional\nDescription: $what\n"
+}
+
+/// The entry in the list of apps. Its name is also the window's `id`, so that the desktop shows the icon on the window.
+fn desktop_file(app: Project, icon: bool) -> str {
+    let look = if icon { "Icon=${app.name}\n" } else { "" }
+    let what = if app.settings.description.len() > 0 { "Comment=${app.settings.description.replace("\\", "\\\\")}\n" } else { "" }
+    "[Desktop Entry]\nType=Application\nName=${app.settings.title.replace("\\", "\\\\")}\n${what}Exec=/usr/bin/${app.name}\n${look}Terminal=false\nStartupWMClass=${app.name}\n"
+}
+
+/// Adds one file to the outer archive of a `.deb`, which has the format of `ar`.
+fn member(mut out: Vec<u8>, time: i64, name: str, data: [u8]) {
+    for (text, room) in [(name.clone(), 16u64), ("$time", 12), ("0", 6), ("0", 6), ("100644", 8), ("${data.len()}", 10)] {
+        push(mut out, text)
+        for _ in text.len()..room { out.push(' ') }
+    }
+    push(mut out, "`\n")
+    push(mut out, data)
+    if data.len() % 2 == 1 { out.push('\n') }
+}

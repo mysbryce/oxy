@@ -151,9 +151,12 @@ static GVariant *read_property(GDBusConnection *bus, const char *sender, const c
     if (g_str_equal(name, "ItemIsMenu")) return g_variant_new_boolean(true);
     if (g_str_equal(name, "Menu")) return g_variant_new_object_path("/MenuBar");
     if (g_str_equal(name, "ToolTip")) return g_variant_new("(sa(iiay)ss)", "", NULL, tray.title, "");
+    // The `.deb` of `oxy build` adds an icon with the app's name to the system.
+    char *file = g_strdup_printf("/usr/share/icons/hicolor/256x256/apps/%s.png", tray.id);
+    const char *icon = g_file_test(file, G_FILE_TEST_EXISTS) ? tray.id : "application-x-executable";
+    g_free(file);
     const char *text = g_str_equal(name, "Category") ? "ApplicationStatus" : g_str_equal(name, "Id") ? tray.id : g_str_equal(name, "Title") ? tray.title : g_str_equal(name, "Status") ? "Active"
-        // shortcut: every app has the same icon, use the app's own when an installer adds one to the desktop
-        : "application-x-executable";
+        : icon;
     return g_variant_new_string(text);
 }
 

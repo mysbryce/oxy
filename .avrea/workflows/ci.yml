@@ -41,6 +41,10 @@ jobs:
           for ($i = 0; $i -lt 60 -and -not (Get-Process explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
           if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { throw 'nobody is logged in to the screen' }
 
+      # Windows Server refuses apps that are installed for one person, and other Windows versions do not.
+      - name: Allow installers
+        run: New-Item HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer -Force | New-ItemProperty -Name DisableMSI -Value 0
+
       - name: Install Blood
         run: |
           $zip = "$env:RUNNER_TEMP\blood.zip"

@@ -89,15 +89,23 @@ Work from top to bottom. Finish one task before starting the next.
     Done when an example shows them on Windows and Linux.
 
 21. **Make installers.**
-    Done when `oxy build` creates an installer for each system.
+    `oxy build` makes several kinds: `.msi` for Windows, `.deb` for Linux, and a portable version for both that runs without installing.
+    Done when tests install, update, run and remove an app on Windows and Linux.
 
-22. **Let apps update themselves, and open from a link.**
+22. **Let developers design the installer's window.**
+    `oxy build` makes one `setup.exe` with a window of its own. It looks good without any work, and a developer can change its style or draw it themselves, the same way as the app.
+    Done when an example installs itself from a window with its own look.
+
+23. **Let apps update themselves, and open from a link.**
     `oxy build` signs each version, and an app installs only versions with the right signature. A link such as `my-app://open` starts the app.
     Done when an installed example updates itself and opens from a link.
 
-23. **Build the docs website.**
-    Use the approved design.
-    Done when it covers installing Oxy, a first app, both front ends and every component.
+24. **Make a logo and a banner.**
+    Code draws both, in the approved colors. They are at the top of the README, on the website and on new apps.
 
-24. **Publish the first version.**
-    Done when the changelog is written and the version is published.
+25. **Build the docs website.**
+    Use the approved design. It is easy to read, and it is there in several languages.
+    Done when it is on GitHub Pages at `oxy.bloodpkgs.org`, a free name from [bloodpkgs.org](https://bloodpkgs.org/), and covers installing Oxy, a first app, both front ends and every component.
+
+26. **Publish the first version.**
+    Done when the changelog is written and people can download Oxy.

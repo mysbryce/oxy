@@ -39,8 +39,9 @@ static bool make_window(void) {
     restarted = RegisterWindowMessageW(L"TaskbarCreated");
     icon.hWnd = CreateWindowExW(WS_EX_TOOLWINDOW, class.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0, NULL, NULL, class.hInstance, NULL);
     icon.uCallbackMessage = FROM_ICON;
-    // shortcut: every app has the same icon, use the app's own when `oxy build` can put one into the program
-    icon.hIcon = LoadIconW(NULL, IDI_APPLICATION);
+    // The picture that `oxy build` has put into the program, or the one that Windows has for all programs.
+    icon.hIcon = LoadImageW(class.hInstance, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED);
+    if (!icon.hIcon) icon.hIcon = LoadIconW(NULL, IDI_APPLICATION);
     if (icon.hWnd) atexit(hide_icon);
     return icon.hWnd;
 }

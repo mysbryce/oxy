@@ -1,0 +1,6 @@
+/// Draws the logo and the banner. Run it from the repository root: `blood run brand.main`.
+Package {
+    name: "brand"
+    version: "0.1.0"
+    caps: [.Fs, .Stdio]
+}
