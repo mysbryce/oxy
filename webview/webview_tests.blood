@@ -4,3 +4,35 @@ test "an id must be a plain folder name" {
     for good in ["notes", "com.example.notes", "my-app_2"] { assert valid_id(good) }
     for bad in ["", ".", "..", "a/b", "a\\b", "..\\x", "C:", "a b", "a.", "é"] { assert !valid_id(bad) }
 }
+
+@derive(std.Json) struct Person { name: str }
+fn greet(p: Person) -> str { "Hello, ${p.name}!" }
+
+fn reply(message: str) -> Option<str> {
+    respond(message) { call =>
+        match call.name {
+            "greet" => call.handle(greet)
+            "break" => call.fail("It \"broke\".")
+            _ => call.not_allowed()
+        }
+    }
+}
+
+test "an allowed call gets its answer" {
+    assert reply(r#"{"id":"a-1","name":"greet","args":{"name":"Ann \"A\" é"}}"#) == .Some(r#"{"id":"a-1","answer":"Hello, Ann \"A\" é!"}"#)
+}
+
+test "a call the app does not match is refused" {
+    assert reply(r#"{"id":"a-2","name":"delete_everything","args":null}"#) == .Some(r#"{"id":"a-2","error":"The app does not allow \"delete_everything\"."}"#)
+}
+
+test "wrong arguments and failures reach the page as errors" {
+    assert reply(r#"{"id":"a-3","name":"greet","args":{"name":5}}"#) == .Some(r#"{"id":"a-3","error":"Wrong arguments for \"greet\": expected str in name."}"#)
+    assert reply(r#"{"id":"a-4","name":"break","args":null}"#) == .Some(r#"{"id":"a-4","error":"It \"broke\"."}"#)
+}
+
+test "text that is not a call is ignored" {
+    for junk in ["", "hi", "[]", "{}", r#"{"id":1,"name":"greet","args":null}"#, r#"{"id":"a","args":null}"#] {
+        assert reply(junk) is .None
+    }
+}

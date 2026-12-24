@@ -33,8 +33,10 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 **Status (2026-12-24):** Windows only so far. Update this file when the layout or a decision below changes.
 
 - `webview/`: the package `oxy.webview`. `webview.blood` is the API (`oxy.webview.run`), and `webview_win.c` holds the window and all WebView2 calls. It can open one window per program. It is separate from the native components so that a native app never links WebView2.
+- **Bridge:** the page runs `await oxy.call(name, args)`, and the closure given to `oxy.webview.run` answers it. The names in that closure's `match` are the only functions the page can reach. Blood pulls calls from a queue in C (`oxy_webview_next`), so apps have no callbacks to approve. Keep it that way.
+- **Bridge security:** a call is accepted, and a reply sent, only when the top page has the same scheme, host and port as the app's own page (`is_own_site`). Other websites and foreign frames get nothing. A page on another computer must use `https`. Test this by hand after any change to `webview_win.c`: open another site in the window and call `oxy.call` from it.
 - `webview/webview2/`: Microsoft's WebView2 SDK files, unchanged. They stay in the repository because Blood has no build hooks, so app developers would otherwise need a setup step. Its `README.md` has the version and the update steps.
-- `examples/webview`: a local HTML page in a webview window.
+- `examples/webview`: a local HTML page with a button that calls Blood.
 - `examples/native`: a plain `pkg/ui` window. Oxy's own native components do not exist yet.
 
 ## Commands

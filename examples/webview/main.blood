@@ -1,14 +1,24 @@
-/// The smallest webview Oxy window: one local HTML page. Run it from the repository folder.
+/// A page in a webview window that calls Blood. Run it from the repository folder.
 namespace webview
 
+@derive(std.Json) struct Person { name: str }
+
+fn greet(p: Person) -> str { "Hello, ${p.name}! This is Blood." }
+
 pub fn main() fails { oxy.webview.Error } {
+    let window = oxy.webview.Window {
+        id: "oxy-webview-example",
+        title: "Oxy",
+        page: "examples/webview/page",
+        width: 480.0,
+        height: 320.0,
+    }
     provide { oxy.webview.WebviewSys } {
-        oxy.webview.run(oxy.webview.Window {
-            id: "oxy-webview-example",
-            title: "Oxy",
-            page: "examples/webview/page",
-            width: 480.0,
-            height: 320.0,
-        })?
+        oxy.webview.run(window) { call =>
+            match call.name {
+                "greet" => call.handle(greet)
+                _ => call.not_allowed()
+            }
+        }?
     }
 }

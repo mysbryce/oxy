@@ -1,22 +1,39 @@
 // The Windows webview window. The COM calls live here because a Blood package that apps depend on
-// may not make them itself. Everything runs on the thread that calls `oxy_webview_run`.
+// may not make them itself. Everything runs on the thread that calls `oxy_webview_open`.
+//
+// Calls from the page wait in a queue that Blood empties with `oxy_webview_next`. C never calls Blood,
+// so apps have no callbacks to approve.
 #include <windows.h>
 #include <shellapi.h>
 #include <shlobj.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <urlmon.h>
 #include "WebView2.h"
 
 // Keep these in step with `webview.blood`.
-enum { OXY_OK = 0, OXY_NO_RUNTIME = 1, OXY_NO_PAGE = 2, OXY_FAILED = 3 };
+enum { OXY_OK = 0, OXY_NO_RUNTIME = 1, OXY_NO_PAGE = 2, OXY_UNSAFE_PAGE = 3, OXY_FAILED = 4 };
+
+typedef struct Call {
+    struct Call *next;
+    size_t len;
+    uint8_t text[]; // UTF-8, not NUL-terminated
+} Call;
 
 // shortcut: one webview window per program, make this a per-window allocation when Oxy opens several
 static struct {
     HWND window;
     ICoreWebView2Controller *controller;
+    ICoreWebView2 *view;
     wchar_t *folder; // NULL when `address` is a web address
     wchar_t *address;
+    wchar_t *script; // runs in every page before the page's own code
+    IUri *site;      // `address`, parsed; only pages from this site may call Blood
+    Call *first, *last;
+    wchar_t *page;   // what the app asked for; `address` may point into it
+    bool com;
     HRESULT error;
     bool closing; // WebView2 can still call back while the window closes, with an "aborted" error
 } app;
@@ -28,7 +45,7 @@ static wchar_t *to_wide(const uint8_t *text, size_t len) {
     return out;
 }
 
-// Closes the window and lets `oxy_webview_run` report `hr`.
+// Closes the window and lets `oxy_webview_close` report `hr`.
 static HRESULT give_up(HRESULT hr) {
     app.error = hr;
     DestroyWindow(app.window);
@@ -40,8 +57,58 @@ static void fit(void) {
     if (app.controller && GetClientRect(app.window, &r)) ICoreWebView2Controller_put_Bounds(app.controller, r);
 }
 
-// Both callbacks below are static objects, so counting references would do nothing.
+// True when `address` has the same scheme, host and port as the app's own page.
+static bool is_own_site(const wchar_t *address) {
+    IUri *uri = NULL;
+    BSTR scheme = NULL, host = NULL, own_scheme = NULL, own_host = NULL;
+    DWORD port = 0, own_port = 0;
+    bool same = address && SUCCEEDED(CreateUri(address, Uri_CREATE_CANONICALIZE, 0, &uri))
+        && IUri_GetSchemeName(uri, &scheme) == S_OK && IUri_GetSchemeName(app.site, &own_scheme) == S_OK
+        && IUri_GetHost(uri, &host) == S_OK && IUri_GetHost(app.site, &own_host) == S_OK
+        && IUri_GetPort(uri, &port) == S_OK && IUri_GetPort(app.site, &own_port) == S_OK
+        && wcscmp(scheme, own_scheme) == 0 && wcscmp(host, own_host) == 0 && port == own_port;
+    SysFreeString(scheme), SysFreeString(host), SysFreeString(own_scheme), SysFreeString(own_host);
+    if (uri) IUri_Release(uri);
+    return same;
+}
+
+// The callbacks below are static objects, so counting references would do nothing.
 static ULONG STDMETHODCALLTYPE keep(void *self) { (void)self; return 1; }
+
+static HRESULT STDMETHODCALLTYPE message_query(ICoreWebView2WebMessageReceivedEventHandler *self, REFIID id, void **out) {
+    bool known = IsEqualIID(id, &IID_IUnknown) || IsEqualIID(id, &IID_ICoreWebView2WebMessageReceivedEventHandler);
+    *out = known ? self : NULL;
+    return known ? S_OK : E_NOINTERFACE;
+}
+
+static HRESULT STDMETHODCALLTYPE message_received(ICoreWebView2WebMessageReceivedEventHandler *self, ICoreWebView2 *view, ICoreWebView2WebMessageReceivedEventArgs *args) {
+    (void)self, (void)view;
+    LPWSTR source = NULL, text = NULL;
+    // Another website shown in this window must not reach the app's functions.
+    if (SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_get_Source(args, &source)) && is_own_site(source)
+        && SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_TryGetWebMessageAsString(args, &text))) {
+        int n = WideCharToMultiByte(CP_UTF8, 0, text, (int)wcslen(text), NULL, 0, NULL, NULL);
+        Call *call = n > 0 ? malloc(sizeof *call + (size_t)n) : NULL;
+        if (call) {
+            WideCharToMultiByte(CP_UTF8, 0, text, (int)wcslen(text), (char *)call->text, n, NULL, NULL);
+            call->next = NULL;
+            call->len = (size_t)n;
+            if (app.last) app.last->next = call; else app.first = call;
+            app.last = call;
+        }
+    }
+    CoTaskMemFree(source);
+    CoTaskMemFree(text);
+    return S_OK;
+}
+
+static ICoreWebView2WebMessageReceivedEventHandler on_page_message = {
+    &(ICoreWebView2WebMessageReceivedEventHandlerVtbl){
+        message_query,
+        (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2WebMessageReceivedEventHandler *))keep,
+        (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2WebMessageReceivedEventHandler *))keep,
+        message_received,
+    }};
 
 static HRESULT STDMETHODCALLTYPE controller_query(ICoreWebView2CreateCoreWebView2ControllerCompletedHandler *self, REFIID id, void **out) {
     bool known = IsEqualIID(id, &IID_IUnknown) || IsEqualIID(id, &IID_ICoreWebView2CreateCoreWebView2ControllerCompletedHandler);
@@ -69,8 +136,11 @@ static HRESULT STDMETHODCALLTYPE controller_ready(ICoreWebView2CreateCoreWebView
             ICoreWebView2_3_Release(view3);
         }
     }
+    EventRegistrationToken token;
+    if (SUCCEEDED(hr)) hr = ICoreWebView2_add_WebMessageReceived(view, &on_page_message, &token);
+    if (SUCCEEDED(hr)) hr = ICoreWebView2_AddScriptToExecuteOnDocumentCreated(view, app.script, NULL);
     if (SUCCEEDED(hr)) hr = ICoreWebView2_Navigate(view, app.address);
-    ICoreWebView2_Release(view);
+    app.view = view;
     return FAILED(hr) ? give_up(hr) : S_OK;
 }
 
@@ -121,6 +191,10 @@ static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l
     }
     case WM_DESTROY:
         app.closing = true;
+        if (app.view) {
+            ICoreWebView2_Release(app.view);
+            app.view = NULL;
+        }
         if (app.controller) {
             ICoreWebView2Controller_Close(app.controller);
             ICoreWebView2Controller_Release(app.controller);
@@ -145,29 +219,36 @@ static wchar_t *data_folder(const wchar_t *id) {
     return out;
 }
 
-// Sets `app.folder` and `app.address`. Returns false when the folder has no `index.html`.
-static bool find_page(wchar_t *page) {
+// Sets `app.folder`, `app.address` and `app.site`.
+static int32_t find_page(wchar_t *page) {
     if (wcsncmp(page, L"http://", 7) == 0 || wcsncmp(page, L"https://", 8) == 0) {
         app.address = page;
-        return true;
+    } else {
+        DWORD n = GetFullPathNameW(page, 0, NULL, NULL);
+        app.folder = calloc((size_t)n + sizeof "\\index.html", sizeof *app.folder);
+        if (!n || !app.folder || !GetFullPathNameW(page, n, app.folder, NULL)) return OXY_NO_PAGE;
+        size_t end = wcslen(app.folder);
+        wcscpy_s(app.folder + end, sizeof "\\index.html", L"\\index.html");
+        DWORD found = GetFileAttributesW(app.folder);
+        app.folder[end] = 0;
+        if (found == INVALID_FILE_ATTRIBUTES || found & FILE_ATTRIBUTE_DIRECTORY) return OXY_NO_PAGE;
+        app.address = L"https://app.localhost/index.html";
     }
-    DWORD n = GetFullPathNameW(page, 0, NULL, NULL);
-    app.folder = calloc((size_t)n + sizeof "\\index.html", sizeof *app.folder);
-    if (!n || !app.folder || !GetFullPathNameW(page, n, app.folder, NULL)) return false;
-    size_t end = wcslen(app.folder);
-    wcscpy_s(app.folder + end, sizeof "\\index.html", L"\\index.html");
-    DWORD found = GetFileAttributesW(app.folder);
-    app.folder[end] = 0;
-    app.address = L"https://app.localhost/index.html";
-    return found != INVALID_FILE_ATTRIBUTES && !(found & FILE_ATTRIBUTE_DIRECTORY);
+    BSTR host = NULL;
+    if (FAILED(CreateUri(app.address, Uri_CREATE_CANONICALIZE, 0, &app.site)) || IUri_GetHost(app.site, &host) != S_OK) return OXY_NO_PAGE;
+    // Anyone on the network can change a plain http page, and this page may call the app's functions.
+    bool local = wcscmp(host, L"localhost") == 0 || wcscmp(host, L"127.0.0.1") == 0 || wcscmp(host, L"::1") == 0 || wcscmp(host, L"[::1]") == 0;
+    SysFreeString(host);
+    return local || wcsncmp(app.address, L"https://", 8) == 0 ? OXY_OK : OXY_UNSAFE_PAGE;
 }
 
-static int32_t run(const wchar_t *id, const wchar_t *title, wchar_t *page, float width, float height, int32_t *code) {
+static int32_t open_window(const wchar_t *id, const wchar_t *title, wchar_t *page, float width, float height) {
     LPWSTR version = NULL;
-    HRESULT hr = GetAvailableCoreWebView2BrowserVersionString(NULL, &version);
+    app.error = GetAvailableCoreWebView2BrowserVersionString(NULL, &version);
     CoTaskMemFree(version);
-    if (FAILED(hr)) return *code = hr, OXY_NO_RUNTIME;
-    if (!find_page(page)) return OXY_NO_PAGE;
+    if (FAILED(app.error)) return OXY_NO_RUNTIME;
+    int32_t found = find_page(page);
+    if (found != OXY_OK) return found;
 
     WNDCLASSEXW class = {
         .cbSize = sizeof class,
@@ -180,7 +261,7 @@ static int32_t run(const wchar_t *id, const wchar_t *title, wchar_t *page, float
     };
     RegisterClassExW(&class);
     app.window = CreateWindowExW(0, class.lpszClassName, title, WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, NULL, NULL, class.hInstance, NULL);
-    if (!app.window) return *code = HRESULT_FROM_WIN32(GetLastError()), OXY_FAILED;
+    if (!app.window) return app.error = HRESULT_FROM_WIN32(GetLastError()), OXY_FAILED;
 
     UINT dpi = GetDpiForWindow(app.window);
     RECT r = {0, 0, (LONG)(width * (float)dpi / 96), (LONG)(height * (float)dpi / 96)};
@@ -189,29 +270,66 @@ static int32_t run(const wchar_t *id, const wchar_t *title, wchar_t *page, float
     ShowWindow(app.window, SW_SHOWDEFAULT);
 
     wchar_t *data = data_folder(id);
-    hr = data ? CreateCoreWebView2EnvironmentWithOptions(NULL, data, NULL, &on_environment) : E_OUTOFMEMORY;
+    HRESULT hr = data ? CreateCoreWebView2EnvironmentWithOptions(NULL, data, NULL, &on_environment) : E_OUTOFMEMORY;
+    free(data);
     if (FAILED(hr)) give_up(hr);
+    return OXY_OK;
+}
+
+// Shows the window. Always follow with `oxy_webview_close`, also after a failure.
+int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height) {
+    app.error = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+    if (FAILED(app.error)) return OXY_FAILED;
+    app.com = true;
+    app.page = to_wide(page, page_len);
+    app.script = to_wide(script, script_len);
+    wchar_t *wide_id = to_wide(id, id_len), *wide_title = to_wide(title, title_len);
+    app.error = E_OUTOFMEMORY;
+    int32_t result = wide_id && wide_title && app.page && app.script ? open_window(wide_id, wide_title, app.page, width, height) : OXY_FAILED;
+    free(wide_id), free(wide_title);
+    return result;
+}
+
+// Waits for the next call from the page. Returns its length in bytes, or -1 once the window has closed.
+int64_t oxy_webview_next(void) {
     MSG m;
-    while (GetMessageW(&m, NULL, 0, 0) > 0) {
+    while (!app.first) {
+        if (GetMessageW(&m, NULL, 0, 0) <= 0) return -1;
         TranslateMessage(&m);
         DispatchMessageW(&m);
     }
-    free(data);
-    *code = app.error;
-    return FAILED(app.error) ? OXY_FAILED : OXY_OK;
+    return (int64_t)app.first->len;
 }
 
-// Shows the window and returns after it closes. `code` receives the Windows error, if there is one.
-int32_t oxy_webview_run(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, float width, float height, int32_t *code) {
-    *code = 0;
-    if (app.window) return OXY_FAILED;
-    HRESULT com = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
-    if (FAILED(com)) return *code = com, OXY_FAILED;
-    wchar_t *wide_id = to_wide(id, id_len), *wide_title = to_wide(title, title_len), *wide_page = to_wide(page, page_len);
-    int32_t result = wide_id && wide_title && wide_page ? run(wide_id, wide_title, wide_page, width, height, code) : OXY_FAILED;
-    free(app.folder);
-    free(wide_id), free(wide_title), free(wide_page);
+// Moves that call into `out`, which must have exactly the length `oxy_webview_next` returned.
+void oxy_webview_take(uint8_t *out, size_t len) {
+    Call *call = app.first;
+    if (!call || call->len != len) return;
+    memcpy(out, call->text, len);
+    app.first = call->next;
+    if (!app.first) app.last = NULL;
+    free(call);
+}
+
+// Sends JSON to the page, unless the window has closed or moved to another website since the call.
+void oxy_webview_reply(const uint8_t *json, size_t len) {
+    LPWSTR source = NULL;
+    if (!app.view) return;
+    if (SUCCEEDED(ICoreWebView2_get_Source(app.view, &source)) && is_own_site(source)) {
+        wchar_t *text = to_wide(json, len);
+        if (text) ICoreWebView2_PostWebMessageAsJson(app.view, text);
+        free(text);
+    }
+    CoTaskMemFree(source);
+}
+
+// Frees everything. Returns the Windows error that stopped the window, or 0.
+int32_t oxy_webview_close(void) {
+    HRESULT error = FAILED(app.error) ? app.error : 0;
+    for (Call *call = app.first, *next; call; call = next) next = call->next, free(call);
+    if (app.site) IUri_Release(app.site);
+    free(app.folder), free(app.page), free(app.script);
+    if (app.com) CoUninitialize();
     app = (typeof(app)){0};
-    CoUninitialize();
-    return result;
+    return error;
 }

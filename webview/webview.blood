@@ -1,9 +1,17 @@
 namespace oxy.webview
 
-/// The C side: one flat function per platform.
+/// The C side: flat functions that every platform must offer.
 pub extern service WebviewSys {
     @target(os = "windows")
-    priv fn run(id: [u8], title: [u8], page: [u8], width: f32, height: f32, mut code: i32) -> i32 = "oxy_webview_run"
+    priv fn open(id: [u8], title: [u8], page: [u8], script: [u8], width: f32, height: f32) -> i32 = "oxy_webview_open"
+    @target(os = "windows")
+    priv fn next() -> i64 = "oxy_webview_next"
+    @target(os = "windows")
+    priv fn take(mut out: [u8]) = "oxy_webview_take"
+    @target(os = "windows")
+    priv fn reply(json: [u8]) = "oxy_webview_reply"
+    @target(os = "windows")
+    priv fn close() -> i32 = "oxy_webview_close"
 }
 
 pub struct Window {
@@ -22,11 +30,68 @@ pub struct Window {
     BadId
     /// The WebView2 runtime is not installed.
     NoRuntime
-    /// The folder has no `index.html`.
+    /// The folder has no `index.html`, or the address cannot be read.
     NoPage
+    /// The page is on another computer and does not use `https`.
+    UnsafePage
     /// Windows refused, with this error code.
     Failed { code: i32 }
 }
+
+/// One `oxy.call(name, args)` from the page.
+pub struct Call {
+    pub name: str
+    priv args: std.json.Value
+}
+
+/// What goes back to the page. Only the methods of `Call` make one, so it is always valid JSON.
+pub struct Answer { priv json: str }
+
+/// Gives the page's arguments to `f` and answers with its result: `"greet" => call.handle(greet)`.
+/// The page gets an error when it sent something that is not a `T`.
+pub fn Call.handle<T: std.Json, U: std.Json>(c: Call, f: |T| -> U) -> Answer {
+    try { c.answer(f(c.args<T>()?)) } catch {
+        std.json.Bad { field, expected, .. } => c.fail("Wrong arguments for \"${c.name}\": expected $expected in ${field ?? "args"}.")
+    }
+}
+
+/// Reads the page's arguments as a `T`, for a function that needs more than `handle`.
+pub fn Call.args<T: std.Json>(c: Call) -> T fails { std.json.Bad } { std.json.decode<T>(std.json.encode(c.args))? }
+
+/// The page's promise resolves to `value`.
+pub fn Call.answer<T: std.Json>(_c: Call, value: T) -> Answer { Answer { json: "\"answer\":${std.json.encode(value)}" } }
+
+/// The page's promise is rejected, with `why` as the message.
+pub fn Call.fail(_c: Call, why: str) -> Answer { Answer { json: "\"error\":${std.json.encode(why)}" } }
+
+/// For the last branch of the `match`: every name the app does not offer.
+pub fn Call.not_allowed(c: Call) -> Answer { c.fail("The app does not allow \"${c.name}\".") }
+
+@derive(std.Json) struct Message { id: str, name: str, args: std.json.Value }
+
+/// Gives every page of the app `oxy.call(name, args)`. Frames inside a page do not get it.
+const SCRIPT: str = r#"
+(() => {
+  const host = window.chrome?.webview;
+  if (window.top !== window || !host) return;
+  const waiting = new Map();
+  const page = Math.random().toString(36).slice(2);
+  let count = 0;
+  host.addEventListener("message", ({ data }) => {
+    const call = waiting.get(data?.id);
+    if (!call) return;
+    waiting.delete(data.id);
+    if ("error" in data) call.reject(new Error(data.error));
+    else call.resolve(data.answer);
+  });
+  const call = (name, args = null) => new Promise((resolve, reject) => {
+    const id = `${page}-${++count}`;
+    host.postMessage(JSON.stringify({ id, name, args }));
+    waiting.set(id, { resolve, reject });
+  });
+  Object.defineProperty(window, "oxy", { value: Object.freeze({ call }) });
+})();
+"#
 
 /// The `id` becomes a folder name, so it must not be able to point somewhere else.
 pub fn valid_id(id: str) -> bool {
@@ -39,14 +104,36 @@ pub fn valid_id(id: str) -> bool {
     true
 }
 
-/// Shows the window and returns after the person closes it.
-pub fn run(w: Window) needs { WebviewSys } fails { Error } {
+/// The reply to one message from the page, or `None` when the message is not a call.
+pub fn respond(message: [u8], on_call: |Call| -> Answer) -> Option<str> {
+    let m: Message = try { std.json.decode_bytes<Message>(message)? } catch { std.json.Bad { .. } => return .None }
+    let Message { id, name, args } = move m
+    let answer = on_call(Call { name: move name, args: move args })
+    .Some("{\"id\":${std.json.encode(id)},${answer.json}}")
+}
+
+/// Shows the window, answers calls from the page, and returns after the person closes it.
+///
+/// `on_call` decides what the page may do: it runs only the names it matches. The window cannot
+/// react while it runs, so keep it short.
+pub fn run(w: Window, on_call: |Call| -> Answer) needs { WebviewSys } fails { Error } {
     if !valid_id(w.id) { fail .BadId }
-    let code: i32 = 0
-    match WebviewSys.run(w.id, w.title, w.page, w.width, w.height, mut code) {
-        0 => ()
+    let opened = WebviewSys.open(w.id, w.title, w.page, SCRIPT, w.width, w.height)
+    if opened == 0 {
+        loop {
+            let len = WebviewSys.next()
+            if len < 0 { break }
+            let message = Vec.zeroed_u8(len.to_u64())
+            WebviewSys.take(mut message)
+            if respond(message, on_call) is .Some(json) { WebviewSys.reply(json) }
+        }
+    }
+    let code = WebviewSys.close()
+    match opened {
+        0 => if code != 0 { fail .Failed { code } }
         1 => fail .NoRuntime
         2 => fail .NoPage
+        3 => fail .UnsafePage
         _ => fail .Failed { code }
     }
 }
