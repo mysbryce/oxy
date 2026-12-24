@@ -1,7 +1,7 @@
 namespace oxy.native
 
 struct Form { name: str = "", save: bool = false, dark: bool = false, likes: u64 = 0 }
-@derive(Eq) enum Edit { Name(str), Save, Dark, Like }
+@derive(Eq, std.Json) enum Edit { Name(str), Save, Dark, Like }
 
 fn edit(mut s: Form, move msg: Edit) {
     match move msg {
@@ -29,6 +29,16 @@ test "check finds each control by the name that a screen reader says" {
             .See("save=false dark=false likes=0"),
             .Click("Save on exit"), .See("save=true"), .Click("Dark mode"), .See("dark=true"),
             .Click("Like"), .Click("Like"), .See("likes=2"), .Type("Name", "Ann Lee"), .See("name=Ann Lee"), .Gone("likes=0")
+        ])?
+    }
+}
+
+test "a message from outside the window changes it too" {
+    provide { Host } {
+        oxy.send(Edit.Like)
+        oxy.send(Edit.Name("Ann"))
+        check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, form, [
+            .See("likes=1"), .See("name=Ann"), .Click("Like"), .See("likes=2")
         ])?
     }
 }

@@ -10,6 +10,7 @@ const NATIVE_MANIFEST: str = r##"Package {
     grants: [Grant { via: ["oxy.native", "ui.app"], allow_ffi: true }]
     deps: [
         Dep { name: "oxy", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy" }, allow_ffi: true }
+        Dep { name: "oxy.desktop", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy/desktop" }, allow_ffi: true }
         Dep { name: "oxy.style", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy/style" } }
         Dep { name: "oxy.native", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy/native" }, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
@@ -22,10 +23,10 @@ const NATIVE_MAIN: str = r##"namespace {{namespace}}
 const WINDOW: oxy.Window = oxy.Window { id: "{{name}}", title: "{{name}}", width: 360.0, height: 220.0 }
 
 pub struct State { count: u64 = 0 }
-@derive(Copy) pub enum Msg { Add, Reset }
+@derive(Copy, std.Json) pub enum Msg { Add, Reset }
 
 /// Changes the state for each message from the window.
-fn update(mut s: State, move msg: Msg) {
+fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
     match msg {
         .Add => s.count = s.count + 1
         .Reset => s.count = 0
@@ -45,7 +46,7 @@ fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
 
 pub fn main() fails { oxy.Error } {
     // `oxy dev` and `oxy build` make STYLE from the `.style` files in this folder.
-    provide { oxy.native.Host } { oxy.native.run(WINDOW, State {}, update, view, STYLE)? }
+    provide { oxy.native.Host, oxy.desktop.DesktopSys } { oxy.native.run(WINDOW, State {}, update, view, STYLE)? }
 }
 "##
 
@@ -53,14 +54,16 @@ const NATIVE_TESTS: str = r##"namespace {{namespace}}
 
 // `oxy test` runs these. A unit test calls the app's own functions.
 test "Add counts up" {
-    let s = State {}
-    update(mut s, .Add)
-    assert s.count == 1
+    provide { oxy.desktop.DesktopSys } {
+        let s = State {}
+        update(mut s, .Add)
+        assert s.count == 1
+    }
 }
 
 // An end-to-end test opens the real window, and uses it as a person would.
 test "the buttons change the number" {
-    provide { oxy.native.Host } {
+    provide { oxy.native.Host, oxy.desktop.DesktopSys } {
         oxy.native.check(WINDOW, State {}, update, view, [
             .See("Count: 0"), .Click("Add"), .See("Count: 1"), .Click("Reset"), .See("Count: 0")
         ], STYLE)?

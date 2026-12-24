@@ -55,7 +55,13 @@ HRESULT oxy_webview_listen(ICoreWebView2 *view) {
 int64_t oxy_webview_next(void) {
     MSG m;
     while (!oxy_webview_first_call) {
-        if (GetMessageW(&m, NULL, 0, 0) <= 0) return -1;
+        // The window goes first, so that it still works when an app keeps sending itself messages.
+        if (oxy_window_has_message()) {
+            if (!PeekMessageW(&m, NULL, 0, 0, PM_REMOVE)) return -2;
+            if (m.message == WM_QUIT) return -1;
+        } else if (GetMessageW(&m, NULL, 0, 0) <= 0) {
+            return -1;
+        }
         TranslateMessage(&m);
         DispatchMessageW(&m);
     }

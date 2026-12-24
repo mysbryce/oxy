@@ -2,7 +2,7 @@ namespace oxy.native
 
 /// Opens the app's real window, does `steps` in it with real mouse and key events, and closes it. It takes what `run`
 /// takes, and is for a `test`. Each step gets five seconds. The last one may close the window.
-pub fn check<S: std.Storable, Msg: std.Clone + std.Storable>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, steps: [oxy.Step], sheet: oxy.style.Sheet = oxy.style.Sheet {}) needs { Host, std.r#test.Asserts } fails { oxy.Error } {
+pub fn check<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, steps: [oxy.Step], sheet: oxy.style.Sheet = oxy.style.Sheet {}) needs { Host, std.r#test.Asserts } fails { oxy.Error } {
     let at: u64 = 0
     let waited: u32 = 0
     let why: Option<str> = .None

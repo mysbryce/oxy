@@ -3,7 +3,7 @@
 # Keep this file plain ASCII: Windows PowerShell reads it in the system's code page.
 # Name topics to run only those: tests/windows.ps1 native cli
 param([Parameter(ValueFromRemainingArguments)][string[]]$Topics)
-if (-not $Topics) { $Topics = 'counter', 'window', 'native', 'webview', 'bridge', 'leaks', 'desktop', 'titlebar', 'cli' }
+if (-not $Topics) { $Topics = 'counter', 'window', 'native', 'webview', 'bridge', 'leaks', 'desktop', 'system', 'titlebar', 'cli' }
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
 Set-Location $repo

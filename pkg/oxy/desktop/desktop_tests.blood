@@ -1,0 +1,64 @@
+namespace oxy.desktop
+
+test "shortcuts are read whatever their case" {
+    assert read_keys("Ctrl+Shift+K") == .Some(Keys { modifiers: 6, key: 75, x_key: 107 })
+    assert read_keys("ctrl+shift+k") == read_keys("Ctrl+Shift+K")
+    assert read_keys("Super+1") == .Some(Keys { modifiers: 8, key: 49, x_key: 49 })
+    assert read_keys("Alt+Space") == .Some(Keys { modifiers: 1, key: 0x20, x_key: 0x20 })
+    assert read_keys("F1") == .Some(Keys { modifiers: 0, key: 0x70, x_key: 0xffbe })
+    assert read_keys("Shift+F12") == .Some(Keys { modifiers: 4, key: 0x7b, x_key: 0xffc9 })
+}
+
+test "keys that people write with cannot be a shortcut, and neither can nonsense" {
+    for bad in ["", "K", "Shift+K", "Space", "Ctrl", "Ctrl+", "+K", "Ctrl+K+L", "Ctrl+Ctrl+K", "K+Ctrl", "Ctrl+F13", "Ctrl+Ö", "Ctrl K"] {
+        assert read_keys(bad) is .None
+    }
+}
+
+test "only web and mail addresses are links" {
+    for good in ["https://blood-lang.org/", "HTTP://localhost:5173", "mailto:ann@example.com?subject=Hi"] { assert is_link(good) }
+    for bad in ["", "https://", "file:///C:/Windows/System32/calc.exe", "C:\\Windows", "ms-msdt:/id", "javascript:alert(1)", " https://a.b", "https://a.b/\" --run", "https://a.b\n", "blood-lang.org"] {
+        assert !is_link(bad)
+    }
+}
+
+@derive(std.Json, Eq, Show) struct Old { name: str = "", volume: u64 = 5 }
+@derive(std.Json, Eq, Show) struct New { name: str = "", volume: u64 = 5, dark: bool = true }
+const APP: oxy.Window = oxy.Window { id: "oxy-settings-test", title: "Settings" }
+
+test "settings stay, also when a later version of the app has more of them" {
+    provide { DesktopSys } {
+        save_settings(APP, Old { name: "Ann ö", volume: 7 })?
+        assert load_settings(APP, Old {}) == Old { name: "Ann ö", volume: 7 }
+        assert load_settings(APP, New {}) == New { name: "Ann ö", volume: 7, dark: true }
+        save_settings(APP, "not a struct")?
+        assert load_settings(APP, Old {}) == Old {}
+        assert load_settings(oxy.Window { id: "../oxy", title: "" }, Old {}) == Old {}
+    }
+}
+
+test "the system never gets a bad link, path or shortcut" {
+    provide { DesktopSys } {
+        assert (try { open_link("file:///etc/passwd")?; "allowed" } catch { e => "$e" }) == "Error.BadLink"
+        assert (try { open_path("no/such/file")?; "allowed" } catch { e => "$e" }) == "Error.BadPath"
+        assert (try { open_path("")?; "allowed" } catch { e => "$e" }) == "Error.BadPath"
+        assert (try { shortcut<i64>("K", 1)?; "allowed" } catch { e => "$e" }) == "Error.BadShortcut"
+        remove_shortcut("Ctrl+Shift+K")
+    }
+}
+
+// Only Windows runs a file that is opened like this.
+@target(os = "windows")
+test "a program or a script does not open" {
+    provide { DesktopSys, std.sys.SystemFs, std.sys.SystemEnv } {
+        let t = std.r#test.TempDir.new()?
+        defer { t.close_quiet() }
+        for name in ["a.exe", "a.BAT", "a.ps1", "a.py", "a.jar", "a.msix", "a.lnk", "a.txt.exe", "none"] {
+            let file = t.join(name)?
+            std.sys.Fs.write_atomic(file, "")?
+            assert (try { open_path(file)?; "allowed" } catch { e => "$e" }) == "Error.BadPath"
+        }
+        let stream = "${t.join("a.exe")?}::$$DATA"
+        assert (try { open_path(stream)?; "allowed" } catch { e => "$e" }) == "Error.BadPath"
+    }
+}

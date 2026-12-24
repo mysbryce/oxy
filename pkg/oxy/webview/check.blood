@@ -5,9 +5,14 @@ namespace oxy.webview
 /// Each step gets five seconds. The last one may close the window.
 pub fn check<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), page: str, steps: [oxy.Step]) needs { Host, std.r#test.Asserts } fails { oxy.Error } {
     let at = begin(w, page)?
-    while next() is .Some(r) {
-        if r.call.name == "oxy.step" { if !hand_out(r, steps, mut at)? { return } }
-        else { WebviewSys.reply(r.reply(react(r.call, mut state, update))) }
+    while next() is .Some(turn) {
+        match turn {
+            .Call(r) => {
+                if r.call.name == "oxy.step" { if !hand_out(r, steps, mut at)? { return } }
+                else { WebviewSys.reply(r.reply(react(r.call, mut state, update))) }
+            }
+            .Message => take_message(mut state, update)
+        }
     }
     end(at, steps)
 }
@@ -15,9 +20,14 @@ pub fn check<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |
 /// Like `check`, for an app that uses `serve`.
 pub fn check_serve(w: oxy.Window, page: str, steps: [oxy.Step], on_call: |Call| -> Answer) needs { Host, std.r#test.Asserts } fails { oxy.Error } {
     let at = begin(w, page)?
-    while next() is .Some(r) {
-        if r.call.name == "oxy.step" { if !hand_out(r, steps, mut at)? { return } }
-        else { WebviewSys.reply(r.reply(on_call(r.call))) }
+    while next() is .Some(turn) {
+        match turn {
+            .Call(r) => {
+                if r.call.name == "oxy.step" { if !hand_out(r, steps, mut at)? { return } }
+                else { WebviewSys.reply(r.reply(on_call(r.call))) }
+            }
+            .Message => { let _ = oxy.next_message<std.json.Value>() }
+        }
     }
     end(at, steps)
 }

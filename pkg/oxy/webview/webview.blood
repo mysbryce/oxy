@@ -31,18 +31,28 @@ pub extern service WebviewSys {
 pub fn run<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), page: str) needs { WebviewSys, oxy.WindowSys } fails { oxy.Error } {
     if w.one_window && !(oxy.WindowSys.first(w.id) && WebviewSys.first(w.id)) { return }
     open(w, page, SCRIPT)?
-    while next() is .Some(r) { WebviewSys.reply(r.reply(react(r.call, mut state, update))) }
+    while next() is .Some(turn) {
+        match turn {
+            .Call(r) => WebviewSys.reply(r.reply(react(r.call, mut state, update)))
+            .Message => take_message(mut state, update)
+        }
+    }
     close()?
 }
 
 /// Like `run`, for a page that calls functions with `oxy.call(name, args)` and keeps its own state.
 ///
 /// `on_call` decides what the page may do: it runs only the names it matches. The window cannot
-/// react while it runs, so keep it short.
+/// react while it runs, so keep it short. There is no `update` here, so messages from `oxy.send` go nowhere.
 pub fn serve(w: oxy.Window, page: str, on_call: |Call| -> Answer) needs { WebviewSys, oxy.WindowSys } fails { oxy.Error } {
     if w.one_window && !(oxy.WindowSys.first(w.id) && WebviewSys.first(w.id)) { return }
     open(w, page, SCRIPT)?
-    while next() is .Some(r) { WebviewSys.reply(r.reply(on_call(r.call))) }
+    while next() is .Some(turn) {
+        match turn {
+            .Call(r) => WebviewSys.reply(r.reply(on_call(r.call)))
+            .Message => { let _ = oxy.next_message<std.json.Value>() }
+        }
+    }
     close()?
 }
 
@@ -63,14 +73,18 @@ priv fn open(w: oxy.Window, page: str, script: str, testing: bool = false) needs
     }
 }
 
-/// Waits for the next call. `None` once the window has closed.
-priv fn next() -> Option<Request> needs { WebviewSys } {
+/// What the loop has to do next: answer a call from the page, or take a message from `oxy.send`.
+enum Turn { Call(Request), Message }
+
+/// Waits for the next turn. `None` once the window has closed.
+priv fn next() -> Option<Turn> needs { WebviewSys } {
     loop {
         let len = WebviewSys.next()
+        if len == -2 { return .Some(.Message) }
         if len < 0 { return .None }
         let message = Vec.zeroed_u8(len.to_u64())
         WebviewSys.take(mut message)
-        if Request.read(message) is .Some(r) { return .Some(r.clone()) }
+        if Request.read(message) is .Some(r) { return .Some(.Call(r.clone())) }
     }
 }
 

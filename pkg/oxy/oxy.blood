@@ -34,6 +34,14 @@ pub struct Window {
     UnsafePage
     /// Webview only: one of the `websites` is not a website, such as `https://api.example.com`.
     BadWebsite
+    /// `open_link` got something other than an `https://`, `http://` or `mailto:` address.
+    BadLink
+    /// `open_path` found nothing there, or a program, which it does not run.
+    BadPath
+    /// `shortcut` got keys that it cannot use. `Ctrl+Shift+K` is right.
+    BadShortcut
+    /// Another program has this shortcut already.
+    ShortcutTaken
     /// The system refused, with this error code. On Linux the number has no meaning.
     Failed { code: i32 }
 }

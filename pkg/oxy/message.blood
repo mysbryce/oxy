@@ -1,0 +1,17 @@
+namespace oxy
+
+/// Sends a message to `update`, as a click does. It arrives after the current one, or once the window is open: call this
+/// before `run` for what the app does when it starts. An app that is open already does not get it.
+pub fn send<Msg: std.Json>(msg: Msg) needs { WindowSys } { WindowSys.add_message(std.json.encode(msg)) }
+
+/// For a front end: the oldest message that waits. One that is not a `Msg` is dropped.
+pub fn next_message<Msg: std.Json>() -> Option<Msg> needs { WindowSys } {
+    loop {
+        let len = WindowSys.next_message()
+        if len < 0 { return .None }
+        let json = Vec.zeroed_u8(len.to_u64())
+        WindowSys.take_message(mut json)
+        let msg: Msg = try { std.json.decode_bytes<Msg>(json)? } catch { std.json.Bad { .. } => continue }
+        return .Some(move msg)
+    }
+}

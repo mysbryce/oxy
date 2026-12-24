@@ -7,3 +7,12 @@ test "the buttons change the number in the window" {
         ])?
     }
 }
+
+test "a message from outside the page changes the window too" {
+    provide { oxy.webview.Host } {
+        oxy.send(counter.Msg.Add)
+        oxy.send("not a message of this app")
+        oxy.send(counter.Msg.Add)
+        oxy.webview.check(counter.WINDOW, counter.Counter {}, counter.update, "examples/counter/webview/page", [.See("Count: 2"), .Click("Add"), .See("Count: 3")])?
+    }
+}

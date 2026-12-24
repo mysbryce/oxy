@@ -8,6 +8,7 @@ const SCRIPT: str = r#"
   const page = Math.random().toString(36).slice(2);
   let count = 0;
   const receive = (data) => {
+    if (data && "state" in data) return publish(data.state); // something outside the page changed it
     const call = waiting.get(data?.id);
     if (!call) return;
     waiting.delete(data.id);

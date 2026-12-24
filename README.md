@@ -54,6 +54,34 @@ Every app has these without any setup:
 
 A native app on Linux does not have the first two yet, because `pkg/ui` gives no way to change its window there.
 
+### Use the system
+
+The functions in `oxy.desktop` need no setup, and both front ends use the same ones. Call them from `update`:
+
+```blood
+fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
+    match msg {
+        .Copy => oxy.desktop.write_clipboard(s.text) catch { e => oxy.desktop.log(WINDOW, "$e") }
+        .Start => oxy.desktop.shortcut("Ctrl+Shift+K", Msg.Copy) catch { e => oxy.desktop.log(WINDOW, "$e") }
+    }
+}
+```
+
+| | Functions |
+|---|---|
+| Files | `open_file`, `open_folder`, `save_file` |
+| Settings that stay after the app closes | `save_settings`, `load_settings` |
+| Clipboard | `write_clipboard`, `read_clipboard` |
+| Other programs | `open_link`, `open_path` |
+| A shortcut that works in every program | `shortcut`, `remove_shortcut` |
+| Start with the computer | `start_with_computer`, `starts_with_computer` |
+| Notifications and a log file | `notify`, `log` |
+| Your own title bar | `minimize`, `toggle_maximize`, `close` |
+
+`oxy.send(Msg.Start)` sends a message to `update` from your own code. Call it in `main`, before `run`, for what the app does when it starts.
+
+On Linux, shortcuts work only with X11, because Wayland does not allow them. `examples/desktop` uses all of these except the title bar, which `examples/titlebar` has.
+
 ### Say what a page may do
 
 A page can do nothing that the app's Blood code does not list. The lists are part of the program, so a page cannot change them.

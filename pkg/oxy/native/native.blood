@@ -10,6 +10,8 @@ pub extern service NativeSys {
     priv fn set_area_count(n: u32) = "oxy_native_set_area_count"
     @target(os = "linux", os = "windows")
     priv fn pause() = "oxy_native_pause"
+    @target(os = "linux", os = "windows")
+    priv fn share_turn() -> bool = "oxy_native_share_turn"
 }
 
 /// What a native app's `main` provides.
@@ -19,14 +21,14 @@ pub bundle Host = { ui.WindowHost, NativeSys, oxy.WindowSys }
 /// message from them goes to `update`, which changes the state. `oxy.webview.run` takes the same state and `update`.
 ///
 /// `sheet` is the app's own style. It is stronger than Oxy's theme and weaker than an element's own props.
-pub fn run<S: std.Storable, Msg: std.Clone + std.Storable>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet = oxy.style.Sheet {}) needs { Host } fails { oxy.Error } {
+pub fn run<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet = oxy.style.Sheet {}) needs { Host } fails { oxy.Error } {
     if w.one_window && !oxy.WindowSys.first(w.id) { return }
     show_window(w, move state, update, view, sheet, false) { _page, _scene, _window => true }?
 }
 
 /// The loop that `run` and `check` share. When `testing`, a turn also comes without any event, and after each one
 /// `go_on` gets what the window shows and says whether to continue.
-fn show_window<S: std.Storable, Msg: std.Clone + std.Storable>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet, testing: bool, go_on: |Element<Msg>, ui.Scene<Msg>, ui.Window| -> bool) needs { Host } fails { oxy.Error } {
+fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet, testing: bool, go_on: |Element<Msg>, ui.Scene<Msg>, ui.Window| -> bool) needs { Host } fails { oxy.Error } {
     if !oxy.valid_id(w.id) { fail .BadId }
     let windows = ui.app.Runner.open<ui.app.Main, Msg>()
     defer windows.close()
@@ -49,6 +51,11 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable>(w: oxy.Window, mo
             if code != 0 { fail .Failed { code } }
             oxy.WindowSys.place(w.id, w.width, w.height, false, !testing)
         }
+        if oxy.next_message<Msg>() is .Some(msg) {
+            let _ = windows.send(mut s, ui.app.MAIN, move msg) { mut s, move msg, mut _cmds => update(mut s, move msg) }
+        }
+        // On Linux, `oxy.desktop` needs a turn now and then, also when nothing happens in the window.
+        if NativeSys.share_turn() { windows.set_idle_wait_ms(100) }
         let more = true
         if windows.take_slot(0) is .Some(slot) {
             if !w.title_bar { show_grips(grips, slot.session.scene) }

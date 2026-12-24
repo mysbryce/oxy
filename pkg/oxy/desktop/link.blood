@@ -1,0 +1,9 @@
+namespace oxy.desktop
+
+/// Whether `open_link` may give this to the system. Other kinds of address can start programs, such as `file:` and `ms-msdt:`.
+fn is_link(link: str) -> bool {
+    for i in 0..link.len() { if link.byte(i) <= ' ' || link.byte(i) == '"' || link.byte(i) == 127 { return false } }
+    let lower = std.text.ascii_lower_str(link)
+    for kind in ["https://", "http://", "mailto:"] { if lower.starts_with(kind) && link.len() > kind.len() { return true } }
+    false
+}

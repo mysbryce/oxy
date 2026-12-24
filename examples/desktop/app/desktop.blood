@@ -1,24 +1,60 @@
-/// File dialogs and notifications, in one app with two front ends.
+/// Everything an app can ask of the system, in one app with two front ends.
 /// Run `desktop.native.main` or `desktop.webview.main` from the repository folder.
 namespace desktop
 
-@derive(std.Json) pub struct State { text: str = "Nothing yet." }
-@derive(Copy, Eq, std.Json) pub enum Msg { Open, Folder, Save, Notify }
+@derive(std.Json) pub struct State { text: str = "Nothing yet.", settings: Settings = Settings {} }
+/// What stays after the app closes.
+@derive(Copy, std.Json) pub struct Settings { pressed: u64 = 0 }
+@derive(Copy, Eq, std.Json) pub enum Msg { Begin, Pressed, Open, Folder, Save, Notify, Link, Show, Copy, Paste, Autostart }
 
-pub const WINDOW: oxy.Window = oxy.Window { id: "oxy-desktop-example", title: "Desktop", width: 520.0, height: 220.0 }
+pub const WINDOW: oxy.Window = oxy.Window { id: "oxy-desktop-example", title: "Desktop", width: 520.0, height: 260.0 }
 
-pub fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
-    s.text = try { react(msg)? } catch { e => "The system refused: $e" }
+/// What `main` does before the window opens. It returns the first state, with the settings from last time.
+pub fn begin() -> State needs { oxy.WindowSys, oxy.desktop.DesktopSys } {
+    oxy.send(Msg.Begin)
+    State { settings: oxy.desktop.load_settings(WINDOW, Settings {}) }
 }
 
-fn react(msg: Msg) -> str needs { oxy.desktop.DesktopSys } fails { oxy.Error } {
+pub fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
+    s.text = try { react(mut s, msg)? } catch { e => "The system refused: $e" }
+}
+
+fn react(mut s: State, msg: Msg) -> str needs { oxy.desktop.DesktopSys } fails { oxy.Error } {
     match msg {
+        .Begin => {
+            oxy.desktop.log(WINDOW, "The app started.")
+            oxy.desktop.shortcut("Ctrl+Shift+F9", Msg.Pressed)?
+            s.text.clone()
+        }
+        .Pressed => {
+            s.settings.pressed = s.settings.pressed + 1
+            oxy.desktop.save_settings(WINDOW, s.settings)?
+            "Pressed: ${s.settings.pressed}"
+        }
         .Open => answer("Open", oxy.desktop.open_file(.{ extensions: ["txt", "md"] })?)
         .Folder => answer("Folder", oxy.desktop.open_folder(.{ title: "Choose a folder" })?)
         .Save => answer("Save", oxy.desktop.save_file(.{ name: "notes.txt", extensions: ["txt"] })?)
         .Notify => {
             oxy.desktop.notify(WINDOW, "Hello from Oxy", "Tom & Ann <3")?
             "Sent."
+        }
+        .Link => {
+            oxy.desktop.open_link("https://blood-lang.org/?from=oxy")?
+            "The browser has it."
+        }
+        .Show => {
+            oxy.desktop.open_path("examples")?
+            "The folder is open."
+        }
+        .Copy => {
+            oxy.desktop.write_clipboard("Hello from Oxy")?
+            "Copied."
+        }
+        .Paste => "Pasted: ${oxy.desktop.read_clipboard()?}"
+        .Autostart => {
+            let on = !oxy.desktop.starts_with_computer(WINDOW)
+            oxy.desktop.start_with_computer(WINDOW, on)?
+            if on { "Starts with the computer." } else { "Does not start with the computer." }
         }
     }
 }

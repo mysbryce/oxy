@@ -9,3 +9,13 @@ void oxy_native_set_area_count(uint32_t n) { (void)n; }
 
 // Ten milliseconds, for a test that waits for the window.
 void oxy_native_pause(void) { nanosleep(&(struct timespec){.tv_nsec = 10000000}, NULL); }
+
+// The clipboard and shortcuts of `oxy.desktop` run on GLib's loop, but `pkg/ui` has a loop of its own.
+// GLib is there only in an app that uses `oxy.desktop`. False when it is not.
+__attribute__((weak)) int g_main_context_iteration(void *context, int may_block);
+
+bool oxy_native_share_turn(void) {
+    if (!g_main_context_iteration) return false;
+    while (g_main_context_iteration(NULL, false)) {}
+    return true;
+}

@@ -1,13 +1,13 @@
 /// `oxy`: what both front ends share. It draws nothing.
 Package {
     name: "oxy"
-    version: "0.6.0"
+    version: "0.7.0"
     caps: []
     ffi: .Some { value: Ffi {
         symbols: ["oxy_window_*"]
-        linux: Link { c_sources: ["linux/window.c"], c_flags: ["-std=gnu23"] }
+        linux: Link { c_sources: ["message.c", "linux/window.c"], c_flags: ["-std=gnu23"] }
         windows: Link {
-            c_sources: ["win/window.c"]
+            c_sources: ["message.c", "win/window.c"]
             c_flags: ["-std=c23", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE"]
             libs: ["user32", "comctl32", "shell32", "ole32"]
         }

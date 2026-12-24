@@ -1,0 +1,28 @@
+namespace oxy.desktop
+
+/// What a file dialog shows. Everything has a default, so `.{}` is enough.
+pub struct Dialog {
+    /// The system's own words when empty.
+    title: str = ""
+    /// The endings of the files to show, such as `["txt", "md"]`. Every file when empty.
+    extensions: Vec<str> = []
+    /// The name that `save_file` starts with.
+    name: str = ""
+}
+
+/// Asks the person for a file to open, and waits. `None` when they cancel.
+pub fn open_file(d: Dialog) -> Option<str> needs { DesktopSys } fails { oxy.Error } { choose(0, d)? }
+
+/// Asks the person for a folder, and waits. `None` when they cancel.
+pub fn open_folder(d: Dialog) -> Option<str> needs { DesktopSys } fails { oxy.Error } { choose(1, d)? }
+
+/// Asks the person where to save a file, and waits. The system asks before it replaces a file. `None` when they cancel.
+/// This only gives the path. The app writes the file.
+pub fn save_file(d: Dialog) -> Option<str> needs { DesktopSys } fails { oxy.Error } { choose(2, d)? }
+
+priv fn choose(kind: i32, d: Dialog) -> Option<str> needs { DesktopSys } fails { oxy.Error } {
+    let len = DesktopSys.choose(kind, d.title, d.name, std.text.join(d.extensions, ";"))
+    if len == 0 { return .None }
+    if len < 0 { fail .Failed { code: len.to_i32() } }
+    .Some(text_of(len)?)
+}

@@ -4,6 +4,21 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-24
+
+Not published yet.
+
+### Changed
+
+- **A native app has to change one line.** Its messages need `std.Json`, as in a webview app: `@derive(std.Json) enum Msg { ... }`.
+
+### Added
+
+- `oxy.desktop` can keep settings (`save_settings`, `load_settings`), use the clipboard (`write_clipboard`, `read_clipboard`), open links, files and folders in their own programs (`open_link`, `open_path`), start the app with the computer (`start_with_computer`), and write a log file (`log`).
+- `oxy.desktop.shortcut` sends the app a message when the person presses some keys, whichever program they use. On Linux it needs X11.
+- `oxy.send` sends a message to `update` from the app's own code, also before the window opens.
+- New apps from `oxy new` can use `oxy.desktop` at once.
+
 ## 0.6.0 - 2026-12-24
 
 Not published yet.

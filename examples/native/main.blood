@@ -3,7 +3,7 @@ namespace native
 
 const WINDOW: oxy.Window = oxy.Window { id: "oxy-native-example", title: "Oxy", width: 420.0, height: 460.0 }
 
-@derive(Eq) pub enum Msg { Name(str), Save, Dark, Add, Clear }
+@derive(Eq, std.Json) pub enum Msg { Name(str), Save, Dark, Add, Clear }
 pub struct Settings { name: str = "", save: bool = true, dark: bool = false, saved: Vec<str> = [] }
 
 /// The app's own style. It can use the same selectors and names as Oxy's theme.

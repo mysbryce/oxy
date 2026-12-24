@@ -72,3 +72,11 @@ fn react<S: std.Json, Msg: std.Json>(call: Call, mut state: S, update: |mut S, m
         _ => call.not_allowed()
     }
 }
+
+/// Gives one message from `oxy.send` to `update`, and the new state to the page.
+fn take_message<S: std.Json, Msg: std.Json>(mut state: S, update: |mut S, move Msg| -> ()) needs { WebviewSys, oxy.WindowSys } {
+    if oxy.next_message<Msg>() is .Some(msg) {
+        update(mut state, move msg)
+        WebviewSys.reply("{\"state\":${std.json.encode(state)}}")
+    }
+}

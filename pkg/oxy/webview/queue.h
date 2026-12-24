@@ -15,6 +15,9 @@ typedef struct Call {
 // The oldest call, or NULL. Every C name in an app shares one list, so these names start with `oxy_webview_`.
 extern Call *oxy_webview_first_call;
 
+// In `../message.c`: whether a message from `oxy.send` waits. `oxy_webview_next` then returns -2.
+bool oxy_window_has_message(void);
+
 // Adds a call with room for `len` bytes and returns that room, or NULL when there is no memory.
 char *oxy_webview_add_call(size_t len);
 void oxy_webview_drop_calls(void);

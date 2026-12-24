@@ -1,0 +1,54 @@
+namespace oxy.desktop
+
+/// Sends `msg` to `update` when the person presses these keys, whichever program they use: `shortcut("Ctrl+Shift+K", Msg.Show)`.
+/// It needs Ctrl, Alt or Super, or a key from F1 to F12. The same keys again change the message.
+/// Call it from `update`, for a message that `oxy.send` sent before `run`. On Linux it needs X11, and fails on Wayland.
+pub fn shortcut<Msg: std.Json>(keys: str, msg: Msg) needs { DesktopSys } fails { oxy.Error } {
+    let .Some(k) = read_keys(keys) else { fail .BadShortcut }
+    let code = DesktopSys.add_shortcut(k.modifiers, k.key, k.x_key, std.json.encode(msg))
+    if code == -1 { fail .ShortcutTaken }
+    done(code)?
+}
+
+/// Gives the keys back to the other programs. The app's shortcuts also end when it closes.
+pub fn remove_shortcut(keys: str) needs { DesktopSys } { if read_keys(keys) is .Some(k) { DesktopSys.remove_shortcut(k.modifiers, k.key, k.x_key) } }
+
+/// The keys of a shortcut, as the systems count them: Windows virtual keys, and the key symbols of X11.
+@derive(Copy, Eq, Show) struct Keys { modifiers: u32, key: u32, x_key: u32 }
+
+/// Reads `Ctrl+Shift+K`. `None` when it is not a shortcut, or when it would take a key away that people write with.
+fn read_keys(text: str) -> Option<Keys> {
+    let modifiers: u32 = 0
+    let found: Option<Keys> = .None
+    for part in std.text.ascii_lower_str(text).split("+") {
+        if !(found is .None) { return .None } // the key comes last
+        let bit: u32 = match part { "alt" => 1, "ctrl" => 2, "shift" => 4, "super" => 8, _ => 0 }
+        if bit == 0 { found = .Some(read_key(part)?) }
+        else if modifiers & bit != 0 { return .None }
+        else { modifiers = modifiers | bit }
+    }
+    let k = found?
+    let f_key = k.x_key >= 0xffbe && k.x_key <= 0xffc9
+    if modifiers & 11 == 0 && !f_key { return .None }
+    .Some(Keys { modifiers, ..k })
+}
+
+/// A letter, a digit, `f1` to `f12`, `space` or an arrow.
+fn read_key(name: str) -> Option<Keys> {
+    if name.len() == 1 {
+        let b = name.byte(0)
+        if b >= 'a' && b <= 'z' { return .Some(Keys { modifiers: 0, key: b.to_u32() - 32, x_key: b.to_u32() }) }
+        if b >= '0' && b <= '9' { return .Some(Keys { modifiers: 0, key: b.to_u32(), x_key: b.to_u32() }) }
+        return .None
+    }
+    for n in 1u32..13 { if name == "f$n" { return .Some(Keys { modifiers: 0, key: 0x6f + n, x_key: 0xffbd + n }) } }
+    let (key, x_key): (u32, u32) = match name {
+        "space" => (0x20, 0x20)
+        "left" => (0x25, 0xff51)
+        "up" => (0x26, 0xff52)
+        "right" => (0x27, 0xff53)
+        "down" => (0x28, 0xff54)
+        _ => return .None
+    }
+    .Some(Keys { modifiers: 0, key, x_key })
+}

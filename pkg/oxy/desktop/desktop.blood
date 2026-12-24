@@ -14,27 +14,29 @@ pub extern service DesktopSys {
     priv fn toggle_maximize() = "oxy_desktop_toggle_maximize"
     @target(os = "linux", os = "windows")
     priv fn close() = "oxy_desktop_close"
+    @target(os = "linux", os = "windows")
+    priv fn load(id: [u8]) -> i64 = "oxy_desktop_load"
+    @target(os = "linux", os = "windows")
+    priv fn save(id: [u8], json: [u8]) -> i32 = "oxy_desktop_save"
+    @target(os = "linux", os = "windows")
+    priv fn log(id: [u8], text: [u8]) = "oxy_desktop_log"
+    @target(os = "linux", os = "windows")
+    priv fn open_link(link: [u8]) -> i32 = "oxy_desktop_open_link"
+    @target(os = "linux", os = "windows")
+    priv fn open_path(path: [u8]) -> i32 = "oxy_desktop_open_path"
+    @target(os = "linux", os = "windows")
+    priv fn write_clipboard(text: [u8]) -> i32 = "oxy_desktop_write_clipboard"
+    @target(os = "linux", os = "windows")
+    priv fn read_clipboard() -> i64 = "oxy_desktop_read_clipboard"
+    @target(os = "linux", os = "windows")
+    priv fn start_with_computer(id: [u8], title: [u8], on: bool) -> i32 = "oxy_desktop_start_with_computer"
+    @target(os = "linux", os = "windows")
+    priv fn starts_with_computer(id: [u8]) -> bool = "oxy_desktop_starts_with_computer"
+    @target(os = "linux", os = "windows")
+    priv fn add_shortcut(modifiers: u32, key: u32, x_key: u32, message: [u8]) -> i32 = "oxy_desktop_add_shortcut"
+    @target(os = "linux", os = "windows")
+    priv fn remove_shortcut(modifiers: u32, key: u32, x_key: u32) = "oxy_desktop_remove_shortcut"
 }
-
-/// What a file dialog shows. Everything has a default, so `.{}` is enough.
-pub struct Dialog {
-    /// The system's own words when empty.
-    title: str = ""
-    /// The endings of the files to show, such as `["txt", "md"]`. Every file when empty.
-    extensions: Vec<str> = []
-    /// The name that `save_file` starts with.
-    name: str = ""
-}
-
-/// Asks the person for a file to open, and waits. `None` when they cancel.
-pub fn open_file(d: Dialog) -> Option<str> needs { DesktopSys } fails { oxy.Error } { choose(0, d)? }
-
-/// Asks the person for a folder, and waits. `None` when they cancel.
-pub fn open_folder(d: Dialog) -> Option<str> needs { DesktopSys } fails { oxy.Error } { choose(1, d)? }
-
-/// Asks the person where to save a file, and waits. The system asks before it replaces a file. `None` when they cancel.
-/// This only gives the path. The app writes the file.
-pub fn save_file(d: Dialog) -> Option<str> needs { DesktopSys } fails { oxy.Error } { choose(2, d)? }
 
 /// Shows a notification under the title of `w`. The system decides how, and the person can turn it off.
 /// A click on it does nothing yet.
@@ -54,11 +56,48 @@ pub fn toggle_maximize() needs { DesktopSys } { DesktopSys.toggle_maximize() }
 /// Closes the window, after `update` has returned.
 pub fn close() needs { DesktopSys } { DesktopSys.close() }
 
-priv fn choose(kind: i32, d: Dialog) -> Option<str> needs { DesktopSys } fails { oxy.Error } {
-    let len = DesktopSys.choose(kind, d.title, d.name, std.text.join(d.extensions, ";"))
-    if len == 0 { return .None }
-    if len < 0 { fail .Failed { code: len.to_i32() } }
-    let path = Vec.zeroed_u8(len.to_u64())
-    DesktopSys.take(mut path)
-    try { .Some(std.text.from_utf8_slice(path)?) } catch { std.Malformed { .. } => fail .Failed { code: -1 } }
+/// Opens a web page or a new mail in the person's own browser or mail program.
+pub fn open_link(link: str) needs { DesktopSys } fails { oxy.Error } {
+    if !is_link(link) { fail .BadLink }
+    done(DesktopSys.open_link(link))?
+}
+
+/// Opens a file in the program that the person uses for it, or shows a folder. It does not run programs.
+pub fn open_path(path: str) needs { DesktopSys } fails { oxy.Error } {
+    let code = DesktopSys.open_path(path)
+    if code < 0 { fail .BadPath }
+    done(code)?
+}
+
+/// Puts text on the clipboard. On Linux it is gone after the app closes.
+pub fn write_clipboard(text: str) needs { DesktopSys } fails { oxy.Error } { done(DesktopSys.write_clipboard(text))? }
+
+/// The text on the clipboard. Empty when it has something else, such as a picture.
+pub fn read_clipboard() -> str needs { DesktopSys } fails { oxy.Error } {
+    let len = DesktopSys.read_clipboard()
+    if len < 0 { fail .Failed { code: -1 } }
+    text_of(len)?
+}
+
+/// Starts this program after the person signs in to the computer, or stops that. Use it in the app that `oxy build` made:
+/// `oxy dev` runs a program that is gone later.
+pub fn start_with_computer(w: oxy.Window, on: bool) needs { DesktopSys } fails { oxy.Error } {
+    if !oxy.valid_id(w.id) { fail .BadId }
+    done(DesktopSys.start_with_computer(w.id, w.title, on))?
+}
+
+/// Whether `start_with_computer` is on.
+pub fn starts_with_computer(w: oxy.Window) -> bool needs { DesktopSys } { oxy.valid_id(w.id) && DesktopSys.starts_with_computer(w.id) }
+
+priv fn done(code: i32) fails { oxy.Error } { if code != 0 { fail .Failed { code } } }
+
+/// The bytes that C keeps for us after it said how many there are.
+priv fn taken(len: i64) -> Vec<u8> needs { DesktopSys } {
+    let bytes = Vec.zeroed_u8(len.to_u64())
+    DesktopSys.take(mut bytes)
+    move bytes
+}
+
+priv fn text_of(len: i64) -> str needs { DesktopSys } fails { oxy.Error } {
+    try { std.text.from_utf8_slice(taken(len))? } catch { std.Malformed { .. } => fail .Failed { code: -1 } }
 }

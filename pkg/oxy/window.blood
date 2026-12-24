@@ -2,7 +2,7 @@ namespace oxy
 
 /// What a window does without any setup, the same in both front ends. An app gets this as part of `oxy.webview.Host` or
 /// `oxy.native.Host`, and does not call it.
-// On Linux these do nothing: the webview has its own code for GTK, and `pkg/ui` gives no way to change its window there.
+// On Linux `first` and `place` do nothing: the webview has its own code for GTK, and `pkg/ui` gives no way to change its window there.
 pub extern service WindowSys {
     /// False when the app is open already. Then this has shown that window.
     @target(os = "linux", os = "windows")
@@ -10,4 +10,10 @@ pub extern service WindowSys {
     /// Puts the window where it was when it last closed. `show` also makes it visible, and `remember` is false in a test.
     @target(os = "linux", os = "windows")
     fn place(id: [u8], width: f32, height: f32, show: bool, remember: bool) = "oxy_window_place"
+    @target(os = "linux", os = "windows")
+    fn add_message(json: [u8]) = "oxy_window_add_message"
+    @target(os = "linux", os = "windows")
+    fn next_message() -> i64 = "oxy_window_next_message"
+    @target(os = "linux", os = "windows")
+    fn take_message(mut out: [u8]) = "oxy_window_take_message"
 }
