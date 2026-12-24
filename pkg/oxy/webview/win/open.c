@@ -53,11 +53,7 @@ static Window *find_window(const uint8_t *id, size_t len) {
 // Opens one more window for the same page. False when the window with this id only came to the front.
 bool oxy_webview_open_more(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *script, size_t script_len, float width, float height, bool title_bar, bool transparent) {
     Window *w = find_window(id, id_len);
-    if (w) {
-        if (IsIconic(w->window)) ShowWindow(w->window, SW_RESTORE);
-        SetForegroundWindow(w->window);
-        return false;
-    }
+    if (w) return oxy_window_show(w->window), false;
     w = app.first && app.first->window ? oxy_webview_create_window(id, id_len, title, title_len, script, script_len, width, height, title_bar, transparent) : NULL;
     if (w) oxy_webview_start_page(w);
     return w && w->window;

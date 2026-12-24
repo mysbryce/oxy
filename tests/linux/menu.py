@@ -5,7 +5,7 @@ import re
 import subprocess
 
 import driver
-from driver import build, click, click_at, close_app, open_app, plain, run as shell, temp, test, wait_for, wait_text, words
+from driver import build, click, click_at, close_app, open_app, plain, run as shell, temp, test, wait_for, wait_text, windows, words
 
 PANEL = """<?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfce4-panel" version="1.0">
@@ -116,9 +116,17 @@ def run():
                 click("Tray"), wait_text("The tray has an icon")
                 click_icon(), choose("Wave"), wait_text("Somebody waved")
                 click_icon(), choose("Loud"), wait_text("It is loud")
-                click_icon(), choose("More"), choose("Leave")
-                if driver.app.wait(10) != 0:
-                    raise Exception(f"the app ended with exit code {driver.app.returncode}")
+                if kind == "native":
+                    close_app()  # it has no way to hide its window yet
+                else:
+                    window = windows()[-1]
+                    for _ in range(2):
+                        shell("wmctrl", "-i", "-c", window), wait_for("the window to hide", lambda: not windows())
+                        click_icon(), choose("Window"), wait_for("the window to come back", windows), wait_text("Here again")
+                    shell("wmctrl", "-i", "-c", window), wait_for("the window to hide", lambda: not windows())
+                    click_icon(), choose("More"), choose("Leave")
+                    if driver.app.wait(10) != 0:
+                        raise Exception(f"the app ended with exit code {driver.app.returncode}")
                 wait_for("the icon to go", lambda: icons() == 0)
             except Exception as error:
                 raise Exception(f"{error}; the panel said: {(temp / 'panel.txt').read_text()[-300:]}") from None
@@ -128,4 +136,4 @@ def run():
 
         test(f"a menu bar sends messages ({kind})", bar)
         test(f"a menu opens at the mouse ({kind})", mouse)
-        test(f"an icon in the tray has a menu ({kind})", tray)
+        test(f"an icon in the tray has a menu, and keeps the app when its window closes ({kind})", tray)

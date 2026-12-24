@@ -60,14 +60,14 @@ function Open-Bar {
 }
 
 # Windows can keep a new icon behind an arrow, so this checks that Windows has the icon, and then sends its click.
-function Push-Icon {
+function Push-Icon($what = 0x400) {
     $window = [Menu.Api]::FindWindowExW([IntPtr]::Zero, [IntPtr]::Zero, 'OxyTray', $null)
     $icon = New-Object Menu.Api+Icon
     $icon.Size = [Runtime.InteropServices.Marshal]::SizeOf($icon); $icon.Window = $window; $icon.Id = 1
     $place = New-Object Menu.Api+Rect
     $code = [Menu.Api]::Shell_NotifyIconGetRect([ref]$icon, [ref]$place)
     if ($code -lt 0) { throw "Windows has no such icon: $code" }
-    $null = [Menu.Api]::PostMessageW($window, 0x8000, [IntPtr](300 -shl 16 -bor 300), [IntPtr](1 -shl 16 -bor 0x400))
+    $null = [Menu.Api]::PostMessageW($window, 0x8000, [IntPtr](300 -shl 16 -bor 300), [IntPtr](1 -shl 16 -bor $what))
 }
 
 function Wait-End { if (-not $app.WaitForExit(10000)) { throw 'the app is still open' }; if ($app.ExitCode) { throw "exit code $($app.ExitCode)" } }
@@ -100,6 +100,26 @@ foreach ($exe in (Build-App desktop.native.main), (Build-App desktop.webview.mai
         Push-Button Tray; Wait-Text 'The tray has an icon.'
         Push-Icon; Push-Line Wave; Wait-Text 'Somebody waved.'
         Push-Icon; Push-Line More; Push-Line Leave
+        Wait-End
+    }
+
+    Test "closing the window leaves the app in the tray ($kind)" {
+        $hidden = { Wait-For 'the window to hide' { -not [Menu.Api]::IsWindowVisible($window) }; if ($app.HasExited) { throw 'the app ended' } }
+        $back = { Wait-For 'the window to come back' { [Menu.Api]::IsWindowVisible($window) } }
+        Open-App $exe; Wait-Text 'Nothing yet.'
+        $window = $app.MainWindowHandle
+        Push-Button Tray; Wait-Text 'The tray has an icon.'
+        $close = { $null = [Menu.Api]::PostMessageW($window, 0x10, [IntPtr]::Zero, [IntPtr]::Zero) }
+        & $close; $null = & $hidden
+        Push-Icon; $null = & $back
+        & $close; $null = & $hidden
+        Push-Icon 0x7B; Push-Line Window; $null = & $back; Wait-Text 'Here again.'
+        & $close; $null = & $hidden
+        $again = Start-Process $exe -WorkingDirectory $repo -NoNewWindow -PassThru
+        if (-not $again.WaitForExit(10000)) { $again.Kill(); throw 'the second start kept running' }
+        $null = & $back
+        & $close; $null = & $hidden
+        Push-Icon 0x7B; Push-Line More; Push-Line Leave
         Wait-End
     }
 }

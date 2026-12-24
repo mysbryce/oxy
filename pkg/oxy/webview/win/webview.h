@@ -25,6 +25,9 @@ typedef struct Window {
     ICoreWebView2WebMessageReceivedEventHandler on_call;
 } Window;
 
+// From the package `oxy`: brings a window to the front, also from the tray.
+void oxy_window_show(HWND window);
+
 #define OWNER(self, field) CONTAINING_RECORD(self, Window, field)
 
 // What all windows share.

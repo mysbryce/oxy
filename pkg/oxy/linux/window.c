@@ -1,7 +1,15 @@
-// Nothing to do here on Linux. See `window.blood`.
+// See `window.blood`. On Linux the webview does most of this itself, because it needs GTK.
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
+static bool to_tray;
+
 bool oxy_window_first(const uint8_t *id, size_t len) { return (void)id, (void)len, true; }
-void oxy_window_place(const uint8_t *app, size_t app_len, const uint8_t *name, size_t name_len, float width, float height, bool show, bool remember) { (void)app, (void)app_len, (void)name, (void)name_len, (void)width, (void)height, (void)show, (void)remember; }
+void oxy_window_place(const uint8_t *app, size_t app_len, const uint8_t *name, size_t name_len, float width, float height, bool show, bool remember, bool tray) {
+    (void)app, (void)app_len, (void)name, (void)width, (void)height, (void)show, (void)remember;
+    if (!name_len) to_tray = tray;
+}
+// Whether the app's own window has `close_to_tray`.
+bool oxy_window_closes_to_tray(void) { return to_tray; }
 void oxy_window_listen(void) {}

@@ -55,6 +55,9 @@ static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l
     case WM_SIZE:
         if (w != SIZE_MINIMIZED) oxy_webview_fit(self);
         return 0;
+    case WM_SHOWWINDOW:
+        if (self->controller) ICoreWebView2Controller_put_IsVisible(self->controller, w != 0); // a page in the tray draws nothing
+        break;
     case WM_MOVE:
         if (self->controller) ICoreWebView2Controller_NotifyParentWindowPositionChanged(self->controller);
         return 0;

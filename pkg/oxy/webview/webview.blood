@@ -74,7 +74,7 @@ priv fn open(w: oxy.Window, page: str, testing: bool = false) needs { WebviewSys
     let .Some(sites) = site_list(w.websites) else { fail .BadWebsite }
     let opened = WebviewSys.open(w.id, w.title, page, script(w.id, testing), w.width, w.height, w.title_bar, w.transparent, sites, policy(sites), testing)
     if opened == 0 {
-        oxy.WindowSys.place(w.id, "", w.width, w.height, true, !testing)
+        oxy.WindowSys.place(w.id, "", w.width, w.height, true, !testing, w.close_to_tray)
         return
     }
     let code = WebviewSys.close()
@@ -101,7 +101,7 @@ priv fn next(w: oxy.Window, testing: bool = false) -> Option<Turn> needs { Webvi
                         fail .BadId
                     }
                     let opened = WebviewSys.open_more(more.id, more.title, script(more.id, testing), more.width, more.height, more.title_bar, more.transparent)
-                    if opened { oxy.WindowSys.place(w.id, more.id, more.width, more.height, true, !testing) }
+                    if opened { oxy.WindowSys.place(w.id, more.id, more.width, more.height, true, !testing, false) }
                 }
                 .Close(id) => WebviewSys.close_one(id)
                 .After { ms, msg } => WebviewSys.send_later(ms, msg)
