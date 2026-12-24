@@ -1,27 +1,27 @@
 namespace oxy.cli
 
-/// A command line from `oxy.json`, such as `npm run dev`, run the way a terminal would.
-fn shell(line: str) -> std.sys.Command needs { std.sys.Env } {
-    if std.sys.Env.var_non_empty("ComSpec") is .Some(comspec) { std.sys.Command.win_shell(comspec, line) }
-    else { std.sys.Command { args: ["-c", line.clone()], ..std.sys.command("/bin/sh") } }
+/// A command line from `oxy.json`, such as `npm run dev`, run in `folder` the way a terminal would.
+fn shell(line: str, folder: str) -> std.sys.Command needs { std.sys.Env } {
+    if std.sys.Env.var_non_empty("ComSpec") is .Some(comspec) { std.sys.Command { cwd: folder.clone(), ..std.sys.Command.win_shell(comspec, line) } }
+    else { std.sys.Command { args: ["-c", line.clone()], cwd: folder.clone(), ..std.sys.command("/bin/sh") } }
 }
 
-fn run_shell(line: str) needs { std.sys.Env, std.sys.Process, std.sys.Stdio } fails { Stop } {
+fn run_shell(line: str, folder: str = "") needs { std.sys.Env, std.sys.Process, std.sys.Stdio } fails { Stop } {
     say("> $line")
-    let _ = try { std.sys.Process.run(std.sys.Command { stdout: .Inherit, stderr: .Inherit, ..shell(line) })? } catch {
+    let _ = try { std.sys.Process.run(std.sys.Command { stdout: .Inherit, stderr: .Inherit, ..shell(line, folder) })? } catch {
         std.sys.IoError { kind, .. } => fail Stop { why: "cannot run `$line`: $kind" }
         std.sys.Nonzero { output } => fail Stop { why: "`$line` failed", code: exit_code(output.status) }
     }
 }
 
 /// Starts the web tool's dev server and waits until it answers. The server stops with `abort`, or when `oxy` ends.
-fn start_server(line: str, url: str) -> std.sys.IoChild needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio, std.os.Libc } fails { Stop } {
+fn start_server(line: str, url: str, folder: str) -> std.sys.IoChild needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio, std.os.Libc } fails { Stop } {
     let number = port(url) ?? 0
     // The app would show whatever answers there, and let it call the app.
     if answers(number) { fail Stop { why: "Another program already uses $url. Stop it, or change the port." } }
     say("> $line")
     let options = std.sys.SpawnOptions { stdin: .Null, stdout: .Inherit, stderr: .Inherit, own_group: true, ..std.sys.SpawnOptions.piped() }
-    let server = try { std.sys.spawn_io(shell(line), options)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot run `$line`: $kind" } }
+    let server = try { std.sys.spawn_io(shell(line, folder), options)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot run `$line`: $kind" } }
     for _ in 0..300 {
         if answers(number) { return move server }
         let ended = try { server.wait_within(200_000_000)? } catch { std.sys.IoError { .. } => .None }

@@ -9,7 +9,7 @@ fn new(folder: str, webview: bool) needs { std.sys.Fs, std.sys.Stdio } fails { S
     let work = "$path.part"
     delete_folder(work)?
     for t in if webview { webview_app() } else { native_app() } { write_template(work, t, name)? }
-    write_bytes("$work/icon.png", first_icon())?
+    write_bytes("$work/${if webview { "$SIDE/" } else { "" }}icon.png", first_icon())?
     finish(work, path)?
     say("Made $path. Next:\n  cd $path\n  oxy dev")
 }

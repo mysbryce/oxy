@@ -17,12 +17,16 @@ fn build(wanted: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.
     let seed = own_seed(app)?
     let fonts: Vec<str> = []
     if app.web is .Some(web) {
+        if web.build.len() > 0 { create_folder(web.page)? } // the first build in a fresh clone makes what is in it
         if overlap(full_path(web.page)?, "${full_path(".")?}/$OUT") { fail Stop { why: "oxy.json: `page` and `$OUT` cannot be inside each other, because `oxy build` replaces what is in `$OUT`" } }
-        if web.build.len() > 0 { run_shell(web.build)? }
-        if !is_there("${web.page}/index.html") { fail Stop { why: "${web.page} has no index.html" } }
         link_page(app, "app:${leaf(web.page)}")?
     } else { fonts = link_styles(app, "")? }
     get_packages()?
+    if app.web is .Some(web) {
+        write_types(app)? // before the web tool, which checks the page with them
+        if web.build.len() > 0 { run_shell(web.build, web_folder())? }
+        if !is_there("${web.page}/index.html") { fail Stop { why: "${web.page} has no index.html" } }
+    }
     // Web tools give files new names in every build, so the old files have to go first.
     let folder = "$OUT/${app.name}"
     delete_folder(folder)?

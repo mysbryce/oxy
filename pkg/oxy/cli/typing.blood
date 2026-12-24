@@ -1,0 +1,174 @@
+namespace oxy.cli
+
+/// Reads one Blood `struct`, `enum` or `type` and says it in TypeScript, in the shape that `std.Json` gives it.
+/// `names` has the types in it that need a definition of their own. What it cannot read becomes `unknown`.
+struct Typing {
+    text: str
+    at: u64 = 0
+    /// The namespace of the definition, and that of the app.
+    scope: str
+    app: str
+    names: Vec<str> = []
+    /// It is the app's `Msg`. `oxy.send` takes `{ Rename: "Ann" }` for `Rename(str)`, which `std.Json` writes as `{"Rename":{"0":"Ann"}}`.
+    sent: bool = false
+}
+
+fn Typing.declaration(mut t: Typing, name: str) -> str {
+    let kind = ""
+    while t.at < t.text.len() && kind != "struct" && kind != "enum" && kind != "type" {
+        if t.takes('@') { t.skip_attribute() } else {
+            kind = t.word()
+            if kind == "namespace" { let _ = t.word() } else if kind.len() == 0 { t.at = t.at + 1 }
+        }
+    }
+    // `std.Json(...)` before a type can give it any shape.
+    if kind.len() == 0 || t.text.contains("@std.Json(") { return "export type $name = unknown;\n" }
+    let _ = t.word()
+    t.space()
+    if t.peek() == '<' { return "export type $name = unknown;\n" } // the page gets values, and never a type with a hole in it
+    if kind == "type" {
+        let _ = t.takes('=')
+        return "export type $name = ${t.type()};\n"
+    }
+    let _ = t.takes('{')
+    if kind == "struct" { return "export interface $name {\n${t.fields("\n", "  ")}}\n" }
+    let variants: Vec<str> = []
+    loop {
+        t.space()
+        if t.takes('@') { t.skip_attribute(); continue }
+        let one = t.word()
+        if one.len() == 0 { break }
+        if t.takes('(') { variants.push("  | { $one: ${t.payload()} }") }
+        else if t.takes('{') { variants.push("  | { $one: { ${t.fields(" ", "")}} }") }
+        else { variants.push("  | \"$one\"") }
+        let _ = t.takes(',')
+    }
+    "export type $name =\n${if variants.len() > 0 { std.text.join(variants, "\n") } else { "  never" }};\n"
+}
+
+/// The fields up to `}`.
+fn Typing.fields(mut t: Typing, end: str, start: str) -> str {
+    let out = ""
+    loop {
+        t.space()
+        if t.takes('@') { t.skip_attribute(); continue }
+        let name = t.word()
+        if name == "pub" || name == "priv" { name = t.word() }
+        if name.len() == 0 || !t.takes(':') {
+            let _ = t.takes('}')
+            return move out
+        }
+        out.push("$start$name: ${t.type()};$end")
+        if t.takes('=') { t.skip_value() }
+        let _ = t.takes(',')
+    }
+}
+
+/// What is in the `(...)` of a variant, under the names `0`, `1` and so on.
+fn Typing.payload(mut t: Typing) -> str {
+    let types: Vec<str> = []
+    loop {
+        t.space()
+        if t.at >= t.text.len() || t.takes(')') { break }
+        types.push(t.type())
+        let _ = t.takes(',')
+    }
+    if types.len() == 1 && t.sent { return types[0].clone() }
+    let out = "{ "
+    for i in 0..types.len() { out.push("$i: ${types[i]}; ") }
+    "$out}"
+}
+
+fn Typing.type(mut t: Typing) -> str {
+    if t.takes('[') {
+        let one = t.type()
+        while t.at < t.text.len() && t.peek() != ']' { t.at = t.at + 1 }
+        let _ = t.takes(']')
+        return list_of(one)
+    }
+    if t.takes('(') {
+        let _ = t.payload()
+        return "unknown"
+    }
+    let name = t.word()
+    let inside: Vec<str> = []
+    if t.takes('<') {
+        loop {
+            t.space()
+            if t.at >= t.text.len() || t.takes('>') { break }
+            inside.push(t.type())
+            let _ = t.takes(',')
+        }
+    }
+    let first = if inside.len() > 0 { inside[inside.len() - 1].clone() } else { "unknown" }
+    match name {
+        "str" => "string"
+        "bool" => "boolean"
+        "u8" | "u16" | "u32" | "u64" | "i8" | "i16" | "i32" | "i64" | "f32" | "f64" | "std.json.Number" => "number"
+        "Vec" | "std.Vec" => list_of(first)
+        "Option" | "std.Option" => "$first | null"
+        "Map" | "std.Map" => "Record<string, $first>"
+        "" | "std.json.Value" | "std.json.Token" => "unknown"
+        _ => if inside.len() > 0 { "unknown" } else {
+            let full = if name.contains(".") { name.clone() } else { "${t.scope}.$name" }
+            if !t.names.contains(full) { t.names.push(full.clone()) }
+            type_name(full, t.app)
+        }
+    }
+}
+
+fn list_of(one: str) -> str { if one.contains(" ") { "($one)[]" } else { "$one[]" } }
+
+fn Typing.peek(t: Typing) -> u8 { if t.at < t.text.len() { t.text.byte(t.at) } else { 0 } }
+
+fn Typing.space(mut t: Typing) { while t.peek() == ' ' || t.peek() == '\n' || t.peek() == '\t' || t.peek() == ';' { t.at = t.at + 1 } }
+
+/// Goes past `b` and the space before it, or stays where it is.
+fn Typing.takes(mut t: Typing, b: u8) -> bool {
+    let start = t.at
+    t.space()
+    if t.peek() == b && t.at < t.text.len() {
+        t.at = t.at + 1
+        return true
+    }
+    t.at = start
+    false
+}
+
+/// A name, also one with dots, or nothing.
+fn Typing.word(mut t: Typing) -> str {
+    t.space()
+    if t.text[t.at..t.text.len()].starts_with("r#") { t.at = t.at + 2 }
+    let start = t.at
+    while is_name_byte(t.peek()) { t.at = t.at + 1 }
+    t.text[start..t.at].clone()
+}
+fn is_name_byte(b: u8) -> bool { b == '_' || b == '.' || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') }
+
+/// The name and the `(...)` of something like `@derive(std.Json)`.
+fn Typing.skip_attribute(mut t: Typing) {
+    let _ = t.word()
+    if !t.takes('(') { return }
+    let depth: u64 = 1
+    while t.at < t.text.len() && depth > 0 {
+        if t.peek() == '(' { depth = depth + 1 } else if t.peek() == ')' { depth = depth - 1 }
+        t.at = t.at + 1
+    }
+}
+
+/// The default of a field: up to a `,`, a `}` or the end of the line that is not inside something else.
+fn Typing.skip_value(mut t: Typing) {
+    t.space()
+    let depth: u64 = 0
+    let quoted = false
+    while t.at < t.text.len() {
+        let b = t.peek()
+        if quoted {
+            if b == '\\' { t.at = t.at + 1 } else if b == '"' { quoted = false }
+        } else if b == '"' { quoted = true }
+        else if b == '(' || b == '[' || b == '{' { depth = depth + 1 }
+        else if depth == 0 && (b == ',' || b == '\n' || b == '}') { return }
+        else if b == ')' || b == ']' || b == '}' { depth = depth - 1 }
+        t.at = t.at + 1
+    }
+}

@@ -279,18 +279,37 @@ The steps are `.Click(name)`, `.Type(field, text)`, `.See(words)` and `.Gone(wor
 
 ### Use a web tool
 
-A webview app has an `oxy.json`. Only `page` is needed, and the rest is for tools such as Vite:
+A webview app keeps its Blood code and its page in two folders:
+
+```text
+my-app/
+  src-oxy/        main.blood, oxy.json, package.blood, icon.png
+  src-webview/    the page: a plain index.html, or a whole project of your web tool
+```
+
+Run `oxy` in `my-app/`. To use a tool such as Vite, put its project in `src-webview/` and name its commands in `src-oxy/oxy.json`. Only `page` is needed. Paths start at `src-oxy/`, and the commands run in `src-webview/`:
 
 ```json
 {
-  "page": "dist",
+  "page": "../src-webview/dist",
   "dev": "npm run dev",
   "devUrl": "http://localhost:5173",
-  "build": "npm run build"
+  "build": "npm run build",
+  "types": "../src-webview/src/oxy.d.ts"
 }
 ```
 
 `oxy dev` and `oxy test` run `dev`, wait for `devUrl` and show it. `oxy build` runs `build` and copies the folder `page` next to the program.
+
+`types` is for TypeScript. `oxy` reads `State` and `Msg` in your Blood code and writes their types into that file each time it runs the app, so the editor knows every field and message:
+
+```ts
+oxy.send({ Rename: "Ann" });            // in Blood: Rename(str)
+oxy.send({ Renam: "Ann" });             // error: not assignable to parameter of type 'Msg'
+oxy.onState((state) => state.tasks);    // Task[]
+```
+
+When `build` runs `tsc`, such a mistake stops `oxy build`. An app that uses `serve` has no `State` or `Msg`, so its file only describes `oxy.call`. [`examples/react`](examples/react) is a whole app made with Vite, React and TypeScript.
 
 ## Documents
 

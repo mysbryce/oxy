@@ -1,7 +1,7 @@
 /// `oxy.update`: lets an installed app replace itself with a newer version that the developer has signed.
 Package {
     name: "oxy.update"
-    version: "0.7.7"
+    version: "0.7.8"
     caps: []
     deps: [Dep { name: "oxy", allow_ffi: true }]
     ffi: .Some { value: Ffi {

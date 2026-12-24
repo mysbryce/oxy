@@ -9,11 +9,13 @@ import subprocess
 from pathlib import Path
 
 import driver
+import react
 import updates
 from driver import ROOT, build, click, close_app, run as shell, temp, test, wait_for, wait_text
 
 GITHUB = "https://github.com/mysbryce/oxy"
 APP = temp / "new-web"
+SIDE = APP / "src-oxy"
 
 
 def copy_repository():
@@ -35,7 +37,7 @@ def run():
 
     def new():
         subprocess.run([oxy, "new", "new-web", "--webview"], cwd=temp, check=True, capture_output=True)
-        manifest = APP / "package.blood"
+        manifest = SIDE / "package.blood"
         text = manifest.read_text()
         if GITHUB not in text:
             raise Exception("the app does not get Oxy from GitHub")
@@ -61,7 +63,7 @@ def run():
 
     def tests():
         subprocess.run([oxy, "test"], cwd=APP, check=True, capture_output=True, timeout=90)
-        code = APP / "main.blood"
+        code = SIDE / "main.blood"
         good = code.read_text()
         code.write_text(good.replace("s.count + 1", "s.count + 2"))
         wrong = subprocess.run([oxy, "test"], cwd=APP, capture_output=True, text=True, timeout=90)
@@ -77,19 +79,19 @@ def run():
 
     def release():
         subprocess.run([oxy, "build"], cwd=APP, check=True, capture_output=True, timeout=90)
-        archive = next((APP / "release").glob("new-web-0.1.0-*.tar.gz"))
+        archive = next((SIDE / "release").glob("new-web-0.1.0-*.tar.gz"))
         portable = temp / "portable"
         portable.mkdir()
         subprocess.run(["tar", "xzf", archive], cwd=portable, check=True)
         use(portable / "new-web/new-web")
 
     def installer():
-        (APP / "oxy.json").write_text('{ "title": "My new app", "publisher": "Me", "page": "web" }')
-        manifest, entry = APP / "package.blood", Path("/usr/share/applications/new-web.desktop")
+        (SIDE / "oxy.json").write_text('{ "title": "My new app", "publisher": "Me", "page": "../src-webview" }')
+        manifest, entry = SIDE / "package.blood", Path("/usr/share/applications/new-web.desktop")
         for version in ["0.1.0", "0.2.0"]:
             manifest.write_text(manifest.read_text().replace('version: "0.1.0"', f'version: "{version}"'))
             subprocess.run([oxy, "build", "deb"], cwd=APP, check=True, capture_output=True, timeout=90)
-            shell("sudo", "dpkg", "-i", next((APP / "release").glob(f"new-web_{version}_*.deb")))
+            shell("sudo", "dpkg", "-i", next((SIDE / "release").glob(f"new-web_{version}_*.deb")))
             if shell("dpkg-query", "-W", "-f", "${Version} ${Maintainer}", "new-web") != f"{version} Me" or "Name=My new app" not in entry.read_text():
                 raise Exception(f"the system does not know version {version}")
             use("/usr/bin/new-web")
@@ -99,8 +101,8 @@ def run():
             raise Exception(f"still there: {left}")
 
     def web_tool():
-        (APP / "oxy.json").write_text('{ "page": "web", "dev": "python3 serve.py", "devUrl": "http://localhost:5179" }')
-        (APP / "serve.py").write_text(SERVE)
+        (SIDE / "oxy.json").write_text('{ "page": "../src-webview", "dev": "python3 serve.py", "devUrl": "http://localhost:5179" }')
+        (APP / "src-webview/serve.py").write_text(SERVE)
         dev("Served: ")
         with socket.socket() as probe:
             if probe.connect_ex(("127.0.0.1", 5179)) == 0:
@@ -116,6 +118,7 @@ def run():
     else:
         print("skip  the Debian package: it needs a computer that nobody uses")
     test("oxy dev starts the web tool, shows its page, and stops it", web_tool)
+    react.run(oxy, GITHUB, copy)
 
 
 SERVE = """
@@ -124,7 +127,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200), self.send_header("Content-Type", "text/html; charset=utf-8"), self.end_headers()
-        self.wfile.write(open("web/index.html").read().replace("Count:", "Served:").encode())
+        self.wfile.write(open("index.html").read().replace("Count:", "Served:").encode())
 time.sleep(1)
 HTTPServer(("127.0.0.1", 5179), Page).serve_forever()
 """

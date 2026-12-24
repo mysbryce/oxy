@@ -1,0 +1,23 @@
+namespace react
+
+test "tasks are added, finished and removed" {
+    let s = State {}
+    update(mut s, .Add("  Milk "))
+    update(mut s, .Add(" "))
+    update(mut s, .Add("Bread"))
+    assert s.tasks.len() == 2 && s.tasks[0].text == "Milk"
+    update(mut s, .Toggle(1))
+    update(mut s, .RemoveDone)
+    assert s.tasks.len() == 1 && s.tasks[0].id == 2
+    update(mut s, .Remove(2))
+    assert s.tasks.len() == 0
+}
+
+test "the page shows what the app knows" {
+    provide { oxy.webview.Host } {
+        oxy.webview.check(WINDOW, State {}, update, PAGE, [
+            .See("0 tasks left"), .Type("New task", "Milk"), .Click("Add"), .See("1 task left"),
+            .Click("Milk"), .See("0 tasks left"), .Click("Remove finished"), .Gone("Milk")
+        ])?
+    }
+}

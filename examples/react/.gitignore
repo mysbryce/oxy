@@ -1,0 +1,9 @@
+# Blood and Oxy
+.blood/
+release/
+linked.blood
+package.lock
+
+# The web tool
+node_modules/
+dist/

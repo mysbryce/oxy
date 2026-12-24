@@ -44,12 +44,14 @@ function Use-Counter {
 
 # Not `$name`: that is the name of the test inside `Test`.
 $apps = 'new-native', 'new-web'
+# Where the Blood code of each app is, and what `oxy build` makes.
+$side = @{ 'new-native' = "$temp\new-native"; 'new-web' = "$temp\new-web\src-oxy" }
 
 Test 'oxy new makes an app of each kind' {
     Push-Location $temp
     try { & $oxy new new-native; & $oxy new new-web --webview } finally { Pop-Location }
     foreach ($made in $apps) {
-        $file = "$temp\$made\package.blood"
+        $file = "$($side[$made])\package.blood"
         $text = [IO.File]::ReadAllText($file)
         if (-not $text.Contains('https://github.com/mysbryce/oxy')) { throw "$made does not get Oxy from GitHub" }
         [IO.File]::WriteAllText($file, $text.Replace('https://github.com/mysbryce/oxy', "file:///$($copy.Replace('\', '/'))"))
@@ -81,7 +83,7 @@ foreach ($made in $apps) { $runs[$made] = Start-Oxy $made test }
 foreach ($made in $apps) { Test "oxy test passes in $made" { Stop-Oxy $runs[$made] 0 } }
 
 foreach ($made in $apps) {
-    $code = "$temp\$made\main.blood"
+    $code = "$($side[$made])\main.blood"
     $good = [IO.File]::ReadAllText($code)
     [IO.File]::WriteAllText($code, $good.Replace('s.count + 1', 's.count + 2'))
     $runs[$made] = Start-Oxy $made test "$temp\$made.txt"
@@ -92,7 +94,7 @@ foreach ($made in $apps) {
         $said = [IO.File]::ReadAllText("$temp\$made.txt") + [IO.File]::ReadAllText("$temp\$made.txt.out")
         if (-not $said.Contains('step 3: the window shows "Count: 2')) { throw $said }
     }
-    $code = "$temp\$made\main.blood"
+    $code = "$($side[$made])\main.blood"
     [IO.File]::WriteAllText($code, [IO.File]::ReadAllText($code).Replace('s.count + 2', 's.count + 1'))
 }
 
@@ -100,7 +102,7 @@ foreach ($made in $apps) { $runs[$made] = Start-Oxy $made build }
 foreach ($made in $apps) {
     Test "oxy build makes $made, and it runs from any folder" {
         Stop-Oxy $runs[$made] 0
-        Expand-Archive "$temp\$made\release\$made-0.1.0-portable.zip" "$temp\portable"
+        Expand-Archive "$($side[$made])\release\$made-0.1.0-portable.zip" "$temp\portable"
         Open-App "$temp\portable\$made\$made.exe" $env:SystemRoot
         Use-Counter
     }
@@ -121,7 +123,7 @@ if ($env:CI) {
 
     # The window of an installer runs from a folder of its own, as `setup.exe`.
     function Open-Setup($made) {
-        $script:setup = Start-Process (Get-ChildItem "$temp\$made\release\*-setup.exe").FullName -PassThru
+        $script:setup = Start-Process (Get-ChildItem "$($side[$made])\release\*-setup.exe").FullName -PassThru
         $null = $setup.Handle
         $script:app = Wait-For 'the window of the installer' { Get-Process setup -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
         if ($app.MainWindowTitle -ne "$made Setup") { throw "its title is '$($app.MainWindowTitle)'" }
@@ -142,16 +144,16 @@ if ($env:CI) {
             $null = $app.Handle # without this, ExitCode stays empty
             if ($app.Path -ne "$env:LOCALAPPDATA\Programs\$made\$made.exe") { throw "it opened $($app.Path)" }
             Use-Counter
-            Install "/x `"$temp\$made\release\$made-0.1.0.msi`"" 0
+            Install "/x `"$($side[$made])\release\$made-0.1.0.msi`"" 0
         }
     }
     Test 'the installer puts the app in the Start menu, and a newer one takes its place' {
-        [IO.File]::WriteAllText("$temp\new-web\oxy.json", '{ "title": "My new app", "publisher": "Me", "page": "web" }')
+        [IO.File]::WriteAllText("$temp\new-web\src-oxy\oxy.json", '{ "title": "My new app", "publisher": "Me", "page": "../src-webview" }')
         foreach ($version in '0.1.0', '0.2.0') {
-            $manifest = "$temp\new-web\package.blood"
+            $manifest = "$temp\new-web\src-oxy\package.blood"
             [IO.File]::WriteAllText($manifest, [IO.File]::ReadAllText($manifest).Replace('version: "0.1.0"', "version: `"$version`""))
             Stop-Oxy (Start-Oxy new-web 'build msi') 0
-            Install "/i `"$temp\new-web\release\new-web-$version.msi`"" 0
+            Install "/i `"$temp\new-web\src-oxy\release\new-web-$version.msi`"" 0
             $entry = @(Find-Installed)
             if ($entry.Count -ne 1 -or $entry[0].Version -ne $version) {
                 reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall /s; reg query HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall /s /f 'My new app'
@@ -165,17 +167,17 @@ if ($env:CI) {
         }
     }
     Test 'an older installer does not replace a newer app' {
-        Install "/i `"$temp\new-web\release\new-web-0.1.0.msi`"" 1603
+        Install "/i `"$temp\new-web\src-oxy\release\new-web-0.1.0.msi`"" 1603
         if (@(Find-Installed)[0].Version -ne '0.2.0') { throw 'the newer app is gone' }
     }
     Test 'Windows removes the app with all its files' {
         New-Item $notify -Force | Out-Null # `notify` makes this one
-        Install "/x `"$temp\new-web\release\new-web-0.2.0.msi`"" 0
+        Install "/x `"$temp\new-web\src-oxy\release\new-web-0.2.0.msi`"" 0
         foreach ($left in $installed, $start, $notify) { if (Test-Path $left) { throw "$left is still there" } }
         if (Find-Installed) { throw 'the app is still in the list' }
     }
     foreach ($made in $apps) { $runs[$made] = Start-Oxy $made installer }
-    foreach ($made in $apps) { $null = $runs[$made].WaitForExit(20000); $runs[$made] = Start-Oxy "$made\installer" test }
+    foreach ($made in $apps) { $null = $runs[$made].WaitForExit(20000); $runs[$made] = Start-Oxy "$($side[$made].Substring("$temp\".Length))\installer" test }
     foreach ($made in $apps) { Test "oxy installer makes an installer for $made that passes its test" { Stop-Oxy $runs[$made] 0 } }
     Test 'oxy build uses the installer that the developer has changed' {
         $main = "$temp\new-native\installer\main.blood"
@@ -190,8 +192,8 @@ if ($env:CI) {
 } else { Write-Host 'skip  the installer: it needs a computer that nobody uses' }
 
 Test 'oxy dev starts the web tool, shows its page, and stops it' {
-    [IO.File]::WriteAllText("$temp\new-web\oxy.json", '{ "page": "web", "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File serve.ps1", "devUrl": "http://localhost:5179" }')
-    [IO.File]::WriteAllText("$temp\new-web\serve.ps1", @'
+    [IO.File]::WriteAllText("$temp\new-web\src-oxy\oxy.json", '{ "page": "../src-webview", "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File serve.ps1", "devUrl": "http://localhost:5179" }')
+    [IO.File]::WriteAllText("$temp\new-web\src-webview\serve.ps1", @'
 Start-Sleep 1
 $listener = New-Object Net.HttpListener
 $listener.Prefixes.Add('http://localhost:5179/')
@@ -199,7 +201,7 @@ $listener.Start()
 while ($true) {
     $request = $listener.GetContext()
     $request.Response.ContentType = 'text/html; charset=utf-8'
-    $request.Response.Close([Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText('web/index.html').Replace('Count:', 'Served:')), $true)
+    $request.Response.Close([Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText('index.html').Replace('Count:', 'Served:')), $true)
 }
 '@)
     $run = Start-Oxy new-web dev
@@ -211,3 +213,4 @@ while ($true) {
     $left = Get-NetTCPConnection -LocalPort 5179 -State Listen -ErrorAction SilentlyContinue
     if ($left) { throw 'the web tool still runs' }
 }
+. "$PSScriptRoot\react.ps1"

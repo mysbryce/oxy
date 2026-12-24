@@ -1,0 +1,26 @@
+/// A page made with Vite, React and TypeScript. Its README says how to run it.
+namespace react
+
+const WINDOW: oxy.Window = oxy.Window { id: "react", title: "Tasks", width: 460.0, height: 560.0 }
+
+@derive(std.Json) pub struct Task { id: u64, text: str, done: bool = false }
+@derive(std.Json) pub struct State { tasks: Vec<Task> = [], next: u64 = 1 }
+
+/// What the page can send. `oxy` writes these types into `src/oxy.d.ts`, so TypeScript finds a wrong message.
+@derive(std.Json) pub enum Msg { Add(str), Toggle(u64), Remove(u64), RemoveDone }
+
+pub fn update(mut s: State, move msg: Msg) {
+    match move msg {
+        .Add(text) => if text.trim().len() > 0 {
+            s.tasks.push(Task { id: s.next, text: text.trim().clone() })
+            s.next = s.next + 1
+        }
+        .Toggle(id) => for i in 0..s.tasks.len() { if s.tasks[i].id == id { s.tasks[i].done = !s.tasks[i].done } }
+        .Remove(id) => s.tasks.retain { t => t.id != id }
+        .RemoveDone => s.tasks.retain { t => !t.done }
+    }
+}
+
+pub fn main() fails { oxy.Error } {
+    provide { oxy.webview.Host } { oxy.webview.run(WINDOW, State {}, update, PAGE)? }
+}

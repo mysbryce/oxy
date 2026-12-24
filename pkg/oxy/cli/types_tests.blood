@@ -1,0 +1,35 @@
+namespace oxy.cli
+
+fn typescript(text: str, name: str, sent: bool = false) -> str {
+    let t = Typing { text: without_comments("namespace app;\n$text"), scope: "app", app: "app", sent }
+    "${t.declaration(name)}${std.text.join(t.names, " ")}"
+}
+
+test "a struct becomes an interface" {
+    assert typescript("/// One, two: three\n@derive(std.Json) pub struct State {\n    pub count: u64 = 0, name: str = \"a, } // b\" // the name\n    priv tasks: Vec<Task> = [Task { done: true }, Task {}]\n    sizes: Map<str, f64>\n    r#type: Option<oxy.update.State> = Option.None\n    rows: [[u8; 2]; 3], any: std.json.Value }", "State") ==
+        "export interface State {\n  count: number;\n  name: string;\n  tasks: Task[];\n  sizes: Record<string, number>;\n  type: OxyUpdateState | null;\n  rows: number[][];\n  any: unknown;\n}\napp.Task oxy.update.State"
+}
+
+test "an enum becomes what a page can send" {
+    assert typescript("@derive(Eq, std.Json) enum Msg { Add, Rename(str)\n    Move(u64, Side), Resize { width: f64, side: Option<Side> = Option.None }\n    Update(oxy.update.Msg), Many(Vec<Option<str>>) }", "Msg", true) ==
+        "export type Msg =\n  | \"Add\"\n  | { Rename: string }\n  | { Move: { 0: number; 1: Side; } }\n  | { Resize: { width: number; side: Side | null; } }\n  | { Update: OxyUpdateMsg }\n  | { Many: (string | null)[] };\napp.Side oxy.update.Msg"
+}
+
+test "in the state, an enum has the shape of std.Json" {
+    assert typescript("enum Side { Left, At(u64) }", "Side") == "export type Side =\n  | \"Left\"\n  | { At: { 0: number; } };\n"
+}
+
+test "what TypeScript cannot say is unknown" {
+    assert typescript("struct Pair<T> { a: T }", "Pair") == "export type Pair = unknown;\n"
+    assert typescript("@std.Json(rename_all: \"x\") @derive(std.Json) struct A { a: u8 }", "A") == "export type A = unknown;\n"
+    assert typescript("type Names = Vec<str>", "Names") == "export type Names = string[];\n"
+    for broken in ["", "struct", "struct A {", "enum A { B(", "struct A { a: Vec<", "enum A { B {", "struct A { a: [", "@derive("] { let _ = typescript(broken, "A") }
+}
+
+/// The page's types have to fit what Blood writes.
+@derive(std.Json) enum Sample { Empty, One(str), Two(u64, str), Named { x: u64 }, Maybe(Option<str>) }
+
+test "the types fit the JSON of std.Json" {
+    let all: Vec<Sample> = [Sample.Empty, Sample.One("a"), Sample.Two(1, "b"), Sample.Named { x: 1 }, Sample.Maybe(.None)]
+    assert std.json.encode(all) == "[\"Empty\",{\"One\":{\"0\":\"a\"}},{\"Two\":{\"0\":1,\"1\":\"b\"}},{\"Named\":{\"x\":1}},{\"Maybe\":{\"0\":null}}]"
+}

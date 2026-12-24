@@ -11,7 +11,7 @@ from pathlib import Path
 import driver
 from driver import ROOT, click, close_app, run as shell, temp, test, wait_for, wait_text
 
-APP = temp / "new-updates"
+APP = temp / "new-updates/src-oxy"
 PROGRAM = "/usr/lib/new-updates/new-updates"
 
 
@@ -49,9 +49,9 @@ def run(oxy, github, copy):
         if key[0] != key[1]:
             raise Exception("the second key is another one")
         shutil.copy(ROOT / "tests/updates/app.txt", APP / "main.blood")
-        shutil.copy(ROOT / "tests/updates/page.html", APP / "web/index.html")
+        shutil.copy(ROOT / "tests/updates/page.html", APP.parent / "src-webview/index.html")
         (APP / "main_tests.blood").unlink()
-        (APP / "oxy.json").write_text(f'{{ "page": "web", "links": "new-updates", "updates": "http://localhost:5181", "key": "{key[0]}" }}')
+        (APP / "oxy.json").write_text(f'{{ "page": "../src-webview", "links": "new-updates", "updates": "http://localhost:5181", "key": "{key[0]}" }}')
         manifest = APP / "package.blood"
         text = manifest.read_text().replace(github, f"file://{copy}").replace('"oxy.desktop"', '"oxy.update"').replace("pkg/oxy/desktop", "pkg/oxy/update")
         for version in ["0.1.0", "0.2.0"]:

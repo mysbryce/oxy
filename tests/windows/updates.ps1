@@ -1,6 +1,6 @@
 # `cli.ps1` runs this. An installed app opens its links, and replaces itself with a newer version from a server on this computer.
 
-$folder = "$temp\new-updates"
+$folder = "$temp\new-updates\src-oxy"
 $home1 = "$env:LOCALAPPDATA\Programs\new-updates\new-updates.exe"
 $first = "$folder\release\new-updates-0.1.0.msi"
 $newer = "$folder\release\new-updates-0.2.0-setup.exe"
@@ -17,9 +17,9 @@ Test 'oxy key makes a key once, and oxy build signs with it' {
     $key = [regex]::Match($said, '"key": "([^"]+)"').Groups[1].Value
 
     Copy-Item tests\updates\app.txt "$folder\main.blood"
-    Copy-Item tests\updates\page.html "$folder\web\index.html"
+    Copy-Item tests\updates\page.html "$temp\new-updates\src-webview\index.html"
     Remove-Item "$folder\main_tests.blood"
-    [IO.File]::WriteAllText("$folder\oxy.json", "{ `"page`": `"web`", `"links`": `"new-updates`", `"updates`": `"http://localhost:5181`", `"key`": `"$key`" }")
+    [IO.File]::WriteAllText("$folder\oxy.json", "{ `"page`": `"../src-webview`", `"links`": `"new-updates`", `"updates`": `"http://localhost:5181`", `"key`": `"$key`" }")
     $manifest = [IO.File]::ReadAllText("$folder\package.blood").Replace('https://github.com/mysbryce/oxy', "file:///$($copy.Replace('\', '/'))").Replace('"oxy.desktop"', '"oxy.update"').Replace('pkg/oxy/desktop', 'pkg/oxy/update')
     foreach ($version in '0.1.0', '0.2.0') {
         [IO.File]::WriteAllText("$folder\package.blood", $manifest.Replace('version: "0.1.0"', "version: `"$version`""))

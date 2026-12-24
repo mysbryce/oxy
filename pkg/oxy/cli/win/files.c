@@ -1,6 +1,8 @@
 // Puts files into a program, where `oxy.installer` finds them again.
 #include "cli.h"
 
+int32_t oxy_cli_enter_side(void) { return SetCurrentDirectoryW(L"src-oxy") ? 0 : -1; }
+
 int32_t oxy_cli_own_path(uint8_t *out, size_t room) {
     wchar_t path[1024];
     DWORD n = GetModuleFileNameW(NULL, path, ARRAYSIZE(path));

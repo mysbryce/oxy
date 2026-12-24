@@ -1,0 +1,9 @@
+{
+  "title": "Tasks",
+  "description": "A list of tasks, made with React",
+  "page": "../src-webview/dist",
+  "dev": "npm run dev",
+  "devUrl": "http://localhost:5173",
+  "build": "npm run build",
+  "types": "../src-webview/src/oxy.d.ts"
+}
