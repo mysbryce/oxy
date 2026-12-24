@@ -34,11 +34,11 @@ test "tabs, pages and details show what belongs to them" {
     }
 }
 
-test "dialogs, a popover and a message come and go" {
+test "dialogs, a popover, a hover card and a message come and go" {
     provide { oxy.native.Host } {
         oxy.native.check(WINDOW, State { page: "windows" }, update, view, [
             .Click("Dialog"), .See("Otherwise they are lost."), .Click("Save"), .Gone("Otherwise"), .See("Message 1"), .Gone("Message 1"),
-            .Click("Popover"), .See("Any elements"),
+            .Click("Hover card"), .See("Desktop apps in Blood"), .Click("Popover"), .Gone("Desktop apps in Blood"), .See("Any elements"),
             .Click("Search"), .Gone("Any elements"), .Click("Search"), .Type("Search", "zebra"), .See("Nothing found"), .Type("Search", "FORM"), .Gone("Nothing found"), .Click("Forms"), .See("Other people see it.")
         ], STYLE)?
     }

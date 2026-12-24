@@ -11,6 +11,10 @@ fn windows(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
             o.button("Search", .{ variant: "secondary" }).onClick(Msg.Search(true)),
             o.button("Toast", .{ variant: "secondary" }).onClick(.Save),
             o.popover(o.button("Popover", .{ variant: "outline" }), [o.span("Any elements").className("oxy-title"), o.p("It closes with Escape, or with a click next to it.")]),
+            o.hover_card(o.button("Hover card", .{ variant: "outline" }).onClick(Msg.Menu("Hover card")), [
+                o.div(.{ className: "row" }, [o.img(.{ src: "brand/icon.png", alt: "The logo of Oxy", width: 44.0, borderRadius: 8.0 }), o.div(.{ gap: 2.0, flexGrow: 1.0 }, [o.span("Oxy").className("oxy-title"), o.p("Desktop apps in Blood")])]),
+                o.p("It comes while the mouse rests on the button, or on this card."),
+            ]),
         ]),
         o.dialog(.{ open: s.dialog, ariaLabel: "Save the changes?" }, [
             o.h2("Save the changes?"),

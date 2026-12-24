@@ -13,6 +13,11 @@ pub extern service NativeSys {
     /// The full path of a file that is next to the program.
     @target(os = "linux", os = "windows")
     priv fn font_file(file: [u8], mut out: [u8]) -> i32 = "oxy_native_font_file"
+    /// Reads a picture, and returns its width times 65536 plus its height, or 0 when it cannot. `take_picture` then gives its pixels.
+    @target(os = "linux", os = "windows")
+    priv fn open_picture(path: [u8]) -> i64 = "oxy_native_open_picture"
+    @target(os = "linux", os = "windows")
+    priv fn take_picture(mut out: [u8]) = "oxy_native_take_picture"
     @target(os = "linux", os = "windows")
     priv fn pause() = "oxy_native_pause"
     @target(os = "linux", os = "windows")
@@ -71,6 +76,7 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
             fail .Failed { code: 2 }
         }
         open.retain { o => !o.ready || windows.is_open(o.number) }
+        s.memory.pictures.retain { p => windows.is_open(p.window) }
         if open.find_index({ o => !o.ready }) is .Some(i) {
             let new = open[i].window.clone()
             let number = open[i].number
@@ -112,11 +118,13 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
         // On Linux, `oxy.desktop` needs a turn now and then, also when nothing happens in the window.
         if NativeSys.share_turn() { windows.set_idle_wait_ms(100) }
         let places: Vec<Place> = []
+        let again = false
         for o in open {
             let more = true
             if windows.find_slot(o.number) is .Some(place) && windows.take_slot(place) is .Some(slot) {
                 if !o.window.title_bar { show_grips(o.number, notes.grips, slot.session.scene) }
                 for want in notes.wants { if want.window == o.number && slot.session.scene.rect_of(want.id) is .Some(at) { places.push(Place { id: want.id, at }) } }
+                if s.memory.load(o.number, notes.pictures, mut slot.sh) { again = true }
                 if testing && o.ready { more = go_on(o.window.id, o.number, notes, slot.session.scene, slot.sh) }
                 windows.restore_slot(place, move slot)
             }
@@ -125,8 +133,16 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
         // A menu shows only when the place of its control is known, so the window is drawn again then.
         if s.memory.moved(places) {
             s.memory.places = move places
+            again = true
+        }
+        if again {
             windows.invalidate_all()
             windows.wake_now()
+        }
+        let over: Option<ui.Id> = if notes.over is .Some(o) { .Some(o.id) } else { .None }
+        if over != s.memory.over {
+            s.memory.over = over
+            let _ = windows.send(mut s, 0, Event.Rest(over)) { mut s, move msg, mut cmds => take(mut s, move msg, mut cmds, update) }
         }
         if new_front(s.memory, notes.fronts) is .Some(front) {
             s.memory.seen.push(front.id)
@@ -149,8 +165,12 @@ fn take<S: std.Storable, Msg: std.Clone + std.Storable>(mut s: Session<S>, move 
         .Turn { id, name } => s.memory.turn(id, name)
         .Focus(id) => cmds.focus(id)
         .After { ms, msg } => cmds.after(std.time.millis(ms.to_i64()), Event.App(move msg))
+        .Rest(over) => cmds.after(std.time.millis(REST), Event.Settle(over))
+        .Settle(over) => if s.memory.over == over { s.memory.card = over }
     }
 }
+/// How long the mouse has to stay on something, or away from it, before a hover card comes or goes. In milliseconds.
+const REST: i64 = 300
 
 /// A menu or dialog that has come since the last turn, and has a control that can take the keyboard.
 fn new_front(m: Memory, fronts: Vec<Shown>) -> Option<Shown> {

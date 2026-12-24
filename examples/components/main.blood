@@ -67,6 +67,8 @@ pub fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
     ])
 }
 
-pub fn main() fails { oxy.Error } {
-    provide { oxy.native.Host } { oxy.native.run(WINDOW, State {}, update, view, STYLE)? }
+pub fn main() needs { std.sys.Fs } fails { oxy.Error, std.sys.IoError } {
+    // `oxy dev` and `oxy build` say where an app's pictures are. This example runs without them, from the repository folder.
+    let here = std.sys.Fs.resolve(".")?
+    provide { oxy.native.Host } { oxy.native.run(WINDOW, State {}, update, view, oxy.style.Sheet { folder: "$here/", ..STYLE })? }
 }

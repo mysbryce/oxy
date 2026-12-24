@@ -50,3 +50,44 @@ test "check scrolls to a control outside the window, and back" {
         ])?
     }
 }
+
+fn profile(s: Form, o: Build<Edit>) -> Element<Edit> {
+    o.div(.{}, [
+        o.hover_card(o.button("Ann").onClick(.Save), [o.p("Ann Lee, likes=${s.likes}"), o.button("Follow").onClick(.Like)]),
+        o.p("save=${s.save}"),
+        o.div(.{ height: 200.0 }, []),
+        o.button("Elsewhere").onClick(.Dark),
+    ])
+}
+
+test "a hover card comes with the mouse, stays while the mouse is on it, and goes" {
+    provide { Host } {
+        check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, profile, [
+            .Gone("Ann Lee"), .Click("Ann"), .See("save=true"), .See("Ann Lee, likes=0"), .Click("Follow"), .See("likes=1"), .Click("Elsewhere"), .Gone("Ann Lee")
+        ])?
+    }
+}
+
+fn gallery(_s: Form, o: Build<Edit>) -> Element<Edit> {
+    o.div(.{}, [
+        o.img(.{ src: "brand/icon.png", alt: "Icon", height: 64.0 }).onClick(.Save),
+        o.img(.{ src: "brand/nothing.png", alt: "No such file" }),
+        o.button("").child(o.img(.{ src: "brand/icon.png", alt: "Like", width: 16.0, height: 16.0 })).onClick(.Like),
+    ])
+}
+
+test "a picture gets its shape from its file, and one that is missing shows its words" {
+    let here = provide { std.sys.SystemFs } { std.sys.Fs.resolve(".")? }
+    provide { Host } {
+        let turns: u32 = 0
+        let size = ui.Size { w: 0.0, h: 0.0 }
+        show_window(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, gallery, oxy.style.Sheet { folder: "$here/" }, true) { _id, number, notes, scene, _window =>
+            NativeSys.pause()
+            turns = turns + 1
+            if place(number, notes, "Icon", false, scene) is .Some(at) { size = ui.Size { w: at.w, h: at.h } }
+            assert turns < 5 || (shown(number, notes).contains("No such file") && place(number, notes, "Like", false, scene) is .Some(_))
+            turns < 300 && size.w == 0.0
+        }?
+        assert size.h == 64.0 && size.w == 64.0
+    }
+}

@@ -15,6 +15,9 @@ pub struct Props {
     size: str = ""
     value: str = ""
     placeholder: str = ""
+    /// The file of an `img`, and what it shows, in words.
+    src: str = ""
+    alt: str = ""
     checked: bool = false
     /// It takes no clicks and no keys. `:disabled` in a style file says how it looks.
     disabled: bool = false
@@ -72,6 +75,8 @@ pub fn Element.variant<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { 
 pub fn Element.size<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.size = value.clone(); move e }
 pub fn Element.value<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.value = value.clone(); move e }
 pub fn Element.placeholder<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.placeholder = value.clone(); move e }
+pub fn Element.src<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.src = value.clone(); move e }
+pub fn Element.alt<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.alt = value.clone(); move e }
 pub fn Element.ariaLabel<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.ariaLabel = value.clone(); move e }
 pub fn Element.background<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.background = value.clone(); move e }
 pub fn Element.color<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.color = value.clone(); move e }

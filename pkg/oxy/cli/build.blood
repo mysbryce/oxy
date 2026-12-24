@@ -2,6 +2,8 @@ namespace oxy.cli
 
 /// The folder that `oxy build` writes: the app in a folder of its own, and the installer next to it.
 const OUT: str = "release"
+/// The folder of a native app's pictures, which goes next to the program.
+const ASSETS: str = "assets"
 
 /// What `oxy build` can make besides the app's folder, on each system. `setup` has the `msi` inside, so that one comes first.
 fn kinds(windows: bool) -> Vec<str> { if windows { ["msi", "setup", "portable"] } else { ["deb", "portable"] } }
@@ -38,6 +40,7 @@ fn build(wanted: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.
         create_folder("$folder/${parent(font)}")?
         copy_file(font, "$folder/$font")?
     }
+    if app.web is .None && is_there(ASSETS) { copy_folder(ASSETS, "$folder/$ASSETS")? }
     if on_windows() { finish_program(app, "$folder/$program", icon)? }
     say("The app is in `$folder`.")
     for kind in all {

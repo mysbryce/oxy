@@ -93,11 +93,17 @@ foreach ($made in $apps) {
     [IO.File]::WriteAllText($code, [IO.File]::ReadAllText($code).Replace('s.count + 2', 's.count + 1'))
 }
 
+New-Item -ItemType Directory "$temp\new-native\assets" -Force | Out-Null
+[IO.File]::WriteAllText("$temp\new-native\assets\note.txt", 'with the app')
 foreach ($made in $apps) { $runs[$made] = Start-Oxy $made build }
 foreach ($made in $apps) {
     Test "oxy build makes $made, and it runs from any folder" {
         Stop-Oxy $runs[$made] 0
         Expand-Archive "$($side[$made])\release\$made-0.1.0-portable.zip" "$temp\portable"
+        if ($made -eq 'new-native') {
+            $note = "$temp\portable\$made\assets\note.txt"
+            if (-not (Test-Path $note)) { throw 'the folder assets is not next to the program' }
+        }
         Open-App "$temp\portable\$made\$made.exe" $env:SystemRoot
         Use-Counter
     }

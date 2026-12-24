@@ -13,6 +13,9 @@ enum Event<Msg> {
     Turn { id: ui.Id, name: str }
     Focus(ui.Id)
     After { ms: u64, msg: Msg }
+    /// The mouse has come to the control of a hover card, or has left it. After a short rest, `Settle` shows or hides the card.
+    Rest(Option<ui.Id>)
+    Settle(Option<ui.Id>)
 }
 
 /// The app's state, and what the windows remember by themselves, so that an app does not have to know which menu is open.
@@ -29,6 +32,11 @@ struct Memory {
     places: Vec<Place> = []
     /// The menus and dialogs that have had the keyboard already.
     seen: Vec<ui.Id> = []
+    /// The control of a hover card that the mouse is on now, and the one whose card shows.
+    over: Option<ui.Id> = Option.None
+    card: Option<ui.Id> = Option.None
+    /// What every window has of its `img` elements.
+    pictures: Vec<Picture> = []
 }
 struct Group { name: str, id: ui.Id }
 @derive(Copy) struct Place { id: ui.Id, at: ui.Rect }
@@ -83,6 +91,8 @@ struct Notes {
     wants: Vec<Want> = []
     /// The menus and dialogs that show, and the control in each that gets the keyboard first.
     fronts: Vec<Shown> = []
+    over: Option<Want> = Option.None
+    pictures: Vec<File> = []
     /// Only for tests: every control and every text.
     testing: bool = false
     controls: Vec<Control> = []
@@ -97,6 +107,8 @@ fn Notes.clear(mut n: Notes, window: u64) {
     n.grips.retain { g => g.window != window }
     n.wants.retain { w => w.window != window }
     n.fronts.retain { f => f.window != window }
+    n.pictures.retain { p => p.window != window }
+    if n.over is .Some(o) && o.window == window { n.over = .None }
     n.controls.retain { c => c.window != window }
     n.texts.retain { t => t.window != window }
 }

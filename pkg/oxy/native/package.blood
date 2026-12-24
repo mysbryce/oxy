@@ -3,6 +3,7 @@ Package {
     name: "oxy.native"
     version: "0.7.9"
     caps: []
+    test_caps: [.Fs]
     deps: [
         Dep { name: "oxy", allow_ffi: true }
         Dep { name: "oxy.style" }
@@ -11,11 +12,11 @@ Package {
     ]
     ffi: .Some { value: Ffi {
         symbols: ["oxy_native_*"]
-        linux: Link { c_sources: ["linux/frame.c", "linux/font.c"], c_flags: ["-std=gnu23"] }
+        linux: Link { c_sources: ["linux/frame.c", "linux/font.c", "linux/picture.c"], c_flags: ["-std=gnu23"] }
         windows: Link {
-            c_sources: ["win/frame.c", "win/font.c"]
+            c_sources: ["win/frame.c", "win/font.c", "win/picture.c"]
             c_flags: ["-std=c23", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE"]
-            libs: ["user32", "comctl32", "dwmapi"]
+            libs: ["user32", "comctl32", "dwmapi", "ole32", "windowscodecs"]
         }
     } }
 }
