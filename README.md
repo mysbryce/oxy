@@ -12,7 +12,7 @@ Build a desktop app for Windows, macOS and Linux, and choose how to make its int
 
 | | Native | Webview |
 |---|---|---|
-| You write | Blood | HTML, CSS and JavaScript |
+| You write | Blood | HTML, CSS and JavaScript, with any web tools you like |
 | Windows | Direct3D 12 | WebView2 |
 | macOS | Metal | WKWebView |
 | Linux | Vulkan | WebKitGTK |

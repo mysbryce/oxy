@@ -9,6 +9,7 @@ Words we use in Oxy's code and docs. Use the same word for the same thing everyw
 - **Native front end:** a front end made of Oxy components and drawn by `pkg/ui`. It uses no HTML.
 - **Webview front end:** a front end made of HTML, CSS and JavaScript and shown in a webview.
 - **Component:** a ready-made piece of native interface, such as a button or a switch.
+- **Style file:** a `.style` file that sets how native components look. It follows CSS syntax but supports only part of it, so do not call it CSS.
 - **Bridge:** the connection that lets JavaScript in a webview call Blood functions and get answers back.
 - **Installer:** the file people run to install an app.
 - **Color token:** a named color, such as `primary` or `surface`. Use the name in code, not the hex value.

@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: task 2.** Done: task 1.
+**Now: task 3.** Done: tasks 1 and 2.
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.
@@ -28,6 +28,7 @@ Work from top to bottom. Finish one task before starting the next.
    Done when a broken change is marked as failed.
 
 7. **Build the native components.**
+   Write them as a tree, like Flutter and GPUI, with HTML tag names, React's prop names and style files.
    Start with text, button, text field, checkbox, switch and list, in Oxy's colors.
    Done when an example app shows them all.
 
@@ -43,6 +44,8 @@ Work from top to bottom. Finish one task before starting the next.
 
 11. **Make the `oxy` command.**
     `oxy new` creates an app, `oxy dev` runs it, and `oxy build` makes the release version.
+    `oxy dev` and `oxy build` also link a native app's style files, and point to the line when one has a mistake.
+    Webview apps can use any web tools. `oxy dev` opens their dev server, and `oxy build` packs their built files.
     Done when a new user can go from nothing to a running app with it.
 
 12. **Make installers.**

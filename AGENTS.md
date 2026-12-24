@@ -8,7 +8,7 @@ Oxy: "A lightweight, cross-platform desktop application framework built with Blo
 
 An Oxy app picks one of two front ends:
 
-1. **Webview:** HTML/CSS/JS in the operating system's webview, as Tauri does: WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux. Do not bundle a browser engine.
+1. **Webview:** HTML/CSS/JS in the operating system's webview, as Tauri does: WebView2 on Windows, WKWebView on macOS, WebKitGTK on Linux. Do not bundle a browser engine. App developers choose their own web tools (React, Vue, Tailwind, Vite or none). Oxy only loads the result: a folder of built files, or a local dev server address during development. Never require a framework, bundler or package manager, and never apply Oxy's style files or element names here.
 2. **Native:** Oxy's own component library, built on Blood's `pkg/ui` and drawn entirely by it, with no webview or HTML involved.
 
 The framework's color theme is blue and dark grey. The docs website uses the same theme. It should share the mood of https://blood-lang.org/ (near-black, technical, dithered art) without copying its layout or look. The approved design is `design/palette.html`. Git ignores that folder, so the file may be missing in a fresh clone.
@@ -30,20 +30,20 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 
 `PLAN.md` lists the work in order; do the current task before later ones, move its **Now** line when a task is done, and keep it a plain numbered list. Use the terms in `GLOSSARY.md`. Commit messages follow `CONTRIBUTING.md`.
 
-**Status (2026-12-24):** no source code exists yet. Update this file when the workspace layout, entry points and decisions below become real.
+**Status (2026-12-24):** the framework itself has no code yet. `examples/native` is a plain `pkg/ui` window that proves the native path works on Windows. Update this file when the workspace layout, entry points and decisions below become real.
 
 ## Commands
 
-`check`, `lint`, `test`, `run` and `build` were run with Blood v0.0.21 on Windows in a new test project. The other flags come from Blood's docs and CLI source. Run them inside a `package.blood` or `workspace.blood` tree; elsewhere `check`, `test` and `build` exit 2.
+`check`, `lint`, `test`, `run` and `build` were run with Blood v0.0.21 on Windows. The other flags come from Blood's docs and CLI source. Run them inside a `package.blood` or `workspace.blood` tree; elsewhere `check`, `test` and `build` exit 2.
 
 ```sh
 blood check                          # typecheck and ownership
-blood lint                           # --fix applies fixes, --fix --dry-run previews them
+blood lint examples                  # without a path it also lints downloaded packages; --fix applies fixes
 blood test                           # all tests
 blood test path/to/foo_tests.blood   # one file
 blood test -k "part of test name"    # one test, by name filter; no match exits 2
 blood test --failed                  # rerun failures
-blood run <pkg>.main                 # run an entry point
+blood run native.main                # run an entry point; this one opens the native example
 blood build <pkg>.main -o app.exe    # add --release for an optimized build
 ```
 
@@ -68,12 +68,46 @@ Easy to get wrong:
 
 ## Platform constraints that shape the design
 
-- **Windows support in Blood is experimental.** The target is `x86_64-pc-windows-msvc`. It needs Clang 16+, `lld-link`, the Visual Studio C++ Build Tools and a Windows SDK. Blood's own docs say `pkg/ui` desktop apps on Windows passed only on an earlier compiler.
+- **Visual Studio outside `Program Files`:** builds fail with "refused external package `ui`" because Blood trusts MSVC headers only in the default folder or where `VCToolsInstallDir` points. Use a Developer PowerShell for Visual Studio, or set that variable.
+- **Built programs on Windows** open a console window ([blood#353](https://github.com/anomalyco/blood/issues/353)) and need `VCRUNTIME140.dll`, which Windows does not include ([blood#1470](https://github.com/anomalyco/blood/issues/1470)). Installers must handle the second one.
+- **Windows support in Blood is experimental.** The target is `x86_64-pc-windows-msvc`. It needs Clang 16+, `lld-link`, the Visual Studio C++ Build Tools and a Windows SDK. Blood's own docs say `pkg/ui` desktop apps on Windows passed only on an earlier compiler, but `examples/native` works with v0.0.21.
 - **Put WebView2's COM code in C.** Calling a COM vtable from Blood requires `std.Unsafe`, which only `std`, the compiler and local packages declaring `ffi` may hold. Oxy is an external dependency in its users' apps, so it cannot rely on it. Instead, compile C files through `ffi: Ffi { windows: Link { c_sources: [...], libs: [...] } }`, expose flat C functions, and bind them with `extern service`. Blood's `pkg/ui/win/*.c` and `pkg/ui/package.blood` are the working example.
 - **Callbacks from C into Blood** use `@c_fn("symbol")`.
 - **Apps that depend on Oxy** must set `allow_ffi: true` on the `Dep` and list Oxy's callbacks in `allow_callbacks`. Keep that callback list short and stable, because it is part of the public API.
 - **Blood has no webview package.** It does have `pkg/ui`, a GPU-drawn native toolkit (Direct3D 12 on Windows, Metal on macOS, wgpu/Vulkan on Linux).
 - **`pkg/ui` can place a native subview but does not create one.** `View.surface(key, slot_id, w, h)` reserves a layout slot, and `Scene.surface(slot_id)` returns its rect, clip and visibility. Creating the webview and moving it to that rect is Oxy's job. On Windows that needs the parent HWND, and the only accessor found (`ui_win_hwnd_for_host`) is documented as being for internal shell tests. Solve that first if a webview must sit inside a `pkg/ui` window; a webview-only window can use Oxy's own Win32 code.
+
+## Native UI syntax
+
+This section is for the native front end only.
+
+Native views are a tree of elements, shaped like Flutter and GPUI, with HTML tag names, React's prop names and style files (`app.style`):
+
+```blood
+o.div(.{ className: "card" }, [
+    o.h1("Count: ${s.count}"),
+    o.p("Hello").color("hsl(219, 10%, 60%)"),
+    o.button("Add").className("quiet").onClick(.Add).borderRadius(6.0),
+])
+```
+
+```css
+.card { padding: 20px; background: #0F1114 }
+.card button.quiet:hover { background: slategray }
+```
+
+- Elements use HTML tag names. Props use React's names (`className`, `borderRadius`, `onClick`). This is a deliberate exception to Blood's snake_case style. Style files use the names CSS has (`border-radius`). Do not invent a name when React or CSS has one.
+- Every prop works both in the `.{ ... }` block and as a chained call, and `.child(...)` works in place of the children list.
+- Call this feature "style", never "CSS", in names, docs and messages: `.style` files, `oxy.style(...)`. It follows CSS syntax but supports only part of it. "CSS" means the real thing inside a webview.
+- Colors are text: hex, `rgb()`, `hsl()`, `oklch()` or a name. Blood's `color` package reads all of them except `hsl()`. Sizes in Blood code are floats, in points.
+- Style order, weakest first: Oxy's theme, the app's style files, the element's own props. The theme is written the same way as a style file.
+- The `oxy` command writes each `.style` file into a generated Blood file as `pub const SHEET: oxy.Sheet = oxy.style(r##"..."##)` before `blood build`. Blood has no build hooks and cannot parse an embedded file at compile time, but it does evaluate that constant at compile time. Nothing is parsed at startup, and a mistake in a style file stops the build.
+- Blood reports such a mistake only as `assertion_failed`, without the line. The `oxy` command must check the style file first and print the file, line and reason.
+- Events send a message (`.onClick(.Add)`). Blood closures cannot be stored, so an element cannot hold a callback.
+- `o` is a `Build<Msg>` value that carries the app's message type. Without it, chained calls need `<Msg>` written out.
+- Store the tree as a flat list, parent first. Blood cannot build generic types that contain themselves ([blood#700](https://github.com/anomalyco/blood/issues/700)); they pass `blood check` and fail in `blood build`.
+
+A prototype of this passed `check`, `test` and `build` on Windows with Blood v0.0.21. It is not in the repository yet.
 
 ## Not decided yet
 
