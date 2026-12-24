@@ -14,6 +14,16 @@ static wchar_t *beside_program(const wchar_t *name) {
     return out;
 }
 
+// People can look into a page with F12 while they make the app, but not in the app that `oxy build` made.
+HRESULT oxy_webview_choose_tools(ICoreWebView2 *view) {
+    ICoreWebView2Settings *settings = NULL;
+    HRESULT hr = ICoreWebView2_get_Settings(view, &settings);
+    if (FAILED(hr)) return hr;
+    hr = ICoreWebView2Settings_put_AreDevToolsEnabled(settings, !app.built);
+    ICoreWebView2Settings_Release(settings);
+    return hr;
+}
+
 // Sets `app.folder`, `app.address` and `app.site`.
 int32_t oxy_webview_find_page(wchar_t *page) {
     if (wcsncmp(page, L"http://", 7) == 0 || wcsncmp(page, L"https://", 8) == 0) {
@@ -21,6 +31,7 @@ int32_t oxy_webview_find_page(wchar_t *page) {
     } else {
         wchar_t *beside = NULL;
         if (wcsncmp(page, L"app:", 4) == 0) {
+            app.built = true;
             beside = beside_program(page + 4);
             if (!beside) return OXY_NO_PAGE;
             page = beside;

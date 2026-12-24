@@ -28,9 +28,9 @@ fn no_blood(kind: std.sys.IoKind) -> Stop {
 fn exit_code(e: std.sys.Exit) -> u8 { if e is .Code { code } { code } else { 1 } }
 
 /// This program's environment. On Windows it also has `VCToolsInstallDir`: without it, Blood finds Visual Studio only
-/// in the default folder.
+/// in the default folder. `OXY_DEV` tells an app that starts now to open its window even if it is open already.
 fn environment() -> Vec<str> needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
-    let out: Vec<str> = []
+    let out: Vec<str> = ["OXY_DEV=1"]
     for (name, value) in std.sys.Env.vars() {
         if name.len() == 0 { continue } // Windows keeps each drive's folder in variables without a name
         out.push("$name=$value")

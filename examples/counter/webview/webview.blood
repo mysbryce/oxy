@@ -1,5 +1,5 @@
 namespace counter.webview
 
 pub fn main() fails { oxy.Error } {
-    provide { oxy.webview.WebviewSys } { oxy.webview.run(counter.WINDOW, counter.Counter {}, counter.update, "examples/counter/webview/page")? }
+    provide { oxy.webview.Host } { oxy.webview.run(counter.WINDOW, counter.Counter {}, counter.update, "examples/counter/webview/page")? }
 }

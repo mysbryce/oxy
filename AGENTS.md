@@ -39,6 +39,9 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **An app's own title bar:** `title_bar: false` in `oxy.Window`. Windows keeps its frame, so shadow, snapping and resizing still work, and only the top part goes. In a page, `data-oxy-drag` marks what moves the window: WebView2 reads it as `app-region`, and on Linux the relay sends the press to GTK. In a native app, `app-region: drag` does it: after each layout, `run` tells `native/win/frame.c` where those elements are. The buttons call `oxy.desktop.minimize`, `toggle_maximize` and `close`.
 - **End-to-end tests** (`check` and `check_serve`) run inside a plain Blood `test`, so a released app has nothing in it that could press its buttons. The webview's `check` adds a script to the page that asks for steps with `oxy.call("oxy.step")`; only `check` answers that name. The native `check` finds a control in the element tree, asks `ui` where it is, and puts real mouse and key events in the window's queue. `find` in `native/check.blood` has to build the same ids as `show_at` in `native/draw/`.
 - **Blood runs tests side by side**, each in its own process, and ends every program that a test started. So on Windows each webview test gets its own data folder, `%TEMP%\oxy-test-<process>`. With a shared folder the tests would share one browser and lose it.
+- **What every window does without setup** is in `pkg/oxy/window.blood`: one window per app, and the place from last time, in `window.ini` in the app's data folder. A place counts only while the app asks for the same size. A test does neither. `oxy dev` and `oxy test` set `OXY_DEV=1`, and then every start opens a window, because the open one can be an older version. On Linux this is in the webview's `again.c` and `place.c`, because it needs GTK, and native apps there have neither.
+- **Developer tools** are off when the page is `app:FOLDER`, which only `oxy build` writes.
+- **`agents.blood`** in `pkg/oxy/cli` is the `AGENTS.md` of every new app. After a change to it or to the API, let an agent that knows only a new app build something in it, and correct what it got wrong.
 - **`transparent: true`** needs a webview, or a native app on Windows. `pkg/ui` gives no way to change its window on Linux, so a native app there also keeps the system's title bar.
 - **Windows notifications** need an app that Windows knows by name, so `notify` writes the window's title under `HKCU\Software\Classes\AppUserModelId\<id>`. An uninstaller has to remove that key.
 - **Bridge:** with `run`, the page uses `oxy.onState(fn)` and `oxy.send(msg)`, and can only send messages that the app's enum has. With `serve`, it uses `await oxy.call(name, args)`, and the names in the closure's `match` are the only functions it can reach. Blood pulls calls from a queue in C (`oxy_webview_next`), so apps have no callbacks to approve. Keep it that way.
@@ -63,7 +66,8 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 ## Code layout
 
 ```
-pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error`, `Step`), no C code
+pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error`, `Step`)
+  window.blood       what every window does without setup, with its C code in `win/window.c`. `linux/window.c` does nothing
   style/             package `oxy.style`: reads style files and says what is wrong in them, no C code
   native/            package `oxy.native`
     native.blood     the API: `run`
@@ -79,18 +83,18 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     script.blood     the JavaScript that every page gets
     queue.c          the calls that wait for Blood, for every system
     win/             Windows, in C: `window.c`, `frame.c` (title bar and transparency), `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call), `rules.c` (where the page may go)
-    linux/           Linux, in C: `window.c`, `frame.c`, `page.c` (what to show, and the files of a folder), `bridge.c` (who may call), `rules.c` (where the page may go)
+    linux/           Linux, in C: `window.c`, `frame.c`, `again.c` (the app is open already), `place.c` (the size from last time), `page.c` (what to show, and the files of a folder), `bridge.c` (who may call), `rules.c` (where the page may go)
     rules.blood      checks the app's `websites`, and makes the page's policy from them
   desktop/           package `oxy.desktop`: file dialogs, notifications and the buttons of a title bar, for both front ends
     desktop.blood    the API
     answer.c         the path that a dialog gave, until Blood takes it, for every system
     win/, linux/     one C file for each feature
   files/             package `oxy.files`: keeps file names from a page inside a folder, no C code
-  cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `run.blood` (`dev`, `test` and `build`), `link.blood`, `template.blood` (the files of a new app, with `native_app.blood` and `webview_app.blood`)
+  cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `run.blood` (`dev`, `test` and `build`), `link.blood`, `template.blood` (the files of a new app, with `native_app.blood`, `webview_app.blood` and `agents.blood`)
 examples/            one folder for each example app
 tests/attacked/      the app that the `bridge` and `leaks` tests attack. It takes its page and websites as arguments
 tests/leaks/         a page that tries every way to reach another website, for both systems
-tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `native`, `webview`, `bridge`, `leaks`, `desktop`, `titlebar`, `cli`)
+tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `window`, `native`, `webview`, `bridge`, `leaks`, `desktop`, `titlebar`, `cli`)
 tests/linux.py       the same for Linux, with its files in `tests/linux/`
 ```
 
@@ -168,7 +172,7 @@ Easy to get wrong:
 - **Windows support in Blood is experimental.** The target is `x86_64-pc-windows-msvc`. It needs Clang 16+, `lld-link`, the Visual Studio C++ Build Tools and a Windows SDK. Blood's own docs say `pkg/ui` desktop apps on Windows passed only on an earlier compiler, but `examples/native` works with v0.0.21.
 - **Put WebView2's COM code in C.** Calling a COM vtable from Blood requires `std.Unsafe`, which only `std`, the compiler and local packages declaring `ffi` may hold. Oxy is an external dependency in its users' apps, so it cannot rely on it. Instead, compile C files through `ffi: Ffi { windows: Link { c_sources: [...], libs: [...] } }`, expose flat C functions, and bind them with `extern service`. Blood's `pkg/ui/win/*.c` and `pkg/ui/package.blood` are the working example.
 - **Callbacks from C into Blood** use `@c_fn("symbol")`.
-- **`provide`** is allowed only in a package's own entry `main`, never inside a library, so every app writes `provide { oxy.webview.WebviewSys }` or `provide { oxy.native.Host }` itself.
+- **`provide`** is allowed only in a package's own entry `main`, never inside a library, so every app writes `provide { oxy.webview.Host }` or `provide { oxy.native.Host }` itself.
 - **A closure cannot change state it captured when that state has a generic type.** Own the loop instead, as `oxy.webview.run` does.
 - **Blood cannot put a file inside a program yet:** `@include_bytes` answers `not_built_yet`. So `oxy build` puts a webview app's page in a folder next to the program, and the app finds it as `app:FOLDER`. Never look for a built app's page in the current folder: a page from there could call the app's functions.
 - **Linux packages:** the webview needs `libwebkitgtk-6.0-dev`. `oxy.desktop` needs GTK 4.10 or newer, which that package brings along; without it, install `libgtk-4-dev`. The native front end needs Clang 19 or newer, a Vulkan driver, `wgpu-native` v29 in `/usr/local`, and the development packages in `.avrea/workflows/ci.yml`. Fedora does not work yet: it keeps two header folders in `/usr/lib64`, which Blood does not allow in `c_flags`.

@@ -2,7 +2,7 @@ Package {
     name: "plugin"
     entry: "plugin.main"
     deps: [
-        Dep { name: "oxy" }
+        Dep { name: "oxy", allow_ffi: true }
         Dep { name: "oxy.webview", allow_ffi: true }
         Dep { name: "computer", source: .Git { url: "https://github.com/mysbryce/oxy-plugin-example.git", rev: "cd829e26b3feb6f16f1e4777cda3219c14ecae9a" }, caps: [.Env] }
     ]

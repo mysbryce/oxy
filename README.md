@@ -45,6 +45,15 @@ Blood is in early pre-alpha, and its Windows support is experimental. Expect bre
 
 `oxy new my-app --webview` makes an app that shows a web page. On Linux, use this one: a [bug in Blood](https://github.com/anomalyco/blood/issues/229) stops native apps there for now. `oxy build` makes the release version in the folder `release`.
 
+Every app has these without any setup:
+
+- Opening the app again shows the window that is open already. `one_window: false` in `oxy.Window` turns this off.
+- The window comes back where it was, and as large as it was. On Linux only its size comes back.
+- The developer tools open with F12 or the page's menu while you make the app, and not in the app that `oxy build` made.
+- `AGENTS.md` tells an AI agent the commands, the files and how to add something, so that it can work in your app right away.
+
+A native app on Linux does not have the first two yet, because `pkg/ui` gives no way to change its window there.
+
 ### Say what a page may do
 
 A page can do nothing that the app's Blood code does not list. The lists are part of the program, so a page cannot change them.
@@ -103,7 +112,7 @@ test "Add counts up" {
 
 // An end-to-end test opens the real window, and uses it as a person would.
 test "the buttons change the number" {
-    provide { oxy.webview.WebviewSys } {
+    provide { oxy.webview.Host } {
         oxy.webview.check(WINDOW, State {}, update, PAGE, [
             .See("Count: 0"), .Click("Add"), .See("Count: 1"), .Click("Reset"), .See("Count: 0")
         ])?

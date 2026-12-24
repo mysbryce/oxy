@@ -1,7 +1,13 @@
 namespace oxy.webview
 
 /// The C side: flat functions that every platform must offer.
+/// What a webview app's `main` provides.
+pub bundle Host = { WebviewSys, oxy.WindowSys }
+
 pub extern service WebviewSys {
+    /// False when the app is open already. Then this has shown that window. On Windows, `oxy.WindowSys` does this.
+    @target(os = "linux", os = "windows")
+    priv fn first(id: [u8]) -> bool = "oxy_webview_first"
     @target(os = "linux", os = "windows")
     priv fn open(id: [u8], title: [u8], page: [u8], script: [u8], width: f32, height: f32, title_bar: bool, transparent: bool, sites: [u8], policy: [u8], testing: bool) -> i32 = "oxy_webview_open"
     @target(os = "linux", os = "windows")
@@ -22,7 +28,8 @@ pub extern service WebviewSys {
 ///
 /// `page` is a folder that contains `index.html`, or the address of a running dev server. A relative
 /// folder starts at the folder the app is run from, and `app:web` is the folder `web` next to the program.
-pub fn run<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), page: str) needs { WebviewSys } fails { oxy.Error } {
+pub fn run<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), page: str) needs { WebviewSys, oxy.WindowSys } fails { oxy.Error } {
+    if w.one_window && !(oxy.WindowSys.first(w.id) && WebviewSys.first(w.id)) { return }
     open(w, page, SCRIPT)?
     while next() is .Some(r) { WebviewSys.reply(r.reply(react(r.call, mut state, update))) }
     close()?
@@ -32,17 +39,21 @@ pub fn run<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |mu
 ///
 /// `on_call` decides what the page may do: it runs only the names it matches. The window cannot
 /// react while it runs, so keep it short.
-pub fn serve(w: oxy.Window, page: str, on_call: |Call| -> Answer) needs { WebviewSys } fails { oxy.Error } {
+pub fn serve(w: oxy.Window, page: str, on_call: |Call| -> Answer) needs { WebviewSys, oxy.WindowSys } fails { oxy.Error } {
+    if w.one_window && !(oxy.WindowSys.first(w.id) && WebviewSys.first(w.id)) { return }
     open(w, page, SCRIPT)?
     while next() is .Some(r) { WebviewSys.reply(r.reply(on_call(r.call))) }
     close()?
 }
 
-priv fn open(w: oxy.Window, page: str, script: str, testing: bool = false) needs { WebviewSys } fails { oxy.Error } {
+priv fn open(w: oxy.Window, page: str, script: str, testing: bool = false) needs { WebviewSys, oxy.WindowSys } fails { oxy.Error } {
     if !oxy.valid_id(w.id) { fail .BadId }
     let .Some(sites) = site_list(w.websites) else { fail .BadWebsite }
     let opened = WebviewSys.open(w.id, w.title, page, script, w.width, w.height, w.title_bar, w.transparent, sites, policy(sites), testing)
-    if opened == 0 { return }
+    if opened == 0 {
+        oxy.WindowSys.place(w.id, w.width, w.height, true, !testing)
+        return
+    }
     let code = WebviewSys.close()
     match opened {
         1 => fail .NoRuntime

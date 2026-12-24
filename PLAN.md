@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: task 16.** Done: tasks 1 to 7, and 10 to 15. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
+**Now: task 17.** Done: tasks 1 to 7, and 10 to 16. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.
@@ -67,15 +67,37 @@ Work from top to bottom. Finish one task before starting the next.
     A plugin is a Blood package that adds functions to an app. The safety rules also apply to it.
     Done when an example app uses a plugin from another repository.
 
-16. **Add menus and a tray icon.**
+16. **Give every app good defaults.**
+    These work without any setup: opening the app again shows the window that is already open, the window comes back where it was, and the developer tools open only under `oxy dev`.
+    `oxy new` also writes an `AGENTS.md` into the app, so that an AI agent knows the commands and functions.
+    Done when tests show each one in both front ends, on Windows and Linux.
+
+17. **Add the small features that most apps need.**
+    Settings that stay after the app closes, opening a link or file in its own program, the clipboard, starting with the computer, a shortcut that works in every program, and a log file.
+    Each one is a function call that needs no setup, and both front ends use the same one.
+    Done when an example uses all of them on Windows and Linux.
+
+18. **Let an app open several windows.**
+    Such as a settings window next to the main one. All of them show the same state.
+    Done when an example opens and closes a second window in both front ends.
+
+19. **Keep passwords and tokens safe.**
+    An app saves them encrypted, in the place that the system has for this, and a page cannot read them unless the app lets it.
+    Done when an example saves and reads one on Windows and Linux.
+
+20. **Add menus and a tray icon.**
     Done when an example shows them on Windows and Linux.
 
-17. **Make installers.**
+21. **Make installers.**
     Done when `oxy build` creates an installer for each system.
 
-18. **Build the docs website.**
+22. **Let apps update themselves, and open from a link.**
+    `oxy build` signs each version, and an app installs only versions with the right signature. A link such as `my-app://open` starts the app.
+    Done when an installed example updates itself and opens from a link.
+
+23. **Build the docs website.**
     Use the approved design.
     Done when it covers installing Oxy, a first app, both front ends and every component.
 
-19. **Publish the first version.**
+24. **Publish the first version.**
     Done when the changelog is written and the version is published.

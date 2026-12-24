@@ -4,6 +4,26 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-24
+
+Not published yet.
+
+### Changed
+
+- **Every app has to change two lines.** Write `provide { oxy.webview.Host }` in place of `oxy.webview.WebviewSys`, and `allow_ffi: true` on the `Dep` of `oxy`.
+- Opening an app again shows the window that is open already. `one_window: false` in `oxy.Window` opens one more, as before. A native app on Linux always opens one more.
+- The window comes back where it was, and as large as it was. On Linux only its size comes back, and only for a webview app.
+- The developer tools no longer open in an app that `oxy build` made.
+
+### Added
+
+- `oxy new` writes an `AGENTS.md`, which tells an AI agent how to work in the app.
+- A page can send a message with one value as `oxy.send({ Rename: "Ann" })`.
+
+### Fixed
+
+- On Windows, a page gets the keyboard as soon as its window opens. Before, a person had to click in the page first.
+
 ## 0.5.1 - 2026-12-24
 
 Not published yet.

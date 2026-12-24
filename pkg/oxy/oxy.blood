@@ -13,6 +13,9 @@ pub struct Window {
     title_bar: bool = true
     /// Shows what is behind the window wherever the app draws no background.
     transparent: bool = false
+    /// Opening the app again shows the window that is open already. `false` opens one more window.
+    /// A native app on Linux always opens one more for now.
+    one_window: bool = true
     /// Webview only: the websites that the page may load from, send to and go to, such as `https://api.example.com`.
     /// Each is `https://` or `wss://` and a name, with a port when it needs one. This computer also works with `http://` and
     /// `ws://`. Everything that is not listed is refused. The app's own page is always allowed.

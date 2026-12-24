@@ -42,9 +42,9 @@ test "text that is not a call is ignored" {
 }
 
 @derive(Copy, std.Json, Eq) struct Counter { count: u64 = 0 }
-@derive(Copy, std.Json) enum Msg { Add, Set { to: u64 } }
+@derive(Copy, std.Json) enum Msg { Add, Set { to: u64 }, Jump(u64) }
 fn update(mut s: Counter, move msg: Msg) {
-    match move msg { Msg.Add => s.count = s.count + 1, Msg.Set { to } => s.count = to }
+    match move msg { Msg.Add => s.count = s.count + 1, Msg.Set { to } | Msg.Jump(to) => s.count = to }
 }
 fn ask(mut s: Counter, name: str, args: str) -> str {
     let .Some(r) = Request.read("{\"id\":\"a\",\"name\":\"$name\",\"args\":$args}") else { return "" }
@@ -56,11 +56,13 @@ test "messages from the page change the state and get it back" {
     assert ask(mut s, "oxy.state", "null") == r#"{"id":"a","answer":{"count":0}}"#
     assert ask(mut s, "oxy.send", r#""Add""#) == r#"{"id":"a","answer":{"count":1}}"#
     assert ask(mut s, "oxy.send", r#"{"Set":{"to":7}}"#) == r#"{"id":"a","answer":{"count":7}}"#
+    assert ask(mut s, "oxy.send", r#"{"Jump":9}"#) == r#"{"id":"a","answer":{"count":9}}"#
+    assert ask(mut s, "oxy.send", r#"{"Jump":{"0":4}}"#) == r#"{"id":"a","answer":{"count":4}}"#
 }
 
 test "a message the app does not have changes nothing" {
     let s = Counter { count: 3 }
-    for bad in [r#""Delete""#, "null", "5", r#"{"Set":{"to":-1}}"#, r#"{"Set":{}}"#, r#"["Add"]"#] {
+    for bad in [r#""Delete""#, "null", "5", r#"{"Set":{"to":-1}}"#, r#"{"Set":{}}"#, r#"["Add"]"#, r#"{"Jump":-1}"#, r#"{"Jump":1,"Add":1}"#, r#"{"Leap":1}"#] {
         assert ask(mut s, "oxy.send", bad) == r#"{"id":"a","error":"The app has no such message."}"#
     }
     assert ask(mut s, "greet", "null") == r#"{"id":"a","error":"The app does not allow \"greet\"."}"#

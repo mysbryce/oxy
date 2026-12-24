@@ -40,9 +40,11 @@ static int32_t open_window(const char *id, const char *title, const char *page, 
     g_signal_connect(app.window, "destroy", G_CALLBACK(window_closed), NULL);
     gtk_window_set_title(GTK_WINDOW(app.window), title);
     gtk_window_set_default_size(GTK_WINDOW(app.window), (int)width, (int)height);
+    if (!testing) oxy_webview_place(id, (int)width, (int)height);
     gtk_window_set_child(GTK_WINDOW(app.window), GTK_WIDGET(app.view));
     oxy_webview_start_frame(title_bar, transparent);
     oxy_webview_start_rules();
+    webkit_settings_set_enable_developer_extras(webkit_web_view_get_settings(app.view), !app.built);
     webkit_web_view_load_uri(app.view, app.address);
     gtk_window_present(GTK_WINDOW(app.window));
     return OXY_OK;

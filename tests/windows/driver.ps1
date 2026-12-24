@@ -45,7 +45,9 @@ function Wait-Text($want) {
 }
 
 function Push-Button($name) {
-    (Find-Control ([Windows.Automation.ControlType]::Button) $name).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $button = Find-Control ([Windows.Automation.ControlType]::Button) $name
+    Start-Sleep -Milliseconds 500 # WebView2 shows a new page a moment before UI Automation can press something in it
+    $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 
 # Finds a control by the name a screen reader says.

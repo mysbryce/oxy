@@ -11,6 +11,7 @@ typedef struct App {
     char *address;
     char *sites;  // the websites that the app lists, each with a space before and after it
     char *policy; // the same, as the page's Content Security Policy
+    bool built;  // the page is next to the program, as `oxy build` puts it
     guint timer; // 0 when `oxy_webview_limit` is not counting
     bool timed_out;
 } App;
@@ -29,6 +30,9 @@ void oxy_webview_serve_folder(WebKitWebContext *context);
 
 // bridge.c
 WebKitUserContentManager *oxy_webview_listen(const char *script);
+
+// place.c
+void oxy_webview_place(const char *id, int width, int height);
 
 // rules.c
 void oxy_webview_start_rules(void);

@@ -100,14 +100,17 @@ def close_app():
         raise Exception(f"the app ended with exit code {app.returncode}")
 
 
-def words():
+def words(window=None, light_text=True):
     """Every word in the window, with the middle of its place."""
     found = []
+    target = window or next(reversed(windows()), None)
     # The first picture has everything. The second has only the light text, for words on a button.
     for contrast in ["-auto-level"], ["-level", "25%,60%"]:
         picture = temp / "window.png"
-        run("import", "-window", windows()[-1], picture, check=True)
-        run("mogrify", "-colorspace", "gray", *contrast, "-negate", "-resize", "300%", picture, check=True)
+        # A window that comes and goes has no picture for a moment.
+        if not target or subprocess.run(["import", "-window", target, picture], capture_output=True).returncode != 0:
+            return []
+        run("mogrify", "-colorspace", "gray", *contrast, *(["-negate"] if light_text else []), "-resize", "300%", picture, check=True)
         rows = csv.DictReader(io.StringIO(run("tesseract", picture, "-", "--psm", "11", "tsv", check=True)), delimiter="\t", quoting=csv.QUOTE_NONE)
         found += [
             (row["text"], (int(row["left"]) + int(row["width"]) // 2) // 3, (int(row["top"]) + int(row["height"]) // 2) // 3)
@@ -168,7 +171,3 @@ def screen_color(x, y):
     """Red, green and blue of one point on the screen, from 0 to 255."""
     text = run("import", "-window", "root", "-crop", f"1x1+{x}+{y}", "-depth", "8", "txt:-", check=True)
     return tuple(int(n) for n in re.search(r"\((\d+),(\d+),(\d+)", text).groups())
-
-
-def press(key):
-    run("xdotool", "key", key)

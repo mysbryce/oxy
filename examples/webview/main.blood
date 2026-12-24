@@ -17,5 +17,5 @@ const WINDOW: oxy.Window = oxy.Window { id: "oxy-webview-example", title: "Oxy",
 const PAGE: str = "examples/webview/page"
 
 pub fn main() fails { oxy.Error } {
-    provide { oxy.webview.WebviewSys } { oxy.webview.serve(WINDOW, PAGE, answer)? }
+    provide { oxy.webview.Host } { oxy.webview.serve(WINDOW, PAGE, answer)? }
 }

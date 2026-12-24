@@ -18,6 +18,7 @@ typedef struct App {
     int tries; // to get the controller
     ICoreWebView2 *view;
     wchar_t *folder; // NULL when `address` is a web address
+    bool built;      // the page is next to the program, as `oxy build` puts it
     wchar_t *address;
     wchar_t *script; // runs in every page before the page's own code
     IUri *site;      // `address`, parsed; only pages from this site may call Blood
@@ -52,6 +53,7 @@ HRESULT oxy_webview_start_frame(ICoreWebView2 *view);
 
 // page.c
 int32_t oxy_webview_find_page(wchar_t *page);
+HRESULT oxy_webview_choose_tools(ICoreWebView2 *view);
 
 // browser.c
 HRESULT oxy_webview_start_browser(const wchar_t *id, bool testing);

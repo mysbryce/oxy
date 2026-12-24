@@ -1,9 +1,9 @@
 /// `oxy.desktop`: file dialogs, notifications and what the buttons of a title bar do, for both front ends.
 Package {
     name: "oxy.desktop"
-    version: "0.5.1"
+    version: "0.6.0"
     caps: []
-    deps: [Dep { name: "oxy" }]
+    deps: [Dep { name: "oxy", allow_ffi: true }]
     ffi: .Some { value: Ffi {
         symbols: ["oxy_desktop_*"]
         linux: Link {

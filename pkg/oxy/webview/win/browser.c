@@ -64,12 +64,15 @@ static HRESULT STDMETHODCALLTYPE controller_ready(ICoreWebView2CreateCoreWebView
         ICoreWebView2_get_BrowserProcessId(view, &process);
         app.test_browser = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, process);
     }
+    if (SUCCEEDED(hr)) hr = oxy_webview_choose_tools(view);
     if (SUCCEEDED(hr)) hr = oxy_webview_start_frame(view);
     if (SUCCEEDED(hr)) hr = oxy_webview_listen(view);
     if (SUCCEEDED(hr)) hr = oxy_webview_start_rules(view);
     if (SUCCEEDED(hr)) hr = ICoreWebView2_AddScriptToExecuteOnDocumentCreated(view, app.script, &on_script);
     app.view = view;
     oxy_webview_fit();
+    // The window often gets the keyboard before the browser is there, and then nothing would pass it on to the page.
+    if (GetFocus() == app.window) ICoreWebView2Controller_MoveFocus(controller, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
     return FAILED(hr) ? oxy_webview_give_up(hr) : S_OK;
 }
 

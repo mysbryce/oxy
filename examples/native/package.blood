@@ -2,7 +2,7 @@ Package {
     name: "native"
     entry: "native.main"
     deps: [
-        Dep { name: "oxy" }
+        Dep { name: "oxy", allow_ffi: true }
         Dep { name: "oxy.style" }
         Dep { name: "oxy.native", allow_ffi: true }
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }

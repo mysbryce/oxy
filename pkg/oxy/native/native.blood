@@ -13,13 +13,14 @@ pub extern service NativeSys {
 }
 
 /// What a native app's `main` provides.
-pub bundle Host = { ui.WindowHost, NativeSys }
+pub bundle Host = { ui.WindowHost, NativeSys, oxy.WindowSys }
 
 /// Shows the window and returns after the person closes it. `view` turns the state into elements, and each
 /// message from them goes to `update`, which changes the state. `oxy.webview.run` takes the same state and `update`.
 ///
 /// `sheet` is the app's own style. It is stronger than Oxy's theme and weaker than an element's own props.
 pub fn run<S: std.Storable, Msg: std.Clone + std.Storable>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet = oxy.style.Sheet {}) needs { Host } fails { oxy.Error } {
+    if w.one_window && !oxy.WindowSys.first(w.id) { return }
     show_window(w, move state, update, view, sheet, false) { _page, _scene, _window => true }?
 }
 
@@ -32,20 +33,21 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable>(w: oxy.Window, mo
     let s = move state
     let styles = if w.transparent { see_through(sheet) } else { sheet.clone() }
     let grips: Vec<Grip> = []
-    // A window that needs another frame stays hidden until it has it.
-    let framed = w.title_bar && !w.transparent
+    // The window stays hidden until it has its frame and its place.
+    let ready = false
     while windows.next(mut s,
         { _s, mut sh =>
-            sh.window_with(ui.app.MAIN, w.title, ui.app.WindowSpec { kind: .Standard { initial_size: ui.app.Size { w: w.width, h: w.height }, visible: framed } })
+            sh.window_with(ui.app.MAIN, w.title, ui.app.WindowSpec { kind: .Standard { initial_size: ui.app.Size { w: w.width, h: w.height }, visible: ready } })
             if testing { sh.frame() }
         },
         { _id, s, mut v => show(view(s, Build {}), styles, mut grips, mut v) },
         { mut s, move msg, mut _cmds => update(mut s, move msg) }) {
         if !windows.is_open(ui.app.MAIN) { fail .Failed { code: 2 } }
-        if !framed {
-            framed = true
-            let code = NativeSys.change_frame(w.title_bar, w.transparent)
+        if !ready {
+            ready = true
+            let code = if w.title_bar && !w.transparent { 0 } else { NativeSys.change_frame(w.title_bar, w.transparent) }
             if code != 0 { fail .Failed { code } }
+            oxy.WindowSys.place(w.id, w.width, w.height, false, !testing)
         }
         let more = true
         if windows.take_slot(0) is .Some(slot) {

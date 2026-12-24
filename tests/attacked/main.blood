@@ -22,11 +22,11 @@ fn answer(files: oxy.files.Folder, call: oxy.webview.Call) -> oxy.webview.Answer
 }
 
 pub fn main() fails { oxy.Error, oxy.files.Refused } {
-    provide { oxy.webview.WebviewSys, std.sys.SystemFs, std.sys.SystemEnv, std.os.Argv } {
+    provide { oxy.webview.Host, std.sys.SystemFs, std.sys.SystemEnv, std.os.Argv } {
         let args = std.os.args()
         let websites: Vec<str> = []
         for i in 1..args.len() { websites.push(args[i].clone()) }
         let files = oxy.files.folder("tests/leaks")?
-        oxy.webview.serve(oxy.Window { id: "oxy-attacked", title: "Attacked", websites: move websites }, args[0]) { call => answer(files, call) }?
+        oxy.webview.serve(oxy.Window { id: "oxy-attacked", title: "Attacked", one_window: false, websites: move websites }, args[0]) { call => answer(files, call) }?
     }
 }

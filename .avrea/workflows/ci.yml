@@ -59,7 +59,7 @@ jobs:
         shell: powershell
         run: |
           $log = "$env:RUNNER_TEMP\windows.log"; $code = "$env:RUNNER_TEMP\windows.exit"; $script = "$env:RUNNER_TEMP\on-screen.ps1"
-          "`$env:PATH = '$env:PATH'; Set-Location '$PWD'; cmd /c 'blood test > `"$log`" 2>&1 && powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows.ps1 >> `"$log`" 2>&1'; `$LASTEXITCODE > '$code'" > $script
+          "`$env:PATH = '$env:PATH'; `$env:CI = 'true'; Set-Location '$PWD'; cmd /c 'blood test > `"$log`" 2>&1 && powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows.ps1 >> `"$log`" 2>&1'; `$LASTEXITCODE > '$code'" > $script
           $action = New-ScheduledTaskAction -Execute powershell -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$script`""
           Register-ScheduledTask windows -Action $action -Principal (New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive) | Start-ScheduledTask
           for ($i = 0; $i -lt 600 -and -not (Test-Path $code); $i++) { Start-Sleep 1 }

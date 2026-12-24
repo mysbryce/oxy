@@ -99,12 +99,14 @@ static int32_t open_window(const wchar_t *id, const wchar_t *title, wchar_t *pag
     AdjustWindowRectExForDpi(&r, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi);
     if (!app.title_bar) r.top = 0;
     SetWindowPos(app.window, NULL, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER);
-    ShowWindow(app.window, SW_SHOWDEFAULT);
 
     HRESULT hr = oxy_webview_start_browser(id, testing);
     if (FAILED(hr)) oxy_webview_give_up(hr);
     return OXY_OK;
 }
+
+// On Windows, `oxy.WindowSys` has done this already.
+bool oxy_webview_first(const uint8_t *id, size_t len) { return (void)id, (void)len, true; }
 
 // Shows the window. Always follow with `oxy_webview_close`, also after a failure.
 int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height, bool title_bar, bool transparent, const uint8_t *sites, size_t sites_len, const uint8_t *policy, size_t policy_len, bool testing) {

@@ -3,7 +3,7 @@ Package {
     entry: "titlebar.native.main"
     deps: [
         Dep { name: "titlebar" }
-        Dep { name: "oxy" }
+        Dep { name: "oxy", allow_ffi: true }
         Dep { name: "oxy.style" }
         Dep { name: "oxy.desktop", allow_ffi: true }
         Dep { name: "oxy.native", allow_ffi: true }

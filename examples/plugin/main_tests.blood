@@ -1,7 +1,7 @@
 namespace plugin
 
 test "the page calls the plugin's function that the app names, and no other" {
-    provide { oxy.webview.WebviewSys, std.sys.SystemEnv } {
+    provide { oxy.webview.Host, std.sys.SystemEnv } {
         oxy.webview.check_serve(WINDOW, PAGE, [
             .Click("Computer's name"), .See("This computer is ${computer.name()?}.")
             .Click("Read a variable"), .See("The app does not allow \"computer.variable\"."), .Gone("This computer is")

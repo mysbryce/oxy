@@ -3,7 +3,7 @@ Package {
     entry: "desktop.webview.main"
     deps: [
         Dep { name: "desktop" }
-        Dep { name: "oxy" }
+        Dep { name: "oxy", allow_ffi: true }
         Dep { name: "oxy.desktop", allow_ffi: true }
         Dep { name: "oxy.webview", allow_ffi: true }
     ]

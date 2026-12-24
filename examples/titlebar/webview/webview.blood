@@ -1,5 +1,5 @@
 namespace titlebar.webview
 
 pub fn main() fails { oxy.Error } {
-    provide { oxy.webview.WebviewSys, oxy.desktop.DesktopSys } { oxy.webview.run(titlebar.WINDOW, titlebar.State {}, titlebar.update, "examples/titlebar/webview/page")? }
+    provide { oxy.webview.Host, oxy.desktop.DesktopSys } { oxy.webview.run(titlebar.WINDOW, titlebar.State {}, titlebar.update, "examples/titlebar/webview/page")? }
 }

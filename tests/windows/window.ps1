@@ -1,0 +1,108 @@
+# What every window does without any setup, in both front ends.
+Add-Type -TypeDefinition @'
+using System; using System.Text; using System.Runtime.InteropServices;
+public static class Place {
+    [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect r);
+    [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr window, int x, int y, int width, int height, bool paint);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
+    [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
+    delegate bool Each(IntPtr window, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Each each, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int size);
+    public static string Tools() {
+        string found = "";
+        EnumWindows((window, l) => { var text = new StringBuilder(200); GetWindowText(window, text, 200); if (text.ToString().StartsWith("DevTools")) found = text.ToString(); return true; }, IntPtr.Zero);
+        return found;
+    }
+    [StructLayout(LayoutKind.Sequential)] struct Input { public int Size, Flags; public IntPtr Active, Focus, Capture, Menu, Move, Caret; public Rect At; }
+    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref Input input);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, IntPtr process);
+    // Whether something inside the window has the keyboard, and not the window itself.
+    public static bool PageHasKeyboard(IntPtr window) {
+        var input = new Input(); input.Size = Marshal.SizeOf(input);
+        return GetGUIThreadInfo(GetWindowThreadProcessId(window, IntPtr.Zero), ref input) && input.Focus != IntPtr.Zero && input.Focus != window;
+    }
+    public static string Of(IntPtr window) { Rect r; GetWindowRect(window, out r); return r.Left + " " + r.Top + " " + (r.Right - r.Left) + " " + (r.Bottom - r.Top); }
+}
+'@
+
+foreach ($exe in (Build-App counter.native.main), (Build-App counter.webview.main)) {
+    $kind = (Split-Path -Leaf $exe).Split('.')[1]
+    $saved = "$env:LOCALAPPDATA\oxy-counter-example\window.ini"
+
+    Test "an app opened again shows the window that is open ($kind)" {
+        Open-App $exe
+        Wait-Text 'Count: 0'; Push-Button Add; Wait-Text 'Count: 1'
+        $null = [Place]::ShowWindow($app.MainWindowHandle, 6) # minimized
+        $again = Start-Process $exe -WorkingDirectory $repo -NoNewWindow -PassThru
+        $null = $again.Handle
+        if (-not $again.WaitForExit(10000)) { $again.Kill(); throw 'the second start kept running' }
+        if ($again.ExitCode -ne 0) { throw "the second start ended with exit code $($again.ExitCode)" }
+        $null = Wait-For 'the open window to come back' { -not [Place]::IsIconic($app.MainWindowHandle) }
+        Wait-Text 'Count: 1'
+        Close-App
+    }
+
+    Test "the window comes back where it was ($kind)" {
+        Remove-Item $saved -ErrorAction SilentlyContinue
+        Open-App $exe; Wait-Text 'Count: 0'
+        $null = [Place]::MoveWindow($app.MainWindowHandle, 120, 90, 500, 400, $true)
+        $want = [Place]::Of($app.MainWindowHandle)
+        Close-App
+        Open-App $exe; Wait-Text 'Count: 0'
+        $got = [Place]::Of($app.MainWindowHandle)
+        if ($got -ne $want) { throw "it was at $want, and came back at $got" }
+        $null = [Place]::ShowWindow($app.MainWindowHandle, 3) # maximized
+        Close-App
+        Open-App $exe; Wait-Text 'Count: 0'
+        if (-not [Place]::IsZoomed($app.MainWindowHandle)) { throw 'it did not come back maximized' }
+        $null = [Place]::ShowWindow($app.MainWindowHandle, 9) # as before that
+        $got = [Place]::Of($app.MainWindowHandle)
+        if ($got -ne $want) { throw "it was at $want before it was maximized, and came back at $got" }
+        Close-App
+        # A size on no screen, and a file that is not ours, must not hide the window.
+        Set-Content $saved "[window]`r`nplace=00FF"
+        Open-App $exe; Wait-Text 'Count: 0'; Close-App
+        Remove-Item $saved
+    }
+}
+
+Test 'people can type in the page without a click first' {
+    Open-App (Build-App counter.webview.main)
+    Wait-Text 'Count: 0'
+    $null = Wait-For 'the page to get the keyboard' { [Place]::PageHasKeyboard($app.MainWindowHandle) } 5
+    Close-App
+}
+
+# These need the real keyboard, so they run only on a computer that nobody uses.
+if (-not $env:CI) { Write-Host 'skip  the developer tools: they need the keyboard'; return }
+
+Add-Type -AssemblyName System.Windows.Forms
+$attacked = Build-App attacked.main
+Copy-Item "$repo\examples\webview\page" "$temp\page" -Recurse
+
+function Push-F12 {
+    if (-not (New-Object -ComObject WScript.Shell).AppActivate($app.Id)) { throw 'the window did not come to the front' }
+    Start-Sleep 1
+    [Windows.Forms.SendKeys]::SendWait('{F12}')
+}
+
+Test 'F12 opens the developer tools while people make the app' {
+    Open-App $attacked $repo 'examples/webview/page'
+    Wait-Text 'Hello from Oxy'
+    Push-F12
+    $null = Wait-For 'the developer tools' { [Place]::Tools() }
+    $app.Kill(); $app.WaitForExit()
+    $null = Wait-For 'the developer tools to close' { -not [Place]::Tools() }
+}
+
+Test 'F12 does nothing in a built app' {
+    Open-App $attacked $repo 'app:page'
+    Wait-Text 'Hello from Oxy'
+    Push-F12
+    Start-Sleep 3
+    if ([Place]::Tools()) { throw "it opened '$([Place]::Tools())'" }
+    Close-App
+}

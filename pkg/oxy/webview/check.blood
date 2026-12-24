@@ -3,7 +3,7 @@ namespace oxy.webview
 /// Opens the app's real window, does `steps` in it, and closes it. It takes what `run` takes, and is for a `test`.
 /// The page starts without the app's saved data, such as `localStorage`, and what it saves is thrown away.
 /// Each step gets five seconds. The last one may close the window.
-pub fn check<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), page: str, steps: [oxy.Step]) needs { WebviewSys, std.r#test.Asserts } fails { oxy.Error } {
+pub fn check<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), page: str, steps: [oxy.Step]) needs { Host, std.r#test.Asserts } fails { oxy.Error } {
     let at = begin(w, page)?
     while next() is .Some(r) {
         if r.call.name == "oxy.step" { if !hand_out(r, steps, mut at)? { return } }
@@ -13,7 +13,7 @@ pub fn check<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |
 }
 
 /// Like `check`, for an app that uses `serve`.
-pub fn check_serve(w: oxy.Window, page: str, steps: [oxy.Step], on_call: |Call| -> Answer) needs { WebviewSys, std.r#test.Asserts } fails { oxy.Error } {
+pub fn check_serve(w: oxy.Window, page: str, steps: [oxy.Step], on_call: |Call| -> Answer) needs { Host, std.r#test.Asserts } fails { oxy.Error } {
     let at = begin(w, page)?
     while next() is .Some(r) {
         if r.call.name == "oxy.step" { if !hand_out(r, steps, mut at)? { return } }
@@ -23,7 +23,7 @@ pub fn check_serve(w: oxy.Window, page: str, steps: [oxy.Step], on_call: |Call| 
 }
 
 /// Opens the window for a test, and returns how many steps the page has got.
-fn begin(w: oxy.Window, page: str) -> u64 needs { WebviewSys } fails { oxy.Error } {
+fn begin(w: oxy.Window, page: str) -> u64 needs { Host } fails { oxy.Error } {
     open(w, page, "$SCRIPT$TESTER", true)?
     WebviewSys.limit(LIMIT)
     0

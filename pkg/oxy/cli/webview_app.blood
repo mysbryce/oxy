@@ -8,7 +8,7 @@ const WEBVIEW_MANIFEST: str = r##"Package {
     entry: "{{namespace}}.main"
     toolchain: "0.0.21"
     deps: [
-        Dep { name: "oxy", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy" } }
+        Dep { name: "oxy", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy" }, allow_ffi: true }
         Dep { name: "oxy.webview", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy/webview" }, allow_ffi: true }
     ]
 }
@@ -31,7 +31,7 @@ fn update(mut s: State, move msg: Msg) {
 
 pub fn main() fails { oxy.Error } {
     // `oxy dev` and `oxy build` make PAGE from `oxy.json`.
-    provide { oxy.webview.WebviewSys } { oxy.webview.run(WINDOW, State {}, update, PAGE)? }
+    provide { oxy.webview.Host } { oxy.webview.run(WINDOW, State {}, update, PAGE)? }
 }
 "##
 
@@ -46,7 +46,7 @@ test "Add counts up" {
 
 // An end-to-end test opens the real window, and uses it as a person would.
 test "the buttons change the number" {
-    provide { oxy.webview.WebviewSys } {
+    provide { oxy.webview.Host } {
         oxy.webview.check(WINDOW, State {}, update, PAGE, [
             .See("Count: 0"), .Click("Add"), .See("Count: 1"), .Click("Reset"), .See("Count: 0")
         ])?

@@ -13,7 +13,8 @@ static char *beside_program(const char *name) {
 // Sets `app.folder` and `app.address`.
 int32_t oxy_webview_find_page(const char *page) {
     if (!g_str_has_prefix(page, "http://") && !g_str_has_prefix(page, "https://")) {
-        char *beside = g_str_has_prefix(page, "app:") ? beside_program(page + 4) : g_strdup(page);
+        app.built = g_str_has_prefix(page, "app:");
+        char *beside = app.built ? beside_program(page + 4) : g_strdup(page);
         if (!beside || !*beside) return g_free(beside), OXY_NO_PAGE;
         app.folder = g_canonicalize_filename(beside, NULL);
         char *index = g_build_filename(app.folder, "index.html", NULL);

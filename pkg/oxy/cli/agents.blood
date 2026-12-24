@@ -1,0 +1,91 @@
+namespace oxy.cli
+
+/// The `AGENTS.md` of a new app: what an AI agent has to know before it changes the app. Keep it short and true.
+fn agents(front_end: str) -> str { "$AGENTS_START$front_end$AGENTS_END" }
+
+/// Claude Code reads this file, and it points to the other one.
+const CLAUDE: str = "@AGENTS.md\n"
+
+const AGENTS_START: str = r##"# AGENTS.md
+
+`{{name}}` is a desktop app made with [Oxy](https://github.com/mysbryce/oxy), in the [Blood](https://blood-lang.org/) language.
+
+## Commands
+
+```sh
+oxy dev       # opens the app, and returns when its window closes
+oxy test      # runs every test, also those that click and type in the real window. Nobody has to help
+blood check   # finds mistakes without opening the app. In a new copy of the project, run `oxy test` first: it writes `linked.blood`
+oxy build     # makes the release version in `release/`
+```
+
+After each change, run `blood check`, and then `oxy test`. Do not use `oxy dev` to check your work, because it waits for a person to close the window.
+"##
+
+const AGENTS_WEBVIEW: str = r##"
+## Files
+
+- `main.blood`: the window, the state, the messages, and `update`, which changes the state.
+- `web/`: the page. `oxy.json` names this folder. Any web tool works; `oxy.json` can also have `dev`, `devUrl` and `build`.
+- `main_tests.blood`: the tests.
+- `linked.blood`: `oxy` writes it. Do not change it.
+
+## Add something to the app
+
+1. Add a field to `State`, such as `name: str = ""`. With text or a list in it, `State` and `Msg` can no longer be `Copy`: write `@derive(std.Json)`. A list is `tasks: Vec<Task> = []`, and `Task` needs `@derive(std.Json)` too.
+2. Add a message to `Msg`, such as `Clear` or `Rename(str)`.
+3. Say in `update` what it does: `.Rename(name) => s.name = name`. The compiler shows every message that you forget.
+4. In the page, send it: `oxy.send("Clear")` or `oxy.send({ Rename: "Ann" })`.
+5. In the page, show the state: `oxy.onState((state) => { ... })`. It runs at the start and after each message. Put text from the state in the page with `textContent`, never with `innerHTML`: a person could type HTML.
+6. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `.Click` also ticks a checkbox. A control's name is what a screen reader says: its words, its `label`, or its `aria-label`.
+
+A page can only send the messages in `Msg`. It reaches a website only when `WINDOW` lists it: `websites: ["https://api.example.com"]`.
+"##
+
+const AGENTS_NATIVE: str = r##"
+## Files
+
+- `main.blood`: the window, the state, the messages, `update`, which changes the state, and `view`, which shows it.
+- `app.style`: how it looks. It has the names of CSS, but only a part of it. Selectors: tags, `.class`, `#id`, `:hover`, `:active`, `:checked`, spaces and `>`.
+- `main_tests.blood`: the tests.
+- `linked.blood`: `oxy` writes it. Do not change it.
+
+## Add something to the app
+
+1. Add a field to `State`, such as `name: str = ""`.
+2. Add a message to `Msg`, such as `Clear` or `Rename(str)`. With text or a list in them, `State` and `Msg` can no longer be `Copy`: remove it. Do not derive `Clone`, which they have already.
+3. Say in `update` what it does: `.Rename(name) => s.name = name`. The compiler shows every message that you forget.
+4. Show it in `view`, with the elements `div`, `h1`, `h2`, `h3`, `p`, `span`, `button`, `input`, `label`, `ul` and `li`:
+   - a button: `o.button("Clear").onClick(.Clear)`
+   - a text field: `o.input(.{ value: s.name.clone(), placeholder: "Your name" }).onChange(Msg.Rename)`
+   - a checkbox with words: `o.label(.{}, [o.input(.{ type: "checkbox", checked: s.done }).onClick(.Toggle), o.span("Done")])`
+   - one element for each item: make a `Vec` with a loop, and give it to `o.ul(.{}, items)`
+
+   `view` only reads the state, so text that goes into an element needs `.clone()`.
+5. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `.Click` also ticks a checkbox, by the words of its label. Give buttons with the same words different names with `.ariaLabel("Remove Milk")`.
+
+Props have React's names (`className`, `borderRadius`), and work in `.{ ... }` or as a call: `.className("quiet")`.
+"##
+
+const AGENTS_END: str = r##"
+## What Oxy has
+
+`blood map --sig 'oxy.*'` lists what the app can use now, and `blood show oxy.Window` explains one of them, here the options of the window.
+
+For file dialogs, notifications and a title bar of your own, use `oxy.desktop`:
+
+1. Copy the `Dep` of `oxy` in `package.blood`, and change the copy to `name: "oxy.desktop"` and `path: "pkg/oxy/desktop"`. Then run `blood pkg lock`.
+2. Write `needs { oxy.desktop.DesktopSys }` after the arguments of `update`, and add `oxy.desktop.DesktopSys` to each `provide { ... }`. A test that calls `update` needs that too.
+3. Call it in `update`: `let path = oxy.desktop.open_file(.{ extensions: ["txt"] }) ?? .None`. It is `.None` when the person cancels. `blood map --sig 'oxy.desktop.*'` lists the others.
+
+To read a file whose name a page sends, use `oxy.files`, which keeps the name inside one folder.
+
+## Blood
+
+Blood is new, and it is not Rust. Do not write it from memory:
+
+- `blood guide language` and `blood guide traps` explain it. `blood guide` lists the other topics.
+- `blood map --sig 'std.text.*'` lists functions, and `blood show std.Vec.push` prints one with its explanation.
+- There are no imports. Write full names, such as `std.json.encode`.
+- An error message often says how to fix the mistake. Read all of it.
+"##

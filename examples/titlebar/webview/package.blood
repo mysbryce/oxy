@@ -3,7 +3,7 @@ Package {
     entry: "titlebar.webview.main"
     deps: [
         Dep { name: "titlebar" }
-        Dep { name: "oxy" }
+        Dep { name: "oxy", allow_ffi: true }
         Dep { name: "oxy.desktop", allow_ffi: true }
         Dep { name: "oxy.webview", allow_ffi: true }
     ]

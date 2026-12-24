@@ -1,4 +1,4 @@
 Package {
     name: "counter"
-    deps: [Dep { name: "oxy" }]
+    deps: [Dep { name: "oxy", allow_ffi: true }]
 }

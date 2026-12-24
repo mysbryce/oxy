@@ -52,12 +52,20 @@ fn Request.read(message: [u8]) -> Option<Request> {
 }
 fn Request.reply(r: Request, a: Answer) -> str { "{\"id\":${std.json.encode(r.id)},${a.json}}" }
 
+/// A page sends `{ Rename: "Ann" }` for the message `Rename(str)`, which Blood writes as `{ Rename: { 0: "Ann" } }`.
+fn Call.wrapped<T: std.Json>(c: Call) -> T fails { std.json.Bad } {
+    if c.args is .Object { keys, values } && keys.len() == 1 {
+        return std.json.decode<T>("{${std.json.encode(keys[0])}:{\"0\":${std.json.encode(values[0])}}}")?
+    }
+    c.args<T>()?
+}
+
 /// Answers a page that uses `oxy.send` and `oxy.onState`. A message that is not a `Msg` changes nothing.
 fn react<S: std.Json, Msg: std.Json>(call: Call, mut state: S, update: |mut S, move Msg| -> ()) -> Answer {
     match call.name {
         "oxy.state" => call.answer(state)
         "oxy.send" => {
-            let msg: Msg = try { call.args<Msg>()? } catch { std.json.Bad { .. } => return call.fail("The app has no such message.") }
+            let msg: Msg = try { call.args<Msg>() ?? call.wrapped<Msg>()? } catch { std.json.Bad { .. } => return call.fail("The app has no such message.") }
             update(mut state, move msg)
             call.answer(state)
         }

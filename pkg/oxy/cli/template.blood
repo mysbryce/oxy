@@ -11,6 +11,8 @@ fn native_app() -> Vec<Template> {
         Template { path: "main.blood", text: NATIVE_MAIN.clone() }
         Template { path: "main_tests.blood", text: NATIVE_TESTS.clone() }
         Template { path: "app.style", text: NATIVE_STYLE.clone() }
+        Template { path: "AGENTS.md", text: agents(AGENTS_NATIVE) }
+        Template { path: "CLAUDE.md", text: CLAUDE.clone() }
         Template { path: ".gitignore", text: IGNORE.clone() }
     ]
 }
@@ -22,6 +24,8 @@ fn webview_app() -> Vec<Template> {
         Template { path: "main_tests.blood", text: WEBVIEW_TESTS.clone() }
         Template { path: "oxy.json", text: "{\n  \"page\": \"web\"\n}\n" }
         Template { path: "web/index.html", text: WEBVIEW_PAGE.clone() }
+        Template { path: "AGENTS.md", text: agents(AGENTS_WEBVIEW) }
+        Template { path: "CLAUDE.md", text: CLAUDE.clone() }
         Template { path: ".gitignore", text: IGNORE.clone() }
     ]
 }
