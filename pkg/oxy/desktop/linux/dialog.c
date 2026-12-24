@@ -35,6 +35,7 @@ static void show_only(GtkFileDialog *dialog, const char *extensions) {
 
 // Returns the length of the path, 0 when the person cancels, or -1 after an error.
 int64_t oxy_desktop_choose(int32_t kind, const uint8_t *title, size_t title_len, const uint8_t *name, size_t name_len, const uint8_t *extensions, size_t extensions_len) {
+    if (oxy_desktop_nobody_answers()) return 0;
     if (!gtk_init_check()) return -1;
     char *words = g_strndup((const char *)title, title_len), *start = g_strndup((const char *)name, name_len), *endings = g_strndup((const char *)extensions, extensions_len);
     GtkFileDialog *dialog = gtk_file_dialog_new();

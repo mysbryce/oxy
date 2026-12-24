@@ -84,6 +84,26 @@ foreach ($made in $apps) {
 foreach ($made in $apps) { $runs[$made] = Start-Oxy $made test }
 foreach ($made in $apps) { Test "oxy test passes in $made" { Stop-Oxy $runs[$made] 0 } }
 
+Test 'a test cannot change what the app has saved, or wait for a dialog, and it can use a select' {
+    $saved = "$env:LOCALAPPDATA\new-web\settings.json"
+    $null = New-Item -ItemType Directory -Force (Split-Path $saved)
+    [IO.File]::WriteAllText($saved, 'mine')
+    $page = "$temp\new-web\src-webview\index.html"
+    $good = [IO.File]::ReadAllText($page)
+    # The same page and tests as on Linux.
+    $shared = [IO.File]::ReadAllText('tests\linux\cli.py').Replace("`r", '')
+    $select, $apart = foreach ($name in 'SELECT', 'APART') { [regex]::Match($shared, "(?s)\n$name = `"`"`"(.+?)`"`"`"\n").Groups[1].Value }
+    [IO.File]::WriteAllText($page, $good.Replace('</html>', "$select</html>"))
+    [IO.File]::WriteAllText("$($side['new-web'])\apart_tests.blood", $apart)
+    try { Stop-Oxy (Start-Oxy new-web test "$temp\apart.txt") 0 } finally {
+        [IO.File]::WriteAllText($page, $good)
+        Remove-Item "$($side['new-web'])\apart_tests.blood"
+    }
+    if ([IO.File]::ReadAllText($saved) -ne 'mine') { throw "the test wrote into $saved" }
+    if (Test-Path "$($side['new-web'])\.blood\oxy-test") { throw 'the folder of the tests is still there' }
+    Remove-Item $saved
+}
+
 foreach ($made in $apps) {
     $code = "$($side[$made])\main.blood"
     $good = [IO.File]::ReadAllText($code)

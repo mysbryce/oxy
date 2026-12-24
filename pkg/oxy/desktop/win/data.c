@@ -1,12 +1,27 @@
-// The app's data folder: `%LOCALAPPDATA%\<id>`.
+// The app's data folder: `%LOCALAPPDATA%\<id>`. Under `oxy test`, it is in the folder that OXY_TEST names, and each test has
+// its own, so that tests never change what the installed app has saved.
 #include "desktop.h"
 #include "../data.h"
 #include <shlobj.h>
 
+static wchar_t *base_folder(void) {
+    static ULONGLONG start; // when this process first asked, because a later process can have the same number
+    DWORD room = GetEnvironmentVariableW(L"OXY_TEST", NULL, 0);
+    if (room) {
+        wchar_t *out = calloc(room + 40, sizeof *out);
+        if (!start) start = GetTickCount64();
+        if (out) swprintf_s(out + GetEnvironmentVariableW(L"OXY_TEST", out, room), 40, L"\\%lu-%llu", GetCurrentProcessId(), start);
+        return out;
+    }
+    PWSTR known = NULL;
+    wchar_t *out = SUCCEEDED(SHGetKnownFolderPath(&FOLDERID_LocalAppData, 0, NULL, &known)) ? _wcsdup(known) : NULL;
+    CoTaskMemFree(known);
+    return out;
+}
+
 static wchar_t *path_of(const char *id, const char *name, bool make) {
-    PWSTR base = NULL;
-    wchar_t *folder = NULL, *path = NULL, *app = oxy_desktop_to_wide((const uint8_t *)id, strlen(id)), *file = oxy_desktop_to_wide((const uint8_t *)name, strlen(name));
-    if (app && file && SUCCEEDED(SHGetKnownFolderPath(&FOLDERID_LocalAppData, 0, NULL, &base))) {
+    wchar_t *base = base_folder(), *folder = NULL, *path = NULL, *app = oxy_desktop_to_wide((const uint8_t *)id, strlen(id)), *file = oxy_desktop_to_wide((const uint8_t *)name, strlen(name));
+    if (app && file && base) {
         size_t room = wcslen(base) + wcslen(app) + wcslen(file) + 3;
         folder = calloc(room, sizeof *folder), path = calloc(room, sizeof *path);
         if (folder && path) {
@@ -14,8 +29,7 @@ static wchar_t *path_of(const char *id, const char *name, bool make) {
             if (make) SHCreateDirectoryExW(NULL, folder, NULL);
         }
     }
-    CoTaskMemFree(base);
-    free(folder), free(app), free(file);
+    free(base), free(folder), free(app), free(file);
     return path;
 }
 

@@ -114,7 +114,8 @@ const TESTER: str = r#"
   const names = (element) => [
     element.ariaLabel,
     ...(element.getAttribute("aria-labelledby") ?? "").split(" ").map((id) => id && document.getElementById(id)?.innerText),
-    ...[...(element.labels ?? [])].map((label) => label.innerText),
+    // A label around a select also has the words of its options.
+    ...[...(element.labels ?? [])].map((label) => element.matches("select") ? label.innerText.replace(element.innerText, "") : label.innerText),
     element.matches(field) ? element.placeholder : element.innerText || element.value,
     element.title,
   ].map(clean);
@@ -137,10 +138,17 @@ const TESTER: str = r#"
       target.click();
     },
     type({ name, text }) {
-      const target = find(field, name);
+      const target = find(`${field}, select`, name);
       if (!target) return `there is no text field named "${name}"`;
       if (target.disabled || target.readOnly) return `"${name}" cannot be changed`;
       target.focus();
+      if (target.matches("select")) {
+        const option = [...target.options].find((one) => clean(one.label) === clean(text));
+        if (!option || option.disabled) return `"${name}" has no "${text}" to choose`;
+        option.selected = true;
+        for (const kind of ["input", "change"]) target.dispatchEvent(new Event(kind, { bubbles: true }));
+        return;
+      }
       if (target.select) target.select();
       else getSelection().selectAllChildren(target);
       document.execCommand(text ? "insertText" : "delete", false, text);

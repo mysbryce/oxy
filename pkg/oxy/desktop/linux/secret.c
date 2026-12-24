@@ -44,7 +44,8 @@ static bool open_library(void) {
 
 static GHashTable *attributes(const uint8_t *id, size_t id_len, const uint8_t *name, size_t name_len) {
     GHashTable *out = g_hash_table_new_full(g_str_hash, g_str_equal, NULL, g_free);
-    g_hash_table_insert(out, "app", g_strndup((const char *)id, id_len));
+    // Under `oxy test`, not the ones of the installed app.
+    g_hash_table_insert(out, "app", g_strdup_printf("%.*s%s", (int)id_len, (const char *)id, g_getenv("OXY_TEST") ? "-test" : ""));
     g_hash_table_insert(out, "name", g_strndup((const char *)name, name_len));
     return out;
 }

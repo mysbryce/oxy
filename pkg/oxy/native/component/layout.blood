@@ -5,7 +5,9 @@ pub fn Build.card<Msg>(_o: Build<Msg>, move props: Props = Props {}, move childr
 
 /// A control with its name above it, and below it some help, or what is wrong with its value.
 pub fn Build.field<Msg>(o: Build<Msg>, label: str, move control: Element<Msg>, help: str = "", error: str = "", move props: Props = Props {}) -> Element<Msg> {
-    if control.nodes[0].props.ariaLabel.len() == 0 { control.nodes[0].props.ariaLabel = label.clone() }
+    // A combobox and a date picker are a popover, and the button that opens it comes next.
+    let named: u64 = if control.nodes[0].tag == .Popover { 1 } else { 0 }
+    if control.nodes[named].props.ariaLabel.len() == 0 { control.nodes[named].props.ariaLabel = label.clone() }
     let parts: Vec<Element<Msg>> = [o.span(label).className("oxy-title"), move control]
     if help.len() > 0 { parts.push(o.p(help)) }
     if error.len() > 0 { parts.push(o.span(error).className("oxy-error")) }

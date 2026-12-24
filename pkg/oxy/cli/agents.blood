@@ -2,7 +2,7 @@ namespace oxy.cli
 
 /// The `AGENTS.md` of a new app: what an AI agent has to know before it changes the app. Keep it short and true.
 /// `where` says in which folder `blood` works.
-fn agents(front_end: str, where: str) -> str { "$AGENTS_START$front_end$AGENTS_END".replace("{{where}}", where) }
+fn agents(front_end: str, where: str) -> str { "$AGENTS_START$front_end$AGENTS_END".replace("{{where}}", where).replace("{{side}}", if where.len() > 0 { "$SIDE/" } else { "" }) }
 
 /// Claude Code reads this file, and it points to the other one.
 const CLAUDE: str = "@AGENTS.md\n"
@@ -17,7 +17,7 @@ const AGENTS_START: str = r##"# AGENTS.md
 oxy dev       # opens the app, and returns when its window closes
 oxy test      # runs every test, also those that click and type in the real window. Nobody has to help
 blood check   # finds mistakes without opening the app.{{where}} In a new copy of the project, run `oxy test` first: it writes `linked.blood`
-oxy build     # makes the release version, its installer and a portable version in `release/`
+oxy build     # makes the release version, its installer and a portable version in `{{side}}release/`
 ```
 
 After each change, run `blood check`, and then `oxy test`. Do not use `oxy dev` to check your work, because it waits for a person to close the window.
@@ -49,9 +49,9 @@ Any web tool works. Put its files in `src-webview/`, and add these to `oxy.json`
 1. Add a field to `State`, such as `name: str = ""`. With text or a list in it, `State` and `Msg` can no longer be `Copy`: write `@derive(std.Json)`. A list is `tasks: Vec<Task> = []`, and `Task` needs `@derive(std.Json)` too.
 2. Add a message to `Msg`, such as `Clear` or `Rename(str)`.
 3. Say in `update` what it does: `.Rename(name) => s.name = name`. The compiler shows every message that you forget.
-4. In the page, send it: `oxy.send("Clear")` or `oxy.send({ Rename: "Ann" })`.
+4. In the page, send it: `oxy.send("Clear")` or `oxy.send({ Rename: "Ann" })`. A message with names, such as `Add { name: str, amount: str }`, is `oxy.send({ Add: { name: "Tea", amount: "3" } })`.
 5. In the page, show the state: `oxy.onState((state) => { ... })`. It runs at the start and after each message. Put text from the state in the page with `textContent`, never with `innerHTML`: a person could type HTML.
-6. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `.Click` also ticks a checkbox. A control's name is what a screen reader says: its words, its `label`, or its `aria-label`.
+6. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `.Click` also ticks a checkbox or picks a radio button, and `.Type` chooses in a `<select>`. A control's name is what a screen reader says: its words, its `label`, or its `aria-label`.
 
 A page can only send the messages in `Msg`. It reaches a website only when `WINDOW` lists it: `websites: ["https://api.example.com"]`.
 "##
@@ -61,7 +61,7 @@ const AGENTS_NATIVE: str = r##"
 
 - `main.blood`: the window, the state, the messages, `update`, which changes the state, and `view`, which shows it.
 - `oxy.json`: the `title`, `publisher` and `description` that people see when they install the app. The picture is `icon.png`, 256 x 256 pixels, and the version is in `package.blood`.
-- `app.style`: how it looks. It has the names of CSS, but only a part of it. Selectors: tags, `.class`, `#id`, `[variant=name]`, `:hover`, `:active`, `:checked`, `:disabled`, spaces and `>`.
+- `app.style`: how it looks. It has the names of CSS, but only a part of it. Selectors: tags, `.class`, `#id`, `[variant=name]`, `:hover`, `:active`, `:checked`, `:disabled`, spaces and `>`. Names: `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `overflow`, `width`, `height` and their `min-` and `max-`, `background`, `color`, `border-color`, `border-width`, `border-radius`, `box-shadow`, `opacity`, `font-family`, `font-size`, `font-weight` and `text-align`. `:hover` and `:active` change only colors and `opacity`. `oxy test` finds a mistake in this file, and `blood check` does not. `blood show oxy.native.THEME` prints Oxy's own rules.
 - `main_tests.blood`: the tests.
 - `linked.blood`: `oxy` writes it. Do not change it.
 
@@ -77,14 +77,16 @@ const AGENTS_NATIVE: str = r##"
    - one element for each item: make a `Vec` with a loop, and give it to `o.ul(.{}, items)`
    - a drawing: `o.canvas(draw, .{ width: 200.0, height: 80.0 }, [])`, with `fn draw(mut c: oxy.native.Canvas) { c.fillStyle = "#4a7ff2"; c.fillRect(0.0, 0.0, 50.0, 80.0) }`. The elements in the list are in front of it
 
-   `view` only reads the state, so text that goes into an element needs `.clone()`.
+   `view` only reads the state, so text inside `.{ ... }` needs `.clone()`. The first text of an element does not: `o.span(s.name)`.
+
+   A `div` puts its children below each other, and with `flexDirection: "row"` next to each other. The child with `flexGrow: 1.0` gets the space that is left.
 5. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `.Click` also ticks a checkbox, by the words of its label. Give buttons with the same words different names with `.ariaLabel("Remove Milk")`.
 
 Props have React's names (`className`, `borderRadius`), and work in `.{ ... }` or as a call: `.className("quiet")`.
 
 ## Components
 
-Text comes first, then the props `.{ ... }`, then the children `[...]`. An element with `onChange` gets the `value` of the button or option in it that somebody clicks.
+Text comes first, then the props `.{ ... }`, then the children `[...]`. Values have no names in a call, so for one at the end, write all before it too. An element with `onChange` gets the `value` of the button or option in it that somebody clicks.
 
 | What | How |
 |---|---|
@@ -104,19 +106,29 @@ Text comes first, then the props `.{ ... }`, then the children `[...]`. An eleme
 
 `blood show oxy.native.Build.select` explains one. The class of a component starts with `oxy-`, such as `.oxy-card`, and `app.style` can change it.
 
+`o.i` takes names such as `plus`, `minus`, `xmark`, `checkmark`, `pencil`, `trash.fill`, `gearshape`, `house.fill`, `folder.fill`, `doc`, `person.fill`, `calendar`, `clock`, `bell`, `star.fill`, `magnifyingglass`, `chevron.down`, `arrow.left`, `info.circle`, `exclamationmark.triangle`, `globe`, `lock`, `link`, `eye` and `ellipsis`.
+
 For another font, put the file in `fonts/`, and write in a `.style` file: `@font-face { font-family: Doto; font-weight: 900; src: url("fonts/Doto-Black.ttf") }`. Then `font-family: Doto` uses it. `oxy build` packs the file.
 "##
 
 const AGENTS_END: str = r##"
+## Tests
+
+- `.See` and `.Gone` look for the words anywhere in the window, also inside a longer text. `.Click` needs the whole name.
+- `check` starts with the state that you give it. What `main` does before `run` does not happen.
+- With `oxy test`, each test has its own data. It starts without settings, and never changes what the installed app has saved.
+- Nobody can answer a file dialog in a test, so it gives `.None`. Test the function that makes the content of the file.
+- When a test fails, read the line that starts with `step`. It says what the window showed.
+
 ## What Oxy has
 
-`blood map --sig 'oxy.*'` lists what the app can use now, and `blood show oxy.Window` explains one of them, here the options of the window.
+`blood map --sig 'oxy.*'` lists what the app can use now, in the lines with `pub`, and `blood show oxy.Window` explains one of them, here the options of the window.
 
 Call these from `update`. They need no setup, and work the same in a webview app and a native app:
 
 | Function of `oxy.desktop` | What it does |
 |---|---|
-| `open_file(.{ extensions: ["txt"] })`, `open_folder(.{})`, `save_file(.{ name: "a.txt" })` | asks the person for a path, `.None` when they cancel |
+| `open_file(.{ extensions: ["txt"] })`, `open_folder(.{})`, `save_file(.{ name: "a.txt" })` | asks the person for a path, `.None` when they cancel. Then write the file with `std.sys.write_text(path, text)`: `update` needs `std.sys.Fs`, and `main` and the tests provide `std.sys.SystemFs` |
 | `save_settings(WINDOW, value)`, `load_settings(WINDOW, defaults)` | keeps a struct with `@derive(std.Json)` until the next start |
 | `save_secret(WINDOW, "token", text)`, `load_secret(WINDOW, "token")`, `delete_secret(WINDOW, "token")` | keeps a password or a token encrypted. Never put one in `State`: the page gets all of it |
 | `notify(WINDOW, "Title", "Text")` | shows a notification |
@@ -137,7 +149,7 @@ Most of them can fail, so say what happens then: `oxy.desktop.write_clipboard(s.
 
 `oxy.update` lets an installed app replace itself with a newer version. Run `oxy key` and follow what it says. Then add a `Dep` on `oxy.update`, written like the one on `oxy.desktop`, `updates: oxy.update.State = oxy.update.State {}` to `State`, `Update(oxy.update.Msg)` to `Msg`, and `.Update(m) => oxy.update.update(mut s.updates, move m, UPDATES, Msg.Update)` to `update`. `update` needs `oxy.WindowSys` and `oxy.update.UpdateSys`, and `main` provides the second one. The messages are `.Update(.Check)` and `.Update(.Install)`.
 
-To read a file whose name a page sends, use `oxy.files`, which keeps the name inside one folder.
+To read a file whose name a page sends, use `oxy.files`, which keeps the name inside one folder. It needs a `Dep` like the one on `oxy.desktop`, with `caps: [.Fs]` in place of `allow_ffi: true`.
 
 ## Blood
 
@@ -146,5 +158,9 @@ Blood is new, and it is not Rust. Do not write it from memory:
 - `blood guide language` and `blood guide traps` explain it. `blood guide` lists the other topics.
 - `blood map --sig 'std.text.*'` lists functions, and `blood show std.Vec.push` prints one with its explanation.
 - There are no imports. Write full names, such as `std.json.encode`.
+- `$$` in a text is a dollar sign: `"$$${price}"`.
+- `v.try_remove(i)` takes an item out of a list. `v.remove(i)` can fail, and the compiler asks what happens then.
+- `let x = s.field` only looks at the field, so `s` cannot change while you use `x`. `s.field.clone()` is a copy.
+- Today is `std.time.format_date(std.time.local(std.sys.Clock.wall())?.date)`, such as `2026-12-24`. `update` then needs `std.sys.Clock`, `main` provides `std.sys.Clock.Live`, and a test `std.sys.Clock.Fixed`. `view` cannot ask for the time, so keep the day in the state.
 - An error message often says how to fix the mistake. Read all of it.
 "##

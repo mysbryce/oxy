@@ -11,10 +11,17 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 - The `oxy` command is ready to download, for Windows and Linux.
 - The docs have a website, [oxy.bloodpkgs.org](https://oxy.bloodpkgs.org/), in English, Thai, Japanese, Chinese and Spanish.
 - `oxy --version` says which version it is.
+- In a test of a webview app, `.Type` also chooses in a `<select>`.
 
 ### Changed
 
 - A new app uses the version of Oxy that made it, and stays with it. Before, it followed `main`. The [reference](https://oxy.bloodpkgs.org/reference.html) says how to get a newer one.
+- Under `oxy test`, settings, secrets and files go into a folder for tests, which is deleted afterwards. A file dialog answers `.None` there instead of waiting for a person.
+
+### Fixed
+
+- A test changed the settings that the app had saved on that computer.
+- In a `field`, a combobox and a date picker have the name of the field, so screen readers and tests can find them.
 
 ## 0.7.8 - 2026-12-24
 
