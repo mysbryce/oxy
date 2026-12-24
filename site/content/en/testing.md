@@ -35,7 +35,7 @@ A native app uses `oxy.native.check` in the same way, with its `view` and `STYLE
 | Step | What it does |
 |---|---|
 | `.Click("Add")` | clicks a control, also a checkbox |
-| `.Type("Name", "Ann")` | replaces the text in a field |
+| `.Type("Name", "Ann")` | replaces the text in a field, or chooses in a `<select>` of a page |
 | `.See("Saved")` | waits until these words are in the window |
 | `.Gone("Loading")` | waits until they are gone |
 | `.Window("settings")` | does the next steps in another window |
@@ -50,5 +50,6 @@ step 3: the window shows "Count: 2 Add Reset", and not "Count: 1"
 
 - `oxy test -k buttons` runs only the tests with that word in their name.
 - A test has its own data, so it never changes what the real app saved.
+- Nobody can answer a file dialog in a test, so the dialog gives `.None`, as if the person had cancelled.
 - Tests need a screen. On a Linux server, use `xvfb-run oxy test`.
 - A window is never larger than the screen. A test says so when a control does not fit.

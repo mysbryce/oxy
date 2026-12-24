@@ -106,6 +106,29 @@ Each component has a class that starts with `oxy-`. A `.style` file can change i
 button[variant=brand] { background: rebeccapurple }
 ```
 
+## Symbols
+
+`o.i("star")` draws a symbol, and `.child(o.i("star"))` puts one into a button. These names work:
+
+```text
+arrow.clockwise  arrow.counterclockwise  arrow.down  arrow.down.circle
+arrow.left  arrow.right  arrow.up  arrow.up.message.fill  bell  bell.fill
+bolt  bolt.fill  bubble.left  bubble.left.fill  calendar  checkmark
+checkmark.circle  checkmark.circle.fill  chevron.down
+chevron.down.square.fill  chevron.left  chevron.right
+chevron.right.square.fill  chevron.up  clock  doc  doc.fill  doc.on.doc
+doc.text  ellipsis  exclamationmark.triangle  eye  eye.slash  flame
+flame.fill  folder  folder.fill  gear  gearshape  gearshape.fill  globe
+house  house.fill  info.circle  line.3.horizontal  link  lock  lock.fill
+magnifyingglass  message  message.fill  minus  minus.circle  paperplane
+paperplane.fill  pause.fill  pencil  person  person.fill  pin  pin.fill
+play.fill  plus  plus.circle  plus.circle.fill  rectangle.split.2x1.fill
+sidebar.left  slider.horizontal.3  sparkles  square.and.arrow.up
+square.and.pencil  star  star.fill  stop.fill  terminal  terminal.fill
+text.alignleft  trash  trash.fill  tray  xmark  xmark.circle
+xmark.circle.fill
+```
+
 ## Make your own
 
 A component is a function that returns an element:

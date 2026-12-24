@@ -54,6 +54,12 @@ Cada componente tiene una clase que empieza por `oxy-`. Un archivo `.style` pued
 
 [code]
 
+## Símbolos
+
+`o.i("star")` dibuja un símbolo, y `.child(o.i("star"))` lo pone dentro de un botón. Estos nombres funcionan:
+
+[code]
+
 ## Crea los tuyos
 
 Un componente es una función que devuelve un elemento:
