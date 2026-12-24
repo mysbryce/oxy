@@ -1,0 +1,57 @@
+namespace oxy.cli
+
+/// The folder in an app with its own installer window.
+const INSTALLER: str = "installer"
+
+/// `oxy installer`: puts the installer's window into the app, so that a developer can change it.
+fn new_installer() needs { std.sys.Fs, std.sys.Stdio } fails { Stop } {
+    let app = Project.open()?
+    if is_there(INSTALLER) { fail Stop { why: "the folder `$INSTALLER` is there already" } }
+    let work = "$INSTALLER.part"
+    delete_folder(work)?
+    write_installer(app, work)?
+    finish(work, INSTALLER)?
+    say("Made the window of the installer. It is an app of its own:\n  cd $INSTALLER\n  oxy dev\n`oxy build` uses it from now on.")
+}
+
+fn write_installer(app: Project, folder: str) needs { std.sys.Fs } fails { Stop } {
+    let name = "${app.name}-setup"
+    for t in installer_app(app, read_file("package.blood")?)? { write_template(folder, t, name)? }
+    write_file("$folder/.gitignore", IGNORE)?
+    let fonts = if app.web is .Some(_) { "$folder/page/fonts" } else { "$folder/fonts" }
+    create_folder(fonts)?
+    for (name, bytes) in font_files() { write_bytes("$fonts/$name", bytes)? }
+    write_bytes("$folder/icon.png", if is_there("icon.png") { read_icon()? } else { first_icon() })?
+}
+
+/// Makes `NAME-VERSION-setup.exe`: the installer's window, with the installer for Windows inside.
+fn write_setup(app: Project, msi: str) -> str needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, PackSys } fails { Stop } {
+    let own = is_there("$INSTALLER/package.blood")
+    let work = if own { INSTALLER } else { ".blood/oxy-installer" }
+    if !own { write_installer(app, work)? }
+    let name = field(read_file("$work/package.blood")?, "name")
+    say("building the installer's window...")
+    oxy_in(work, ["build", "folder"])?
+
+    let built = "$work/$OUT/$name"
+    let target = "$OUT/${app.name}-${app.version}-setup.exe"
+    let work = "$target.part"
+    copy_file("$built/$name.exe", work)?
+    let inside = "app.msi\x1f${full_path(msi)?}"
+    for p in parts(built, "")? { if p.path() != "$name.exe" { inside.push("\x1e${p.path()}\x1f${full_path("$built/${p.path()}")?}") } }
+    let code = PackSys.add_files(work, inside)
+    if code != 0 { fail Stop { why: "cannot make $target: Windows error $code" } }
+    finish(work, target)?
+    move target
+}
+
+/// Runs this program again in another folder, for an app inside the app.
+fn oxy_in(folder: str, args: Vec<str>) needs { std.sys.Process, PackSys } fails { Stop } {
+    let path = Vec.zeroed_u8(2048)
+    let len = PackSys.own_path(mut path)
+    let c = std.sys.Command { args: args.clone(), cwd: folder.clone(), stdout: .Inherit, stderr: .Inherit, ..std.sys.command(std.text.from_utf8_lossy(path[0..len.to_u64()])) }
+    let _ = try { std.sys.Process.run(c)? } catch {
+        std.sys.IoError { kind, .. } => fail Stop { why: "cannot start `oxy` in $folder: $kind" }
+        std.sys.Nonzero { output } => fail Stop { why: "cannot build the app in `$folder`", code: exit_code(output.status) }
+    }
+}

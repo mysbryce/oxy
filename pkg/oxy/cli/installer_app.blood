@@ -1,0 +1,221 @@
+namespace oxy.cli
+
+/// The files of an installer's window, which is an app of its own. `{{name}}` is the app's name with `-setup`.
+fn installer_app(app: Project, manifest: str) -> Vec<Template> fails { Stop } {
+    let webview = app.web is .Some(_)
+    let out: Vec<Template> = [
+        Template { path: "package.blood", text: installer_manifest(manifest, webview)? }
+        Template { path: "main_tests.blood", text: (if webview { INSTALLER_TESTS.replace("oxy.native", "oxy.webview").replace("view, ", "PAGE, ").replace("], STYLE)", "])") } else { INSTALLER_TESTS.clone() }) }
+        Template { path: "oxy.json", text: "{\n${if webview { "  \"page\": \"page\",\n" } else { "" }}  \"title\": ${std.json.encode("${app.settings.title} Setup")},\n  \"publisher\": ${std.json.encode(app.settings.publisher)}\n}\n" }
+    ]
+    if webview {
+        out.push(Template { path: "main.blood", text: INSTALLER_WEBVIEW.clone() })
+        out.push(Template { path: "page/index.html", text: INSTALLER_PAGE.clone() })
+    } else {
+        out.push(Template { path: "main.blood", text: INSTALLER_NATIVE.clone() })
+        out.push(Template { path: "installer.style", text: INSTALLER_STYLE.clone() })
+    }
+    move out
+}
+
+/// The same packages as in a new app, from where this app gets Oxy, and `oxy.installer` in place of `oxy.desktop`.
+fn installer_manifest(manifest: str, webview: bool) -> str fails { Stop } {
+    let mine = source_of(if webview { WEBVIEW_MANIFEST } else { NATIVE_MANIFEST }) ?? ""
+    let .Some(theirs) = source_of(manifest) else { fail Stop { why: "package.blood has no `Dep { name: \"oxy\", source: .Git { .. path: \"pkg/oxy\" } }`, so `oxy` does not know where the installer gets it" } }
+    let text = if webview { WEBVIEW_MANIFEST } else { NATIVE_MANIFEST }
+    text.replace(mine, theirs).replace("\"oxy.desktop\"", "\"oxy.installer\"").replace("pkg/oxy/desktop", "pkg/oxy/installer")
+}
+
+/// Where a manifest gets the package `oxy`: from the brace after `.Git` to the name of the folder.
+fn source_of(manifest: str) -> Option<str> {
+    try {
+        let start = manifest.find_from(".Git {", manifest.find("name: \"oxy\"")?)? + 6
+        let text = manifest[start..manifest.find_from("pkg/oxy", start)?]
+        if text.contains("}") { .None } else { .Some(text.clone()) }
+    } catch { std.NotFound { .. } => .None }
+}
+
+const INSTALLER_NATIVE: str = r##"namespace {{namespace}}
+
+const WINDOW: oxy.Window = oxy.Window { id: "{{name}}", title: "Setup", width: 520.0, height: 320.0, title_bar: false }
+
+/// What the window shows. Its look is in `installer.style`, and what a message does is in `oxy.installer`.
+fn view(s: oxy.installer.State, o: oxy.native.Build<oxy.installer.Msg>) -> oxy.native.Element<oxy.installer.Msg> {
+    let made_by = if s.publisher.len() > 0 { ", by ${s.publisher}" } else { "" }
+    o.canvas(air, .{ width: WINDOW.width, height: WINDOW.height }, [
+        o.div(.{ className: "title-bar" }, [o.span("${s.title} Setup"), o.button("×", .{ ariaLabel: "Close" }).onClick(.Close)]),
+        o.div(.{ className: "line" }, []),
+        o.div(.{ className: "page" }, [
+            o.h1(s.title),
+            o.p("Version ${s.version}$made_by"),
+            o.div(.{ className: "space" }, []),
+            match s.step {
+                .Ready => action(o, "It is only for you, so nobody has to be an administrator.", "Install", .Install)
+                .Working => o.div(.{ className: "action" }, [
+                    o.p("Installing: ${s.percent}%"),
+                    o.div(.{ className: "track" }, [o.div(.{ className: "bar" }, []).width((WINDOW.width - 64.0) * s.percent.to_f32() / 100.0)]),
+                ])
+                .Done => action(o, "${s.title} is ready.", "Open", .Open)
+                .Failed => action(o, s.why, "Try again", .Install).className("action failed")
+            },
+        ]),
+    ])
+}
+
+fn action(o: oxy.native.Build<oxy.installer.Msg>, says: str, button: str, move msg: oxy.installer.Msg) -> oxy.native.Element<oxy.installer.Msg> {
+    o.div(.{ className: "action" }, [o.p(says), o.div(.{ className: "buttons" }, [o.button(button).onClick(move msg)])])
+}
+
+/// The picture behind the text: the air above a horizon, in dots of four blues. Draw whatever fits your app.
+fn air(mut c: oxy.native.Canvas) {
+    let blues = ["#0e2775", "#12329a", "#1740c4", "#4a7ff2"]
+    let order: [f32; 16] = [0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0]
+    let dot: f32 = 3.0
+    let (columns, rows) = ((c.width / dot).to_u64(), (c.height / dot).to_u64())
+    let (w, h) = (columns.to_f32(), rows.to_f32())
+    let (round, middle) = (w * 1.1, w * 0.88)
+    for y in 0..rows { for x in 0..columns {
+        let (right, down) = (x.to_f32() - middle, y.to_f32() - h * 0.86 - round)
+        let ground = round - std.f32.sqrt(right * right + down * down)
+        let far = right / (w * if right < 0.0 { 0.3 } else { 0.6 })
+        let light = std.f32.exp(-far * far) * if ground > 0.0 { std.f32.exp(-ground / 5.0) * 0.55 } else { std.f32.exp(ground / (h * 0.16)) }
+        let level = (light * 4.0 + order[(y % 4) * 4 + x % 4] / 16.0 - 0.04).to_i64()
+        if level > 0 {
+            c.fillStyle = blues[level.to_u64() - 1].clone()
+            c.fillRect(x.to_f32() * dot, y.to_f32() * dot, dot, dot)
+        }
+    } }
+}
+
+pub fn main() fails { oxy.Error } {
+    provide { oxy.native.Host, oxy.installer.InstallerSys } {
+        // The file that people download only unpacks itself, and starts again from there.
+        if oxy.installer.unpack(WINDOW) { return }
+        oxy.native.run(oxy.installer.window(WINDOW), oxy.installer.first(WINDOW), oxy.installer.update, view, STYLE)?
+    }
+}
+"##
+
+const INSTALLER_STYLE: str = r##"/* The names are those of CSS, but only a part of it works here. */
+@font-face { font-family: Doto; font-weight: 900; src: url("fonts/Doto-Black.ttf") }
+@font-face { font-family: Geist; src: url("fonts/Geist-Regular.ttf") }
+body { background: #090a0c; padding: 0; font-family: Geist }
+canvas { gap: 0 }
+.title-bar { flex-direction: row; align-items: center; height: 38px; padding: 0 4px 0 16px; background: #16191e; app-region: drag }
+.title-bar span { flex-grow: 1; font-size: 13px; color: #8f96a3 }
+.title-bar button { width: 38px; height: 30px; padding: 0 0 0 13px; background: transparent; color: #8f96a3; font-size: 20px }
+.title-bar button:hover { background: #23272e; color: #e6e8ec }
+.line { height: 1px; background: #23272e }
+.page { flex-grow: 1; padding: 28px 32px; gap: 6px }
+.page h1 { font-family: Doto; font-weight: 900; font-size: 44px }
+.page p { color: #a9b0bc }
+.space { flex-grow: 1 }
+.action { gap: 14px }
+.action p { width: 280px }
+.failed p { color: #ff8f8f }
+.buttons { flex-direction: row }
+.buttons button { padding: 9px 26px }
+.track { height: 6px; background: #23272e; border-radius: 3px }
+.bar { height: 6px; background: #4a7ff2; border-radius: 3px }
+"##
+
+const INSTALLER_WEBVIEW: str = r##"namespace {{namespace}}
+
+const WINDOW: oxy.Window = oxy.Window { id: "{{name}}", title: "Setup", width: 520.0, height: 320.0, title_bar: false }
+
+/// The window shows `page/index.html`, and what a message does is in `oxy.installer`.
+pub fn main() fails { oxy.Error } {
+    provide { oxy.webview.Host, oxy.installer.InstallerSys } {
+        // The file that people download only unpacks itself, and starts again from there.
+        if oxy.installer.unpack(WINDOW) { return }
+        oxy.webview.run(oxy.installer.window(WINDOW), oxy.installer.first(WINDOW), oxy.installer.update, PAGE)?
+    }
+}
+"##
+
+const INSTALLER_PAGE: str = r##"<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Setup</title>
+<style>
+  @font-face { font-family: Doto; font-weight: 900; src: url("fonts/Doto-Black.ttf") }
+  @font-face { font-family: Geist; src: url("fonts/Geist-Regular.ttf") }
+  :root { color-scheme: dark; font: 14px Geist, "Segoe UI", system-ui, sans-serif }
+  body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: #090a0c; color: #e6e8ec; user-select: none; overflow: hidden }
+  #air { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated }
+  header { display: flex; align-items: center; height: 38px; padding: 0 4px 0 16px; background: #16191e; border-bottom: 1px solid #23272e; font-size: 13px; color: #8f96a3 }
+  header button { margin-left: auto; width: 38px; height: 30px; padding: 0; background: none; color: inherit; font-size: 20px; line-height: 1 }
+  header button:hover { background: #23272e; color: #e6e8ec }
+  main { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 24px 32px 28px }
+  h1 { margin: 0 0 4px; font: 900 44px/1.1 Doto, "Segoe UI", system-ui, sans-serif; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  p { margin: 0; color: #a9b0bc }
+  #says { margin: auto 0 14px; max-width: 280px }
+  .failed #says { color: #ff8f8f }
+  button { font: inherit; padding: 9px 26px; border: 0; border-radius: 6px; background: #12329a; color: #e6e8ec }
+  button:hover { background: #1740c4 }
+  button:active { background: #0e2775 }
+  button:focus-visible { outline: 2px solid #4a7ff2; outline-offset: 2px }
+  progress { width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hidden; background: #23272e }
+  progress::-webkit-progress-bar { background: #23272e }
+  progress::-webkit-progress-value { background: #4a7ff2; border-radius: 3px; transition: width .2s }
+  [hidden] { display: none !important }
+</style>
+<canvas id="air" aria-hidden="true"></canvas>
+<header data-oxy-drag><span id="name"></span><button id="close" aria-label="Close">×</button></header>
+<main>
+  <h1 id="title"></h1>
+  <p id="about"></p>
+  <p id="says" role="status"></p>
+  <progress id="percent" max="100" hidden></progress>
+  <button id="install">Install</button>
+  <button id="open">Open</button>
+</main>
+<script>
+  // `oxy.installer` in Blood says what each message does. `state` is its `State`.
+  const at = (id) => document.getElementById(id);
+  for (const [id, msg] of [["install", "Install"], ["open", "Open"], ["close", "Close"]]) at(id).onclick = () => oxy.send(msg);
+  oxy.onState((state) => {
+    document.body.className = state.step.toLowerCase();
+    at("name").textContent = `${state.title} Setup`;
+    at("title").textContent = state.title;
+    at("about").textContent = `Version ${state.version}` + (state.publisher ? `, by ${state.publisher}` : "");
+    at("says").textContent = {
+      Ready: "It is only for you, so nobody has to be an administrator.",
+      Working: `Installing: ${state.percent}%`,
+      Done: `${state.title} is ready.`,
+      Failed: state.why,
+    }[state.step];
+    at("percent").value = state.percent;
+    at("percent").hidden = state.step !== "Working";
+    at("install").hidden = state.step === "Working" || state.step === "Done";
+    at("install").textContent = state.step === "Failed" ? "Try again" : "Install";
+    at("open").hidden = state.step !== "Done";
+  });
+
+  // The picture behind the text: the air above a horizon, in dots of four blues. Draw whatever fits your app.
+  const blues = ["#0e2775", "#12329a", "#1740c4", "#4a7ff2"];
+  const order = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const w = at("air").width = Math.floor(innerWidth / 3), h = at("air").height = Math.floor(innerHeight / 3);
+  const round = w * 1.1, middle = w * 0.88, paint = at("air").getContext("2d");
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const right = x - middle, ground = round - Math.hypot(right, y - h * 0.86 - round);
+    const side = Math.exp(-((right / (w * (right < 0 ? 0.3 : 0.6))) ** 2));
+    const light = side * (ground > 0 ? Math.exp(-ground / 5) * 0.55 : Math.exp(ground / (h * 0.16)));
+    const level = Math.floor(light * 4 + order[(y % 4) * 4 + x % 4] / 16 - 0.04);
+    if (level > 0) { paint.fillStyle = blues[level - 1]; paint.fillRect(x, y, 1, 1); }
+  }
+</script>
+</html>
+"##
+
+const INSTALLER_TESTS: str = r##"namespace {{namespace}}
+
+// In a test nothing is packed into the program, so it only acts as if it installed an app.
+test "the window installs the app" {
+    provide { oxy.native.Host, oxy.installer.InstallerSys } {
+        oxy.native.check(WINDOW, oxy.installer.first(WINDOW), oxy.installer.update, view, [
+            .See("Version 1.0.0"), .Click("Install"), .See("My app is ready."), .Click("Close")
+        ], STYLE)?
+    }
+}
+"##

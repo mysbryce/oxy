@@ -119,6 +119,32 @@ if ($env:CI) {
     # What Windows knows about the installed app.
     function Find-Installed { Get-Package 'My new app' -ProviderName msi -ErrorAction SilentlyContinue }
 
+    # The window of an installer runs from a folder of its own, as `setup.exe`.
+    function Open-Setup($made) {
+        $script:setup = Start-Process (Get-ChildItem "$temp\$made\release\*-setup.exe").FullName -PassThru
+        $null = $setup.Handle
+        $script:app = Wait-For 'the window of the installer' { Get-Process setup -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
+        if ($app.MainWindowTitle -ne "$made Setup") { throw "its title is '$($app.MainWindowTitle)'" }
+    }
+    function Wait-Setup($made) {
+        if (-not $setup.WaitForExit(20000)) { throw 'the installer still runs' }
+        $left = @(Get-Item "$env:TEMP\oxy-setup-*", "$env:LOCALAPPDATA\$made-setup" -ErrorAction SilentlyContinue)
+        if ($left) { throw "the installer left files: $left" }
+    }
+
+    foreach ($made in $apps) {
+        Test "the installer with a window installs and opens $made" {
+            Open-Setup $made
+            Push-Button Install; Wait-Text "$made is ready."
+            Push-Button Open
+            Wait-Setup $made
+            $script:app = Wait-For 'the installed app' { Get-Process $made -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
+            $null = $app.Handle # without this, ExitCode stays empty
+            if ($app.Path -ne "$env:LOCALAPPDATA\Programs\$made\$made.exe") { throw "it opened $($app.Path)" }
+            Use-Counter
+            Install "/x `"$temp\$made\release\$made-0.1.0.msi`"" 0
+        }
+    }
     Test 'the installer puts the app in the Start menu, and a newer one takes its place' {
         [IO.File]::WriteAllText("$temp\new-web\oxy.json", '{ "title": "My new app", "publisher": "Me", "page": "web" }')
         foreach ($version in '0.1.0', '0.2.0') {
@@ -147,6 +173,18 @@ if ($env:CI) {
         Install "/x `"$temp\new-web\release\new-web-0.2.0.msi`"" 0
         foreach ($left in $installed, $start, $notify) { if (Test-Path $left) { throw "$left is still there" } }
         if (Find-Installed) { throw 'the app is still in the list' }
+    }
+    foreach ($made in $apps) { $runs[$made] = Start-Oxy $made installer }
+    foreach ($made in $apps) { $null = $runs[$made].WaitForExit(20000); $runs[$made] = Start-Oxy "$made\installer" test }
+    foreach ($made in $apps) { Test "oxy installer makes an installer for $made that passes its test" { Stop-Oxy $runs[$made] 0 } }
+    Test 'oxy build uses the installer that the developer has changed' {
+        $main = "$temp\new-native\installer\main.blood"
+        [IO.File]::WriteAllText($main, [IO.File]::ReadAllText($main).Replace('It is only for you', 'Hello from my installer'))
+        Stop-Oxy (Start-Oxy new-native 'build setup') 0
+        Open-Setup new-native
+        Wait-Text 'Hello from my installer'
+        Push-Button Close
+        Wait-Setup new-native
     }
 } else { Write-Host 'skip  the installer: it needs a computer that nobody uses' }
 

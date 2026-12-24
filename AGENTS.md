@@ -28,13 +28,15 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 | `accent` | `#4A7FF2` | links, focus ring, code keywords; the darkest blue to use for text |
 | `accent-soft` | `#A9C1F5` | inline code, strings |
 
-`PLAN.md` lists the work in order; do the current task before later ones, move its **Now** line when a task is done, and keep it a plain numbered list. Use the terms in `GLOSSARY.md`. Commit messages follow `CONTRIBUTING.md`.
+`PLAN.md` lists the work in order; do the current task before later ones, move its **Now** line when a task is done, and keep it a plain numbered list. Use the terms in `GLOSSARY.md`. Commit messages follow `CONTRIBUTING.md`. Everything in the repository is in English, and docs follow the writing advice of the [humanizer](https://github.com/blader/humanizer) skill.
 
 **Status (2026-12-24):** Windows and Linux. On Linux, a native app does not build with Blood 0.0.22, because of [blood#229](https://github.com/anomalyco/blood/issues/229). Update this file when the layout or a decision below changes.
 
 - **One app, two front ends:** an app is a state struct, a message enum and `update(mut state, move msg)`. `oxy.native.run(window, state, update, view, sheet)` and `oxy.webview.run(window, state, update, page)` take the same first three arguments. Keep them equal: a new option goes in `oxy.Window` or in both functions.
 - **The `oxy` command** writes what it links into `linked.blood`, which Git ignores: `STYLE` for a native app, `PAGE` for a webview app. `oxy.json` has what people see of the app (`title`, `publisher`, `description`). An app is a webview app when it has a `page` there, the page's folder; the web tool's commands are there too. When you change the Blood version, also change it in `pkg/oxy/cli/native_app.blood` and `webview_app.blood`.
 - **`oxy build`** makes everything without other tools, so that a new app can be packed at once. On Windows, `win/program.c` hides the console and adds the icon and the version, because Blood cannot ([blood#353](https://github.com/anomalyco/blood/issues/353)). `msi.blood` says what is in the `.msi`, as a list of steps, and `win/msi.c` does them with Windows' own `msi.dll`. The text in an `.msi` is UTF-8, except its summary, where Windows allows only a code page. `deb.blood`, `tar.blood` and `zip.blood` write their files byte by byte.
+- **The installer's window** is an Oxy app with `oxy.installer`. `setup.blood` builds it, and `win/files.c` puts the `.msi` and the app's other files into its program. When somebody starts that program, `unpack.c` writes them to a folder in `%TEMP%`, starts itself again from there, and deletes the folder at the end. `oxy installer` writes the same app into `installer/`, where a developer changes it. Without a packed `.msi`, as under `oxy dev`, it only acts.
+- **Fonts** of a native app are files that a style file names in `@font-face`. `Look.face` has the number that `pkg/ui` knows a font by: 16 is the first `@font-face`. `link.blood` gives the sheet the app's folder under `oxy dev`, and nothing in `oxy build`, so that a built app reads only the files next to it.
 - **An installed app** is in `%LOCALAPPDATA%\Programs\<name>` or `/usr/lib/<name>`. `UpgradeCode` comes from the package's name, so a new name is another app. Keep `id` in `oxy.Window` equal to that name: the desktop on Linux finds the icon with it, and the uninstaller on Windows the key of the notifications.
 - **Front ends are separate packages**, so that a native app never links WebView2.
 - **Several windows:** `oxy.open_window` and `oxy.close_window` wait in `message.c`, like messages, and both `run` functions do them after each turn. There is one state, and one `view` or page for all windows, which looks at the window's `id`. The first window is the app's own: `websites`, `one_window` and the data folder come from it, and the others close with it. In C, `App` has what all windows share, and `Window` what each one has. WebView2 can call back after a window has closed, so a `Window` is never freed.
@@ -49,6 +51,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **The tray icon:** on Windows it has a hidden window of its own, `OxyTray`, so `oxy_desktop_window` must skip hidden ones. On Linux it is `StatusNotifierItem` with `com.canonical.dbusmenu`, written on GLib's D-Bus, because GTK 4 has no tray and the usual libraries need GTK 3. The icon is the app's own, which `oxy build` puts into the program, or its `.deb` into the system.
 - **An app's own title bar:** `title_bar: false` in `oxy.Window`. Windows keeps its frame, so shadow, snapping and resizing still work, and only the top part goes. In a page, `data-oxy-drag` marks what moves the window: WebView2 reads it as `app-region`, and on Linux the relay sends the press to GTK. In a native app, `app-region: drag` does it: after each layout, `run` tells `native/win/frame.c` where those elements are. The buttons call `oxy.desktop.minimize`, `toggle_maximize` and `close`.
 - **End-to-end tests** (`check` and `check_serve`) run inside a plain Blood `test`, so a released app has nothing in it that could press its buttons. The webview's `check` adds a script to the page that asks for steps with `oxy.call("oxy.step")`; only `check` answers that name. The native `check` finds a control in the element tree, asks `ui` where it is, and puts real mouse and key events in the window's queue. `find` in `native/check.blood` has to build the same ids as `show_at` in `native/draw/`.
+- **Attack tests:** `attack_tests.blood` in `cli/` uses [crip](https://github.com/drj613/crip), by drj613. It answers every call to the disk in every wrong way, one at a time. Code that writes files needs such a test, and all of them have to pass before every release. `crip` is in `test_deps`, so nobody who uses Oxy downloads it. It has no licence file, so never copy its code.
 - **Blood runs tests side by side**, each in its own process, and ends every program that a test started. So on Windows each webview test gets its own data folder, `%TEMP%\oxy-test-<process>`. With a shared folder the tests would share one browser and lose it.
 - **What every window does without setup** is in `pkg/oxy/window.blood`: one window per app, and the place from last time, in `window.ini` in the app's data folder, or `window-settings.ini` for the window `settings`. A place counts only while the app asks for the same size. A test does neither. `oxy dev` and `oxy test` set `OXY_DEV=1`, and then every start opens a window, because the open one can be an older version. On Linux this is in the webview's `again.c` and `place.c`, because it needs GTK, and native apps there have neither.
 - **Developer tools** are off when the page is `app:FOLDER`, which only `oxy build` writes.
@@ -65,7 +68,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **WebKitGTK does not say which site sent a message**, and it lets every frame send one. So on Linux only our relay can send. It runs in its own script world, which pages cannot reach, and it stops on any other site. Never register the message handler in the page's world.
 - **WebKitGTK's sandbox** needs `bwrap`, which stock Ubuntu 24.04 blocks for most programs, and then the app would crash. `check_sandbox` tests this, as WebKitGTK itself does inside containers, and lets the page run without the sandbox when it must. Avrea's machines allow the sandbox, so the test switches it off for a moment.
 - `pkg/oxy/webview/win/webview2/`: Microsoft's WebView2 SDK files, unchanged. They stay in the repository because Blood has no build hooks, so app developers would otherwise need a setup step. Its `README.md` has the version and the update steps.
-- `tests/windows.ps1`: drives the example apps through UI Automation. `.avrea/workflows/ci.yml` runs it after `check`, `lint` and `test`, on the same screen as `test`, on every pull request and every push, except to `main`: push a commit to another branch first, and to `main` only once it has passed there. [Avrea CI](https://docs.avrea.com/avrea-ci/) runs that file, not GitHub Actions, so do not add workflows under `.github/workflows/`.
+- `tests/windows.ps1`: drives the example apps through UI Automation. `.avrea/workflows/ci.yml` runs it after `check`, `lint` and `test`, on the same screen as `test`, on every pull request. Everything reaches `main` through a pull request that has passed, never through a direct push. To try something before that, push it to a branch whose name ends in `-trial`; `windows-trial` runs only Windows. [Avrea CI](https://docs.avrea.com/avrea-ci/) runs that file, not GitHub Actions, so do not add workflows under `.github/workflows/`.
 - `tests/linux.py`: the same for Linux, on a virtual screen. It reads the windows from pictures, because `pkg/ui` has no accessibility on Linux yet. `tests/linux/own_ui.sh` works around blood#229 for CI: it copies the downloaded `ui` into the workspace, where Blood accepts it. It changes the manifests, so do not run it in a folder with work in it. Delete it when Blood is fixed.
 - `examples/counter`: one app in both front ends. `app/` is shared, and `native/` and `webview/` are separate packages because Blood allows one entry point per package.
 - `examples/desktop`: every desktop feature, in one app with both front ends, laid out like `examples/counter`.
@@ -79,7 +82,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 
 ```
 pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error`, `Step`)
-  window.blood       what every window does without setup, with its C code in `win/window.c`. `linux/window.c` does nothing
+  window.blood       what every window does without setup, with its C code in `win/window.c`. `linux/window.c` does nothing. `win/thread.c` takes messages from other threads
   message.blood      `send`, `open_window` and `close_window`, and what waits in `message.c`
   style/             package `oxy.style`: reads style files and says what is wrong in them, no C code
   native/            package `oxy.native`
@@ -88,7 +91,7 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     element/         the tree: tags, props, and the functions that make elements
     look/            Oxy's theme, and which rule wins for an element
     draw/            turns the tree into `pkg/ui` calls, with one file for each kind of control
-    win/, linux/     in C: `frame.c`, the window without the system's title bar
+    win/, linux/     in C: `frame.c`, the window without the system's title bar, and `font.c`, where the app's fonts are
   webview/           package `oxy.webview`
     webview.blood    the API: `run` and `serve`
     check.blood      `check` and `check_serve`, for end-to-end tests
@@ -106,8 +109,9 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     data.c, shortcut.c, menu.c, message.c   settings and log, the list of shortcuts, the lines of a menu, and messages for `update`, for every system
     answer.c         the path that a dialog gave, until Blood takes it, for every system
     win/, linux/     one C file for each feature
+  installer/         package `oxy.installer`: what the window of an installer does. In C: `unpack.c`, `install.c` and `app.c` (what the `.msi` says about the app), and `linux/preview.c`, which only acts
   files/             package `oxy.files`: keeps file names from a page inside a folder, no C code
-  cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `run.blood` (`dev` and `test`), `build.blood`, one file for each kind of package (`msi`, `deb`, `tar`, `zip`), `pack.blood` (what they share), `link.blood`, `template.blood` (the files of a new app, with `native_app.blood`, `webview_app.blood` and `agents.blood`)
+  cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `run.blood` (`dev` and `test`), `build.blood`, one file for each kind of package (`msi`, `setup`, `deb`, `tar`, `zip`), `pack.blood` (what they share), `link.blood`, `template.blood` (the files of a new app, with `native_app.blood`, `webview_app.blood` and `agents.blood`)
 examples/            one folder for each example app
 tests/attacked/      the app that the `bridge` and `leaks` tests attack. It takes its page and websites as arguments
 brand/               draws the logo and the banner: `blood run brand.main`. It also writes the icon of new apps into `pkg/oxy/cli/icon.blood`
@@ -230,7 +234,9 @@ o.div(.{ className: "card" }, [
 - Blood reports such a mistake only as `assertion_failed`, without the line. `oxy.style.read` says where it is and why, and the `oxy` command prints that before it builds.
 - Events send a message (`.onClick(.Add)`). Blood closures cannot be stored, but plain functions can, so a text field takes the message's name: `.onChange(Msg.Name)` for `Name(str)`.
 - A checkbox is `o.input(.{ type: "checkbox", checked: s.save }).onClick(.Save)`, and a switch is the same with `role: "switch"`. Put it in an `o.label` with an `o.span`, so that the words name it and a click on them works.
-- Selectors can use tags, `.class`, `#id`, `[type=...]`, `[role=...]`, `:hover`, `:active`, `:checked`, spaces, `>` and commas. `body` is the window. Text color, size and weight pass down to children.
+- `o.canvas(draw, .{ width, height }, [...])` is a drawing with elements in front of it. `draw` is a plain function that gets a `Canvas`, whose names are those of the web: `fillStyle` and `fillRect`.
+- `font-family` takes the name of an `@font-face`, or `monospace`. Any other name is the system's font.
+- Selectors can use tags, `.class`, `#id`, `[type=...]`, `[role=...]`, `:hover`, `:active`, `:checked`, spaces, `>` and commas. `body` is the window. Text color, font, size and weight pass down to children.
 - `width` fills the space by default. Inside a row, an element is as wide as its content, unless it has `flex-grow`; a text field always fills.
 - `o` is a `Build<Msg>` value that carries the app's message type. Without it, chained calls need `<Msg>` written out.
 - Store the tree as a flat list, parent first. Blood cannot build generic types that contain themselves ([blood#700](https://github.com/anomalyco/blood/issues/700)); they pass `blood check` and fail in `blood build`.

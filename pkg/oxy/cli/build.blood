@@ -3,23 +3,24 @@ namespace oxy.cli
 /// The folder that `oxy build` writes: the app in a folder of its own, and the installer next to it.
 const OUT: str = "release"
 
-/// What `oxy build` can make besides the app's folder, on each system.
-fn kinds(windows: bool) -> Vec<str> { if windows { ["msi", "portable"] } else { ["deb", "portable"] } }
+/// What `oxy build` can make besides the app's folder, on each system. `setup` has the `msi` inside, so that one comes first.
+fn kinds(windows: bool) -> Vec<str> { if windows { ["msi", "setup", "portable"] } else { ["deb", "portable"] } }
 
-/// `oxy build`: makes the release version, and packs it in the ways that `wanted` names, or in all of them. A webview
+/// `oxy build`: makes the release version, and packs it in the ways that `wanted` names, or in all of them. `folder` packs nothing. A webview
 /// app's page goes next to the program.
 fn build(wanted: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, PackSys } fails { Stop } {
     let app = Project.open()?
     let all = kinds(on_windows())
-    for kind in wanted { if !all.contains(kind) { fail Stop { why: "`oxy build` cannot make `$kind` here. It can make: ${std.text.join(all, ", ")}", code: 2 } } }
+    for kind in wanted { if kind != "folder" && !all.contains(kind) { fail Stop { why: "`oxy build` cannot make `$kind` here. It can make: folder, ${std.text.join(all, ", ")}", code: 2 } } }
     if !is_version(app.version) { fail Stop { why: "package.blood needs a version of three numbers, such as `version: \"1.0.0\"`" } }
     let icon = read_icon()?
+    let fonts: Vec<str> = []
     if app.web is .Some(web) {
         if overlap(full_path(web.page)?, "${full_path(".")?}/$OUT") { fail Stop { why: "oxy.json: `page` and `$OUT` cannot be inside each other, because `oxy build` replaces what is in `$OUT`" } }
         if web.build.len() > 0 { run_shell(web.build)? }
         if !is_there("${web.page}/index.html") { fail Stop { why: "${web.page} has no index.html" } }
         link_page(app, "app:${leaf(web.page)}")?
-    } else { link_styles(app)? }
+    } else { fonts = link_styles(app, "")? }
     get_packages()?
     // Web tools give files new names in every build, so the old files have to go first.
     let folder = "$OUT/${app.name}"
@@ -28,12 +29,17 @@ fn build(wanted: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.
     let program = "${app.name}${if on_windows() { ".exe" } else { "" }}"
     blood(["build", app.entry.clone(), "--release", "-o", "$folder/$program"])?
     if app.web is .Some(web) { copy_folder(web.page, "$folder/${leaf(web.page)}")? }
+    for font in fonts {
+        create_folder("$folder/${parent(font)}")?
+        copy_file(font, "$folder/$font")?
+    }
     if on_windows() { finish_program(app, "$folder/$program", icon)? }
     say("The app is in `$folder`.")
     for kind in all {
-        if wanted.len() > 0 && wanted.find_index({ k => k == kind }) is .None { continue }
+        if wanted.len() > 0 && wanted.find_index({ k => k == kind || (k == "setup" && kind == "msi") }) is .None { continue }
         let made = match kind {
             "msi" => write_msi(app, folder, program, icon)?
+            "setup" => write_setup(app, "$OUT/${app.name}-${app.version}.msi")?
             "deb" => write_deb(app, folder, program, icon)?
             _ => if on_windows() { write_zip(app, folder)? } else { write_tar(app, folder, program)? }
         }

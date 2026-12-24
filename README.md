@@ -60,16 +60,19 @@ A native app on Linux does not have the first two yet, because `pkg/ui` gives no
 
 | | Windows | Linux |
 |---|---|---|
+| Installer with a window | `my-app-1.0.0-setup.exe` | |
 | Installer | `my-app-1.0.0.msi` | `my-app_1.0.0_amd64.deb` |
 | Portable: unpack it and start the app | `my-app-1.0.0-portable.zip` | `my-app-1.0.0-amd64.tar.gz` |
 | Only the app, in a folder | `my-app/` | `my-app/` |
 
-To make only one of them, name it: `oxy build msi`, `oxy build deb` or `oxy build portable`. Each system makes its own files, so run it once on Windows and once on Linux.
+To make only one of them, name it: `oxy build setup`, `msi`, `deb` or `portable`. Each system makes its own files, so run it once on Windows and once on Linux.
 
 - The version is `version` in `package.blood`. A newer installer takes the place of the older app, and an older one refuses.
 - `oxy.json` has what people see: `title`, `publisher` and `description`.
 - `icon.png`, 256 x 256 pixels, next to `package.blood`, is the picture of the app: on its window, in the tray and in the list of apps.
 - On Windows, the app is installed for one person, so nobody has to be an administrator.
+
+`setup.exe` is the file to put on your website: it shows a window, installs the app and opens it. The `.msi` has the same app inside, for companies that install it on many computers. To change the window, run `oxy installer`. It makes the folder `installer/`, an Oxy app of its own with the same front end as yours. Start it with `oxy dev`, change what you like, and the next `oxy build` uses it.
 
 Oxy does not sign the files yet, so Windows warns people before it starts a new app that it does not know.
 
@@ -233,6 +236,12 @@ A webview app has an `oxy.json`. Only `page` is needed, and the rest is for tool
 - [Contributing](CONTRIBUTING.md): how to help
 - [Code of conduct](CODE_OF_CONDUCT.md): how we treat each other
 - [Security](SECURITY.md): how to report a security problem
+
+## Thanks
+
+- [Blood](https://github.com/anomalyco/blood), the language that Oxy is written in, and its `ui` package, which draws native apps
+- [crip](https://github.com/drj613/crip) by [drj613](https://github.com/drj613), which attacks our code before every release: it makes every call to the disk fail, one at a time
+- [Doto](https://github.com/oliverlalan/Doto) and [Geist](https://github.com/vercel/geist-font), the fonts of the installer's window, under the SIL Open Font License
 
 ## License
 

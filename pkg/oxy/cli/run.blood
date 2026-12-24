@@ -15,7 +15,7 @@ fn run_tests(more: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sy
 
 /// Links the app's page or style, and runs `blood` with `args`, while the app's dev server runs if it has one.
 fn develop(app: Project, args: Vec<str>) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os.Libc } fails { Stop } {
-    if app.web is .Some(web) { link_page(app, if web.devUrl.len() > 0 { web.devUrl.clone() } else { full_path(web.page)? })? } else { link_styles(app)? }
+    if app.web is .Some(web) { link_page(app, if web.devUrl.len() > 0 { web.devUrl.clone() } else { full_path(web.page)? })? } else { let _ = link_styles(app, full_path(".")?)? }
     get_packages()?
     if app.web is .Some(web) && web.dev.len() > 0 {
         let server = start_server(web.dev, web.devUrl)?
