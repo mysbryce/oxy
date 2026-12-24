@@ -18,7 +18,7 @@ test "the app's style beats the theme, and an element's own props beat both" {
     assert look_at(e, [0, 3, 5]).background.normal == .Some(0x23272EFF)
     assert look_at(e, [0, 3, 5]).background.hover == .Some(0x708090FF)
     let own = look_at(e, [0, 3, 6])
-    assert own.background == Shades { normal: .Some(0xFFFFFFFF) } && own.borderRadius == 14.0
+    assert own.background == Shades { normal: .Some(0xFFFFFFFF) } && own.borderRadius.top_left == 14.0 && own.borderRadius.bottom_right == 14.0
     assert look_at(e, [0, 3]).direction == .Row
 }
 
@@ -33,5 +33,39 @@ test "text color passes down, and only checked boxes match :checked" {
 }
 
 test "style files know every element" {
-    for t in [Tag.Body, Tag.Div, Tag.H1, Tag.H2, Tag.H3, Tag.P, Tag.Span, Tag.Label, Tag.Button, Tag.Input, Tag.Ul, Tag.Li, Tag.Canvas, Tag.Hr, Tag.Kbd, Tag.Code, Tag.A, Tag.I, Tag.Details, Tag.Summary, Tag.Dialog, Tag.Select, Tag.Option, Tag.Progress, Tag.Table, Tag.Tr, Tag.Th, Tag.Td] { assert oxy.style.is_tag(t.name()) }
+    for t in [Tag.Body, Tag.Div, Tag.Header, Tag.Footer, Tag.H1, Tag.H2, Tag.H3, Tag.P, Tag.Span, Tag.Label, Tag.Button, Tag.Input, Tag.Ul, Tag.Li, Tag.Canvas, Tag.Hr, Tag.Kbd, Tag.Code, Tag.A, Tag.I, Tag.Details, Tag.Summary, Tag.Dialog, Tag.Select, Tag.Option, Tag.Progress, Tag.Table, Tag.Tr, Tag.Th, Tag.Td] { assert oxy.style.is_tag(t.name()) }
+}
+
+const ENDS: oxy.style.Sheet = oxy.style.sheet("div > button { gap: 1px } div > button:first-child { border-radius: 9px 0 0 9px } div > button:last-child { border-radius: 0 9px 9px 0 } [orientation=vertical] > button { gap: 3px }")
+
+test "a style file finds the ends of a row, also through the popover around a button" {
+    let o: Build<Msg> = Build {}
+    let e = o.div(.{ orientation: "vertical" }, [o.button("One"), o.button("Two").borderTopLeftRadius(4.0), o.menu(o.button("More"), [o.button("Rename")])])
+    let root = look(e, ENDS, [0], Look {})
+    let corners = [look(e, ENDS, [0, 1], root), look(e, ENDS, [0, 2], root), look(e, ENDS, [0, 3, 4], root)]
+    assert corners[0].borderRadius == oxy.style.Corners { top_left: 9.0, bottom_left: 9.0 }
+    assert corners[1].borderRadius == oxy.style.Corners { top_left: 4.0, top_right: 6.0, bottom_right: 6.0, bottom_left: 6.0 }
+    assert corners[2].borderRadius == oxy.style.Corners { top_right: 9.0, bottom_right: 9.0 }
+    for l in corners { assert l.gap == 3.0 }
+}
+
+test "a class of the app stands next to the one of a component" {
+    let o: Build<Msg> = Build {}
+    assert o.badge("New").className("mine").nodes[0].props.className == "oxy-badge mine"
+    assert o.badge("New", .{ className: "old" }).className("mine").nodes[0].props.className == "oxy-badge mine"
+    assert o.p("Text").className("old").className("mine").nodes[0].props.className == "mine"
+}
+
+test "a menu in a group keeps the look of a menu" {
+    let o: Build<Msg> = Build {}
+    let menu = o.button_group(.{ orientation: "vertical" }, [o.button("Save"), o.menu(o.button("More"), [o.button("Copy")])])
+    let (control, panel) = (look_at(menu, [0, 2, 3]), look_at(menu, [0, 2, 4]))
+    assert control.height == .Some(34.0) && control.borderRadius.top_left == 0.0 && control.borderRadius.bottom_left == 6.0
+    assert panel.height is .None && panel.borderRadius.top_left == 8.0
+    let view = o.button_group(.{ value: "d" }, [o.button("Day", .{ variant: "outline", value: "d" }), o.button("Week", .{ variant: "outline", value: "w" })])
+    assert look_at(view, [0, 1]).background.normal == .Some(0x12329AFF) && look_at(view, [0, 1]).background.hover == .Some(0x1740C4FF) && look_at(view, [0, 2]).background.normal == .Some(0x0F1114FF)
+    let parts = o.resizable(o.div(.{}, []), o.context_menu(o.div(.{}, []), [o.button("Copy")]))
+    let last = parts.nodes.len() - 1
+    assert parts.nodes[last - 1].props.className == "oxy-menu" && look_at(parts, [0, last - 3, last - 1]).height is .None
+    assert look_at(parts, [0, last - 3, last - 2]).height == .Some(oxy.style.FULL)
 }

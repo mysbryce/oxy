@@ -1,0 +1,24 @@
+namespace components
+
+fn panels(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    o.div(.{}, [
+        o.menubar([
+            o.menu(o.button("File"), [o.button("New").onClick(Msg.Menu("New")).child(o.kbd("Ctrl+N")), o.hr(), o.button("Close").onClick(Msg.Menu("Close"))]),
+            o.menu(o.button("Edit"), [o.span("Clipboard"), o.button("Cut").onClick(Msg.Menu("Cut")), o.button("Paste").onClick(Msg.Menu("Paste"))]),
+            o.menu(o.button("View"), [o.button("Zoom in").onClick(Msg.Menu("Zoom in"))]).width(160.0),
+        ]),
+        o.resizable(
+            o.div(.{ className: "part", width: 200.0, minWidth: 120.0 }, [o.span("Files").className("oxy-title"), o.p("Move the line on the right.")]),
+            o.context_menu(o.div(.{ className: "part", ariaLabel: "Paper" }, [o.p("Click here with the right mouse button.")]), [
+                o.button("Copy").onClick(Msg.Menu("Copy")), o.button("Select all").onClick(Msg.Menu("Select all")),
+            ]),
+            .{ className: "framed", height: 200.0 },
+        ).onChange(Msg.Left),
+        o.p("The last one was: ${s.said}, and the left part is ${s.left} wide"),
+        o.carousel(std.json.decode<u64>(s.slide) ?? 1, [
+            o.card(.{}, [o.span("First").className("oxy-title"), o.p("One card at a time.")]),
+            o.card(.{}, [o.span("Second").className("oxy-title"), o.p("The dots go to any of them.")]),
+            o.card(.{}, [o.span("Third").className("oxy-title"), o.p("This is the last one.")]),
+        ]).onChange(Msg.Slide),
+    ])
+}

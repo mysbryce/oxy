@@ -1,14 +1,41 @@
 namespace oxy.native
 
-/// The range of a slider or a `progress`, and where its value is.
-@derive(Copy) struct Range { min: f64, max: f64, step: f64, value: f64 }
+/// The range of a slider, a `progress` or a field for a number, and where its value is. The steps count from `base`.
+@derive(Copy) struct Range { min: f64, max: f64, step: f64, base: f64, value: f64 }
+
+/// The largest number that a field without `min` or `max` counts to. Above it, `f64` has no exact whole numbers.
+const FAR: f64 = 9.0e15
 
 fn range(p: Props) -> Range {
-    let min = if p.min == UNSET { 0.0 } else { p.min.to_f64() }
-    let max = if p.max == UNSET { 100.0 } else { p.max.to_f64() }
-    let step = if p.step > 0.0 { p.step.to_f64() } else { 1.0 }
-    let value = std.json.decode<f64>(p.value) ?? min
-    Range { min, max: std.f64.max(min, max), step, value: std.f64.max(min, std.f64.min(value, std.f64.max(min, max))) }
+    let typed = p.type == "number"
+    let base = if p.min == UNSET { 0.0 } else { exact(p.min) }
+    let min = if typed && p.min == UNSET { -FAR } else { base }
+    let max = std.f64.max(min, if p.max != UNSET { exact(p.max) } else if typed { FAR } else { 100.0 })
+    let step = if p.step > 0.0 { exact(p.step) } else { 1.0 }
+    // What somebody has typed can be outside, and then the next step goes to the nearest end.
+    let value = if typed { number(p.value) ?? 0.0 } else { std.f64.max(min, std.f64.min(number(p.value) ?? min, max)) }
+    Range { min, max, step, base, value }
+}
+
+/// The number that somebody wrote: 0.1 as an `f32` is a little more than 0.1.
+fn exact(n: f32) -> f64 {
+    let near = std.f64.round(n.to_f64() * 10000.0) / 10000.0
+    if near == 0.0 { n.to_f64() } else { near }
+}
+
+/// The number in a text, also in one that somebody still types, such as `8.`, `.5` or `05`.
+fn number(s: str) -> Option<f64> {
+    let read = std.json.decode<f64>(s) ?? std.f64.INFINITY
+    if !std.f64.is_infinite(read) { return .Some(read) }
+    let minus = s.starts_with("-")
+    let (start, end): (u64, u64) = (if minus { 1 } else { 0 }, s.len())
+    while start < end && s.byte(start) == '0' { start = start + 1 }
+    if end > start && s.byte(end - 1) == '.' { end = end - 1 }
+    if start == end { return if s.contains("0") { .Some(0.0) } else { .None } }
+    let digits = s[start..end].clone()
+    let whole = if digits.starts_with(".") { "0$digits" } else { move digits }
+    let n = std.json.decode<f64>(whole) ?? std.f64.INFINITY
+    if std.f64.is_infinite(n) { .None } else { .Some(if minus { -n } else { n }) }
 }
 
 /// How far the value is, from 0 to 1.
@@ -16,8 +43,9 @@ fn Range.part(r: Range) -> f32 { if r.max > r.min { ((r.value - r.min) / (r.max 
 
 /// The nearest value that a slider can have, as text: `50`, or `0.5` when it moves by less than 1.
 fn Range.text(r: Range, value: f64) -> str {
-    let near = r.min + std.f64.round((value - r.min) / r.step) * r.step
+    let near = r.base + std.f64.round((value - r.base) / r.step) * r.step
     let kept = std.f64.max(r.min, std.f64.min(near, r.max))
+    if std.f64.abs(kept) < 1.0e11 { kept = std.f64.round(kept * 10000.0) / 10000.0 }
     if std.f64.round(kept) == kept { return "${kept.to_i64()}" }
     let text = std.text.fmt_f64_fixed(kept, 4)
     let end = text.len()
@@ -76,7 +104,7 @@ fn progress<Msg>(p: Props, key: str, l: Look, box: ui.Box, mut v: ui.View<Msg>) 
     let style = v.style(ui.Style { clip_children: true, ..paint(l) })
     v.grid(key, ui.Box { style, ..box }, [.Fr { n: r.part() + 0.0001 }, .Fr { n: 1.0001 - r.part() }]) { mut v =>
         v.describe(0, "${p.ariaLabel} ${r.text(r.value)}")
-        v.rect("full", ui.Box { style: v.style(ui.Style { bg: color(l.color.normal), radius: l.borderRadius }), w: .Fill, h: ui.Sizing.fixed(l.height ?? 8.0) })
+        v.rect("full", ui.Box { style: v.style(ui.Style { bg: color(l.color.normal), radii: paint(l).radii }), w: .Fill, h: ui.Sizing.fixed(l.height ?? 8.0) })
         v.rect("empty", ui.Box { w: .Fill, h: ui.Sizing.fixed(l.height ?? 8.0) })
     }
 }

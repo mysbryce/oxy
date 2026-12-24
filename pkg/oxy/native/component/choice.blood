@@ -1,0 +1,29 @@
+namespace oxy.native
+
+/// A checkbox with its words: `o.checkbox("Save on exit", .{ checked: s.save }).onClick(.Save)`. `help` is a second line.
+/// `variant: "card"` puts a border around it. A click anywhere on it counts.
+pub fn Build.checkbox<Msg>(o: Build<Msg>, text: str, move props: Props = Props {}, help: str = "") -> Element<Msg> {
+    props.type = "checkbox"
+    o.choice(move props, text, help)
+}
+/// The same as a switch, for something that is on at once.
+pub fn Build.toggle_switch<Msg>(o: Build<Msg>, text: str, move props: Props = Props {}, help: str = "") -> Element<Msg> {
+    props.type = "checkbox"
+    props.role = "switch"
+    o.choice(move props, text, help)
+}
+
+/// A list of `radio`s. `value` is that of the chosen one, and `onChange` gets the next one.
+pub fn Build.radio_group<Msg>(o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { o.group("oxy-radio-group", move props, move children) }
+pub fn Build.radio<Msg>(o: Build<Msg>, value: str, text: str, move props: Props = Props {}, help: str = "") -> Element<Msg> {
+    props.value = value.clone()
+    props.type = "radio"
+    o.choice(move props, text, help)
+}
+
+/// The label has the look and the state, for `:checked` and `:disabled`.
+fn Build.choice<Msg>(o: Build<Msg>, move props: Props, text: str, help: str) -> Element<Msg> {
+    // A screen reader says the first line as the name, and the help is a text of its own.
+    let input = Props { ariaLabel: if help.len() > 0 { text.clone() } else { "" }, type: std.mem.replace(mut props.type, ""), role: std.mem.replace(mut props.role, ""), value: props.value.clone(), checked: props.checked, disabled: props.disabled }
+    element(.Label, "", styled(move props, "oxy-choice"), [o.input(move input), if help.len() == 0 { o.span(text) } else { o.two_lines(text, help) }])
+}

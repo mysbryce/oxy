@@ -29,6 +29,8 @@ pub struct Props {
     name: str = ""
     /// The edge of the window that a `dialog` comes from: `"left"`, `"right"`, `"top"` or `"bottom"`. Otherwise it is in the middle.
     side: str = ""
+    /// `"vertical"` or `"horizontal"`, for a component that can be both.
+    orientation: str = ""
     /// For a slider and a `progress`. They go from 0 to 100, and a slider moves by 1.
     min: f32 = UNSET
     max: f32 = UNSET
@@ -44,6 +46,10 @@ pub struct Props {
     flexGrow: f32 = UNSET
     gap: f32 = UNSET
     padding: f32 = UNSET
+    paddingTop: f32 = UNSET
+    paddingRight: f32 = UNSET
+    paddingBottom: f32 = UNSET
+    paddingLeft: f32 = UNSET
     width: f32 = UNSET
     height: f32 = UNSET
     background: str = ""
@@ -51,6 +57,10 @@ pub struct Props {
     borderColor: str = ""
     borderWidth: f32 = UNSET
     borderRadius: f32 = UNSET
+    borderTopLeftRadius: f32 = UNSET
+    borderTopRightRadius: f32 = UNSET
+    borderBottomRightRadius: f32 = UNSET
+    borderBottomLeftRadius: f32 = UNSET
     fontSize: f32 = UNSET
     fontWeight: f32 = UNSET
     fontFamily: str = ""
@@ -66,49 +76,74 @@ pub struct Props {
 /// No number here can be negative, so this marks "not written".
 const UNSET: f32 = -1.0
 
-pub fn Element.className<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.className = value.clone(); move e }
-pub fn Element.id<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.id = value.clone(); move e }
-pub fn Element.key<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.key = value.clone(); move e }
-pub fn Element.type<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.type = value.clone(); move e }
-pub fn Element.role<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.role = value.clone(); move e }
-pub fn Element.variant<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.variant = value.clone(); move e }
-pub fn Element.size<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.size = value.clone(); move e }
-pub fn Element.value<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.value = value.clone(); move e }
-pub fn Element.placeholder<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.placeholder = value.clone(); move e }
-pub fn Element.src<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.src = value.clone(); move e }
-pub fn Element.alt<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.alt = value.clone(); move e }
-pub fn Element.ariaLabel<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.ariaLabel = value.clone(); move e }
-pub fn Element.background<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.background = value.clone(); move e }
-pub fn Element.color<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.color = value.clone(); move e }
-pub fn Element.borderColor<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.borderColor = value.clone(); move e }
-pub fn Element.flexDirection<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.flexDirection = value.clone(); move e }
-pub fn Element.justifyContent<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.justifyContent = value.clone(); move e }
-pub fn Element.alignItems<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.alignItems = value.clone(); move e }
-pub fn Element.overflow<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.overflow = value.clone(); move e }
-pub fn Element.appRegion<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.appRegion = value.clone(); move e }
-pub fn Element.checked<Msg>(move e: Element<Msg>, value: bool) -> Element<Msg> { e.nodes[0].props.checked = value; move e }
-pub fn Element.flexGrow<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.flexGrow = value; move e }
-pub fn Element.gap<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.gap = value; move e }
-pub fn Element.padding<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.padding = value; move e }
-pub fn Element.width<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.width = value; move e }
-pub fn Element.height<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.height = value; move e }
-pub fn Element.borderWidth<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.borderWidth = value; move e }
-pub fn Element.borderRadius<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.borderRadius = value; move e }
-pub fn Element.fontSize<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.fontSize = value; move e }
-pub fn Element.fontWeight<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.fontWeight = value; move e }
-pub fn Element.fontFamily<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.fontFamily = value.clone(); move e }
-pub fn Element.opacity<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.opacity = value; move e }
-pub fn Element.disabled<Msg>(move e: Element<Msg>, value: bool) -> Element<Msg> { e.nodes[0].props.disabled = value; move e }
-pub fn Element.title<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.title = value.clone(); move e }
-pub fn Element.open<Msg>(move e: Element<Msg>, value: bool) -> Element<Msg> { e.nodes[0].props.open = value; move e }
-pub fn Element.name<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.name = value.clone(); move e }
-pub fn Element.side<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.side = value.clone(); move e }
-pub fn Element.min<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.min = value; move e }
-pub fn Element.max<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.max = value; move e }
-pub fn Element.step<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.step = value; move e }
-pub fn Element.textAlign<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.textAlign = value.clone(); move e }
-pub fn Element.boxShadow<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.boxShadow = value.clone(); move e }
-pub fn Element.minWidth<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.minWidth = value; move e }
-pub fn Element.maxWidth<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.maxWidth = value; move e }
-pub fn Element.minHeight<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.minHeight = value; move e }
-pub fn Element.maxHeight<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.maxHeight = value; move e }
+/// The node that has the look of a component, and the one that people use. In a popover, these are the panel and the control
+/// that opens it, and in a checkbox with words, the label and the `input`.
+fn Element.box<Msg>(e: Element<Msg>) -> u64 { if e.nodes[0].tag == .Popover { 1 + e.nodes[1].size } else { 0 } }
+fn Element.control<Msg>(e: Element<Msg>) -> u64 { if e.nodes[0].tag == .Popover || has_class(e.nodes[0].props.className, "oxy-choice") { 1 } else { 0 } }
+
+/// The app's own classes. The class of a component stays, so that it keeps its look.
+pub fn Element.className<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> {
+    let i = e.box()
+    let names = ""
+    for name in std.text.split_views(e.nodes[i].props.className, " ") { if name.starts_with("oxy-") { names = "$names$name " } }
+    e.nodes[i].props.className = "$names$value"
+    move e
+}
+pub fn Element.id<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.id = value.clone(); move e }
+pub fn Element.key<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i: u64 = if e.nodes[0].tag == .Popover { 1 } else { 0 }; e.nodes[i].props.key = value.clone(); move e }
+pub fn Element.type<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.control(); e.nodes[i].props.type = value.clone(); move e }
+pub fn Element.role<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.control(); e.nodes[i].props.role = value.clone(); move e }
+pub fn Element.variant<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.variant = value.clone(); move e }
+pub fn Element.size<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.size = value.clone(); move e }
+pub fn Element.value<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.control(); e.nodes[i].props.value = value.clone(); move e }
+pub fn Element.placeholder<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.control(); e.nodes[i].props.placeholder = value.clone(); move e }
+pub fn Element.src<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.control(); e.nodes[i].props.src = value.clone(); move e }
+pub fn Element.alt<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.control(); e.nodes[i].props.alt = value.clone(); move e }
+pub fn Element.ariaLabel<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.control(); e.nodes[i].props.ariaLabel = value.clone(); move e }
+pub fn Element.background<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.background = value.clone(); move e }
+pub fn Element.color<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.color = value.clone(); move e }
+pub fn Element.borderColor<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.borderColor = value.clone(); move e }
+pub fn Element.flexDirection<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.flexDirection = value.clone(); move e }
+pub fn Element.justifyContent<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.justifyContent = value.clone(); move e }
+pub fn Element.alignItems<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.alignItems = value.clone(); move e }
+pub fn Element.overflow<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.overflow = value.clone(); move e }
+pub fn Element.appRegion<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.appRegion = value.clone(); move e }
+pub fn Element.checked<Msg>(move e: Element<Msg>, value: bool) -> Element<Msg> { let i = e.control(); e.nodes[0].props.checked = value; e.nodes[i].props.checked = value; move e }
+pub fn Element.flexGrow<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.flexGrow = value; move e }
+pub fn Element.gap<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.gap = value; move e }
+pub fn Element.padding<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.padding = value; move e }
+pub fn Element.paddingTop<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.paddingTop = value; move e }
+pub fn Element.paddingRight<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.paddingRight = value; move e }
+pub fn Element.paddingBottom<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.paddingBottom = value; move e }
+pub fn Element.paddingLeft<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.paddingLeft = value; move e }
+pub fn Element.width<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.width = value; move e }
+pub fn Element.height<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.height = value; move e }
+pub fn Element.borderWidth<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.borderWidth = value; move e }
+pub fn Element.borderRadius<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.borderRadius = value; move e }
+pub fn Element.borderTopLeftRadius<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.borderTopLeftRadius = value; move e }
+pub fn Element.borderTopRightRadius<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.borderTopRightRadius = value; move e }
+pub fn Element.borderBottomRightRadius<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.borderBottomRightRadius = value; move e }
+pub fn Element.borderBottomLeftRadius<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.borderBottomLeftRadius = value; move e }
+pub fn Element.fontSize<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.fontSize = value; move e }
+pub fn Element.fontWeight<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.fontWeight = value; move e }
+pub fn Element.fontFamily<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.fontFamily = value.clone(); move e }
+pub fn Element.opacity<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.opacity = value; move e }
+pub fn Element.disabled<Msg>(move e: Element<Msg>, value: bool) -> Element<Msg> {
+    let last = if value { e.nodes.len() } else { e.control() + 1 }
+    for i in 0..last { e.nodes[i].props.disabled = value }
+    move e
+}
+pub fn Element.title<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.control(); e.nodes[i].props.title = value.clone(); move e }
+pub fn Element.open<Msg>(move e: Element<Msg>, value: bool) -> Element<Msg> { let i = e.box(); e.nodes[i].props.open = value; move e }
+pub fn Element.name<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.control(); e.nodes[i].props.name = value.clone(); move e }
+pub fn Element.side<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.side = value.clone(); move e }
+pub fn Element.orientation<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.orientation = value.clone(); move e }
+pub fn Element.min<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.control(); e.nodes[i].props.min = value; move e }
+pub fn Element.max<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.control(); e.nodes[i].props.max = value; move e }
+pub fn Element.step<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.control(); e.nodes[i].props.step = value; move e }
+pub fn Element.textAlign<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.textAlign = value.clone(); move e }
+pub fn Element.boxShadow<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.boxShadow = value.clone(); move e }
+pub fn Element.minWidth<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.minWidth = value; move e }
+pub fn Element.maxWidth<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.maxWidth = value; move e }
+pub fn Element.minHeight<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.minHeight = value; move e }
+pub fn Element.maxHeight<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { let i = e.box(); e.nodes[i].props.maxHeight = value; move e }

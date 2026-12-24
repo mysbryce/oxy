@@ -1,0 +1,35 @@
+namespace components
+
+fn groups(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    o.div(.{}, [
+        o.h1("Groups"),
+        o.div(.{ className: "row", alignItems: "start", gap: 24.0 }, [
+            o.div(.{ className: "half" }, [
+                o.input_group(.{}, [o.i("magnifyingglass"), name(s, o, "Symbol"), o.kbd("Ctrl+K")]),
+                o.input_group(.{}, [o.addon(.{}, [o.span("https://")]), name(s, o, "Address"), o.addon(.{}, [o.span(".org")])]),
+                o.input_group(.{}, [name(s, o, "Invite"), o.button("Send", .{ variant: "secondary" }).onClick(Msg.Menu("Send"))]),
+                o.input_group(.{}, [
+                    o.addon(.{}, [o.i("person.fill"), o.span("Name")]), name(s, o, "Menu"),
+                    o.menu(o.button("", .{ size: "icon", variant: "ghost", ariaLabel: "More" }).child(o.i("chevron.down")), [o.button("Clear").onClick(Msg.Name(""))]),
+                ]),
+                o.field("Price", o.input_group(.{}, [o.span("€"), o.input(.{ value: s.price.clone() }).onChange(Msg.Price), o.span("EUR")]), "", if s.price.len() == 0 { "It needs a price" } else { "" }),
+                o.input_group(.{ size: "large" }, [o.i("message"), o.input(.{ value: s.name.clone(), placeholder: "Large" }).onChange(Msg.Name)]),
+                o.input_group(.{ disabled: true }, [o.i("lock.fill"), o.input(.{ value: "Nobody can change this" }).onChange(Msg.Name)]),
+            ]),
+            o.div(.{ className: "half" }, [
+                o.button_group(.{}, [o.button("Save").onClick(Msg.Menu("Save")), o.menu(o.button("", .{ size: "icon", ariaLabel: "Other ways to save" }).child(o.i("chevron.down")), [o.button("Save a copy").onClick(Msg.Menu("Save a copy"))])]),
+                o.button_group(.{ value: s.said.clone() }, [o.button("Year", .{ variant: "outline", value: "Year" }), o.button("Month", .{ variant: "outline", value: "Month" }), o.button("Day", .{ variant: "outline", value: "Day" })]).onChange(Msg.Menu),
+                o.button_group(.{ orientation: "vertical", width: 34.0 }, [
+                    o.button("", .{ variant: "secondary", value: "Larger", ariaLabel: "Larger" }).child(o.i("plus")),
+                    o.button("", .{ variant: "secondary", value: "Smaller", ariaLabel: "Smaller" }).child(o.i("minus")),
+                ]).onChange(Msg.Menu),
+                o.button_group(.{}, [o.span("Find"), name(s, o, "Find"), o.button("Go", .{ variant: "secondary" }).onClick(Msg.Menu("Go"))]),
+                o.field("People", o.number_input(.{ value: s.count.clone(), min: 1.0, max: 9.0, width: 130.0 }).onChange(Msg.Count), "From 1 to 9", "", .{ orientation: "horizontal" }),
+                o.field("Code", o.input_otp(6, .{ value: s.code.clone() }).onChange(Msg.Code)),
+            ]),
+        ]),
+        o.p("The last one was: ${s.said}"),
+    ])
+}
+
+fn name(s: State, o: oxy.native.Build<Msg>, called: str) -> oxy.native.Element<Msg> { o.input(.{ value: s.name.clone(), placeholder: "Ada", ariaLabel: called.clone() }).onChange(Msg.Name) }

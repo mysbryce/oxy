@@ -3,9 +3,9 @@ namespace oxy.native
 fn color(rgba: Option<u32>) -> Option<ui.Color> { if rgba is .Some(c) { .Some(ui.Color.from_rgb(c / 256, (c % 256).to_f32() / 255.0)) } else { .None } }
 fn font(l: Look) -> ui.Font { ui.Font.sized(l.fontSize, l.face) }
 fn paint(l: Look) -> ui.Style {
-    let shadow = l.boxShadow
+    let (shadow, corners) = (l.boxShadow, l.borderRadius)
     ui.Style {
-        pad: l.padding, radius: l.borderRadius, border_w: l.borderWidth, font: font(l)
+        pad: l.padding, radii: .Some(ui.CornerRadii { tl: corners.top_left, tr: corners.top_right, br: corners.bottom_right, bl: corners.bottom_left }), clip_children: l.overflow == .Hidden, border_w: l.borderWidth, font: font(l)
         bg: color(l.background.normal), hover_bg: color(l.background.hover), pressed_bg: color(l.background.active)
         color: color(l.color.normal), hover_color: color(l.color.hover), pressed_color: color(l.color.active)
         border: color(l.borderColor.normal), hover_border: color(l.borderColor.hover), pressed_border: color(l.borderColor.active)

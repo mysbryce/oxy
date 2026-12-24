@@ -1,8 +1,8 @@
 namespace oxy.style
 
 @derive(Copy, Eq) pub enum FlexDirection { Column, Row }
-/// `Auto` scrolls when the content does not fit.
-@derive(Copy, Eq) pub enum Overflow { Visible, Auto }
+/// `Auto` scrolls when the content does not fit, and `Hidden` cuts it off.
+@derive(Copy, Eq) pub enum Overflow { Visible, Hidden, Auto }
 /// `Drag` marks what moves a window that has no title bar.
 @derive(Copy, Eq) pub enum Region { Drag, NoDrag }
 /// Where children go along the direction of their parent, and across it.
@@ -12,26 +12,32 @@ namespace oxy.style
 /// A shadow below a box, in points. `color` has how dark it is.
 @derive(Copy, Eq) pub struct Shadow { pub y: f32 = 0.0, pub blur: f32 = 0.0, pub color: u32 = 0 }
 @derive(Copy, Eq) pub struct Sides { pub top: f32 = 0.0, pub right: f32 = 0.0, pub bottom: f32 = 0.0, pub left: f32 = 0.0 }
+@derive(Copy, Eq) pub enum Side { Top, Right, Bottom, Left }
+@derive(Copy, Eq) pub enum Corner { TopLeft, TopRight, BottomRight, BottomLeft }
+/// How round each corner is.
+@derive(Copy, Eq) pub struct Corners { pub top_left: f32 = 0.0, pub top_right: f32 = 0.0, pub bottom_right: f32 = 0.0, pub bottom_left: f32 = 0.0 }
 
 /// One line of a style file. Colors are packed `0xRRGGBBAA`.
 @derive(Copy) pub enum Decl {
     FlexDirection(FlexDirection), JustifyContent(Justify), AlignItems(Align), Overflow(Overflow), FlexGrow(f32), Gap(f32)
-    Padding(Sides), Width(f32), Height(f32), Background(u32), Color(u32), BorderColor(u32), BorderWidth(f32), BorderRadius(f32)
+    Padding(Sides), OnePadding { side: Side, size: f32 }, Width(f32), Height(f32), Background(u32), Color(u32), BorderColor(u32), BorderWidth(f32), BorderRadius(Corners), OneRadius { corner: Corner, size: f32 }
     FontSize(f32), FontWeight(f32), FontFamily(Families), Opacity(f32), AppRegion(Region)
     TextAlign(TextAlign), MinWidth(f32), MaxWidth(f32), MinHeight(f32), MaxHeight(f32), BoxShadow(Shadow)
 }
 
 /// Every name that `decl` reads.
-const NAMES: str = " flex-direction justify-content align-items overflow flex-grow gap padding width height background background-color color border-color border-width border-radius font-size font-weight font-family opacity app-region text-align min-width max-width min-height max-height box-shadow "
+const NAMES: str = " flex-direction justify-content align-items overflow flex-grow gap padding padding-top padding-right padding-bottom padding-left width height background background-color color border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-right-radius border-bottom-left-radius font-size font-weight font-family opacity app-region text-align min-width max-width min-height max-height box-shadow "
 fn is_name(name: str) -> bool { name.len() > 0 && !name.contains(" ") && NAMES.contains(" $name ") }
 
 /// The number that `100%` stands for, in `width` and `height`.
 pub const FULL: f32 = 1000000.0
+/// The number that `fit-content` stands for: as large as what is in it.
+pub const FIT: f32 = 1000001.0
 
 /// Reads one name and value. `None` when Oxy does not know the name or cannot read the value.
 pub fn decl(name: str, value: str) -> Option<Decl> {
     if name == "flex-direction" { return if value == "row" { .Some(.FlexDirection(.Row)) } else if value == "column" { .Some(.FlexDirection(.Column)) } else { .None } }
-    if name == "overflow" { return if value == "auto" { .Some(.Overflow(.Auto)) } else if value == "visible" { .Some(.Overflow(.Visible)) } else { .None } }
+    if name == "overflow" { return if value == "auto" { .Some(.Overflow(.Auto)) } else if value == "hidden" { .Some(.Overflow(.Hidden)) } else if value == "visible" { .Some(.Overflow(.Visible)) } else { .None } }
     if name == "app-region" { return if value == "drag" { .Some(.AppRegion(.Drag)) } else if value == "no-drag" { .Some(.AppRegion(.NoDrag)) } else { .None } }
     if name == "align-items" {
         return if value == "center" { .Some(.AlignItems(.Center)) } else if value == "start" || value == "flex-start" { .Some(.AlignItems(.Start)) }
@@ -48,22 +54,32 @@ pub fn decl(name: str, value: str) -> Option<Decl> {
     }
     if name == "text-align" { return if value == "center" { .Some(.TextAlign(.Center)) } else if value == "left" || value == "start" { .Some(.TextAlign(.Left)) } else if value == "right" || value == "end" { .Some(.TextAlign(.Right)) } else { .None } }
     if name == "box-shadow" { return shadow(value) }
-    if name == "padding" { return padding(value) }
+    if name == "padding" || name == "border-radius" {
+        let .Some(n) = four(value) else { return .None }
+        return .Some(if name == "padding" { .Padding(Sides { top: n[0], right: n[1], bottom: n[2], left: n[3] }) } else { .BorderRadius(Corners { top_left: n[0], top_right: n[1], bottom_right: n[2], bottom_left: n[3] }) })
+    }
     if name == "font-family" { return families(value) }
     if name == "font-weight" && value == "bold" { return .Some(.FontWeight(700.0)) }
     if name == "font-weight" && value == "normal" { return .Some(.FontWeight(400.0)) }
     if value == "100%" { return if name == "width" { .Some(.Width(FULL)) } else if name == "height" { .Some(.Height(FULL)) } else { .None } }
+    if value == "fit-content" { return if name == "width" { .Some(.Width(FIT)) } else if name == "height" { .Some(.Height(FIT)) } else { .None } }
     let .Some(n) = size(value) else { return .None }
+    if name == "padding-top" { return .Some(.OnePadding { side: .Top, size: n }) }
+    if name == "padding-right" { return .Some(.OnePadding { side: .Right, size: n }) }
+    if name == "padding-bottom" { return .Some(.OnePadding { side: .Bottom, size: n }) }
+    if name == "padding-left" { return .Some(.OnePadding { side: .Left, size: n }) }
     if name == "gap" { .Some(.Gap(n)) } else if name == "flex-grow" { .Some(.FlexGrow(n)) }
     else if name == "width" { .Some(.Width(n)) } else if name == "height" { .Some(.Height(n)) }
     else if name == "min-width" { .Some(.MinWidth(n)) } else if name == "max-width" { .Some(.MaxWidth(n)) }
     else if name == "min-height" { .Some(.MinHeight(n)) } else if name == "max-height" { .Some(.MaxHeight(n)) }
-    else if name == "border-width" { .Some(.BorderWidth(n)) } else if name == "border-radius" { .Some(.BorderRadius(n)) }
+    else if name == "border-width" { .Some(.BorderWidth(n)) }
+    else if name == "border-top-left-radius" { .Some(.OneRadius { corner: .TopLeft, size: n }) } else if name == "border-top-right-radius" { .Some(.OneRadius { corner: .TopRight, size: n }) }
+    else if name == "border-bottom-right-radius" { .Some(.OneRadius { corner: .BottomRight, size: n }) } else if name == "border-bottom-left-radius" { .Some(.OneRadius { corner: .BottomLeft, size: n }) }
     else if name == "font-size" { .Some(.FontSize(n)) } else if name == "font-weight" { .Some(.FontWeight(n)) }
     else if name == "opacity" { .Some(.Opacity(n)) } else { .None }
 }
-/// One to four sizes: all sides; top and bottom, then left and right; top, sides, bottom; or top, right, bottom, left.
-fn padding(value: str) -> Option<Decl> {
+/// One to four sizes, clockwise from the top, or from the top left corner. A missing one is that of the other side.
+fn four(value: str) -> Option<Vec<f32>> {
     let n: Vec<f32> = []
     for word in std.text.split_views(value, " ") {
         if word.len() == 0 { continue }
@@ -74,7 +90,7 @@ fn padding(value: str) -> Option<Decl> {
     let top = n[0]
     let right = if n.len() > 1 { n[1] } else { top }
     let bottom = if n.len() > 2 { n[2] } else { top }
-    .Some(.Padding(Sides { top, right, bottom, left: if n.len() > 3 { n[3] } else { right } }))
+    .Some([top, right, bottom, if n.len() > 3 { n[3] } else { right }])
 }
 
 /// `none`, or `0 8px 24px #00000066`: always straight down, then how far, how soft and the color.

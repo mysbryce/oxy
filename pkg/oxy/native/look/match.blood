@@ -20,6 +20,7 @@ fn attribute(n: Node, name: str) -> str {
         "variant" => n.props.variant.clone()
         "size" => n.props.size.clone()
         "side" => n.props.side.clone()
+        "orientation" => n.props.orientation.clone()
         _ => ""
     }
 }
@@ -27,12 +28,29 @@ fn attribute(n: Node, name: str) -> str {
 fn fits<Msg>(e: Element<Msg>, rule: oxy.style.Rule, parts: u64, path: Vec<u64>, depth: u64) -> bool {
     let part = rule.parts[parts - 1]
     if !part_fits(e.nodes[path[depth - 1]], part) { return false }
+    if part.first && !is_end(e, path, depth, true) || part.last && !is_end(e, path, depth, false) { return false }
     if parts == 1 { return true }
-    let up = depth - 1
+    let up = above(e, path, depth)
     while up > 0 {
         if fits(e, rule, parts - 1, path, up) { return true }
         if part.child { return false }
-        up = up - 1
+        up = above(e, path, up)
     }
     false
+}
+
+/// The depth of the element around the one at `depth`. A style file does not see the popover around a control. The panel of the
+/// popover stays in it, because it is in front of the window, so a rule for what is directly in a group is not for the panel.
+fn above<Msg>(e: Element<Msg>, path: Vec<u64>, depth: u64) -> u64 {
+    let up = depth - 1
+    while up > 0 && e.nodes[path[up - 1]].tag == .Popover && path[up] == path[up - 1] + 1 { up = up - 1 }
+    up
+}
+
+/// Whether the element is the first or the last one in its parent. The control of a popover stands for the popover.
+fn is_end<Msg>(e: Element<Msg>, path: Vec<u64>, depth: u64, first: bool) -> bool {
+    let up = above(e, path, depth)
+    if up == 0 { return true }
+    let (ix, parent) = (path[up], path[up - 1])
+    if first { ix == parent + 1 } else { ix + e.nodes[ix].size == parent + e.nodes[parent].size }
 }

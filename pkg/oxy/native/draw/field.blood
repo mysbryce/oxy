@@ -8,7 +8,9 @@ fn text_field<Msg: std.Clone>(e: Element<Msg>, ix: u64, key: str, spot: Spot, l:
     let name = if p.ariaLabel.len() > 0 { p.ariaLabel } else if label.len() > 0 { label } else { p.placeholder }
     // pkg/ui shows an empty field's name as its placeholder, so an empty field gets the placeholder as its name.
     let shown = if p.value.len() == 0 && p.placeholder.len() > 0 { p.placeholder } else { name }
-    let sends: Option<u64> = if p.disabled { .None } else { e.nodes[ix].change }
+    let number = p.type == "number"
+    // The field of a `number_input` sends what the `onChange` around it makes.
+    let sends: Option<u64> = if p.disabled { .None } else if e.nodes[ix].change is .None && number && spot.group is .Some(g) { e.nodes[g].change } else { e.nodes[ix].change }
     let .Some(c) = sends else {
         v.text_box(key, p.value, box.w, box.h, box.style)
         return
@@ -16,7 +18,56 @@ fn text_field<Msg: std.Clone>(e: Element<Msg>, ix: u64, key: str, spot: Spot, l:
     let change = e.changes[c]
     let ink = color(l.color.normal)
     let faint = v.style(ui.Style { color: if ink is .Some(c) { .Some(c.with_alpha(0.5)) } else { .None }, caret_ink: ink, ..paint(l) })
-    v.field(key, shown, p.value, .{ w: box.w, h: box.h, style: if p.value.len() == 0 { faint } else { box.style }, font: .Some(font(l)) }) { move s => Event.App(change(move s)) }
+    v.field(key, shown, p.value, .{ w: box.w, h: box.h, style: if p.value.len() == 0 { faint } else { box.style }, font: .Some(font(l)) }) { move s => Event.App(change(if number && !is_number(s) { p.value.clone() } else { move s })) }
+    if number {
+        let r = range(p)
+        v.on_key(.Up, ui.Mods {}, Event.App(change(r.text(r.value + r.step))))
+        v.on_key(.Down, ui.Mods {}, Event.App(change(r.text(r.value - r.step))))
+    }
     if shown != name { v.describe(0, name) }
     notes.control(spot, v.scope_id().child(key), name, .Field)
+}
+
+/// Whether this can be a number, or become one: `-` and `2.` are on the way to `-1` and `2.5`.
+fn is_number(s: str) -> bool {
+    let dots: u64 = 0
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == '.' { dots = dots + 1 }
+        if !(b >= '0' && b <= '9' || b == '.' && dots == 1 || b == '-' && i == 0) { return false }
+    }
+    true
+}
+
+/// An `input_otp`: a field that nobody sees, and over it the boxes with what is in it.
+fn code_field<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, mut path: Vec<u64>, key: str, spot: Spot, l: Look, box: ui.Box, mut notes: Notes, mut fronts: Vec<Front>, mut v: ui.View<Event<Msg>>) {
+    let n = e.nodes[path[path.len() - 1]]
+    let name = if n.props.ariaLabel.len() > 0 { n.props.ariaLabel.clone() } else { spot.name.clone() }
+    let most = n.props.max.to_u64()
+    v.stack(key, ui.Box { w: box.w, h: box.h }) { mut v =>
+        if n.change is .Some(c) && !n.props.disabled {
+            let clear: Option<ui.Color> = .Some(ui.Color.clear())
+            let unseen = v.style(ui.Style { bg: clear, color: clear, caret_ink: clear, radii: paint(l).radii })
+            let change = e.changes[c]
+            v.field("control", name, n.props.value, .{ w: .Fill, h: .Fill, style: unseen, font: .Some(font(l)) }) { move s => Event.App(change(short(s, most))) }
+            notes.control(spot, v.scope_id().child("control"), name, .Field)
+        }
+        v.row("face", box) { mut v =>
+            v.decorative()
+            show_kids(e, sheet, m, mut path, l, Spot { in_row: true, place: 0, ..spot.clone() }, mut notes, mut fronts, mut v)
+        }
+    }
+}
+
+/// The first letters of a text, without what is between them, because people paste codes such as `123 456` or `123-456`.
+fn short(s: str, most: u64) -> str {
+    let out = ""
+    let n: u64 = 0
+    for c in s.chars() {
+        if n == most { break }
+        if c == ' ' || c == '-' { continue }
+        std.text.push_scalar(mut out, c)
+        n = n + 1
+    }
+    move out
 }

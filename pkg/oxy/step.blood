@@ -6,6 +6,8 @@ namespace oxy
 pub enum Step {
     /// Clicks the control with this name.
     Click(str)
+    /// Clicks it with the right mouse button, which opens its context menu.
+    RightClick(str)
     /// Replaces the text in the field with this name: `.Type("Name", "Ann")`.
     Type(str, str)
     /// Waits until the window shows these words.

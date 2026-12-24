@@ -1,0 +1,61 @@
+namespace oxy.native
+
+/// Buttons that belong together, as one piece. A `span`, an `input`, a `select` and a `menu` can be in it too.
+/// With a `value`, the button that has it is the chosen one. `orientation: "vertical"` puts them below each other. Its lines are those of the first button's `variant`.
+pub fn Build.button_group<Msg>(o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> {
+    if props.orientation.len() == 0 { props.orientation = "horizontal" }
+    for kid in children {
+        let n = kid.nodes[kid.control()]
+        if props.variant.len() == 0 && n.tag == .Button { props.variant = n.props.variant.clone() }
+        // A text field takes the space that is there, so a group with one cannot be as narrow as its words.
+        if props.width == UNSET && n.tag == .Input { props.width = oxy.style.FULL }
+    }
+    o.group("oxy-button-group", move props, move children)
+}
+
+/// An `input` or a `select` in one border with what belongs to it, before or after it: a symbol, a `span`, a `kbd`, a button,
+/// a menu, or an `addon`. `variant: "danger"` marks a wrong value, and `disabled` is for everything in it.
+pub fn Build.input_group<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> {
+    let class = "oxy-input-group"
+    let parts: Vec<Element<Msg>> = []
+    let last = children.len()
+    for kid in move children {
+        let n = kid.nodes[kid.control()]
+        let kind = if has_class(n.props.className, "oxy-addon") { "addon" } else if n.tag == .Button { "button" } else { "" }
+        if kind.len() > 0 && parts.len() == 0 { class = "$class oxy-starts-$kind" }
+        if kind.len() > 0 && parts.len() + 1 == last { class = "$class oxy-ends-$kind" }
+        parts.push(move kid)
+    }
+    element(.Div, "", styled(move props, class), move parts)
+}
+/// A part of an `input_group` with its own background, at one of its ends: `o.addon(.{}, [o.span("https://")])`.
+pub fn Build.addon<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Div, "", styled(move props, "oxy-addon"), move children) }
+
+/// A line with a word in it, such as "or".
+pub fn Build.separator<Msg>(o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> {
+    element(.Div, "", styled(move props, "oxy-separator"), [o.hr(.{ orientation: "horizontal" }), o.span(text), o.hr(.{ orientation: "horizontal" })])
+}
+
+/// A field for a number, with a button on each side that moves it by `step`, from `min` to `max`. The up and down keys do the same.
+/// Its buttons are made from `value`, `min` and `max`, so give these in the props. `onChange` gets the new number as text. What somebody types can be outside of `min` and `max`, so the app checks it.
+pub fn Build.number_input<Msg>(o: Build<Msg>, move props: Props = Props {}) -> Element<Msg> {
+    let field = Props { type: "number", value: props.value.clone(), placeholder: props.placeholder.clone(), ariaLabel: props.ariaLabel.clone(), min: props.min, max: props.max, step: props.step }
+    let r = range(field)
+    let (less, more) = (r.text(r.value - r.step), r.text(r.value + r.step))
+    o.input_group(styled(move props, "oxy-number"), [
+        o.button("", .{ value: move less, variant: "ghost", size: "icon", ariaLabel: "-", disabled: r.value <= r.min }).child(o.i("minus"))
+        o.input(move field)
+        o.button("", .{ value: move more, variant: "ghost", size: "icon", ariaLabel: "+", disabled: r.value >= r.max }).child(o.i("plus"))
+    ])
+}
+
+/// A field for a short code, with a box for each letter or digit: `o.input_otp(6, .{ value: s.code }).onChange(Msg.Code)`.
+pub fn Build.input_otp<Msg>(o: Build<Msg>, length: u64, move props: Props = Props {}) -> Element<Msg> {
+    let boxes: Vec<Element<Msg>> = []
+    for c in props.value.chars() { if boxes.len() < length { boxes.push(o.span(std.text.from_scalar(c))) } }
+    let next = boxes.len()
+    for i in next..length { boxes.push(o.span("", .{ checked: i == next })) }
+    props.type = "otp"
+    props.max = length.to_f32()
+    element(.Input, "", styled(move props, "oxy-otp"), move boxes)
+}

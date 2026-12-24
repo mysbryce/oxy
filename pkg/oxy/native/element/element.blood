@@ -1,9 +1,9 @@
 namespace oxy.native
 
-@derive(Copy, Eq) pub enum Tag { Body, Div, H1, H2, H3, P, Span, Label, Button, Input, Ul, Li, Canvas, Img, Hr, Kbd, Code, A, I, Details, Summary, Dialog, Select, Option, Progress, Table, Tr, Th, Td, Popover }
+@derive(Copy, Eq) pub enum Tag { Body, Div, Header, Footer, H1, H2, H3, P, Span, Label, Button, Input, Ul, Li, Canvas, Img, Hr, Kbd, Code, A, I, Details, Summary, Dialog, Select, Option, Progress, Table, Tr, Th, Td, Popover }
 fn Tag.name(t: Tag) -> str {
     match t {
-        .Body => "body", .Div => "div", .H1 => "h1", .H2 => "h2", .H3 => "h3", .P => "p", .Span => "span"
+        .Body => "body", .Div => "div", .Header => "header", .Footer => "footer", .H1 => "h1", .H2 => "h2", .H3 => "h3", .P => "p", .Span => "span"
         .Label => "label", .Button => "button", .Input => "input", .Ul => "ul", .Li => "li", .Canvas => "canvas", .Img => "img"
         .Hr => "hr", .Kbd => "kbd", .Code => "code", .A => "a", .I => "i", .Details => "details", .Summary => "summary", .Dialog => "dialog"
         .Select => "select", .Option => "option", .Progress => "progress", .Table => "table", .Tr => "tr", .Th => "th", .Td => "td", .Popover => ""
@@ -24,12 +24,14 @@ fn element<Msg>(tag: Tag, text: str, move props: Props, move children: Vec<Eleme
     move e
 }
 
+/// `disabled` is for everything in an element, as for a `fieldset` on the web.
 pub fn Element.child<Msg>(move e: Element<Msg>, move kid: Element<Msg>) -> Element<Msg> {
     let Element { nodes, msgs, changes } = move kid
     let (msg_base, change_base) = (e.msgs.len(), e.changes.len())
     e.nodes[0].size = e.nodes[0].size + nodes.len()
     for n in move nodes {
         let Node { tag, props, text, msg, change, size, draw } = move n
+        if e.nodes[0].props.disabled { props.disabled = true }
         e.nodes.push(Node { tag, props: move props, text: move text, msg: moved(msg, msg_base), change: moved(change, change_base), size, draw: move draw })
     }
     for m in move msgs { e.msgs.push(move m) }
@@ -39,7 +41,8 @@ pub fn Element.child<Msg>(move e: Element<Msg>, move kid: Element<Msg>) -> Eleme
 fn moved(ix: Option<u64>, by: u64) -> Option<u64> { if ix is .Some(n) { .Some(n + by) } else { .None } }
 
 pub fn Element.onClick<Msg>(move e: Element<Msg>, move msg: Msg) -> Element<Msg> {
-    e.nodes[0].msg = .Some(e.msgs.len())
+    let i = e.control()
+    e.nodes[i].msg = .Some(e.msgs.len())
     e.msgs.push(move msg)
     move e
 }
@@ -48,7 +51,8 @@ pub fn Element.onClose<Msg>(move e: Element<Msg>, move msg: Msg) -> Element<Msg>
 /// Makes the message from the new value of a field, select or slider: `.onChange(Msg.Name)` for a message `Name(str)`.
 /// On anything else, it gets the `value` of the button, radio button or option in it that somebody clicks.
 pub fn Element.onChange<Msg>(move e: Element<Msg>, f: fn(move str) -> Msg) -> Element<Msg> {
-    e.nodes[0].change = .Some(e.changes.len())
+    let i = if e.nodes[0].tag == .Label { e.control() } else { 0 }
+    e.nodes[i].change = .Some(e.changes.len())
     e.changes.push(f.clone())
     move e
 }

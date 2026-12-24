@@ -13,3 +13,41 @@ test "a screen reader hears each control's name, kind and state" {
     assert w.a11y.speak(card.child("5").child("1")) == "Ann, text field, Name"
     assert w.a11y.speak(card.child("6").child("1")) == "Name, text field, Bob"
 }
+
+test "steps are exact, and a number that somebody still types counts" {
+    let tenth = range(.{ min: 0.0, max: 2.0, step: 0.1, value: "0.9" })
+    assert tenth.text(tenth.value + tenth.step) == "1" && tenth.text(1.0 + tenth.step) == "1.1" && tenth.text(tenth.value - tenth.step) == "0.8"
+    let fine = range(.{ type: "number", step: 0.05, value: "-0.1" })
+    assert fine.text(fine.value + fine.step) == "-0.05" && fine.text(fine.value + 2.0 * fine.step) == "0"
+    let typed: Vec<(str, f64)> = [("8.", 8.0), (".5", 0.5), ("05", 5.0), ("-.5", -0.5), ("-2", -2.0), ("0", 0.0), ("1e3", 1000.0)]
+    for (s, n) in typed { assert number(s) == .Some(n) }
+    for s in ["", "-", ".", "a"] { assert number(s) is .None }
+}
+
+test "the line between two parts stops where a part cannot be smaller" {
+    let o: Build<Msg> = Build {}
+    let e = o.resizable(o.div(.{ minWidth: 120.0, maxWidth: 300.0 }, [o.p("One")]), o.div(.{ minWidth: 80.0 }, []))
+    assert e.nodes[3].size == 1
+    assert limits(e, SHEET, [0, 3], Look {}, true) == Limits { least: 120.0, most: 300.0, other: 80.0 }
+    assert limits(e, SHEET, [0, 3], Look {}, false) == Limits { least: 0.0, most: std.f32.INFINITY, other: 0.0 }
+}
+
+test "the arrow keys go past a menu that is off" {
+    let o: Build<Msg> = Build {}
+    let e = o.menubar([o.menu(o.button("File"), []), o.menu(o.button("Edit"), []).disabled(true), o.menu(o.button("View"), [])])
+    let .Some(b) = beside(e, [0, 1, 3], ui.key("bar")) else { assert false; return }
+    assert b.all.len() == 2 && b.after == b.before && b.after == b.all[1]
+}
+
+test "a drawer is at the side that it is for" {
+    let o: Build<Msg> = Build {}
+    for side in ["left", "right", "top", "bottom"] {
+        let notes = Notes { testing: true }
+        let shell = ui.FakeShell {}
+        let w = ui.Scene.open<Event<Msg>>(64, 400.0, 600.0)
+        let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v => show(o.drawer(.{ open: true, side: side.clone() }, [o.p("Text")]), SHEET, 0, Memory {}, mut notes, mut v) })
+        let .Some(r) = w.rect_of(notes.wants[0].id) else { assert false; return }
+        assert (r.x == 0.0) == (side != "right") && (r.x + r.w == 400.0) == (side != "left")
+        assert (r.y == 0.0) == (side != "bottom") && (r.y + r.h == 600.0) == (side != "top")
+    }
+}

@@ -1,0 +1,37 @@
+namespace oxy.native
+
+/// A column of a `data_table`. A click on the title of one with a `key` asks for the rows in its order.
+pub struct Column { title: str, key: str = "", width: f32 = UNSET, textAlign: str = "" }
+
+/// A `table` with titles that sort it. The columns say how wide the cells of each `tr` are, and where their text is.
+/// `value` is the `key` that the rows are sorted by, with a `-` in front when the largest comes first. `onChange` gets the next one,
+/// and the app sorts its rows. A `tr` with `checked` is marked as chosen.
+pub fn Build.data_table<Msg>(o: Build<Msg>, columns: Vec<Column>, move rows: Vec<Element<Msg>>, move props: Props = Props {}) -> Element<Msg> {
+    let order = props.value.clone()
+    let titles: Vec<Element<Msg>> = []
+    for c in columns {
+        let title: Element<Msg> = o.th(if c.key.len() > 0 { "" } else { c.title.clone() })
+        if c.key.len() > 0 {
+            let up = order == c.key
+            let icon = if up { "chevron.up" } else if order == "-${c.key}" { "chevron.down" } else { "" }
+            let sort: Element<Msg> = o.button(c.title, .{ className: "oxy-sort", value: if up { "-${c.key}" } else { c.key.clone() }, checked: icon.len() > 0 })
+            title = title.child(if icon.len() > 0 { sort.child(o.i(icon)) } else { move sort })
+        }
+        titles.push(move title)
+    }
+    let parts: Vec<Element<Msg>> = [o.tr(.{ key: "titles" }, move titles)]
+    for row in move rows { parts.push(move row) }
+    let table: Element<Msg> = element(.Table, "", styled(move props, "oxy-data-table"), move parts)
+    let column: u64 = 0
+    for i in 1..table.nodes.len() {
+        let tag = table.nodes[i].tag
+        if tag == .Tr { column = 0 }
+        if tag != .Th && tag != .Td { continue }
+        if column < columns.len() {
+            if table.nodes[i].props.width == UNSET { table.nodes[i].props.width = columns[column].width }
+            if table.nodes[i].props.textAlign.len() == 0 { table.nodes[i].props.textAlign = columns[column].textAlign.clone() }
+        }
+        column = column + 1
+    }
+    move table
+}

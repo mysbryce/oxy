@@ -1,0 +1,42 @@
+namespace oxy.native
+
+/// A `dialog`, a `drawer` or the `toasts`, which are dialogs in a corner.
+fn show_dialog<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, f: Front, number: u64, window: u64, mut notes: Notes, mut fronts: Vec<Front>, mut v: ui.View<Event<Msg>>) {
+    let ix = f.path[f.path.len() - 1]
+    let p = e.nodes[ix].props
+    let path = f.path.clone()
+    if p.role == "status" {
+        v.stack("front$number", ui.Box { style: v.style(ui.Style { overlay: true, blocks_input: false }), w: .Fill, h: .Fill }) { mut v =>
+            v.col("place", ui.Box { w: .Fill, h: .Fill, align: .End, justify: .End, pad: ui.Insets.all(16.0) }) { mut v => show_at(e, sheet, m, mut path, f.parent, Spot { window, shows: true }, mut notes, mut fronts, mut v) }
+        }
+        return
+    }
+    let scope = v.scope_id().child("front$number").child("room").child("place")
+    let spot = Spot { window, shows: true, front: .Some(notes.fronts.len()), scope: .Some(scope) }
+    notes.fronts.push(Shown { window, id: f.anchor, first: .None })
+    let panel = scope.child(key_of(p, 0))
+    notes.wants.push(Want { window, id: panel })
+    let size = v.vp()
+    let mine = m.place(panel)
+    let style = v.style(ui.Style { overlay: true, blocks_input: true, fade_exit: true })
+    v.stack("front$number", ui.Box { style, w: .Fill, h: .Fill }) { mut v =>
+        // From 0 to 1 while the dialog comes. Its size is not known before the first drawing, and a test does not wait for it.
+        let come = if notes.testing { 1.0 } else { v.spring("come", if mine is .Some(_) { 1.0 } else { 0.0 }, ui.motion.SETTLE) }
+        v.rect("shade", ui.Box { style: v.style(ui.Style { bg: .Some(ui.Color.srgb(0, 0, 0, 0.6 * come)) }), w: .Fill, h: .Fill })
+        back(if e.nodes[ix].msg is .Some(c) { .Some(Event.App(e.msgs[c].clone())) } else { .None }, p.role != "alertdialog", mut v)
+        let (w, h): (f32, f32) = if mine is .Some(r) { (r.w, r.h) } else { (0.0, 0.0) }
+        let out = v.style(ui.Style { opacity: if mine is .None && !notes.testing { 0.0 } else if p.side.len() > 0 { 1.0 } else { come } })
+        let moving = come < 1.0
+        // From the left and the top, a part of the panel hangs out of a place that is too small for it.
+        let box = match p.side {
+            "left" => ui.Box { w: if moving { ui.Sizing.fixed(w * come) } else { .Fill }, align: if moving { .End } else { .Start }, h: .Fill }
+            "top" => ui.Box { h: if moving { ui.Sizing.fixed(h) } else { .Fill } }
+            "right" => ui.Box { h: .Fill, align: if moving { .Start } else { .End }, pad: ui.Insets { left: if moving { size.w - w * come } else { 0.0 } } }
+            "bottom" => ui.Box { h: .Fill, justify: if moving { .Start } else { .End }, pad: ui.Insets { top: if moving { size.h - h * come } else { 0.0 } } }
+            _ => ui.Box { h: .Fill, align: .Center, justify: .Center, pad: ui.Insets.all(20.0) }
+        }
+        v.row("room", ui.Box { style: out, h: if moving && p.side == "top" { ui.Sizing.fixed(h * come) } else { .Fill }, align: .End }) { mut v =>
+            v.col("place", box) { mut v => show_at(e, sheet, m, mut path, f.parent, spot, mut notes, mut fronts, mut v) }
+        }
+    }
+}

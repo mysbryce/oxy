@@ -1,0 +1,36 @@
+namespace oxy.native
+
+/// Every menu of a `menubar`, and the ones before and after the open one.
+struct Beside { all: Vec<ui.Id>, before: ui.Id, after: ui.Id }
+
+/// The menus next to the one at the end of `path`, when they are in a `menubar`, whose id is `scope`. After the last one comes the first.
+fn beside<Msg>(e: Element<Msg>, path: Vec<u64>, scope: ui.Id) -> Option<Beside> {
+    let (bar, mine) = (path[path.len() - 3], path[path.len() - 2])
+    if e.nodes[bar].props.role != BAR { return .None }
+    let all: Vec<ui.Id> = []
+    let (at, place, found): (u64, u64, u64) = (bar + 1, 0, 0)
+    while at < bar + e.nodes[bar].size {
+        if at == mine { found = all.len() }
+        if e.nodes[at].tag == .Popover && (at == mine || !e.nodes[at + 1].props.disabled) {
+            let id = scope.child(key_of(e.nodes[at + 1].props, place))
+            all.push(if has_face(e, at + 1) { id.child("control") } else { id })
+        }
+        at = at + e.nodes[at].size
+        place = place + 1
+    }
+    let last = all.len() - 1
+    let (before, after) = (all[if found == 0 { last } else { found - 1 }], all[if found == last { 0 } else { found + 1 }])
+    .Some(Beside { all: move all, before, after })
+}
+
+/// Goes to another menu of a `menubar` when the mouse comes to its button, which is behind what `back` has just drawn.
+fn slide_over<Msg: std.Clone>(b: Beside, m: Memory, window: u64, mut notes: Notes, mut v: ui.View<Event<Msg>>) {
+    for id in b.all { notes.wants.push(Want { window, id }) }
+    v.on_input { move ev =>
+        let (x, y) = (ev.rect.x + ev.x, ev.rect.y + ev.y)
+        if ev.kind is .Move || ev.kind is .Down { .. } {
+            for id in b.all { if !m.open.contains(id) && m.place(id) is .Some(r) && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h { return .Send(Event.Swap(id)) } }
+        }
+        .Pass
+    }
+}

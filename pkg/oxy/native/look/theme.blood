@@ -1,13 +1,17 @@
 namespace oxy.native
 
 /// Oxy's own look, written like an app's style file. The colors are the ones in AGENTS.md.
-const THEME: oxy.style.Sheet = oxy.style.sheet(r##"
+const THEME: oxy.style.Sheet = oxy.style.sheet("$ELEMENTS$COMPONENTS")
+
+const ELEMENTS: str = r##"
 body { background: #0F1114; color: #E6E8EC; padding: 20px; gap: 12px; overflow: auto }
 div, ul { gap: 12px }
 h1 { font-size: 24px; font-weight: bold }
 h2 { font-size: 18px; font-weight: bold }
 h3 { font-size: 15px; font-weight: bold }
 p { color: #8F96A3 }
+header { gap: 4px }
+footer { flex-direction: row; align-items: center; justify-content: end; gap: 8px }
 
 button { padding: 8px 14px; border-radius: 6px; background: #12329A; align-items: center; justify-content: center; gap: 8px; text-align: center }
 button:hover { background: #1740C4 }
@@ -55,6 +59,9 @@ table { gap: 1px; background: #23272E; border-width: 1px; border-color: #23272E 
 tr { flex-direction: row; align-items: center; background: #0F1114 }
 th, td { padding: 9px 12px }
 th { color: #8F96A3; font-size: 12px; font-weight: bold }
+tr:checked { background: #16191E }
+.oxy-sort { padding: 0; background: transparent; color: #8F96A3; font-size: 12px; gap: 4px }
+.oxy-sort:hover, .oxy-sort:checked { color: #E6E8EC }
 
 select { height: 34px; padding: 7px 10px; background: #16191E; border-width: 1px; border-color: #666E7C; border-radius: 6px }
 select:hover { background: #1B1E24 }
@@ -64,74 +71,7 @@ option:active, option:checked { background: #12329A }
 
 dialog { width: 420px; padding: 20px; gap: 12px; background: #16191E; border-width: 1px; border-color: #23272E; border-radius: 10px; box-shadow: 0 16px 48px #000000A6 }
 dialog[side=left], dialog[side=right], dialog[side=top], dialog[side=bottom] { border-radius: 0 }
-.oxy-popover, .oxy-menu { background: #16191E; border-width: 1px; border-color: #2D323B; border-radius: 8px; box-shadow: 0 8px 24px #00000080 }
-.oxy-popover { width: 280px; padding: 14px; gap: 10px }
-.oxy-menu { width: 200px; padding: 4px; gap: 1px }
-.oxy-menu button { width: 100%; padding: 7px 10px; background: transparent; border-radius: 5px; text-align: left; justify-content: space-between }
-.oxy-menu button:hover { background: #23272E }
-.oxy-menu button:active { background: #12329A }
-.oxy-tooltip { padding: 5px 9px; background: #23272E; border-radius: 5px; font-size: 12px; box-shadow: 0 4px 12px #00000080 }
-
-.oxy-title { font-weight: bold }
-.oxy-lines { gap: 3px }
-.oxy-card { padding: 18px; background: #16191E; border-width: 1px; border-color: #23272E; border-radius: 10px }
-.oxy-field { gap: 6px }
-.oxy-field > p, .oxy-error { font-size: 12px }
-.oxy-field button[variant=outline] { width: 100%; justify-content: space-between }
-.oxy-error { color: #F08A98 }
-.oxy-input-group { flex-direction: row; align-items: center; gap: 8px; height: 34px; padding: 0 10px; background: #16191E; border-width: 1px; border-color: #666E7C; border-radius: 6px }
-.oxy-input-group > input { height: 30px; padding: 6px 0; background: transparent; border-width: 0 }
-.oxy-input-group > i { color: #8F96A3 }
-.oxy-button-group { flex-direction: row; gap: 1px }
-.oxy-item { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; border-width: 1px; border-color: #23272E; border-radius: 8px }
-.oxy-item > .oxy-lines { flex-grow: 1 }
-.oxy-breadcrumb { flex-direction: row; align-items: center; gap: 6px }
-.oxy-breadcrumb > a, .oxy-breadcrumb > i { color: #8F96A3 }
-.oxy-breadcrumb > a:hover { color: #E6E8EC }
-
-.oxy-badge { padding: 2px 9px; background: #12329A; border-radius: 10px; font-size: 12px }
-.oxy-badge[variant=secondary] { background: #23272E }
-.oxy-badge[variant=outline] { background: transparent; border-width: 1px; border-color: #666E7C }
-.oxy-badge[variant=danger] { background: #8F1D2C }
-.oxy-alert { flex-direction: row; gap: 12px; padding: 14px; background: #16191E; border-width: 1px; border-color: #23272E; border-radius: 8px }
-.oxy-alert[variant=danger] { border-color: #8F1D2C; color: #F08A98 }
-.oxy-alert > .oxy-lines { flex-grow: 1 }
-.oxy-avatar { width: 34px; height: 34px; padding: 8px 0; background: #23272E; border-radius: 17px; font-size: 12px; font-weight: bold; text-align: center }
-.oxy-skeleton { height: 14px; background: #1B1E24; border-radius: 4px }
-.oxy-empty { align-items: center; gap: 8px; padding: 32px }
-.oxy-empty > i { color: #8F96A3; font-size: 26px }
-.oxy-empty > p { text-align: center }
-.oxy-toasts { width: 320px; padding: 0; gap: 8px; background: transparent; border-width: 0; box-shadow: none }
-.oxy-toast { padding: 12px 14px; background: #16191E; border-width: 1px; border-color: #2D323B; border-radius: 8px; box-shadow: 0 8px 24px #00000080 }
-
-.oxy-toggle { background: transparent; border-width: 1px; border-color: #23272E }
-.oxy-toggle:hover { background: #1B1E24 }
-.oxy-toggle:checked { background: #12329A; border-color: #4A7FF2 }
-.oxy-toggle-group { flex-direction: row; gap: 4px }
-.oxy-tabs { flex-direction: row; gap: 2px; padding: 3px; background: #16191E; border-radius: 8px }
-.oxy-tabs button { padding: 6px 14px; background: transparent; color: #8F96A3 }
-.oxy-tabs button:hover { color: #E6E8EC }
-.oxy-tabs button:checked { background: #23272E; color: #E6E8EC }
-.oxy-sidebar { width: 200px; gap: 2px }
-.oxy-sidebar button { width: 100%; background: transparent; color: #8F96A3; justify-content: start; gap: 10px }
-.oxy-sidebar button:hover { background: #16191E; color: #E6E8EC }
-.oxy-sidebar button:checked { background: #1B1E24; color: #E6E8EC }
-.oxy-accordion { gap: 0 }
-.oxy-pagination { flex-direction: row; align-items: center; gap: 4px }
-.oxy-pagination button { background: transparent }
-.oxy-pagination button:hover { background: #1B1E24 }
-.oxy-pagination button:checked { background: #23272E }
-
-.oxy-command, .oxy-calendar { gap: 8px }
-.oxy-options { gap: 1px }
-.oxy-calendar { width: 246px; gap: 4px }
-.oxy-month { flex-direction: row; align-items: center; justify-content: space-between }
-.oxy-week { flex-direction: row; gap: 2px }
-.oxy-day { width: 33px; height: 30px; padding: 5px 0; background: transparent; text-align: center; font-size: 13px }
-span.oxy-day { color: #8F96A3; font-size: 12px }
-button.oxy-day:hover { background: #23272E }
-button.oxy-day:checked { background: #12329A }
-"##)
+"##
 
 /// `sheet` for a transparent window: the theme's background goes, and the app's own style can still set one.
 fn see_through(sheet: oxy.style.Sheet) -> oxy.style.Sheet {

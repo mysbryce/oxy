@@ -13,9 +13,9 @@ test "a mistake says where it is and what is wrong" {
     assert mistake("h1 { gap: 1px;\n  gap: big }") == "gap: big } -> `big` does not work for `gap`"
     assert mistake("h1 { gap 1px }") == "gap 1px } -> `:` is missing in `gap 1px`"
     assert mistake("h1,\n  buton { gap: 1px }") == "buton { gap: 1px } -> there is no element `buton`"
-    assert mistake("button:focus { color: red }") == "button:focus { color: red } -> `:focus` is not supported. Use `:hover`, `:active`, `:checked` or `:disabled`"
+    assert mistake("button:focus { color: red }") == "button:focus { color: red } -> `:focus` is not supported. Use `:hover`, `:active`, `:checked`, `:disabled`, `:first-child` or `:last-child`"
     assert mistake("b[href] {}").ends_with("there is no element `b`")
-    for bad in ["[name=x]", "[=x]", "[type]", "[type=x", "[type role=x]"] { assert mistake("input$bad {}").contains("is not supported. Use `type`, `role`, `variant`, `size` or `side`") }
+    for bad in ["[name=x]", "[=x]", "[type]", "[type=x", "[type role=x]"] { assert mistake("input$bad {}").contains("is not supported. Use `type`, `role`, `variant`, `size`, `side` or `orientation`") }
     assert mistake("li:hover { gap: 1px }").ends_with("only colors and `opacity` can change in `:hover` and `:active`")
     assert mistake("li:hover p { color: red }").ends_with("`:hover` and `:active` work only on the last element of a selector")
 }
@@ -59,4 +59,28 @@ test "every style name can be read" {
         let value = if name.contains("color") || name == "background" { "red" } else if name == "flex-direction" { "row" } else if name == "overflow" { "auto" } else if name == "app-region" { "drag" } else if name == "align-items" || name == "justify-content" { "center" } else if name == "text-align" { "left" } else if name == "box-shadow" { "none" } else { "1px" }
         assert decl(name, value) is .Some
     }
+}
+
+test "corners are read together and one by one" {
+    let .Ok(s) = read("h1:first-child { border-radius: 6px; border-radius: 1px 2px 3px 4px; border-radius: 1px 2px; border-bottom-left-radius: 9px; overflow: hidden }") else { assert false; return }
+    assert s.rules[0].parts[0].first && !s.rules[0].parts[0].last
+    let .BorderRadius(all) = s.rules[0].decls[0] else { assert false; return }
+    let .BorderRadius(each) = s.rules[0].decls[1] else { assert false; return }
+    let .BorderRadius(pairs) = s.rules[0].decls[2] else { assert false; return }
+    let .OneRadius { corner, size } = s.rules[0].decls[3] else { assert false; return }
+    let .Overflow(over) = s.rules[0].decls[4] else { assert false; return }
+    assert all == Corners { top_left: 6.0, top_right: 6.0, bottom_right: 6.0, bottom_left: 6.0 }
+    assert each == Corners { top_left: 1.0, top_right: 2.0, bottom_right: 3.0, bottom_left: 4.0 }
+    assert pairs == Corners { top_left: 1.0, top_right: 2.0, bottom_right: 1.0, bottom_left: 2.0 }
+    assert corner == .BottomLeft && size == 9.0 && over == .Hidden
+    for bad in ["1px 2px 3px 4px 5px", "round", ""] { assert mistake("h1 { border-radius: $bad }").contains("does not work for `border-radius`") }
+}
+
+test "one side of the padding, and a size from what is in it" {
+    let .Ok(s) = read("h1 { padding-left: 3px; width: fit-content; height: fit-content }") else { assert false; return }
+    let .OnePadding { side, size } = s.rules[0].decls[0] else { assert false; return }
+    let .Width(w) = s.rules[0].decls[1] else { assert false; return }
+    let .Height(h) = s.rules[0].decls[2] else { assert false; return }
+    assert side == .Left && size == 3.0 && w == FIT && h == FIT
+    assert mistake("h1 { gap: fit-content }").ends_with("does not work for `gap`")
 }

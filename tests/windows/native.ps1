@@ -29,3 +29,32 @@ Test 'the arrow keys move in a menu, and Escape closes it' {
     Send-Keys 0x1B; $null = Wait-For 'the end of the menu' { -not (Test-Menu) }
     Close-App
 }
+
+# Sends the window a message of the mouse, as Windows does when somebody uses it there.
+function Send-Mouse($message, $button, $x, $y) { $null = [Win.Api]::PostMessage($app.MainWindowHandle, $message, [IntPtr]$button, [IntPtr]((([int]$y) -shl 16) -bor [int]$x)) }
+function Get-Middle($type, $name) {
+    $area = (Find-Control $type $name).Current.BoundingRectangle
+    $point = [int[]]@(($area.X + $area.Width / 2), ($area.Y + $area.Height / 2))
+    $null = [Win.Api]::ScreenToClient($app.MainWindowHandle, $point)
+    $point
+}
+
+Test 'the right mouse button opens a menu' {
+    Open-App $gallery
+    Push-Button Panels
+    $x, $y = Get-Middle ([Windows.Automation.ControlType]::Text) 'Click here with the right mouse button.'
+    Send-Mouse 0x204 2 $x $y; Send-Mouse 0x205 0 $x $y
+    Push-Button Copy; Wait-Text 'The last one was: Copy'
+    Close-App
+}
+
+Test 'the line between two parts moves with the mouse' {
+    Open-App $gallery
+    Push-Button Panels; Wait-Text '200 wide'
+    $x, $y = Get-Middle ([Windows.Automation.ControlType]::Button) Resize
+    Send-Mouse 0x200 0 $x $y; Send-Mouse 0x201 1 $x $y
+    foreach ($step in 1..10) { Send-Mouse 0x200 1 ($x + 10 * $step) $y; Start-Sleep -Milliseconds 30 }
+    Send-Mouse 0x202 0 ($x + 100) $y
+    $null = Wait-For 'a wider left part' { (Find-All ([Windows.Automation.ControlType]::Text) | ForEach-Object { $_.Current.Name }) -match 'left part is 2[5-9]\d wide|left part is 300 wide' }
+    Close-App
+}

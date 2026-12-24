@@ -1,0 +1,26 @@
+namespace oxy.native
+
+/// A dialog that slides in from an edge of the window: the `side`, which is `"right"` when nobody says it. `size` is `"small"` or `"large"`.
+/// `onClose` is for a click next to it and the Escape key. An `o.header` and an `o.footer` in it are its ends.
+pub fn Build.drawer<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> {
+    if props.side.len() == 0 { props.side = "right" }
+    element(.Dialog, "", styled(move props, "oxy-drawer"), move children)
+}
+
+/// A question that needs an answer: a click next to it does not close it. The children are the buttons, with the safe one first,
+/// because it gets the keyboard. The Escape key sends `onClose`.
+pub fn Build.alert_dialog<Msg>(o: Build<Msg>, title: str, text: str, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> {
+    if props.ariaLabel.len() == 0 { props.ariaLabel = title.clone() }
+    props.role = "alertdialog"
+    element(.Dialog, "", styled(move props, "oxy-alert-dialog"), [o.header(.{}, [o.h2(title), o.p(text)]), o.footer(.{}, move children)])
+}
+
+/// Two parts with a line between them that people move. The first one starts with its own `width`, and its `minWidth` and
+/// `maxWidth` hold. With `orientation: "vertical"` they are below each other, and it is the `height`. The window remembers the size
+/// until it closes. To keep it for longer, `onChange` gets it when the mouse lets go.
+pub fn Build.resizable<Msg>(_o: Build<Msg>, move first: Element<Msg>, move second: Element<Msg>, move props: Props = Props {}) -> Element<Msg> {
+    if props.orientation.len() == 0 { props.orientation = "horizontal" }
+    props.role = SPLIT
+    let line = Props { className: "oxy-handle", orientation: props.orientation.clone() }
+    element(.Div, "", styled(move props, "oxy-resizable"), [move first, element(.Hr, "", move line, []), move second])
+}

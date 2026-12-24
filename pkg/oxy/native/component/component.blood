@@ -6,12 +6,15 @@ fn styled(move p: Props, class: str) -> Props {
     move p
 }
 
-/// Checks the button, radio button or option in it that has this value.
+/// Checks the button, radio button or option in it that has this value, and the label around a radio button.
 fn Element.choose<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> {
     if value.len() == 0 { return move e }
     for i in 0..e.nodes.len() {
         let n = e.nodes[i]
-        if (n.tag == .Button || n.tag == .Option || is_toggle(n)) && value_of(n) == value { e.nodes[i].props.checked = true }
+        if (n.tag == .Button || n.tag == .Option || is_toggle(n)) && value_of(n) == value {
+            e.nodes[i].props.checked = true
+            if i > 0 && has_class(e.nodes[i - 1].props.className, "oxy-choice") { e.nodes[i - 1].props.checked = true }
+        }
     }
     move e
 }
