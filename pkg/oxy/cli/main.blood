@@ -1,5 +1,8 @@
 namespace oxy.cli
 
+/// A new app gets the packages of this version, from the Git tag with its name. `new_tests.blood` compares it with every `package.blood`.
+const VERSION: str = "0.7.9"
+
 const USAGE: str = r#"usage:
   oxy new NAME            make a native app in the folder NAME
   oxy new NAME --webview  make an app that shows a web page
@@ -8,7 +11,8 @@ const USAGE: str = r#"usage:
   oxy build               build the app for release, and make its installers, in the folder `release`
   oxy build KIND          make only one kind: `setup`, `msi` or `portable` on Windows, `deb` or `portable` on Linux
   oxy installer           put the window of `setup` into the app, to change it
-  oxy key                 make the key that signs new versions, so that installed apps can update"#
+  oxy key                 make the key that signs new versions, so that installed apps can update
+  oxy --version           say which version this is"#
 
 /// Ends the command. `why` is for the person who ran it, and is empty when they have already seen the reason.
 pub struct Stop { why: str, code: u8 = 1 }
@@ -28,6 +32,7 @@ fn start(args: Vec<str>) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys
     else if verb == "build" { build(args[1..])? }
     else if verb == "installer" && args.len() == 1 { new_installer()? }
     else if verb == "key" && args.len() == 1 { show_key()? }
+    else if verb == "--version" && args.len() == 1 { std.sys.Stdio.write_out("oxy $VERSION\n") catch { std.sys.IoError { .. } => fail Stop { why: "" } } }
     else { fail Stop { why: USAGE, code: 2 } }
 }
 

@@ -20,10 +20,9 @@ fn installer_app(app: Project, manifest: str) -> Vec<Template> fails { Stop } {
 
 /// The same packages as in a new app, from where this app gets Oxy, and `oxy.installer` in place of `oxy.desktop`.
 fn installer_manifest(manifest: str, webview: bool) -> str fails { Stop } {
-    let mine = source_of(if webview { WEBVIEW_MANIFEST } else { NATIVE_MANIFEST }) ?? ""
     let .Some(theirs) = source_of(manifest) else { fail Stop { why: "package.blood has no `Dep { name: \"oxy\", source: .Git { .. path: \"pkg/oxy\" } }`, so `oxy` does not know where the installer gets it" } }
-    let text = if webview { WEBVIEW_MANIFEST } else { NATIVE_MANIFEST }
-    text.replace(mine, theirs).replace("\"oxy.desktop\"", "\"oxy.installer\"").replace("pkg/oxy/desktop", "pkg/oxy/installer")
+    let text = (if webview { WEBVIEW_MANIFEST } else { NATIVE_MANIFEST }).replace("{{version}}", VERSION)
+    text.replace(source_of(text) ?? "", theirs).replace("\"oxy.desktop\"", "\"oxy.installer\"").replace("pkg/oxy/desktop", "pkg/oxy/installer")
 }
 
 /// Where a manifest gets the package `oxy`: from the brace after `.Git` to the name of the folder.

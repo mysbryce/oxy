@@ -7,3 +7,16 @@ test "an app's name works as a folder, a package and a namespace" {
 }
 
 test "the style file of a new app has no mistake" { assert explain("app.style", NATIVE_STYLE) is .None }
+
+test "every package has the version that new apps get" {
+    provide { std.sys.SystemFs } {
+        let wrong = ""
+        for name in ["", "cli/", "desktop/", "files/", "installer/", "native/", "style/", "update/", "webview/"] {
+            let text = std.text.from_utf8_lossy(std.sys.Fs.read("pkg/oxy/${name}package.blood")?)
+            if !text.contains("version: \"$VERSION\"") { wrong.push("pkg/oxy/${name}package.blood\n") }
+        }
+        let react = std.text.from_utf8_lossy(std.sys.Fs.read("examples/react/src-oxy/package.blood")?)
+        if !react.contains("tag: \"v$VERSION\"") || react.contains("branch:") { wrong.push("examples/react/src-oxy/package.blood\n") }
+        std.test.assert_eq("files with another version", wrong, "")
+    }
+}

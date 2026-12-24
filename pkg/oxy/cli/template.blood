@@ -1,7 +1,9 @@
 namespace oxy.cli
 
-/// One file of a new app. `{{name}}` and `{{namespace}}` are filled in.
+/// One file of a new app. `{{name}}`, `{{namespace}}` and `{{version}}` are filled in.
 struct Template { path: str, text: str }
+
+fn filled(text: str, name: str) -> str { text.replace("{{name}}", name).replace("{{version}}", VERSION).replace("{{namespace}}", name.replace("-", "_")) }
 
 const IGNORE: str = ".blood/\nrelease/\nlinked.blood\n"
 

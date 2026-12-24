@@ -7,8 +7,7 @@ namespace oxy.cli
 /// Whether `folder` has every file of a new app, and each one is whole.
 fn is_whole(folder: str) -> bool needs { std.sys.Fs } {
     for t in native_app() {
-        let want = t.text.replace("{{name}}", folder).replace("{{namespace}}", folder.replace("-", "_"))
-        if (read_file("$folder/${t.path}") ?? "") != want { return false }
+        if (read_file("$folder/${t.path}") ?? "") != filled(t.text, folder) { return false }
     }
     (read_bytes("$folder/icon.png") ?? []) == first_icon()
 }

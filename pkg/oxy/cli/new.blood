@@ -16,7 +16,7 @@ fn new(folder: str, webview: bool) needs { std.sys.Fs, std.sys.Stdio } fails { S
 
 fn write_template(folder: str, t: Template, name: str) needs { std.sys.Fs } fails { Stop } {
     create_folder("$folder/${parent(t.path)}")?
-    write_file("$folder/${t.path}", t.text.replace("{{name}}", name).replace("{{namespace}}", name.replace("-", "_")))?
+    write_file("$folder/${t.path}", filled(t.text, name))?
 }
 
 /// The name is also a folder, a Blood package and, with `_` for `-`, a namespace.
