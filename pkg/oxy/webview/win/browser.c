@@ -65,10 +65,7 @@ static HRESULT open_page(Window *w) {
 static HRESULT STDMETHODCALLTYPE controller_ready(ICoreWebView2CreateCoreWebView2ControllerCompletedHandler *self, HRESULT hr, ICoreWebView2Controller *controller) {
     Window *w = OWNER(self, on_controller);
     if (!w->window) return controller ? ICoreWebView2Controller_Close(controller) : S_OK; // the person was faster
-    if (w == app.first) {
-        if (is_taken(hr) && app.tries++ < MOST_TRIES) return SetTimer(w->window, OXY_TRY_AGAIN, 250, NULL), S_OK;
-        oxy_webview_restore_switches();
-    }
+    if (w == app.first && is_taken(hr) && app.tries++ < MOST_TRIES) return SetTimer(w->window, OXY_TRY_AGAIN, 250, NULL), S_OK;
     if (FAILED(hr)) return oxy_webview_give_up(w, hr);
     ICoreWebView2Controller_AddRef(controller);
     w->controller = controller;
@@ -174,5 +171,5 @@ HRESULT oxy_webview_start_browser(const wchar_t *id, bool testing) {
 
 // WebView2 remembers a refusal, so every try needs a new environment.
 HRESULT oxy_webview_try_browser(void) {
-    return app.data ? CreateCoreWebView2EnvironmentWithOptions(NULL, app.data, NULL, &on_environment) : E_OUTOFMEMORY;
+    return app.data ? CreateCoreWebView2EnvironmentWithOptions(NULL, app.data, &oxy_webview_options, &on_environment) : E_OUTOFMEMORY;
 }

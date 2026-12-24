@@ -85,7 +85,6 @@ int32_t oxy_webview_close(void) {
         PeekMessageW(&quit, NULL, WM_QUIT, WM_QUIT, PM_REMOVE); // or the app's next window would close at once
     }
     oxy_webview_drop_calls();
-    oxy_webview_restore_switches();
     oxy_webview_end_test();
     if (app.site) IUri_Release(app.site);
     for (Window *w = app.first; w; w = w->next) free(w->id), free(w->script), w->id = w->script = NULL;

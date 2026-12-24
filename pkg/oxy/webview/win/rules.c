@@ -100,33 +100,3 @@ HRESULT oxy_webview_start_rules(ICoreWebView2 *view) {
     if (SUCCEEDED(hr)) hr = ICoreWebView2_add_NewWindowRequested(view, &on_new_window, &token);
     return hr;
 }
-
-// An app that lists no website needs no network. Its browser finds no computer but this page's own, so that nothing gets out
-// even in ways that a policy does not cover, such as prefetching. WebView2 reads this variable when it starts the browser.
-// shortcut: an app with websites has only the policy, because this switch also hides a company's proxy, add the proxy's name to use it there
-#define SWITCHES L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"
-static wchar_t *old_switches;
-static bool cut;
-
-void oxy_webview_cut_network(void) {
-    if (wcscmp(app.sites, L" ") != 0) return;
-    DWORD n = GetEnvironmentVariableW(SWITCHES, NULL, 0);
-    size_t room = n + 400;
-    BSTR host = NULL;
-    wchar_t *now = calloc(room, sizeof *now);
-    old_switches = n ? calloc(n, sizeof *old_switches) : NULL;
-    if (old_switches) GetEnvironmentVariableW(SWITCHES, old_switches, n);
-    if (!app.folder) IUri_GetHost(app.site, &host);
-    if (now) {
-        swprintf_s(now, room, L"%ls --host-rules=\"MAP * ~NOTFOUND%ls%.255ls\"", old_switches ? old_switches : L"", host ? L", EXCLUDE " : L"", host ? host : L"");
-        cut = SetEnvironmentVariableW(SWITCHES, now);
-    }
-    SysFreeString(host), free(now);
-}
-
-// Other programs that the app starts must not get the switch.
-void oxy_webview_restore_switches(void) {
-    if (cut) SetEnvironmentVariableW(SWITCHES, old_switches);
-    free(old_switches);
-    old_switches = NULL, cut = false;
-}
