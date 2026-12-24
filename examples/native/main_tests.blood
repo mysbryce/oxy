@@ -1,10 +1,14 @@
 namespace native
 
-test "the switch flips on and off" {
-    let state = Prefs {}
-    let cmds = ui.Cmds.new<Msg>()
-    on(mut state, .Flip, mut cmds)
-    assert state.checked
-    on(mut state, .Flip, mut cmds)
-    assert !state.checked
+test "the settings change and names are added to the list" {
+    let s = Settings {}
+    update(mut s, .Add)
+    assert s.saved.len() == 0
+    update(mut s, .Name("Ann"))
+    update(mut s, .Add)
+    update(mut s, .Dark)
+    update(mut s, .Save)
+    assert s.saved == ["Ann"] && s.dark && !s.save
+    update(mut s, .Clear)
+    assert s.saved.len() == 0 && s.name == "Ann"
 }

@@ -1,0 +1,82 @@
+namespace oxy.native
+
+@derive(Copy, Eq) enum Msg { Flip, Go }
+
+fn text(move _s: str) -> Msg { .Go }
+
+const SHEET: Sheet = style(r##"
+/* Tags, classes, states, children and lists of selectors. */
+.card { padding: 20px 10px; color: #112233 }
+.card > p, .none { color: hsl(0, 100%, 50%) }
+.row button.quiet { background: rgb(35, 39, 46); }
+.row button.quiet:hover { background: slategray }
+input[type="checkbox"]:checked { background: #010203 }
+"##)
+
+fn page(o: Build<Msg>) -> Element<Msg> {
+    o.div(.{ className: "card wide" }, [
+        o.h1("Title"),
+        o.p("Text"),
+        o.div(.{ className: "row", flexDirection: "row" }, [
+            o.button("Plain").onClick(.Go),
+            o.button("Quiet").className("quiet").onClick(.Go),
+            o.button("Own").className("quiet").onClick(.Go).background("oklch(1 0 0)").borderRadius(14.0),
+        ]),
+        o.label(.{}, [o.input(.{ type: "checkbox", role: "switch", checked: true }).onClick(.Flip), o.span("Dark"), o.span("mode")]),
+        o.input(.{ type: "checkbox", ariaLabel: "Alone" }).onClick(.Flip),
+        o.label(.{}, [o.span("Name"), o.input(.{ placeholder: "Ann" }).onChange(text)]),
+        o.label(.{}, [o.span("Name"), o.input(.{ value: "Bob", placeholder: "Ann" }).onChange(text)]),
+    ])
+}
+
+/// The look of the element reached by `path`, with the looks of everything above it applied first.
+fn look_at(e: Element<Msg>, path: Vec<u64>) -> Look {
+    let out = Look {}
+    let so_far: Vec<u64> = []
+    for ix in path {
+        so_far.push(ix)
+        out = look(e, SHEET, so_far, out)
+    }
+    out
+}
+
+test "every color form reads the same blue, and nonsense reads as nothing" {
+    for s in ["#12329A", "#12329aff", "rgb(18, 50, 154)", "rgb(18 50 154 / 1)", "hsl(225.9, 79.07%, 33.73%)"] { assert parse_color(s) == .Some(0x12329AFF) }
+    assert parse_color("white") == .Some(0xFFFFFFFF) && parse_color("oklch(1 0 0)") == .Some(0xFFFFFFFF)
+    assert parse_color("hsla(120deg 100% 50% / 0.5)") == .Some(0x00FF0080) && parse_color("transparent") == .Some(0)
+    for s in ["", "#12zz9A", "hsl(1)", "rgb("] { assert parse_color(s) is .None }
+}
+
+test "the app's style beats the theme, and an element's own props beat both" {
+    let e = page(Build {})
+    assert look_at(e, [0]).padding == ui.Insets { top: 20.0, right: 10.0, bottom: 20.0, left: 10.0 }
+    assert look_at(e, [0, 3, 4]).background == Shades { normal: .Some(0x12329AFF), hover: .Some(0x1740C4FF), active: .Some(0x0E2775FF) }
+    assert look_at(e, [0, 3, 5]).background.normal == .Some(0x23272EFF)
+    assert look_at(e, [0, 3, 5]).background.hover == .Some(0x708090FF)
+    let own = look_at(e, [0, 3, 6])
+    assert own.background == Shades { normal: .Some(0xFFFFFFFF) } && own.borderRadius == 14.0
+    assert look_at(e, [0, 3]).direction == .Row
+}
+
+test "text color passes down, and only checked boxes match :checked" {
+    let e = page(Build {})
+    assert look_at(e, [0, 1]).color.normal == .Some(0x112233FF)
+    assert look_at(e, [0, 2]).color.normal == .Some(0xFF0000FF)
+    assert look_at(e, [0, 7, 9]).color.normal == .Some(0x112233FF)
+    assert look_at(e, [0, 7, 8]).background.normal == .Some(0x010203FF)
+    assert look_at(e, [0, 11]).background.normal == .Some(0x16191EFF)
+    assert look_at(e, [0, 7, 8]).width == .Some(38.0) && look_at(e, [0, 11]).width == .Some(18.0) && look_at(e, [0, 12, 14]).width is .None
+}
+
+test "a screen reader hears each control's name, kind and state" {
+    let shell = ui.FakeShell {}
+    let w = ui.Scene.open<Msg>(64, 400.0, 600.0)
+    let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v => show(page(Build {}), SHEET, mut v) })
+    let card = ui.key("0").child("0")
+    assert w.a11y.speak(card.child("0")) == "Title, text"
+    assert w.a11y.speak(card.child("2").child("0")) == "Plain, button"
+    assert w.a11y.speak(card.child("3").child("control")) == "Dark mode, switch, checked"
+    assert w.a11y.speak(card.child("4").child("control")) == "Alone, switch"
+    assert w.a11y.speak(card.child("5").child("1")) == "Ann, text field, Name"
+    assert w.a11y.speak(card.child("6").child("1")) == "Name, text field, Bob"
+}

@@ -32,9 +32,9 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 
 **Status (2026-12-24):** Windows only so far. Update this file when the layout or a decision below changes.
 
-- **One app, two front ends:** an app is a state struct, a message enum and `update(mut state, move msg)`. `oxy.native.run(window, state, update, draw)` and `oxy.webview.run(window, state, update, page)` take the same first three arguments. Keep them equal: a new option goes in `oxy.Window` or in both functions.
+- **One app, two front ends:** an app is a state struct, a message enum and `update(mut state, move msg)`. `oxy.native.run(window, state, update, view, sheet)` and `oxy.webview.run(window, state, update, page)` take the same first three arguments. Keep them equal: a new option goes in `oxy.Window` or in both functions.
 - `oxy/`: the package `oxy`, with what both share (`Window`, `Error`). It calls no C code.
-- `native/`: the package `oxy.native`, a thin layer over `ui.app`.
+- `native/`: the package `oxy.native`. `element.blood` has the tags, props and tree, `style.blood` reads style files, `look.blood` has the theme and decides which rule wins, and `draw.blood` turns the tree into `pkg/ui` calls.
 - `webview/`: the package `oxy.webview`. `webview.blood` is the API (`run` and `serve`), and `webview_win.c` holds the window and all WebView2 calls. It can open one window per program. It is separate from the native components so that a native app never links WebView2.
 - **Bridge:** with `run`, the page uses `oxy.onState(fn)` and `oxy.send(msg)`, and can only send messages that the app's enum has. With `serve`, it uses `await oxy.call(name, args)`, and the names in the closure's `match` are the only functions it can reach. Blood pulls calls from a queue in C (`oxy_webview_next`), so apps have no callbacks to approve. Keep it that way.
 - **Bridge security:** a call is accepted, and a reply sent, only when the top page has the same scheme, host and port as the app's own page (`is_own_site`). Other websites and foreign frames get nothing. A page on another computer must use `https`. `tests/windows.ps1` attacks both ways in; run it after any change to `webview/`.
@@ -42,7 +42,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - `tests/windows.ps1`: drives the example apps through UI Automation. `.avrea/workflows/ci.yml` runs it after `check`, `lint` and `test` on every push and pull request. [Avrea CI](https://docs.avrea.com/avrea-ci/) runs that file, not GitHub Actions, so do not add workflows under `.github/workflows/`.
 - `examples/counter`: one app in both front ends. `app/` is shared, and `native/` and `webview/` are separate packages because Blood allows one entry point per package.
 - `examples/webview`: a local HTML page that calls Blood functions through `serve`.
-- `examples/native`: a plain `pkg/ui` window. Oxy's own native components do not exist yet.
+- `examples/native`: every native component in one window, with its own style.
 
 ## Commands
 
@@ -126,13 +126,20 @@ o.div(.{ className: "card" }, [
 
 - Elements use HTML tag names. Props use React's names (`className`, `borderRadius`, `onClick`). This is a deliberate exception to Blood's snake_case style. Style files use the names CSS has (`border-radius`). Do not invent a name when React or CSS has one.
 - Every prop works both in the `.{ ... }` block and as a chained call, and `.child(...)` works in place of the children list.
-- Call this feature "style", never "CSS", in names, docs and messages: `.style` files, `oxy.style(...)`. It follows CSS syntax but supports only part of it. "CSS" means the real thing inside a webview.
+- Call this feature "style", never "CSS", in names, docs and messages: `.style` files, `oxy.native.style(...)`. It follows CSS syntax but supports only part of it. "CSS" means the real thing inside a webview.
 - Colors are text: hex, `rgb()`, `hsl()`, `oklch()` or a name. Blood's `color` package reads all of them except `hsl()`. Sizes in Blood code are floats, in points.
 - Style order, weakest first: Oxy's theme, the app's style files, the element's own props. The theme is written the same way as a style file.
-- The `oxy` command writes each `.style` file into a generated Blood file as `pub const SHEET: oxy.Sheet = oxy.style(r##"..."##)` before `blood build`. Blood has no build hooks and cannot parse an embedded file at compile time, but it does evaluate that constant at compile time. Nothing is parsed at startup, and a mistake in a style file stops the build.
+- Until the `oxy` command exists, an app writes its style as `pub const STYLE: oxy.native.Sheet = oxy.native.style(r##"..."##)`. The command will write each `.style` file into a generated Blood file like that before `blood build`. Blood has no build hooks and cannot parse an embedded file at compile time, but it does evaluate that constant at compile time. Nothing is parsed at startup, and a mistake in a style file stops the build.
 - Blood reports such a mistake only as `assertion_failed`, without the line. The `oxy` command must check the style file first and print the file, line and reason.
-- Events send a message (`.onClick(.Add)`). Blood closures cannot be stored, so an element cannot hold a callback.
+- Events send a message (`.onClick(.Add)`). Blood closures cannot be stored, but plain functions can, so a text field takes the message's name: `.onChange(Msg.Name)` for `Name(str)`.
+- A checkbox is `o.input(.{ type: "checkbox", checked: s.save }).onClick(.Save)`, and a switch is the same with `role: "switch"`. Put it in an `o.label` with an `o.span`, so that the words name it and a click on them works.
+- Selectors can use tags, `.class`, `#id`, `[type=...]`, `[role=...]`, `:hover`, `:active`, `:checked`, spaces, `>` and commas. `body` is the window. Text color, size and weight pass down to children.
+- `width` fills the space by default. Inside a row, an element is as wide as its content, unless it has `flex-grow`; a text field always fills.
 - `o` is a `Build<Msg>` value that carries the app's message type. Without it, chained calls need `<Msg>` written out.
 - Store the tree as a flat list, parent first. Blood cannot build generic types that contain themselves ([blood#700](https://github.com/anomalyco/blood/issues/700)); they pass `blood check` and fail in `blood build`.
 
-A prototype of this passed `check`, `test` and `build` on Windows with Blood v0.0.21. It is not in the repository yet.
+Set by `pkg/ui`, so Oxy cannot change it:
+
+- The focus ring is the text color, not our `accent`. A focused control uses its `:active` colors.
+- An empty text field shows its name when it has no `placeholder`.
+- Lists are drawn whole. `View.list`, which draws only the visible rows, needs row heights kept in the app's state.

@@ -1,0 +1,145 @@
+namespace oxy.native
+
+/// Oxy's own look, written like an app's style file. The colors are the ones in AGENTS.md.
+const THEME: Sheet = style(r##"
+body { background: #0F1114; color: #E6E8EC; padding: 20px; gap: 12px; overflow: auto }
+div, ul { gap: 12px }
+h1 { font-size: 24px; font-weight: bold }
+h2 { font-size: 18px; font-weight: bold }
+h3 { font-size: 15px; font-weight: bold }
+p { color: #8F96A3 }
+
+button { padding: 8px 14px; border-radius: 6px; background: #12329A }
+button:hover { background: #1740C4 }
+button:active { background: #0E2775 }
+
+label { flex-direction: row; align-items: center; gap: 10px }
+input { height: 34px; padding: 7px 10px; background: #16191E; border-width: 1px; border-color: #666E7C; border-radius: 6px }
+input[type=checkbox] { width: 18px; height: 18px; padding: 0; border-radius: 4px }
+input[role=switch] { width: 38px; height: 22px; border-radius: 11px }
+input[type=checkbox]:checked { background: #12329A; border-color: #4A7FF2 }
+
+ul { gap: 0; background: #16191E; border-width: 1px; border-color: #23272E; border-radius: 6px }
+li { flex-direction: row; align-items: center; gap: 10px; padding: 9px 12px }
+"##)
+
+/// What one element ends up looking like after the theme, the app's style file and its own props.
+struct Look {
+    direction: FlexDirection = .Column
+    justify: ui.Justify = .Start
+    align: ui.Align = .Start
+    overflow: Overflow = .Visible
+    flexGrow: f32 = 0.0
+    gap: f32 = 0.0
+    padding: ui.Insets = ui.Insets.all(0.0)
+    width: Option<f32> = Option.None
+    height: Option<f32> = Option.None
+    borderWidth: f32 = 0.0
+    borderRadius: f32 = 0.0
+    fontSize: f32 = 14.0
+    fontWeight: f32 = 400.0
+    background: Shades = Shades {}
+    color: Shades = Shades {}
+    borderColor: Shades = Shades {}
+    opacity: f32 = 1.0
+    hoverOpacity: Option<f32> = Option.None
+    activeOpacity: Option<f32> = Option.None
+}
+/// One color for each state. `None` means "same as the state before".
+@derive(Copy, Eq) struct Shades { normal: Option<u32> = Option.None, hover: Option<u32> = Option.None, active: Option<u32> = Option.None }
+
+/// A later rule for a calmer state also replaces the earlier hover and active values, as in CSS.
+fn shade(old: Shades, state: State, c: u32) -> Shades {
+    match state {
+        .Normal => Shades { normal: .Some(c) }
+        .Hover => Shades { normal: old.normal, hover: .Some(c), active: .Some(c) }
+        .Active => Shades { active: .Some(c), ..old }
+    }
+}
+fn apply(mut look: Look, state: State, d: Decl) {
+    match d {
+        .FlexDirection(v) => look.direction = v
+        .JustifyContent(v) => look.justify = v
+        .AlignItems(v) => look.align = v
+        .Overflow(v) => look.overflow = v
+        .FlexGrow(n) => look.flexGrow = n
+        .Gap(n) => look.gap = n
+        .Padding(n) => look.padding = n
+        .Width(n) => look.width = .Some(n)
+        .Height(n) => look.height = .Some(n)
+        .BorderWidth(n) => look.borderWidth = n
+        .BorderRadius(n) => look.borderRadius = n
+        .FontSize(n) => look.fontSize = n
+        .FontWeight(n) => look.fontWeight = n
+        .Background(c) => look.background = shade(look.background, state, c)
+        .Color(c) => look.color = shade(look.color, state, c)
+        .BorderColor(c) => look.borderColor = shade(look.borderColor, state, c)
+        .Opacity(n) => match state {
+            .Normal => {
+                look.opacity = n
+                look.hoverOpacity = .None
+                look.activeOpacity = .None
+            }
+            .Hover => {
+                look.hoverOpacity = .Some(n)
+                look.activeOpacity = .Some(n)
+            }
+            .Active => look.activeOpacity = .Some(n)
+        }
+    }
+}
+
+fn has_class(names: str, want: str) -> bool {
+    for name in std.text.split_views(names, " ") { if name == want { return true } }
+    false
+}
+fn part_fits(n: Node, p: Part) -> bool {
+    if p.tag.len() > 0 && p.tag != n.tag.name() { return false }
+    if p.id.len() > 0 && p.id != n.props.id { return false }
+    if p.type.len() > 0 && (n.tag != .Input || p.type != n.props.type) { return false }
+    if p.role.len() > 0 && p.role != n.props.role { return false }
+    if p.checked && !n.props.checked { return false }
+    for want in p.class { if !has_class(n.props.className, want) { return false } }
+    true
+}
+/// `path` lists the element's ancestors, then the element. Matches the first `parts` steps to the first `depth` of it.
+fn fits<Msg>(e: Element<Msg>, rule: Rule, parts: u64, path: Vec<u64>, depth: u64) -> bool {
+    let part = rule.parts[parts - 1]
+    if !part_fits(e.nodes[path[depth - 1]], part) { return false }
+    if parts == 1 { return true }
+    let up = depth - 1
+    while up > 0 {
+        if fits(e, rule, parts - 1, path, up) { return true }
+        if part.child { return false }
+        up = up - 1
+    }
+    false
+}
+
+/// The finished look of the last element in `path`. As in CSS, text color, size and weight pass down from its parent.
+fn look<Msg>(e: Element<Msg>, sheet: Sheet, path: Vec<u64>, parent: Look) -> Look {
+    let out = Look { color: Shades { normal: parent.color.normal }, fontSize: parent.fontSize, fontWeight: parent.fontWeight }
+    for rule in THEME.rules { if fits(e, rule, rule.parts.len(), path, path.len()) { for d in rule.decls { apply(mut out, rule.state, d) } } }
+    for rule in sheet.rules { if fits(e, rule, rule.parts.len(), path, path.len()) { for d in rule.decls { apply(mut out, rule.state, d) } } }
+    let p = e.nodes[path[path.len() - 1]].props
+    if p.flexGrow != UNSET { out.flexGrow = p.flexGrow }
+    if p.gap != UNSET { out.gap = p.gap }
+    if p.padding != UNSET { out.padding = ui.Insets.all(p.padding) }
+    if p.width != UNSET { out.width = .Some(p.width) }
+    if p.height != UNSET { out.height = .Some(p.height) }
+    if p.borderWidth != UNSET { out.borderWidth = p.borderWidth }
+    if p.borderRadius != UNSET { out.borderRadius = p.borderRadius }
+    if p.fontSize != UNSET { out.fontSize = p.fontSize }
+    if p.fontWeight != UNSET { out.fontWeight = p.fontWeight }
+    if p.opacity != UNSET { apply(mut out, .Normal, .Opacity(p.opacity)) }
+    set(mut out, "flex-direction", p.flexDirection)
+    set(mut out, "justify-content", p.justifyContent)
+    set(mut out, "align-items", p.alignItems)
+    set(mut out, "overflow", p.overflow)
+    set(mut out, "background", p.background)
+    set(mut out, "color", p.color)
+    set(mut out, "border-color", p.borderColor)
+    out
+}
+/// A value that cannot be read is ignored, as in a browser.
+fn set(mut l: Look, name: str, value: str) { if value.len() > 0 && decl(name, value) is .Some(d) { apply(mut l, .Normal, d) } }

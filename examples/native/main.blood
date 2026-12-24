@@ -1,22 +1,50 @@
-/// The smallest native Oxy window: one switch, drawn by `pkg/ui`.
+/// Every native component in one window. Run it with `blood run native.main`.
 namespace native
 
-@derive(Copy, Eq) pub enum Msg { Flip }
+@derive(Eq) pub enum Msg { Name(str), Save, Dark, Add, Clear }
+pub struct Settings { name: str = "", save: bool = true, dark: bool = false, saved: Vec<str> = [] }
 
-@derive(Copy) pub struct Prefs { checked: bool = false }
+/// The app's own style. It can use the same selectors and names as Oxy's theme.
+pub const STYLE: oxy.native.Sheet = oxy.native.style(r##"
+.actions { flex-direction: row; gap: 8px }
+button.quiet { background: #23272E }
+button.quiet:hover { background: slategray }
+.empty { color: hsl(219, 10%, 45%) }
+"##)
 
-fn draw(s: Prefs, mut v: ui.View<Msg>) {
-    v.col("prefs", ui.Box { gap: 8.0, pad: ui.Insets.all(16.0) }) { mut v =>
-        ui.kit.switch(mut v, "on", "On", s.checked, Msg.Flip, .Dark)
+pub fn view(s: Settings, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    o.div(.{}, [
+        o.h1("Settings"),
+        o.p(if s.name.len() > 0 { "Hello, ${s.name}!" } else { "Type your name below." }),
+        o.input(.{ value: s.name.clone(), placeholder: "Your name" }).onChange(Msg.Name),
+        o.label(.{}, [o.input(.{ type: "checkbox", checked: s.save }).onClick(.Save), o.span("Save on exit")]),
+        o.label(.{}, [o.input(.{ type: "checkbox", role: "switch", checked: s.dark }).onClick(.Dark), o.span("Dark mode")]),
+        o.div(.{ className: "actions" }, [
+            o.button("Add to list").onClick(.Add),
+            o.button("Clear").className("quiet").onClick(.Clear),
+        ]),
+        names(s, o),
+    ])
+}
+
+fn names(s: Settings, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    if s.saved.len() == 0 { return o.p("The list is empty.").className("empty") }
+    let list = o.ul()
+    for name in s.saved { list = list.child(o.li(.{}, [o.span(name)])) }
+    move list
+}
+
+pub fn update(mut s: Settings, move msg: Msg) {
+    match move msg {
+        Msg.Name(name) => s.name = move name
+        Msg.Save => s.save = !s.save
+        Msg.Dark => s.dark = !s.dark
+        Msg.Add => { if s.name.len() > 0 { s.saved.push(s.name.clone()) } }
+        Msg.Clear => s.saved = []
     }
 }
 
-fn on(mut s: Prefs, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
-    match move msg { Msg.Flip => s.checked = !s.checked }
-}
-
-pub fn main() -> u8 {
-    provide { ui.WindowHost } {
-        ui.app.run("Oxy", 320.0, 200.0, Prefs {}, draw, on)
-    }
+pub fn main() fails { oxy.Error } {
+    let window = oxy.Window { id: "oxy-native-example", title: "Oxy", width: 420.0, height: 460.0 }
+    provide { ui.WindowHost } { oxy.native.run(window, Settings {}, update, view, STYLE)? }
 }

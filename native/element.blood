@@ -1,0 +1,128 @@
+namespace oxy.native
+
+@derive(Copy, Eq) pub enum Tag { Body, Div, H1, H2, H3, P, Span, Label, Button, Input, Ul, Li }
+fn Tag.name(t: Tag) -> str {
+    match t {
+        .Body => "body", .Div => "div", .H1 => "h1", .H2 => "h2", .H3 => "h3", .P => "p", .Span => "span"
+        .Label => "label", .Button => "button", .Input => "input", .Ul => "ul", .Li => "li"
+    }
+}
+
+/// React's prop and style names. Sizes are points. Colors are any color text.
+pub struct Props {
+    className: str = ""
+    id: str = ""
+    /// Tells the items of a changing list apart, as in React. Without it, the position is used.
+    key: str = ""
+    /// For `input`: `"text"` or `"checkbox"`. A checkbox with `role: "switch"` is drawn as a switch.
+    type: str = "text"
+    role: str = ""
+    value: str = ""
+    placeholder: str = ""
+    checked: bool = false
+    /// What a screen reader says for an `input` that is not inside a `label`.
+    ariaLabel: str = ""
+    flexDirection: str = ""
+    justifyContent: str = ""
+    alignItems: str = ""
+    overflow: str = ""
+    flexGrow: f32 = UNSET
+    gap: f32 = UNSET
+    padding: f32 = UNSET
+    width: f32 = UNSET
+    height: f32 = UNSET
+    background: str = ""
+    color: str = ""
+    borderColor: str = ""
+    borderWidth: f32 = UNSET
+    borderRadius: f32 = UNSET
+    fontSize: f32 = UNSET
+    fontWeight: f32 = UNSET
+    opacity: f32 = UNSET
+}
+/// No number here can be negative, so this marks "not written".
+const UNSET: f32 = -1.0
+
+/// `msg` and `change` are positions in the element's lists. `size` counts the node and everything in it.
+struct Node { tag: Tag, props: Props, text: str, msg: Option<u64>, change: Option<u64>, size: u64 }
+
+/// A piece of the window and everything in it.
+///
+/// Stored flat, parent first, because Blood cannot build generic types that contain themselves (blood#700).
+pub struct Element<Msg> { nodes: Vec<Node>, msgs: Vec<Msg>, changes: Vec<fn(move str) -> Msg> }
+
+/// Makes elements. It carries the app's message type, so that apps never write `<Msg>` themselves.
+@derive(Copy) pub struct Build<Msg> {}
+
+fn element<Msg>(tag: Tag, text: str, move props: Props, move children: Vec<Element<Msg>>) -> Element<Msg> {
+    let e: Element<Msg> = Element { nodes: [Node { tag, props: move props, text: text.clone(), msg: .None, change: .None, size: 1 }], msgs: [], changes: [] }
+    for kid in move children { e = Element.child(move e, move kid) }
+    move e
+}
+
+pub fn Build.div<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Div, "", move props, move children) }
+/// Names the `input` in it. A click anywhere on it flips a checkbox or switch.
+pub fn Build.label<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Label, "", move props, move children) }
+pub fn Build.ul<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Ul, "", move props, move children) }
+pub fn Build.li<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Li, "", move props, move children) }
+pub fn Build.h1<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.H1, text, move props, []) }
+pub fn Build.h2<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.H2, text, move props, []) }
+pub fn Build.h3<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.H3, text, move props, []) }
+pub fn Build.p<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.P, text, move props, []) }
+pub fn Build.span<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.Span, text, move props, []) }
+pub fn Build.button<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.Button, text, move props, []) }
+/// A text field, checkbox or switch. The app owns the value: show it with `value` or `checked`, and change it in `update`.
+pub fn Build.input<Msg>(_o: Build<Msg>, move props: Props = Props {}) -> Element<Msg> { element(.Input, "", move props, []) }
+
+pub fn Element.child<Msg>(move e: Element<Msg>, move kid: Element<Msg>) -> Element<Msg> {
+    let Element { nodes, msgs, changes } = move kid
+    let (msg_base, change_base) = (e.msgs.len(), e.changes.len())
+    e.nodes[0].size = e.nodes[0].size + nodes.len()
+    for n in move nodes {
+        let Node { tag, props, text, msg, change, size } = move n
+        e.nodes.push(Node { tag, props: move props, text: move text, msg: moved(msg, msg_base), change: moved(change, change_base), size })
+    }
+    for m in move msgs { e.msgs.push(move m) }
+    for c in move changes { e.changes.push(move c) }
+    move e
+}
+fn moved(ix: Option<u64>, by: u64) -> Option<u64> { if ix is .Some(n) { .Some(n + by) } else { .None } }
+
+pub fn Element.onClick<Msg>(move e: Element<Msg>, move msg: Msg) -> Element<Msg> {
+    e.nodes[0].msg = .Some(e.msgs.len())
+    e.msgs.push(move msg)
+    move e
+}
+/// Makes the message from a text field's new text: `.onChange(Msg.Name)` for a message `Name(str)`.
+pub fn Element.onChange<Msg>(move e: Element<Msg>, f: fn(move str) -> Msg) -> Element<Msg> {
+    e.nodes[0].change = .Some(e.changes.len())
+    e.changes.push(f.clone())
+    move e
+}
+
+pub fn Element.className<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.className = value.clone(); move e }
+pub fn Element.id<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.id = value.clone(); move e }
+pub fn Element.key<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.key = value.clone(); move e }
+pub fn Element.type<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.type = value.clone(); move e }
+pub fn Element.role<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.role = value.clone(); move e }
+pub fn Element.value<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.value = value.clone(); move e }
+pub fn Element.placeholder<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.placeholder = value.clone(); move e }
+pub fn Element.ariaLabel<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.ariaLabel = value.clone(); move e }
+pub fn Element.background<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.background = value.clone(); move e }
+pub fn Element.color<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.color = value.clone(); move e }
+pub fn Element.borderColor<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.borderColor = value.clone(); move e }
+pub fn Element.flexDirection<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.flexDirection = value.clone(); move e }
+pub fn Element.justifyContent<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.justifyContent = value.clone(); move e }
+pub fn Element.alignItems<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.alignItems = value.clone(); move e }
+pub fn Element.overflow<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.overflow = value.clone(); move e }
+pub fn Element.checked<Msg>(move e: Element<Msg>, value: bool) -> Element<Msg> { e.nodes[0].props.checked = value; move e }
+pub fn Element.flexGrow<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.flexGrow = value; move e }
+pub fn Element.gap<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.gap = value; move e }
+pub fn Element.padding<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.padding = value; move e }
+pub fn Element.width<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.width = value; move e }
+pub fn Element.height<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.height = value; move e }
+pub fn Element.borderWidth<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.borderWidth = value; move e }
+pub fn Element.borderRadius<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.borderRadius = value; move e }
+pub fn Element.fontSize<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.fontSize = value; move e }
+pub fn Element.fontWeight<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.fontWeight = value; move e }
+pub fn Element.opacity<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.opacity = value; move e }

@@ -5,6 +5,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
 Set-Location $repo
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr window, int[] point);'
 $temp = Join-Path ([IO.Path]::GetTempPath()) "oxy-tests-$PID"
 $null = New-Item -ItemType Directory $temp
 $failed = 0
@@ -50,8 +51,29 @@ function Wait-Text($want) {
 }
 
 function Push-Button($name) {
-    $button = Wait-For "the button '$name'" { Find-All ([Windows.Automation.ControlType]::Button) | Where-Object { $_.Current.Name -eq $name } | Select-Object -First 1 }
-    $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    (Find-Control ([Windows.Automation.ControlType]::Button) $name).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+
+# Finds a control by the name a screen reader says.
+function Find-Control($type, $name) {
+    Wait-For "the control '$name'" { Find-All $type | Where-Object { $_.Current.Name -eq $name } | Select-Object -First 1 }
+}
+
+# Clicks a text field and types, by sending the window its messages. The mouse and keyboard stay free.
+function Send-Text($name, $text) {
+    $area = (Find-Control ([Windows.Automation.ControlType]::Edit) $name).Current.BoundingRectangle
+    $point = [int[]]@(($area.X + $area.Width / 2), ($area.Y + $area.Height / 2))
+    $null = [Win.Api]::ScreenToClient($app.MainWindowHandle, $point)
+    $at = [IntPtr](($point[1] -shl 16) -bor $point[0])
+    foreach ($message in @(0x200, 0), @(0x201, 1), @(0x202, 0)) { $null = [Win.Api]::PostMessage($app.MainWindowHandle, $message[0], [IntPtr]$message[1], $at) } # move, down, up
+    foreach ($letter in $text.ToCharArray()) { $null = [Win.Api]::PostMessage($app.MainWindowHandle, 0x102, [IntPtr][int]$letter, [IntPtr]1) } # WM_CHAR
+}
+
+function Switch-Box($name) {
+    $toggle = (Find-Control ([Windows.Automation.ControlType]::CheckBox) $name).GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern)
+    $before = $toggle.Current.ToggleState
+    $toggle.Toggle()
+    $null = Wait-For "'$name' to flip" { $toggle.Current.ToggleState -ne $before }
 }
 
 function Close-App {
@@ -75,6 +97,7 @@ function New-Page($name, $html) {
 }
 
 $native = Build-App counter.native.main
+$parts = Build-App native.main
 $webview = Build-App counter.webview.main
 $calls = Build-App webview.main
 
@@ -87,6 +110,18 @@ foreach ($exe in $native, $webview) {
         Push-Button Reset; Wait-Text 'Count: 0'
         Close-App
     }
+}
+
+Test 'every native component works' {
+    Open-App $parts
+    Wait-Text 'The list is empty.'
+    Send-Text 'Your name' 'Ann'; Wait-Text 'Hello, Ann!'
+    Push-Button 'Add to list'
+    $null = Wait-For "'Ann' in the list" { (Find-All ([Windows.Automation.ControlType]::Text) | ForEach-Object { $_.Current.Name }) -contains 'Ann' }
+    Switch-Box 'Save on exit'
+    Switch-Box 'Dark mode'
+    Push-Button Clear; Wait-Text 'The list is empty.'
+    Close-App
 }
 
 Test 'a page calls an allowed function, and no other' {
