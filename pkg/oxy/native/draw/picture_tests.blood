@@ -15,5 +15,5 @@ test "a picture has the size of its file, and keeps its shape" {
 }
 
 test "a full path does not start at the app's folder" {
-    assert is_full("/home/ann/cat.png") && is_full("C:/cat.png") && !is_full("assets/cat.png") && !is_full("")
+    assert is_full("/home/ann/cat.png") && is_full("C:/cat.png") && is_full("\\\\server\\cat.png") && !is_full("assets/cat.png") && !is_full("")
 }

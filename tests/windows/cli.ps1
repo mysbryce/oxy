@@ -94,17 +94,21 @@ foreach ($made in $apps) {
 }
 
 New-Item -ItemType Directory "$temp\new-native\assets" -Force | Out-Null
-[IO.File]::WriteAllText("$temp\new-native\assets\note.txt", 'with the app')
+Copy-Item "$temp\new-native\icon.png" "$temp\new-native\assets"
+$code = "$temp\new-native\main.blood"
+$buttons = 'o.div(.{ className: "buttons" }, ['
+[IO.File]::WriteAllText($code, [IO.File]::ReadAllText($code).Replace($buttons, "o.img(.{ src: `"assets/icon.png`", alt: `"Its icon`", height: 60.0 }),`n        $buttons"))
 foreach ($made in $apps) { $runs[$made] = Start-Oxy $made build }
 foreach ($made in $apps) {
     Test "oxy build makes $made, and it runs from any folder" {
         Stop-Oxy $runs[$made] 0
         Expand-Archive "$($side[$made])\release\$made-0.1.0-portable.zip" "$temp\portable"
-        if ($made -eq 'new-native') {
-            $note = "$temp\portable\$made\assets\note.txt"
-            if (-not (Test-Path $note)) { throw 'the folder assets is not next to the program' }
-        }
         Open-App "$temp\portable\$made\$made.exe" $env:SystemRoot
+        if ($made -eq 'new-native') {
+            # Its words are as large as the picture when Windows could read the file, and as large as one line when not.
+            $high = (Find-Control ([Windows.Automation.ControlType]::Text) 'Its icon').Current.BoundingRectangle.Height
+            if ($high -lt 50) { throw "the picture is not there, and its words are $high pixels high" }
+        }
         Use-Counter
     }
 }
