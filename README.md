@@ -66,6 +66,29 @@ let notes = oxy.files.folder("notes")?
 let path = notes.file(name)?   // fails with `Refused.BadName`
 ```
 
+### Use a plugin
+
+A plugin is a Blood package that adds functions to your app. Add one with the permissions that it needs, such as `Env` for environment variables. Blood refuses a plugin that needs more than you allow:
+
+```sh
+blood pkg add github:mysbryce/oxy-plugin-example@cd829e26b3feb6f16f1e4777cda3219c14ecae9a --name computer --caps Env
+```
+
+Then name each function that the page may call. The page cannot reach the plugin's other functions:
+
+```blood
+match call.name {
+    "computer.name" => call.attempt { _: std.json.Value => try computer.name() }
+    _ => call.not_allowed()
+}
+```
+
+`attempt` is for functions that can fail, and `handle` is for the others. The app's `main` provides what the function needs, here `std.sys.SystemEnv`. An app that uses `run`, native or webview, calls the plugin from `update`. [`examples/plugin`](examples/plugin) is a complete app.
+
+`websites` limits the page, not the plugin: a plugin with the permission `Net` can reach any website. A plugin that needs `--allow-ffi` contains C code, which no permission limits, so add it only when you trust its author.
+
+To make a plugin, copy [oxy-plugin-example](https://github.com/mysbryce/oxy-plugin-example). A plugin does not need Oxy.
+
 ### Test your app
 
 `oxy test` runs the tests in the app's `*_tests.blood` files. A new app has one of each kind:

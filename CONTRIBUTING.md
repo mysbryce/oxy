@@ -66,7 +66,12 @@ Versions are `MAJOR.MINOR.PATCH`, as in [Semantic Versioning](https://semver.org
 - **MINOR:** a new feature that breaks nothing.
 - **PATCH:** a fix that breaks nothing.
 
-Before 1.0.0, a change that breaks apps raises MINOR. Docs, tests and code that only moves do not change the version. All packages share one version. Pull requests do not change it: a maintainer does that after the merge.
+Until 1.0.0, the numbers rise more slowly, because Oxy still has few features:
+
+- **MINOR:** a change that breaks existing apps, or a large new part of Oxy, such as installers.
+- **PATCH:** everything else, new features too.
+
+There is no hurry to reach 1.0.0: after 0.9.0 comes 0.10.0, and 0.61.0 is fine too. Docs, tests and code that only moves do not change the version. All packages share one version. Pull requests do not change it: a maintainer does that after the merge.
 
 ## License
 

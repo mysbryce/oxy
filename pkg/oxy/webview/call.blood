@@ -12,10 +12,20 @@ pub struct Answer { priv json: str }
 /// Gives the page's arguments to `f` and answers with its result: `"greet" => call.handle(greet)`.
 /// The page gets an error when it sent something that is not a `T`.
 pub fn Call.handle<T: std.Json, U: std.Json>(c: Call, f: |T| -> U) -> Answer {
-    try { c.answer(f(c.args<T>()?)) } catch {
-        std.json.Bad { field, expected, .. } => c.fail("Wrong arguments for \"${c.name}\": expected $expected in ${field ?? "args"}.")
+    try { c.answer(f(c.args<T>()?)) } catch { std.json.Bad { field, expected, .. } => c.wrong(field, expected) }
+}
+
+/// Like `handle`, for a function that can fail: `"save" => call.attempt { name: str => try save(name) }`.
+/// The page gets the error as text. Write `_: std.json.Value` for a function without arguments.
+pub fn Call.attempt<T: std.Json, U: std.Json, E: std.Show>(c: Call, f: |T| -> std.Result<U, E>) -> Answer {
+    let args: T = try { c.args<T>()? } catch { std.json.Bad { field, expected, .. } => return c.wrong(field, expected) }
+    match f(args) {
+        .Ok(value) => c.answer(value)
+        .Err(e) => c.fail("$e")
     }
 }
+
+fn Call.wrong(c: Call, field: Option<str>, expected: str) -> Answer { c.fail("Wrong arguments for \"${c.name}\": expected $expected in ${field ?? "args"}.") }
 
 /// Reads the page's arguments as a `T`, for a function that needs more than `handle`.
 pub fn Call.args<T: std.Json>(c: Call) -> T fails { std.json.Bad } { std.json.decode<T>(std.json.encode(c.args))? }

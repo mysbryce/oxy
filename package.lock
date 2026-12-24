@@ -18,6 +18,14 @@ Lock {
       path: "pkg/color"
     }
     LockedDep {
+      name: "computer"
+      url: "https://github.com/mysbryce/oxy-plugin-example.git"
+      version: "0.1.0"
+      commit: "cd829e26b3feb6f16f1e4777cda3219c14ecae9a"
+      hash: "blake3:02c97edbce07202748efa955d9c1b4fd190ca25c44822afb4451868a85076a4b"
+      caps: [.Env]
+    }
+    LockedDep {
       name: "ui"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"

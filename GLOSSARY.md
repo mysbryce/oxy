@@ -15,6 +15,7 @@ Words we use in Oxy's code and docs. Use the same word for the same thing everyw
 - **Link:** what `oxy dev` and `oxy build` do before they build: they write the app's style files, or the address of its page, into `linked.blood`.
 - **Style file:** a `.style` file that sets how native components look. It follows CSS syntax but supports only part of it, so do not call it CSS.
 - **Bridge:** the connection that lets JavaScript in a webview call Blood functions and get answers back.
+- **Plugin:** a Blood package, often from another repository, that adds functions to an app. The app still names each function that its page may call.
 - **Installer:** the file people run to install an app.
 - **Color token:** a named color, such as `primary` or `surface`. Use the name in code, not the hex value.
 

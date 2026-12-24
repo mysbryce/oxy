@@ -8,6 +8,8 @@ done
 sed -i -E 's/, source: \.Blood//; s/, allow_callbacks: \[[^]]*\]//' $(git ls-files '*package.blood')
 sed -i -E 's/^ *test_deps: \[.*\]$//' pkg/abi/package.blood pkg/color/package.blood pkg/ui/package.blood pkg/ui/*/package.blood
 sed -i 's#members: \[#members: ["pkg/abi", "pkg/color", "pkg/ui", "pkg/ui/app", "pkg/ui/authority", "pkg/ui/doc", "pkg/ui/handoff", "pkg/ui/render_plan", "pkg/ui/tokens", #' workspace.blood
-rm -f package.lock
 find pkg/abi pkg/color pkg/ui -name '*_tests.blood' -delete
 sed -i -E '/^ *Batch \{.*include: \["[^"]*_tests\.blood"/d' pkg/abi/package.blood pkg/color/package.blood pkg/ui/package.blood pkg/ui/*/package.blood
+# The lock file still names the downloaded packages, so make a new one, for the plugin in `examples/plugin`.
+rm -f package.lock
+blood pkg lock

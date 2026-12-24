@@ -4,6 +4,15 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.5.1 - 2026-12-24
+
+Not published yet.
+
+### Added
+
+- Plugins: an app can use functions from any Blood package, and names the ones that its page may call. `examples/plugin` shows one from another repository.
+- `call.attempt`: like `call.handle`, for functions that can fail. The page gets the error as text.
+
 ## 0.5.0 - 2026-12-24
 
 Not published yet.

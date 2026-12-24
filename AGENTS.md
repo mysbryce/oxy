@@ -44,6 +44,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **Bridge:** with `run`, the page uses `oxy.onState(fn)` and `oxy.send(msg)`, and can only send messages that the app's enum has. With `serve`, it uses `await oxy.call(name, args)`, and the names in the closure's `match` are the only functions it can reach. Blood pulls calls from a queue in C (`oxy_webview_next`), so apps have no callbacks to approve. Keep it that way.
 - **Bridge security:** a call is accepted, and a reply sent, only when the top page has the same scheme, host and port as the app's own page (on Windows `is_own_site`, on Linux the relay in `linux/bridge.c`). Other websites and foreign frames get nothing. A page on another computer must use `https`. `tests/windows.ps1` and `tests/linux.py` attack every way in; run them after any change to `pkg/oxy/webview/`.
 - **Safety rules:** a page may do only what the app's Blood code lists. Functions are the names in the `match`, or the enum. Websites are `websites` in `oxy.Window`. Folders are `oxy.files`. Nothing the page can write, such as a file or a `meta` element, may ever add to them.
+- **Plugins:** a plugin is a normal Blood package that does not depend on Oxy, so it works in both front ends and cannot ask for another version of Oxy. It cannot offer its functions to a page itself: the app names each one in its `match`, or calls it from `update`. What the plugin's own code may use is the `caps` on its `Dep`, which Blood checks. Do not add a way to allow all functions of a plugin at once.
 - **How websites are refused:** `rules.blood` checks the list and makes a Content Security Policy. On Linux, WebKit takes it as the view's default, and `page.c` sends it with every file, because the default does not reach workers. On Windows, a script in `rules.c` sets it before the page's own code runs. A policy does not cover where the window goes, so `rules.c` on both systems refuses that. On Windows this takes two events, because WebView2 sends the request before it can be cancelled.
 - **On Windows, an app without `websites` gets a browser without a network** (`--host-rules`). That also stops what a policy cannot: prefetching and workers. An app with websites does not get it, because the switch would hide a company's proxy too. The two known gaps are in `$known` in `tests/windows/leaks.ps1`.
 - **One data folder, one browser:** on Windows, all windows of an app share a browser, and it must have been started with the same switches. WebView2 answers `ERROR_BUSY` or `ERROR_INVALID_STATE` when it was not, or while an old one closes, and `browser.c` then tries again for two minutes.
@@ -56,6 +57,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - `examples/desktop`: every desktop feature, in one app with both front ends, laid out like `examples/counter`.
 - `examples/titlebar`: an app with its own title bar in a transparent window, laid out like `examples/counter`.
 - `examples/webview`: a local HTML page that calls Blood functions through `serve`.
+- `examples/plugin`: an app that uses a plugin from [oxy-plugin-example](https://github.com/mysbryce/oxy-plugin-example), pinned to a commit.
 - `examples/native`: every native component in one window, with its own style.
 
 ## Code layout
@@ -127,7 +129,7 @@ blood build <pkg>.main -o app.exe    # add --release for an optimized build
 
 The rules are in `CONTRIBUTING.md`. Raise the version yourself, without asking, when a finished task changes something that people who use Oxy will notice:
 
-1. Pick the new number from the largest change under "Unreleased" in `CHANGELOG.md`.
+1. Pick the new number from the largest change under "Unreleased" in `CHANGELOG.md`. Until 1.0.0, most tasks raise only PATCH, also when they add a feature.
 2. Write it in `version` in every `package.blood` under `pkg/oxy`.
 3. In `CHANGELOG.md`, move the "Unreleased" lines under a new heading with the number and the date.
 4. Commit it with the task, or as `chore: bump version to X.Y.Z`.

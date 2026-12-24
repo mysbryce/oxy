@@ -1,6 +1,6 @@
 /// `oxy`: what both front ends share. It draws nothing and calls no C code.
 Package {
     name: "oxy"
-    version: "0.5.0"
+    version: "0.5.1"
     caps: []
 }

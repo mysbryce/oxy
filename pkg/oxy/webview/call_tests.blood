@@ -3,10 +3,14 @@ namespace oxy.webview
 @derive(std.Json) struct Person { name: str }
 fn greet(p: Person) -> str { "Hello, ${p.name}!" }
 
+@derive(std.Show, Copy) enum Refused { TooLong { most: i64 } }
+fn save(name: str) -> i64 fails { Refused } { if name.len() > 3 { fail Refused.TooLong { most: 3 } } else { 1 } }
+
 fn reply(message: str) -> Option<str> {
     let .Some(r) = Request.read(message) else { return .None }
     .Some(r.reply(match r.call.name {
         "greet" => r.call.handle(greet)
+        "save" => r.call.attempt { name: str => try save(name) }
         "break" => r.call.fail("It \"broke\".")
         _ => r.call.not_allowed()
     }))
@@ -23,6 +27,12 @@ test "a call the app does not match is refused" {
 test "wrong arguments and failures reach the page as errors" {
     assert reply(r#"{"id":"a-3","name":"greet","args":{"name":5}}"#) == .Some(r#"{"id":"a-3","error":"Wrong arguments for \"greet\": expected str in name."}"#)
     assert reply(r#"{"id":"a-4","name":"break","args":null}"#) == .Some(r#"{"id":"a-4","error":"It \"broke\"."}"#)
+}
+
+test "a function that can fail answers with its result or its error" {
+    assert reply(r#"{"id":"b-1","name":"save","args":"Ann"}"#) == .Some(r#"{"id":"b-1","answer":1}"#)
+    assert reply(r#"{"id":"b-2","name":"save","args":"Annabel"}"#) == .Some(r#"{"id":"b-2","error":"Refused.TooLong { most: 3 }"}"#)
+    assert reply(r#"{"id":"b-3","name":"save","args":5}"#) == .Some(r#"{"id":"b-3","error":"Wrong arguments for \"save\": expected str in args."}"#)
 }
 
 test "text that is not a call is ignored" {

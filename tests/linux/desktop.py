@@ -1,6 +1,5 @@
 """File dialogs and notifications, in both front ends."""
 import subprocess
-import time
 
 from driver import build, click, close_app, open_app, press, run as shell, temp, test, wait_for, wait_text, windows, words, write
 
@@ -12,9 +11,9 @@ def answer(path, title=None):
     if title and name != title:
         raise Exception(f"the title is '{name}'")
     wait_for("the dialog to take the keyboard", lambda: shell("xdotool", "getactivewindow").strip() == dialog)
-    time.sleep(0.5)
+    wait_text("Cancel")  # keys that arrive before the dialog is drawn get lost
     if path:
-        write(str(path)), time.sleep(0.5)
+        write(str(path)), wait_text(path.name)
     for _ in range(4):  # the first Enter can go to GTK's list of matching files
         press("Return" if path else "Escape")
         try:

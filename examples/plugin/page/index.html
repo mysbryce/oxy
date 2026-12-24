@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Plugin</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 12px; font: 16px system-ui; background: #090A0C; color: #E6E8EC }
+  h1 { margin: 0 }
+  div { display: flex; gap: 8px }
+  button { font: inherit; padding: 8px 14px; color: inherit; background: #12329A; border: 0; border-radius: 6px }
+  button:hover { background: #1740C4 }
+  output { min-height: 1.5em; color: #8F96A3 }
+</style>
+<h1>A plugin</h1>
+<div>
+  <button id="name">Computer's name</button>
+  <button id="variable">Read a variable</button>
+</div>
+<output></output>
+<script>
+  const output = document.querySelector("output");
+  const show = (answer) => answer.then((text) => output.textContent = text, (error) => output.textContent = error.message);
+  document.querySelector("#name").addEventListener("click", () => show(oxy.call("computer.name").then((name) => `This computer is ${name}.`)));
+  document.querySelector("#variable").addEventListener("click", () => show(oxy.call("computer.variable", "PATH")));
+</script>
+</html>

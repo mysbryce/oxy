@@ -1,0 +1,17 @@
+/// A page that calls a plugin from another repository. Run it from the repository folder.
+namespace plugin
+
+/// The plugin can also read environment variables. The page cannot, because that function is not named here.
+fn answer(call: oxy.webview.Call) -> oxy.webview.Answer needs { std.sys.Env } {
+    match call.name {
+        "computer.name" => call.attempt { _: std.json.Value => try computer.name() }
+        _ => call.not_allowed()
+    }
+}
+
+const WINDOW: oxy.Window = oxy.Window { id: "oxy-plugin-example", title: "Plugin", width: 480.0, height: 320.0 }
+const PAGE: str = "examples/plugin/page"
+
+pub fn main() fails { oxy.Error } {
+    provide { oxy.webview.WebviewSys, std.sys.SystemEnv } { oxy.webview.serve(WINDOW, PAGE, answer)? }
+}
