@@ -1,5 +1,7 @@
 # Attacks the bridge: another website and a foreign frame try to call the app.
 
+$calls = Build-App webview.main
+
 # A folder that the webview example takes for the repository, with $html as its page.
 function New-Page($name, $html) {
     $folder = Join-Path $temp $name

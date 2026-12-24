@@ -1,11 +1,11 @@
 /// `oxy.native`: a window drawn by Blood's `pkg/ui`, with no webview.
 Package {
     name: "oxy.native"
-    version: "0.1.0"
+    version: "0.2.0"
     caps: []
     deps: [
         Dep { name: "oxy" }
-        Dep { name: "color", source: .Blood }
+        Dep { name: "oxy.style" }
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
         Dep { name: "ui.app", source: .Blood, allow_ffi: true }
     ]

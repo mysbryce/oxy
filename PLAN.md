@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: task 8.** Done: tasks 1 to 7.
+**Now: task 9.** Done: tasks 1 to 7, and 11. Task 8 waits until we have a Mac.
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.

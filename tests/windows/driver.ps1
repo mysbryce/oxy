@@ -5,20 +5,21 @@ Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll")] p
 
 function Build-App($entry) {
     $exe = Join-Path $temp "$entry.exe"
+    if (Test-Path $exe) { return $exe }
     blood build $entry -o $exe | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "blood build $entry failed" }
     $exe
 }
 
-# Repeats $check until it returns something, for up to 20 seconds.
-function Wait-For($what, $check) {
-    $until = (Get-Date).AddSeconds(20)
+# Repeats $check until it returns something.
+function Wait-For($what, $check, $seconds = 20) {
+    $until = (Get-Date).AddSeconds($seconds)
     while ((Get-Date) -lt $until) {
         $found = & $check
         if ($found) { return $found }
         Start-Sleep -Milliseconds 100
     }
-    throw "waited 20 s for $what"
+    throw "waited $seconds s for $what"
 }
 
 function Open-App($exe, $folder = $repo) {

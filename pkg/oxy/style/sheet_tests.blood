@@ -1,0 +1,41 @@
+namespace oxy.style
+
+/// The text at the mistake and what is wrong with it.
+fn mistake(source: str) -> str {
+    match read(source) {
+        .Ok(_) => "none"
+        .Err(m) => "${source[m.at..source.len()].lines()[0]} -> ${m.why}"
+    }
+}
+
+test "a mistake says where it is and what is wrong" {
+    assert mistake("/* a } { */\nh1 { color: red }\nbutton { colr: red }") == "colr: red } -> `colr` is not a style that Oxy has"
+    assert mistake("h1 { gap: 1px;\n  gap: big }") == "gap: big } -> `big` does not work for `gap`"
+    assert mistake("h1 { gap 1px }") == "gap 1px } -> `:` is missing in `gap 1px`"
+    assert mistake("h1,\n  buton { gap: 1px }") == "buton { gap: 1px } -> there is no element `buton`"
+    assert mistake("button:focus { color: red }") == "button:focus { color: red } -> `:focus` is not supported. Use `:hover`, `:active` or `:checked`"
+    assert mistake("a[href] {}").ends_with("there is no element `a`")
+    assert mistake("input[name=x] {}").ends_with("`[name=x]` is not supported. Use `[type=...]` or `[role=...]`")
+    assert mistake("li:hover { gap: 1px }").ends_with("only colors and `opacity` can change in `:hover` and `:active`")
+    assert mistake("li:hover p { color: red }").ends_with("`:hover` and `:active` work only on the last element of a selector")
+}
+
+test "missing pieces are found" {
+    assert mistake("h1 { gap: 1px").ends_with("`}` is missing for this `{`")
+    assert mistake("h1 gap: 1px }").ends_with("`{` is missing before this `}`")
+    assert mistake("h1 { } h2").ends_with("`{` is missing after this selector")
+    for bad in ["{ gap: 1px }", "h1, { gap: 1px }", "h1 > { gap: 1px }"] { assert mistake(bad).ends_with("a selector is missing") }
+    for bad in [". { }", "h1. { }", "#", "h1##a { }"] { assert mistake(bad) != "none" }
+}
+
+test "good style files have no mistake" {
+    for good in ["", "  \n", "/* only a comment */", "h1 {}", "*, .a.b > #c[type=\"checkbox\"]:checked:hover { color: red; }\r\n", "/* no end"] { assert mistake(good) == "none" }
+}
+
+test "every style name can be read" {
+    for name in NAMES.split(" ") {
+        if name.len() == 0 { continue }
+        let value = if name.contains("color") || name == "background" { "red" } else if name == "flex-direction" { "row" } else if name == "overflow" { "auto" } else if name == "align-items" || name == "justify-content" { "center" } else { "1px" }
+        assert decl(name, value) is .Some
+    }
+}

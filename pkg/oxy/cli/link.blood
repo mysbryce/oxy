@@ -1,0 +1,57 @@
+namespace oxy.cli
+
+/// Puts the app's style files, or the address of its page, in a Blood file that the app can use.
+fn write_linked(app: Project, code: str) needs { std.sys.Fs } fails { Stop } {
+    let path = if app.src.len() > 0 { "${app.src}/linked.blood" } else { "linked.blood" }
+    write_file(path, "// Written by `oxy dev` and `oxy build`. Do not edit it.\nnamespace ${app.scope}\n\n$code\n")?
+}
+
+fn link_page(app: Project, page: str) needs { std.sys.Fs } fails { Stop } {
+    if page.contains("\"##") { fail Stop { why: "the page's path cannot contain `\"##`" } }
+    write_linked(app, "pub const PAGE: str = r##\"$page\"##")?
+}
+
+/// Reads every `.style` file in the app and joins them in order of their names.
+fn link_styles(app: Project) needs { std.sys.Fs, std.sys.Stdio } fails { Stop } {
+    let paths: Vec<str> = []
+    find_styles(".", mut paths)?
+    let all = ""
+    let mistakes: u64 = 0
+    for path in paths {
+        let text = read_file(path)?.replace("\r\n", "\n")
+        if explain(path, text) is .Some(why) {
+            say(why)
+            mistakes = mistakes + 1
+        }
+        all.push("/* $path */\n$text\n")
+    }
+    if mistakes > 0 { fail Stop { why: "" } }
+    write_linked(app, "pub const STYLE: oxy.style.Sheet = oxy.style.sheet(r##\"\n$all\"##)")?
+}
+
+fn find_styles(folder: str, mut into: Vec<str>) needs { std.sys.Fs } fails { Stop } {
+    for e in list(folder)? {
+        let path = if folder == "." { e.name.clone() } else { "$folder/${e.name}" }
+        if e.kind == .File && e.name.ends_with(".style") { into.push(move path) }
+        else if e.kind == .Dir && !e.name.starts_with(".") && e.name != "node_modules" && e.name != OUT { find_styles(path, mut into)? }
+    }
+}
+
+/// Where a style file's first mistake is and what is wrong, in the form editors can open.
+fn explain(path: str, text: str) -> Option<str> {
+    // The style goes into a Blood string that ends with these three characters.
+    let end = text.find("\"##") ?? text.len()
+    let m = if end < text.len() { oxy.style.Mistake { at: end, why: "`\"##` is not allowed" } } else {
+        match oxy.style.read(text) { .Ok(_) => return .None, .Err(m) => m }
+    }
+    let line: u64 = 1
+    let start: u64 = 0
+    for i in 0..m.at {
+        if text.byte(i) == '\n' {
+            line = line + 1
+            start = i + 1
+        }
+    }
+    let source = text[start..text.find_from("\n", start) ?? text.len()].clone().replace("\t", " ")
+    .Some("$path:$line:${m.at - start + 1}: ${m.why}\n  $source\n  ${" ".repeat(m.at - start)}^")
+}

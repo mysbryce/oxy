@@ -1,0 +1,130 @@
+namespace oxy.cli
+
+/// One file of a new app. `{{name}}` and `{{namespace}}` are filled in.
+struct Template { path: str, text: str }
+
+// shortcut: new apps follow Oxy's main branch, use `tag: "vX.Y.Z"` once a version is published (plan task 14)
+const NATIVE_MANIFEST: str = r##"Package {
+    name: "{{name}}"
+    version: "0.1.0"
+    entry: "{{namespace}}.main"
+    toolchain: "0.0.21"
+    grants: [Grant { via: ["oxy.native", "ui.app"], allow_ffi: true }]
+    deps: [
+        Dep { name: "oxy", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy" } }
+        Dep { name: "oxy.style", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy/style" } }
+        Dep { name: "oxy.native", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy/native" }, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+    ]
+}
+"##
+
+const NATIVE_MAIN: str = r##"namespace {{namespace}}
+
+pub struct State { count: u64 = 0 }
+@derive(Copy) pub enum Msg { Add, Reset }
+
+/// Changes the state for each message from the window.
+fn update(mut s: State, move msg: Msg) {
+    match msg {
+        .Add => s.count = s.count + 1
+        .Reset => s.count = 0
+    }
+}
+
+/// What the window shows. Its look is in `app.style`.
+fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    o.div(.{}, [
+        o.h1("Count: ${s.count}"),
+        o.div(.{ className: "buttons" }, [
+            o.button("Add").onClick(.Add),
+            o.button("Reset").className("quiet").onClick(.Reset),
+        ]),
+    ])
+}
+
+pub fn main() fails { oxy.Error } {
+    let window = oxy.Window { id: "{{name}}", title: "{{name}}", width: 360.0, height: 220.0 }
+    // `oxy dev` and `oxy build` make STYLE from the `.style` files in this folder.
+    provide { ui.WindowHost } { oxy.native.run(window, State {}, update, view, STYLE)? }
+}
+"##
+
+const NATIVE_STYLE: str = r##"/* The names are the ones CSS has. A mistake here stops `oxy dev` and shows the line. */
+.buttons { flex-direction: row; gap: 8px }
+button.quiet { background: #23272E }
+button.quiet:hover { background: #2D323B }
+"##
+
+const WEBVIEW_MANIFEST: str = r##"Package {
+    name: "{{name}}"
+    version: "0.1.0"
+    entry: "{{namespace}}.main"
+    toolchain: "0.0.21"
+    deps: [
+        Dep { name: "oxy", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy" } }
+        Dep { name: "oxy.webview", source: .Git { url: "https://github.com/mysbryce/oxy", branch: "main", path: "pkg/oxy/webview" }, allow_ffi: true }
+    ]
+}
+"##
+
+const WEBVIEW_MAIN: str = r##"namespace {{namespace}}
+
+@derive(Copy, std.Json) pub struct State { count: u64 = 0 }
+@derive(Copy, std.Json) pub enum Msg { Add, Reset }
+
+/// Changes the state for each message from the page. The page can send only these messages.
+fn update(mut s: State, move msg: Msg) {
+    match msg {
+        .Add => s.count = s.count + 1
+        .Reset => s.count = 0
+    }
+}
+
+pub fn main() fails { oxy.Error } {
+    let window = oxy.Window { id: "{{name}}", title: "{{name}}", width: 360.0, height: 220.0 }
+    // `oxy dev` and `oxy build` make PAGE from `oxy.json`.
+    provide { oxy.webview.WebviewSys } { oxy.webview.run(window, State {}, update, PAGE)? }
+}
+"##
+
+const WEBVIEW_PAGE: str = r##"<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>{{name}}</title>
+<style>
+  body { margin: 20px; font: 14px system-ui; background: #0F1114; color: #E6E8EC }
+  button { font: inherit; padding: 8px 14px; color: inherit; background: #23272E; border: 0; border-radius: 6px }
+  #add { background: #12329A }
+</style>
+<p>Count: <output></output></p>
+<button id="add">Add</button>
+<button id="reset">Reset</button>
+<script>
+  oxy.onState((state) => document.querySelector("output").textContent = state.count);
+  document.querySelector("#add").addEventListener("click", () => oxy.send("Add"));
+  document.querySelector("#reset").addEventListener("click", () => oxy.send("Reset"));
+</script>
+</html>
+"##
+
+const IGNORE: str = ".blood/\nrelease/\nlinked.blood\n"
+
+fn native_app() -> Vec<Template> {
+    [
+        Template { path: "package.blood", text: NATIVE_MANIFEST.clone() }
+        Template { path: "main.blood", text: NATIVE_MAIN.clone() }
+        Template { path: "app.style", text: NATIVE_STYLE.clone() }
+        Template { path: ".gitignore", text: IGNORE.clone() }
+    ]
+}
+
+fn webview_app() -> Vec<Template> {
+    [
+        Template { path: "package.blood", text: WEBVIEW_MANIFEST.clone() }
+        Template { path: "main.blood", text: WEBVIEW_MAIN.clone() }
+        Template { path: "oxy.json", text: "{\n  \"page\": \"web\"\n}\n" }
+        Template { path: "web/index.html", text: WEBVIEW_PAGE.clone() }
+        Template { path: ".gitignore", text: IGNORE.clone() }
+    ]
+}

@@ -2,7 +2,7 @@
 
 A lightweight, cross-platform desktop application framework built with [Blood](https://blood-lang.org/).
 
-> **Oxy is not usable yet.** We are at the start. See the [plan](PLAN.md) for what comes next.
+> **Oxy is not ready for real apps yet.** You can try it on Windows. See the [plan](PLAN.md) for what comes next.
 
 > **This is an AI-driven project.** AI agents write the code and docs, and a human maintainer directs the work. The agents follow [AGENTS.md](AGENTS.md).
 
@@ -20,6 +20,43 @@ Build a desktop app for Windows, macOS and Linux, and choose how to make its int
 The native front end uses Oxy's own components, drawn by Blood's `pkg/ui`. The webview front end uses the webview already on the system. Neither one adds a browser to your app.
 
 Blood is in early pre-alpha, and its Windows support is experimental. Expect breaking changes.
+
+## Try it on Windows
+
+1. Install Blood and the tools it needs: follow [Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md).
+2. Build the `oxy` command, then put `oxy.exe` in a folder that is on your `PATH`:
+
+   ```sh
+   git clone https://github.com/mysbryce/oxy
+   cd oxy
+   blood pkg fetch
+   blood build oxy.cli.main --release -o oxy.exe
+   ```
+
+3. Make an app and run it:
+
+   ```sh
+   oxy new my-app
+   cd my-app
+   oxy dev
+   ```
+
+`oxy new my-app --webview` makes an app that shows a web page. `oxy build` makes the release version in the folder `release`.
+
+### Use a web tool
+
+A webview app has an `oxy.json`. Only `page` is needed, and the rest is for tools such as Vite:
+
+```json
+{
+  "page": "dist",
+  "dev": "npm run dev",
+  "devUrl": "http://localhost:5173",
+  "build": "npm run build"
+}
+```
+
+`oxy dev` runs `dev`, waits for `devUrl` and shows it. `oxy build` runs `build` and copies the folder `page` next to the program.
 
 ## Documents
 

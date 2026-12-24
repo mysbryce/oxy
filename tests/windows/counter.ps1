@@ -1,6 +1,6 @@
 # The same app in both front ends. It must behave the same in both.
 
-foreach ($exe in $native, $webview) {
+foreach ($exe in (Build-App counter.native.main), (Build-App counter.webview.main)) {
     Test "$(Split-Path -Leaf $exe) counts" {
         Open-App $exe
         Wait-Text 'Count: 0'

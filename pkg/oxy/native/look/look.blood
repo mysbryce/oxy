@@ -2,10 +2,10 @@ namespace oxy.native
 
 /// What one element ends up looking like after the theme, the app's style file and its own props.
 struct Look {
-    direction: FlexDirection = .Column
+    direction: oxy.style.FlexDirection = .Column
     justify: ui.Justify = .Start
     align: ui.Align = .Start
-    overflow: Overflow = .Visible
+    overflow: oxy.style.Overflow = .Visible
     flexGrow: f32 = 0.0
     gap: f32 = 0.0
     padding: ui.Insets = ui.Insets.all(0.0)
@@ -26,22 +26,22 @@ struct Look {
 @derive(Copy, Eq) struct Shades { normal: Option<u32> = Option.None, hover: Option<u32> = Option.None, active: Option<u32> = Option.None }
 
 /// A later rule for a calmer state also replaces the earlier hover and active values, as in CSS.
-fn shade(old: Shades, state: State, c: u32) -> Shades {
+fn shade(old: Shades, state: oxy.style.State, c: u32) -> Shades {
     match state {
         .Normal => Shades { normal: .Some(c) }
         .Hover => Shades { normal: old.normal, hover: .Some(c), active: .Some(c) }
         .Active => Shades { active: .Some(c), ..old }
     }
 }
-fn apply(mut look: Look, state: State, d: Decl) {
+fn apply(mut look: Look, state: oxy.style.State, d: oxy.style.Decl) {
     match d {
         .FlexDirection(v) => look.direction = v
-        .JustifyContent(v) => look.justify = v
-        .AlignItems(v) => look.align = v
+        .JustifyContent(v) => look.justify = justify(v)
+        .AlignItems(v) => look.align = align(v)
         .Overflow(v) => look.overflow = v
         .FlexGrow(n) => look.flexGrow = n
         .Gap(n) => look.gap = n
-        .Padding(n) => look.padding = n
+        .Padding(n) => look.padding = ui.Insets { top: n.top, right: n.right, bottom: n.bottom, left: n.left }
         .Width(n) => look.width = .Some(n)
         .Height(n) => look.height = .Some(n)
         .BorderWidth(n) => look.borderWidth = n
@@ -66,8 +66,15 @@ fn apply(mut look: Look, state: State, d: Decl) {
     }
 }
 
+fn justify(v: oxy.style.Justify) -> ui.Justify {
+    match v { .Start => .Start, .Center => .Center, .End => .End, .SpaceBetween => .SpaceBetween, .SpaceAround => .SpaceAround, .SpaceEvenly => .SpaceEvenly }
+}
+fn align(v: oxy.style.Align) -> ui.Align {
+    match v { .Start => .Start, .Center => .Center, .End => .End, .Baseline => .Baseline }
+}
+
 /// The finished look of the last element in `path`. As in CSS, text color, size and weight pass down from its parent.
-fn look<Msg>(e: Element<Msg>, sheet: Sheet, path: Vec<u64>, parent: Look) -> Look {
+fn look<Msg>(e: Element<Msg>, sheet: oxy.style.Sheet, path: Vec<u64>, parent: Look) -> Look {
     let out = Look { color: Shades { normal: parent.color.normal }, fontSize: parent.fontSize, fontWeight: parent.fontWeight }
     for rule in THEME.rules { if fits(e, rule, rule.parts.len(), path, path.len()) { for d in rule.decls { apply(mut out, rule.state, d) } } }
     for rule in sheet.rules { if fits(e, rule, rule.parts.len(), path, path.len()) { for d in rule.decls { apply(mut out, rule.state, d) } } }
@@ -92,4 +99,4 @@ fn look<Msg>(e: Element<Msg>, sheet: Sheet, path: Vec<u64>, parent: Look) -> Loo
     out
 }
 /// A value that cannot be read is ignored, as in a browser.
-fn set(mut l: Look, name: str, value: str) { if value.len() > 0 && decl(name, value) is .Some(d) { apply(mut l, .Normal, d) } }
+fn set(mut l: Look, name: str, value: str) { if value.len() > 0 && oxy.style.decl(name, value) is .Some(d) { apply(mut l, .Normal, d) } }

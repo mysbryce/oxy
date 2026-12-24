@@ -5,7 +5,7 @@ namespace native
 pub struct Settings { name: str = "", save: bool = true, dark: bool = false, saved: Vec<str> = [] }
 
 /// The app's own style. It can use the same selectors and names as Oxy's theme.
-pub const STYLE: oxy.native.Sheet = oxy.native.style(r##"
+pub const STYLE: oxy.style.Sheet = oxy.style.sheet(r##"
 .actions { flex-direction: row; gap: 8px }
 button.quiet { background: #23272E }
 button.quiet:hover { background: slategray }

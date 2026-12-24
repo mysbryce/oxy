@@ -1,4 +1,4 @@
-namespace oxy.native
+namespace oxy.style
 
 test "every color form reads the same blue, and nonsense reads as nothing" {
     for s in ["#12329A", "#12329aff", "rgb(18, 50, 154)", "rgb(18 50 154 / 1)", "hsl(225.9, 79.07%, 33.73%)"] { assert parse_color(s) == .Some(0x12329AFF) }

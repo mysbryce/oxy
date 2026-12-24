@@ -1,0 +1,110 @@
+# The `oxy` command: a new app of each kind runs with `oxy dev` and builds with `oxy build`.
+
+$oxy = Build-App oxy.cli.main
+
+# New apps get Oxy from GitHub. These get this working copy instead, from a Git repository made of its files.
+$copy = Join-Path $temp 'oxy-copy'
+git ls-files --cached --others --exclude-standard | Where-Object { Test-Path $_ } | ForEach-Object {
+    $null = New-Item -ItemType Directory -Force (Split-Path (Join-Path $copy $_))
+    Copy-Item $_ (Join-Path $copy $_)
+}
+git -C $copy init -q -b main
+git -C $copy -c core.safecrlf=false add -A
+git -C $copy -c user.name=test -c user.email=test@localhost commit -q -m copy
+$env:BLOOD_PKG_ALLOW_LOCAL = '1'
+
+function Start-Oxy($name, $verb, $log) {
+    $extra = if ($log) { @{ RedirectStandardError = $log } } else { @{} }
+    $run = Start-Process $oxy $verb -WorkingDirectory "$temp\$name" -NoNewWindow -PassThru @extra
+    $null = $run.Handle
+    $run
+}
+
+function Stop-Oxy($run, $code) {
+    if (-not $run.WaitForExit(60000)) { $run.Kill(); throw 'oxy kept running' }
+    if ($run.ExitCode -ne $code) { throw "oxy ended with exit code $($run.ExitCode)" }
+}
+
+# The window that `oxy dev` opened. The first build of a new app takes a while.
+function Find-Window($title, $run) {
+    $found = Wait-For "the window '$title'" {
+        if ($run.HasExited) { throw "oxy stopped with exit code $($run.ExitCode)" }
+        Get-Process | Where-Object { $_.MainWindowTitle -eq $title } | Select-Object -First 1
+    } 120
+    $null = $found.Handle # without this, ExitCode stays empty
+    $found
+}
+
+function Use-Counter {
+    Wait-Text 'Count: 0'
+    Push-Button Add; Wait-Text 'Count: 1'
+    Push-Button Reset; Wait-Text 'Count: 0'
+    Close-App
+}
+
+# Not `$name`: that is the name of the test inside `Test`.
+$apps = 'new-native', 'new-web'
+
+Test 'oxy new makes an app of each kind' {
+    Push-Location $temp
+    try { & $oxy new new-native; & $oxy new new-web --webview } finally { Pop-Location }
+    foreach ($made in $apps) {
+        $file = "$temp\$made\package.blood"
+        $text = [IO.File]::ReadAllText($file)
+        if (-not $text.Contains('https://github.com/mysbryce/oxy')) { throw "$made does not get Oxy from GitHub" }
+        [IO.File]::WriteAllText($file, $text.Replace('https://github.com/mysbryce/oxy', "file:///$($copy.Replace('\', '/'))"))
+    }
+}
+
+Test 'a mistake in a style file stops oxy dev and shows the line' {
+    $style = "$temp\new-native\app.style"
+    $good = [IO.File]::ReadAllText($style)
+    [IO.File]::WriteAllText($style, "buton { color: red }`n$good")
+    Stop-Oxy (Start-Oxy new-native dev "$temp\mistake.txt") 1
+    [IO.File]::WriteAllText($style, $good)
+    $said = [IO.File]::ReadAllText("$temp\mistake.txt")
+    if (-not $said.StartsWith('app.style:1:1: there is no element `buton`')) { throw $said }
+}
+
+# Both apps build at the same time. They are separate workspaces, so Blood allows it.
+$runs = @{}
+foreach ($made in $apps) { $runs[$made] = Start-Oxy $made dev }
+foreach ($made in $apps) {
+    Test "oxy dev runs $made" {
+        $script:app = Find-Window $made $runs[$made]
+        Use-Counter
+        Stop-Oxy $runs[$made] 0
+    }
+}
+
+foreach ($made in $apps) { $runs[$made] = Start-Oxy $made build }
+foreach ($made in $apps) {
+    Test "oxy build makes $made, and it runs from any folder" {
+        Stop-Oxy $runs[$made] 0
+        Open-App "$temp\$made\release\$made.exe" $env:SystemRoot
+        Use-Counter
+    }
+}
+
+Test 'oxy dev starts the web tool, shows its page, and stops it' {
+    [IO.File]::WriteAllText("$temp\new-web\oxy.json", '{ "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File serve.ps1", "devUrl": "http://localhost:5179" }')
+    [IO.File]::WriteAllText("$temp\new-web\serve.ps1", @'
+Start-Sleep 1
+$listener = New-Object Net.HttpListener
+$listener.Prefixes.Add('http://localhost:5179/')
+$listener.Start()
+while ($true) {
+    $request = $listener.GetContext()
+    $request.Response.ContentType = 'text/html; charset=utf-8'
+    $request.Response.Close([Text.Encoding]::UTF8.GetBytes([IO.File]::ReadAllText('web/index.html').Replace('Count:', 'Served:')), $true)
+}
+'@)
+    $run = Start-Oxy new-web dev
+    $script:app = Find-Window new-web $run
+    Wait-Text 'Served: 0'
+    Push-Button Add; Wait-Text 'Served: 1'
+    Close-App
+    Stop-Oxy $run 0
+    $left = Get-NetTCPConnection -LocalPort 5179 -State Listen -ErrorAction SilentlyContinue
+    if ($left) { throw 'the web tool still runs' }
+}

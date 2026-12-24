@@ -1,14 +1,35 @@
 // Finds what the window shows: a folder of files or a web address.
 #include "webview.h"
 
+// `app:web` is the folder `web` next to the program: a built app finds its page wherever it is started from.
+static wchar_t *beside_program(const wchar_t *name) {
+    wchar_t program[MAX_PATH * 4];
+    DWORD n = GetModuleFileNameW(NULL, program, MAX_PATH * 4);
+    wchar_t *slash = n && n < MAX_PATH * 4 ? wcsrchr(program, L'\\') : NULL;
+    if (!slash || !*name || wcspbrk(name, L"\\/:") || wcscmp(name, L"..") == 0) return NULL;
+    slash[1] = 0;
+    size_t size = wcslen(program) + wcslen(name) + 1;
+    wchar_t *out = calloc(size, sizeof *out);
+    if (out) wcscpy_s(out, size, program), wcscat_s(out, size, name);
+    return out;
+}
+
 // Sets `app.folder`, `app.address` and `app.site`.
 int32_t oxy_webview_find_page(wchar_t *page) {
     if (wcsncmp(page, L"http://", 7) == 0 || wcsncmp(page, L"https://", 8) == 0) {
         app.address = page;
     } else {
+        wchar_t *beside = NULL;
+        if (wcsncmp(page, L"app:", 4) == 0) {
+            beside = beside_program(page + 4);
+            if (!beside) return OXY_NO_PAGE;
+            page = beside;
+        }
         DWORD n = GetFullPathNameW(page, 0, NULL, NULL);
         app.folder = calloc((size_t)n + sizeof "\\index.html", sizeof *app.folder);
-        if (!n || !app.folder || !GetFullPathNameW(page, n, app.folder, NULL)) return OXY_NO_PAGE;
+        bool full = n && app.folder && GetFullPathNameW(page, n, app.folder, NULL);
+        free(beside);
+        if (!full) return OXY_NO_PAGE;
         size_t end = wcslen(app.folder);
         wcscpy_s(app.folder + end, sizeof "\\index.html", L"\\index.html");
         DWORD found = GetFileAttributesW(app.folder);

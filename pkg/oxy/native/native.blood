@@ -4,7 +4,7 @@ namespace oxy.native
 /// message from them goes to `update`, which changes the state. `oxy.webview.run` takes the same state and `update`.
 ///
 /// `sheet` is the app's own style. It is stronger than Oxy's theme and weaker than an element's own props.
-pub fn run<S, Msg: std.Clone + std.Storable>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: Sheet = Sheet {}) needs { ui.WindowHost } fails { oxy.Error } {
+pub fn run<S, Msg: std.Clone + std.Storable>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet = oxy.style.Sheet {}) needs { ui.WindowHost } fails { oxy.Error } {
     if !oxy.valid_id(w.id) { fail .BadId }
     let code = ui.app.run(w.title, w.width, w.height, move state, { s, mut v => show(view(s, Build {}), sheet, mut v) }) { mut s, move msg, mut _cmds => update(mut s, move msg) }
     if code != 0 { fail .Failed { code: code.to_i32() } }

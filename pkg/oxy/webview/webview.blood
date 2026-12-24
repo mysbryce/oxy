@@ -19,7 +19,7 @@ pub extern service WebviewSys {
 /// the state. `oxy.native.run` takes the same state and `update`.
 ///
 /// `page` is a folder that contains `index.html`, or the address of a running dev server. A relative
-/// folder starts at the folder the app is run from.
+/// folder starts at the folder the app is run from, and `app:web` is the folder `web` next to the program.
 pub fn run<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), page: str) needs { WebviewSys } fails { oxy.Error } {
     open(w, page)?
     while next() is .Some(r) { WebviewSys.reply(r.reply(react(r.call, mut state, update))) }

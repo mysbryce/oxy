@@ -1,0 +1,9 @@
+namespace oxy.cli
+
+test "an app's name works as a folder, a package and a namespace" {
+    for good in ["app", "my-app", "a1", "x-2-y"] { assert good_name(good) }
+    for bad in ["", "My-app", "1app", "-app", "app-", "my_app", "my app", "..", "a/b", "caf\u{e9}", "oxy", "std"] { assert !good_name(bad) }
+    assert leaf("some/where/my-app") == "my-app" && leaf("my-app") == "my-app"
+}
+
+test "the style file of a new app has no mistake" { assert explain("app.style", NATIVE_STYLE) is .None }

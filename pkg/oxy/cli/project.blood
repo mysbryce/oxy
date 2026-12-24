@@ -1,0 +1,48 @@
+namespace oxy.cli
+
+/// `oxy.json`: a webview app has this file, and a native app does not.
+@derive(std.Json) struct Web {
+    /// The folder with the finished page. It has an `index.html`.
+    page: str = "web"
+    /// Starts the web tool's dev server, such as `npm run dev`.
+    dev: str = ""
+    /// Where that server shows the page, such as `http://localhost:5173`.
+    devUrl: str = ""
+    /// Makes the finished page, such as `npm run build`.
+    build: str = ""
+}
+
+/// The app in the current folder. `scope` is the namespace of its `main`.
+struct Project { name: str, entry: str, scope: str, src: str, web: Option<Web> }
+
+fn Project.open() -> Project needs { std.sys.Fs } fails { Stop } {
+    if !is_there("package.blood") { fail Stop { why: "There is no package.blood here. Go to your app's folder, or make an app with `oxy new my-app`." } }
+    let manifest = read_file("package.blood")?
+    let entry = field(manifest, "entry")
+    let dot = entry.rfind(".") ?? 0
+    if dot == 0 { fail Stop { why: "package.blood needs an entry, such as `entry: \"my_app.main\"`." } }
+    let web: Option<Web> = if is_there("oxy.json") { .Some(read_web(read_file("oxy.json")?)?) } else { .None }
+    Project { name: field(manifest, "name"), scope: entry[0..dot].clone(), entry: move entry, src: field(manifest, "src"), web: move web }
+}
+
+/// The text of the first `name: "..."` in a manifest, or nothing.
+fn field(manifest: str, name: str) -> str {
+    let text = " "
+    for line in manifest.lines() { if !line.trim().starts_with("//") { text.push("$line ") } }
+    let words = text.replace("{", " ").replace(",", " ")
+    let at = words.find(" $name:") ?? words.len()
+    let open = words.find_from("\"", at) ?? words.len()
+    if open == words.len() { return "" }
+    words[open + 1..words.find_from("\"", open + 1) ?? words.len()].clone()
+}
+
+fn read_web(text: str) -> Web fails { Stop } {
+    let web = try { std.json.decode<Web>(text)? } catch { std.json.Bad { field, expected, .. } => fail Stop { why: "oxy.json: expected $expected in ${field ?? "the file"}" } }
+    let folder = leaf(web.page)
+    if folder.len() == 0 || folder == "." || folder == ".." { fail Stop { why: "oxy.json: `page` must name a folder, such as \"web\"" } }
+    if web.dev.len() > 0 && port(web.devUrl) is .None { fail Stop { why: "oxy.json: `dev` needs a `devUrl` with a port, such as \"http://localhost:5173\"" } }
+    move web
+}
+
+/// The last part of a path with `/`. A built app keeps its page in a folder with this name.
+fn leaf(path: str) -> str { path[if path.contains("/") { (path.rfind("/") ?? 0) + 1 } else { 0 }..path.len()].clone() }

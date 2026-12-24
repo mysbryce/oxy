@@ -1,0 +1,49 @@
+namespace oxy.cli
+
+/// The folder that `oxy build` writes.
+const OUT: str = "release"
+
+/// `oxy dev`: runs the app and returns when its window closes.
+fn dev() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os.Libc } fails { Stop } {
+    let app = Project.open()?
+    if app.web is .Some(web) { link_page(app, if web.devUrl.len() > 0 { web.devUrl.clone() } else { full_path(web.page)? })? } else { link_styles(app)? }
+    get_packages()?
+    if app.web is .Some(web) && web.dev.len() > 0 {
+        let server = start_server(web.dev, web.devUrl)?
+        defer { server.abort() }
+        blood(["run", app.entry])?
+    } else { blood(["run", app.entry])? }
+}
+
+/// `oxy build`: makes the release version. A webview app's page goes next to the program.
+fn build() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process } fails { Stop } {
+    let app = Project.open()?
+    if app.web is .Some(web) {
+        if web.build.len() > 0 { run_shell(web.build)? }
+        if !is_there("${web.page}/index.html") { fail Stop { why: "${web.page} has no index.html" } }
+        link_page(app, "app:${leaf(web.page)}")?
+    } else { link_styles(app)? }
+    get_packages()?
+    create_folder(OUT)?
+    let program = "$OUT/${app.name}${if std.sys.Env.var_non_empty("ComSpec") is .Some(_) { ".exe" } else { "" }}"
+    blood(["build", app.entry, "--release", "-o", program])?
+    if app.web is .Some(web) {
+        if overlap(full_path(web.page)?, full_path(OUT)?) { fail Stop { why: "oxy.json: `page` and `$OUT` cannot be inside each other, because `oxy build` replaces what is in `$OUT`" } }
+        // Web tools give files new names in every build, so the old page has to go first.
+        let target = "$OUT/${leaf(web.page)}"
+        if is_there(target) { try { std.sys.Fs.remove_tree(target)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot replace $target: $kind" } } }
+        copy_folder(web.page, target)?
+    }
+    say("The app is in `$OUT`.")
+}
+
+/// True when one of two full paths is the other, or is inside it. Windows ignores the difference between `A` and `a`.
+fn overlap(a: str, b: str) -> bool {
+    let one = std.text.lower("$a/".replace("\\", "/"))
+    let two = std.text.lower("$b/".replace("\\", "/"))
+    one.starts_with(two) || two.starts_with(one)
+}
+
+fn full_path(folder: str) -> str needs { std.sys.Fs } fails { Stop } {
+    try { std.sys.Fs.resolve(folder)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot open $folder: $kind" } }
+}

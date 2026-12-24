@@ -11,13 +11,13 @@ struct Spot {
     owner: Option<ui.Id> = Option.None
 }
 
-fn show<Msg: std.Clone>(move e: Element<Msg>, sheet: Sheet, mut v: ui.View<Msg>) {
+fn show<Msg: std.Clone>(move e: Element<Msg>, sheet: oxy.style.Sheet, mut v: ui.View<Msg>) {
     let body: Element<Msg> = element(.Body, "", Props {}, [move e])
     let path: Vec<u64> = [0]
     show_at(body, sheet, mut path, Look {}, Spot {}, mut v)
 }
 
-fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: Sheet, mut path: Vec<u64>, parent: Look, spot: Spot, mut v: ui.View<Msg>) {
+fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Vec<u64>, parent: Look, spot: Spot, mut v: ui.View<Msg>) {
     let ix = path[path.len() - 1]
     let tag = e.nodes[ix].tag
     let p = e.nodes[ix].props
@@ -68,7 +68,7 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: Sheet, mut path: Vec<u64>, pa
     else { v.col(key, box) { mut v => clickable(e, ix, mut v); show_kids(e, sheet, mut path, l, below, mut v) } }
 }
 
-fn show_kids<Msg: std.Clone>(e: Element<Msg>, sheet: Sheet, mut path: Vec<u64>, parent: Look, spot: Spot, mut v: ui.View<Msg>) {
+fn show_kids<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, mut path: Vec<u64>, parent: Look, spot: Spot, mut v: ui.View<Msg>) {
     let ix = path[path.len() - 1]
     let at = ix + 1
     let place: u64 = 0

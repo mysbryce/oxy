@@ -1,0 +1,26 @@
+namespace oxy.cli
+
+/// `oxy new`: makes an app in a new folder.
+fn new(folder: str, webview: bool) needs { std.sys.Fs, std.sys.Stdio } fails { Stop } {
+    let path = folder.replace("\\", "/")
+    let name = leaf(path)
+    if !good_name(name) { fail Stop { why: "An app's name starts with a small letter, and has only small letters, digits and `-`: my-app" } }
+    if is_there(path) && list(path)?.len() > 0 { fail Stop { why: "$path already has files in it" } }
+    create_folder(path)?
+    for t in if webview { webview_app() } else { native_app() } {
+        if t.path.contains("/") { create_folder("$path/${t.path[0..t.path.rfind("/") ?? 0]}")? }
+        write_file("$path/${t.path}", t.text.replace("{{name}}", name).replace("{{namespace}}", name.replace("-", "_")))?
+    }
+    say("Made $path. Next:\n  cd $path\n  oxy dev")
+}
+
+/// The name is also a folder, a Blood package and, with `_` for `-`, a namespace.
+fn good_name(name: str) -> bool {
+    if name.len() == 0 || name.len() > 64 || name.ends_with("-") || name == "oxy" || name == "std" || name == "ui" || name == "color" { return false }
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        let letter = b >= 'a' && b <= 'z'
+        if !letter && (i == 0 || !((b >= '0' && b <= '9') || b == '-')) { return false }
+    }
+    true
+}

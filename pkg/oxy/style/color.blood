@@ -1,7 +1,7 @@
-namespace oxy.native
+namespace oxy.style
 
 /// Any color: `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, `hsl()`, `hsla()`, `oklch()`, a name, or `transparent`.
-fn parse_color(s: str) -> Option<u32> {
+pub fn parse_color(s: str) -> Option<u32> {
     if s == "transparent" { return .Some(0) }
     if color.parse_hex(s) is .Some(c) { return .Some(c) }
     if color.parse_rgb(s) is .Some(c) { return .Some(c) }

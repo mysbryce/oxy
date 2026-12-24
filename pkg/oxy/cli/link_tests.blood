@@ -1,0 +1,10 @@
+namespace oxy.cli
+
+test "a style mistake shows its file, line and place" {
+    assert explain("a.style", "h1 { gap: 1px }\n\tp { colr: red }\n") == .Some("a.style:2:6: `colr` is not a style that Oxy has\n   p { colr: red }\n       ^")
+    assert explain("a.style", "h1 { gap: 1px }") is .None
+}
+
+test "a style file cannot end the Blood text it goes into" {
+    assert explain("a.style", "h1 {} /* \"## */") == .Some("a.style:1:10: `\"##` is not allowed\n  h1 {} /* \"## */\n           ^")
+}

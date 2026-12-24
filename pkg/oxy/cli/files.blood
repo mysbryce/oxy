@@ -1,0 +1,38 @@
+namespace oxy.cli
+
+fn read_file(path: str) -> str needs { std.sys.Fs } fails { Stop } {
+    try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { kind, .. } => fail Stop { why: "cannot read $path: $kind" }
+        std.Malformed { .. } => fail Stop { why: "$path is not UTF-8 text" }
+    }
+}
+
+/// Leaves a file that already has this text alone, so that Blood does not build it again.
+fn write_file(path: str, text: str) needs { std.sys.Fs } fails { Stop } {
+    if is_there(path) && read_file(path)? == text { return }
+    try { std.sys.Fs.write_atomic(path, text)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot write $path: $kind" } }
+}
+
+fn is_there(path: str) -> bool needs { std.sys.Fs } { try { std.sys.Fs.exists(path)? } catch { std.sys.IoError { .. } => false } }
+
+/// What is in a folder, sorted by name.
+fn list(folder: str) -> Vec<std.sys.DirEntry> needs { std.sys.Fs } fails { Stop } {
+    let entries = try { std.sys.Fs.list(folder)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot open $folder: $kind" } }
+    entries.sort_by({ a, b => a.name.cmp(b.name) })
+    move entries
+}
+
+fn create_folder(path: str) needs { std.sys.Fs } fails { Stop } {
+    try { std.sys.Fs.make_dir_all(path)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot make the folder $path: $kind" } }
+}
+
+fn copy_folder(from: str, to: str) needs { std.sys.Fs } fails { Stop } {
+    create_folder(to)?
+    for e in list(from)? {
+        let (source, target) = ("$from/${e.name}", "$to/${e.name}")
+        if e.kind == .Dir { copy_folder(source, target)? }
+        else {
+            let _ = try { std.sys.Fs.copy_file(source, target)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot copy $source: $kind" } }
+        }
+    }
+}

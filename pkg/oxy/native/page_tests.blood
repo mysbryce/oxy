@@ -5,7 +5,7 @@ namespace oxy.native
 
 fn text(move _s: str) -> Msg { .Go }
 
-const SHEET: Sheet = style(r##"
+const SHEET: oxy.style.Sheet = oxy.style.sheet(r##"
 /* Tags, classes, states, children and lists of selectors. */
 .card { padding: 20px 10px; color: #112233 }
 .card > p, .none { color: hsl(0, 100%, 50%) }

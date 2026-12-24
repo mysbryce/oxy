@@ -12,6 +12,7 @@ Words we use in Oxy's code and docs. Use the same word for the same thing everyw
 - **Message:** what a person did, such as `Add`. Each one goes to `update`.
 - **Component:** a ready-made piece of native interface, such as a button or a switch.
 - **Element:** one piece of the tree that a native `view` returns, such as `o.button("Add")`.
+- **Link:** what `oxy dev` and `oxy build` do before they build: they write the app's style files, or the address of its page, into `linked.blood`.
 - **Style file:** a `.style` file that sets how native components look. It follows CSS syntax but supports only part of it, so do not call it CSS.
 - **Bridge:** the connection that lets JavaScript in a webview call Blood functions and get answers back.
 - **Installer:** the file people run to install an app.

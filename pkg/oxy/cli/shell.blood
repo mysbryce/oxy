@@ -1,0 +1,58 @@
+namespace oxy.cli
+
+/// A command line from `oxy.json`, such as `npm run dev`, run the way a terminal would.
+fn shell(line: str) -> std.sys.Command needs { std.sys.Env } {
+    if std.sys.Env.var_non_empty("ComSpec") is .Some(comspec) { std.sys.Command.win_shell(comspec, line) }
+    else { std.sys.Command { args: ["-c", line.clone()], ..std.sys.command("/bin/sh") } }
+}
+
+fn run_shell(line: str) needs { std.sys.Env, std.sys.Process, std.sys.Stdio } fails { Stop } {
+    say("> $line")
+    let _ = try { std.sys.Process.run(std.sys.Command { stdout: .Inherit, stderr: .Inherit, ..shell(line) })? } catch {
+        std.sys.IoError { kind, .. } => fail Stop { why: "cannot run `$line`: $kind" }
+        std.sys.Nonzero { output } => fail Stop { why: "`$line` failed", code: exit_code(output.status) }
+    }
+}
+
+/// Starts the web tool's dev server and waits until it answers. The server stops with `abort`, or when `oxy` ends.
+fn start_server(line: str, url: str) -> std.sys.IoChild needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio, std.os.Libc } fails { Stop } {
+    let number = port(url) ?? 0
+    // The app would show whatever answers there, and let it call the app.
+    if answers(number) { fail Stop { why: "Another program already uses $url. Stop it, or change the port." } }
+    say("> $line")
+    let options = std.sys.SpawnOptions { stdin: .Null, stdout: .Inherit, stderr: .Inherit, own_group: true, ..std.sys.SpawnOptions.piped() }
+    let server = try { std.sys.spawn_io(shell(line), options)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot run `$line`: $kind" } }
+    for _ in 0..300 {
+        if answers(number) { return move server }
+        let ended = try { server.wait_within(200_000_000)? } catch { std.sys.IoError { .. } => .None }
+        if ended is .Some(_) {
+            server.abort()
+            fail Stop { why: "`$line` stopped before $url was ready" }
+        }
+    }
+    server.abort()
+    fail Stop { why: "`$line` did not open $url in 60 seconds" }
+}
+
+/// Some servers listen only on IPv4, and others only on IPv6.
+fn answers(port: u16) -> bool needs { std.sys.Fs, std.os.Libc } {
+    for to in [std.sys.SocketAddr.localhost(port), std.sys.SocketAddr.localhost_v6(port)] {
+        let open = try {
+            std.sys.Fs.close_quiet(std.os.tcp_connect_addr(to, .Some(std.os.Timespec { sec: 0, nsec: 200_000_000 }))?)
+            true
+        } catch { std.os.Errno { .. } => false }
+        if open { return true }
+    }
+    false
+}
+
+/// The port in an address on this computer, such as `http://localhost:5173/`.
+fn port(url: str) -> Option<u16> {
+    for start in ["http://localhost:", "http://127.0.0.1:", "http://[::1]:"] {
+        if !url.starts_with(start) { continue }
+        let rest = url[start.len()..url.len()]
+        let n = std.text.parse_u64(rest[0..rest.find("/") ?? rest.len()]) ?? 0
+        return if n > 0 && n < 65536 { .Some(n.to_u16()) } else { .None }
+    }
+    .None
+}

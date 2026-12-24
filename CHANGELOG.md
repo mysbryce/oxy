@@ -4,6 +4,21 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-24
+
+Not published yet.
+
+### Added
+
+- The `oxy` command: `oxy new` makes an app, `oxy dev` runs it, and `oxy build` makes the release version.
+- Style files: `oxy dev` and `oxy build` link every `.style` file in the app, and show the file and line of a mistake.
+- Web tools: `oxy dev` can start a dev server and show its page, and `oxy build` can run a build command.
+- `oxy.webview.run` and `serve` accept `app:FOLDER`, a folder next to the program.
+
+### Changed
+
+- Style files are read by the new package `oxy.style`: write `oxy.style.sheet` and `oxy.style.Sheet` in place of `oxy.native.style` and `oxy.native.Sheet`.
+
 ## 0.1.0 - 2026-12-24
 
 Not published yet.

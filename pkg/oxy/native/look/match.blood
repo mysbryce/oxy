@@ -1,0 +1,28 @@
+namespace oxy.native
+
+fn has_class(names: str, want: str) -> bool {
+    for name in std.text.split_views(names, " ") { if name == want { return true } }
+    false
+}
+fn part_fits(n: Node, p: oxy.style.Part) -> bool {
+    if p.tag.len() > 0 && p.tag != n.tag.name() { return false }
+    if p.id.len() > 0 && p.id != n.props.id { return false }
+    if p.type.len() > 0 && (n.tag != .Input || p.type != n.props.type) { return false }
+    if p.role.len() > 0 && p.role != n.props.role { return false }
+    if p.checked && !n.props.checked { return false }
+    for want in p.class { if !has_class(n.props.className, want) { return false } }
+    true
+}
+/// `path` lists the element's ancestors, then the element. Matches the first `parts` steps to the first `depth` of it.
+fn fits<Msg>(e: Element<Msg>, rule: oxy.style.Rule, parts: u64, path: Vec<u64>, depth: u64) -> bool {
+    let part = rule.parts[parts - 1]
+    if !part_fits(e.nodes[path[depth - 1]], part) { return false }
+    if parts == 1 { return true }
+    let up = depth - 1
+    while up > 0 {
+        if fits(e, rule, parts - 1, path, up) { return true }
+        if part.child { return false }
+        up = up - 1
+    }
+    false
+}

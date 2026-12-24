@@ -1,22 +1,26 @@
-namespace oxy.native
+namespace oxy.style
 
-@derive(Copy, Eq) enum FlexDirection { Column, Row }
+@derive(Copy, Eq) pub enum FlexDirection { Column, Row }
 /// `Auto` scrolls when the content does not fit.
-@derive(Copy, Eq) enum Overflow { Visible, Auto }
+@derive(Copy, Eq) pub enum Overflow { Visible, Auto }
+/// Where children go along the direction of their parent, and across it.
+@derive(Copy, Eq) pub enum Justify { Start, Center, End, SpaceBetween, SpaceAround, SpaceEvenly }
+@derive(Copy, Eq) pub enum Align { Start, Center, End, Baseline }
+@derive(Copy, Eq) pub struct Sides { pub top: f32 = 0.0, pub right: f32 = 0.0, pub bottom: f32 = 0.0, pub left: f32 = 0.0 }
 
 /// One line of a style file. Colors are packed `0xRRGGBBAA`.
-@derive(Copy) enum Decl {
-    FlexDirection(FlexDirection), JustifyContent(ui.Justify), AlignItems(ui.Align), Overflow(Overflow), FlexGrow(f32), Gap(f32)
-    Padding(ui.Insets), Width(f32), Height(f32), Background(u32), Color(u32), BorderColor(u32), BorderWidth(f32), BorderRadius(f32)
+@derive(Copy) pub enum Decl {
+    FlexDirection(FlexDirection), JustifyContent(Justify), AlignItems(Align), Overflow(Overflow), FlexGrow(f32), Gap(f32)
+    Padding(Sides), Width(f32), Height(f32), Background(u32), Color(u32), BorderColor(u32), BorderWidth(f32), BorderRadius(f32)
     FontSize(f32), FontWeight(f32), Opacity(f32)
 }
 
-fn parse_decl(line: str) -> Option<Decl> {
-    let colon = line.find(":") ?? line.len()
-    if colon == line.len() { return .None }
-    decl(line[0..colon].trim(), line[colon + 1..line.len()].trim())
-}
-fn decl(name: str, value: str) -> Option<Decl> {
+/// Every name that `decl` reads.
+const NAMES: str = " flex-direction justify-content align-items overflow flex-grow gap padding width height background background-color color border-color border-width border-radius font-size font-weight opacity "
+fn is_name(name: str) -> bool { name.len() > 0 && !name.contains(" ") && NAMES.contains(" $name ") }
+
+/// Reads one name and value. `None` when Oxy does not know the name or cannot read the value.
+pub fn decl(name: str, value: str) -> Option<Decl> {
     if name == "flex-direction" { return if value == "row" { .Some(.FlexDirection(.Row)) } else if value == "column" { .Some(.FlexDirection(.Column)) } else { .None } }
     if name == "overflow" { return if value == "auto" { .Some(.Overflow(.Auto)) } else if value == "visible" { .Some(.Overflow(.Visible)) } else { .None } }
     if name == "align-items" {
@@ -54,7 +58,7 @@ fn padding(value: str) -> Option<Decl> {
     let top = n[0]
     let right = if n.len() > 1 { n[1] } else { top }
     let bottom = if n.len() > 2 { n[2] } else { top }
-    .Some(.Padding(ui.Insets { top, right, bottom, left: if n.len() > 3 { n[3] } else { right } }))
+    .Some(.Padding(Sides { top, right, bottom, left: if n.len() > 3 { n[3] } else { right } }))
 }
 
 /// Plain decimal numbers only; enough for sizes.

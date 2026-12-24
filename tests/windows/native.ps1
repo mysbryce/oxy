@@ -1,5 +1,7 @@
 # The native components.
 
+$parts = Build-App native.main
+
 Test 'every native component works' {
     Open-App $parts
     Wait-Text 'The list is empty.'

@@ -1,6 +1,8 @@
 # Opens the example apps on Windows, uses them the way a person would, and attacks the bridge.
 # Run it from a Developer PowerShell for Visual Studio: powershell -ExecutionPolicy Bypass -File tests/windows.ps1
 # Keep this file plain ASCII: Windows PowerShell reads it in the system's code page.
+# Name topics to run only those: tests/windows.ps1 native, cli
+param([string[]]$Topics = @('counter', 'native', 'webview', 'bridge', 'cli'))
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
 Set-Location $repo
@@ -10,15 +12,7 @@ $failed = 0
 $app = $null
 . tests/windows/driver.ps1
 
-$native = Build-App counter.native.main
-$parts = Build-App native.main
-$webview = Build-App counter.webview.main
-$calls = Build-App webview.main
-
-. tests/windows/counter.ps1
-. tests/windows/native.ps1
-. tests/windows/webview.ps1
-. tests/windows/bridge.ps1
+foreach ($topic in $Topics) { . "tests/windows/$topic.ps1" }
 
 Set-Location $repo
 Remove-Item -Recurse -Force $temp -ErrorAction SilentlyContinue

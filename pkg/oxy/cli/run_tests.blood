@@ -1,0 +1,6 @@
+namespace oxy.cli
+
+test "oxy build never deletes the page that it copies" {
+    for (a, b) in [("C:\\app\\Release\\web", "C:\\app\\release"), ("/app", "/app/release"), ("/app/release", "/app/release")] { assert overlap(a, b) && overlap(b, a) }
+    for (a, b) in [("/app/web", "/app/release"), ("/app/release-web", "/app/release")] { assert !overlap(a, b) }
+}

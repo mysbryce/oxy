@@ -1,0 +1,90 @@
+namespace oxy.style
+
+pub struct Rule { pub parts: Vec<Part>, pub state: State, weight: u64, pub decls: Vec<Decl> }
+/// A style file that has been read. Its rules are sorted so that the last match wins, as in CSS.
+pub struct Sheet { pub rules: Vec<Rule> = [] }
+
+/// What is wrong in a style file, and the byte where it starts.
+pub struct Mistake { pub at: u64, pub why: str }
+
+/// Reads the text of a style file. Use it in a `const`, so that Blood reads it while building and a mistake stops the build.
+pub fn sheet(source: str) -> Sheet {
+    match read(source) {
+        .Ok(s) => s
+        .Err(_) => {
+            assert false
+            Sheet {}
+        }
+    }
+}
+
+/// Like `sheet`, but says what is wrong.
+pub fn read(source: str) -> Result<Sheet, Mistake> {
+    let rules: Vec<Rule> = []
+    let text = blank_comments(source)
+    let at: u64 = 0
+    while at < text.len() {
+        let end = text.find_from("}", at) ?? text.len()
+        let block = text[at..end]
+        let brace = block.find("{") ?? block.len()
+        if brace == block.len() {
+            if end == text.len() && block.trim().len() == 0 { break }
+            return .Err(Mistake { at: skip_space(text, at), why: if end < text.len() { "`{` is missing before this `}`" } else { "`{` is missing after this selector" } })
+        }
+        if end == text.len() { return .Err(Mistake { at: at + brace, why: "`}` is missing for this `{`" }) }
+        let decls = match read_decls(text, at + brace + 1, end) { .Ok(d) => d, .Err(m) => return .Err(m) }
+        let start = at
+        for piece in block[0..brace].clone().split(",") {
+            let here = skip_space(text, start)
+            start = start + piece.len() + 1
+            let Selector { parts, state, weight } = match parse_selector(piece) { .Ok(s) => s, .Err(why) => return .Err(Mistake { at: here, why }) }
+            if state != .Normal {
+                for d in decls { if !(d is .Background(_) | .Color(_) | .BorderColor(_) | .Opacity(_)) { return .Err(Mistake { at: here, why: "only colors and `opacity` can change in `:hover` and `:active`" }) } }
+            }
+            let place = rules.len()
+            while place > 0 && rules[place - 1].weight > weight { place = place - 1 }
+            rules.insert(place, Rule { parts: move parts, state, weight, decls: decls.clone() }) ?? ()
+        }
+        at = end + 1
+    }
+    .Ok(Sheet { rules: move rules })
+}
+
+/// The lines between `{` and `}`.
+fn read_decls(text: str, from: u64, to: u64) -> Result<Vec<Decl>, Mistake> {
+    let decls: Vec<Decl> = []
+    let start = from
+    for line in text[from..to].clone().split(";") {
+        let here = skip_space(text, start)
+        start = start + line.len() + 1
+        if line.trim().len() == 0 { continue }
+        let colon = line.find(":") ?? line.len()
+        if colon == line.len() { return .Err(Mistake { at: here, why: "`:` is missing in `${line.trim()}`" }) }
+        let (name, value) = (line[0..colon].trim(), line[colon + 1..line.len()].trim())
+        if !is_name(name) { return .Err(Mistake { at: here, why: "`$name` is not a style that Oxy has" }) }
+        let .Some(d) = decl(name, value) else { return .Err(Mistake { at: here, why: "`$value` does not work for `$name`" }) }
+        decls.push(d)
+    }
+    .Ok(move decls)
+}
+
+/// Replaces comments with spaces, so that everything else stays where it was.
+fn blank_comments(source: str) -> str {
+    let out = ""
+    let at: u64 = 0
+    while at < source.len() {
+        let open = source.find_from("/*", at) ?? source.len()
+        out.push(source[at..open])
+        if open == source.len() { break }
+        let close = source.find_from("*/", open + 2) ?? source.len()
+        at = if close < source.len() { close + 2 } else { close }
+        for i in open..at { out.push(if source.byte(i) == '\n' { "\n" } else { " " }) }
+    }
+    move out
+}
+
+fn skip_space(text: str, from: u64) -> u64 {
+    let at = from
+    while at < text.len() && (text.byte(at) == ' ' || text.byte(at) == '\n' || text.byte(at) == '\r' || text.byte(at) == '\t') { at = at + 1 }
+    at
+}

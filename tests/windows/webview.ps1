@@ -1,5 +1,7 @@
 # Webview windows: allowed calls, a missing page, and closing early.
 
+$calls = Build-App webview.main
+
 Test 'a page calls an allowed function, and no other' {
     Open-App $calls
     Push-Button Greet; Wait-Text 'Hello, Ann! This is Blood.'

@@ -1,0 +1,55 @@
+namespace oxy.cli
+
+/// Runs `blood` where the person can see it. Its error is on the screen already, so only the exit code goes on.
+fn blood(args: Vec<str>) needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { Stop } {
+    let c = std.sys.Command { args: args.clone(), env: .Some(environment()), stdout: .Inherit, stderr: .Inherit, ..std.sys.command("blood") }
+    let _ = try { std.sys.Process.run(c)? } catch {
+        std.sys.IoError { kind, .. } => fail no_blood(kind)
+        std.sys.Nonzero { output } => fail Stop { why: "", code: exit_code(output.status) }
+    }
+}
+
+/// Downloads the packages that the app needs and does not have yet.
+fn get_packages() needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { Stop } {
+    let verb = if is_there("package.lock") { "fetch" } else { "lock" }
+    if verb == "lock" { say("getting packages...") }
+    let c = std.sys.Command { args: ["pkg", verb], env: .Some(environment()), ..std.sys.command("blood") }
+    let _ = try { std.sys.Process.run(c)? } catch {
+        std.sys.IoError { kind, .. } => fail no_blood(kind)
+        std.sys.Nonzero { output } => fail Stop { why: "${output.stdout}${output.stderr}", code: exit_code(output.status) }
+    }
+}
+
+fn no_blood(kind: std.sys.IoKind) -> Stop {
+    if kind == .NotFound { Stop { why: "Oxy needs Blood. Install it from https://blood-lang.org, then open a new terminal and try again." } }
+    else { Stop { why: "cannot start blood: $kind" } }
+}
+
+fn exit_code(e: std.sys.Exit) -> u8 { if e is .Code { code } { code } else { 1 } }
+
+/// This program's environment. On Windows it also has `VCToolsInstallDir`: without it, Blood finds Visual Studio only
+/// in the default folder.
+fn environment() -> Vec<str> needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let out: Vec<str> = []
+    for (name, value) in std.sys.Env.vars() {
+        if name.len() == 0 { continue } // Windows keeps each drive's folder in variables without a name
+        out.push("$name=$value")
+    }
+    if std.sys.Env.var_non_empty("VCToolsInstallDir") is .None && msvc_folder() is .Some(folder) { out.push("VCToolsInstallDir=$folder") }
+    move out
+}
+
+fn msvc_folder() -> Option<str> needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let .Some(programs) = std.sys.Env.var_non_empty("ProgramFiles(x86)") else { return .None }
+    let finder = "$programs\\Microsoft Visual Studio\\Installer\\vswhere.exe"
+    if !is_there(finder) { return .None }
+    let c = std.sys.Command {
+        args: ["-latest", "-utf8", "-products", "*", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "-property", "installationPath"]
+        ..std.sys.command(finder)
+    }
+    let found = try { std.sys.Process.run(c)? } catch { std.sys.IoError { .. } => return .None, std.sys.Nonzero { .. } => return .None }
+    let studio = found.stdout.trim()
+    if studio.len() == 0 { return .None }
+    let version = try { read_file("$studio\\VC\\Auxiliary\\Build\\Microsoft.VCToolsVersion.default.txt")? } catch { Stop { .. } => return .None }
+    .Some("$studio\\VC\\Tools\\MSVC\\${version.trim()}\\")
+}

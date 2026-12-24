@@ -33,6 +33,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 **Status (2026-12-24):** Windows only so far. Update this file when the layout or a decision below changes.
 
 - **One app, two front ends:** an app is a state struct, a message enum and `update(mut state, move msg)`. `oxy.native.run(window, state, update, view, sheet)` and `oxy.webview.run(window, state, update, page)` take the same first three arguments. Keep them equal: a new option goes in `oxy.Window` or in both functions.
+- **The `oxy` command** writes what it links into `linked.blood`, which Git ignores: `STYLE` for a native app, `PAGE` for a webview app. `oxy.json` marks a webview app and names its page folder and its web tool's commands. When you change the Blood version, also change it in `pkg/oxy/cli/template.blood`.
 - **Front ends are separate packages**, so that a native app never links WebView2. The webview can open one window per program.
 - **Bridge:** with `run`, the page uses `oxy.onState(fn)` and `oxy.send(msg)`, and can only send messages that the app's enum has. With `serve`, it uses `await oxy.call(name, args)`, and the names in the closure's `match` are the only functions it can reach. Blood pulls calls from a queue in C (`oxy_webview_next`), so apps have no callbacks to approve. Keep it that way.
 - **Bridge security:** a call is accepted, and a reply sent, only when the top page has the same scheme, host and port as the app's own page (`is_own_site`). Other websites and foreign frames get nothing. A page on another computer must use `https`. `tests/windows.ps1` attacks both ways in; run it after any change to `pkg/oxy/webview/`.
@@ -46,18 +47,20 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 
 ```
 pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error`), no C code
+  style/             package `oxy.style`: reads style files and says what is wrong in them, no C code
   native/            package `oxy.native`
     native.blood     the API: `run`
     element/         the tree: tags, props, and the functions that make elements
-    style/           style files: colors, declarations, selectors, Oxy's theme, and which rule wins (`look.blood`)
+    look/            Oxy's theme, and which rule wins for an element
     draw/            turns the tree into `pkg/ui` calls, with one file for each kind of control
   webview/           package `oxy.webview`
     webview.blood    the API: `run` and `serve`
     call.blood       one call from the page, and its answer
     script.blood     the JavaScript that every page gets
     win/             Windows, in C: `window.c`, `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call)
+  cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `run.blood` (`dev` and `build`), `link.blood`, `template.blood` (the files of a new app)
 examples/            one folder for each example app
-tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic
+tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`) and one file for each topic (`counter`, `native`, `webview`, `bridge`, `cli`)
 ```
 
 Keep it this way:
@@ -80,10 +83,11 @@ blood test                           # all tests
 blood test path/to/foo_tests.blood   # one file
 blood test -k "part of test name"    # one test, by name filter; no match exits 2
 blood test --failed                  # rerun failures
-powershell -ExecutionPolicy Bypass -File tests/windows.ps1   # opens every example window and uses it, about 30 s
+powershell -ExecutionPolicy Bypass -File tests/windows.ps1   # opens every example window and uses it; add topics such as `native, cli` to run only those
 blood run native.main                # run an entry point; this one opens the native example
 blood run counter.native.main        # the shared example, native; `counter.webview.main` is the same app as a webview
 blood run webview.main               # opens the webview example; run webview examples from the repository root
+blood build oxy.cli.main -o oxy.exe  # the `oxy` command
 blood build <pkg>.main -o app.exe    # add --release for an optimized build
 ```
 
@@ -94,7 +98,7 @@ blood build <pkg>.main -o app.exe    # add --release for an optimized build
 The rules are in `CONTRIBUTING.md`. Raise the version yourself, without asking, when a finished task changes something that people who use Oxy will notice:
 
 1. Pick the new number from the largest change under "Unreleased" in `CHANGELOG.md`.
-2. Write it in `version` in all three manifests: `pkg/oxy/package.blood`, `pkg/oxy/native/package.blood` and `pkg/oxy/webview/package.blood`.
+2. Write it in `version` in every `package.blood` under `pkg/oxy`.
 3. In `CHANGELOG.md`, move the "Unreleased" lines under a new heading with the number and the date.
 4. Commit it with the task, or as `chore: bump version to X.Y.Z`.
 
@@ -134,6 +138,7 @@ Easy to get wrong:
 - **Callbacks from C into Blood** use `@c_fn("symbol")`.
 - **`provide`** is allowed only in a package's own entry `main`, never inside a library, so every app writes `provide { oxy.webview.WebviewSys }` or `provide { ui.WindowHost }` itself.
 - **A closure cannot change state it captured when that state has a generic type.** Own the loop instead, as `oxy.webview.run` does.
+- **Blood cannot put a file inside a program yet:** `@include_bytes` answers `not_built_yet`. So `oxy build` puts a webview app's page in a folder next to the program, and the app finds it as `app:FOLDER`. Never look for a built app's page in the current folder: a page from there could call the app's functions.
 - **Do not run two builds of this workspace at once.** The newer one cancels the older ("source was superseded").
 - **Apps that use `oxy.native` from Git** also need `grants: [Grant { via: ["oxy.native", "ui.app"], allow_ffi: true }]` and a direct `Dep` on `ui`.
 - **Apps that depend on Oxy** must set `allow_ffi: true` on the `Dep` and list Oxy's callbacks in `allow_callbacks`. Keep that callback list short and stable, because it is part of the public API.
@@ -161,11 +166,11 @@ o.div(.{ className: "card" }, [
 
 - Elements use HTML tag names. Props use React's names (`className`, `borderRadius`, `onClick`). This is a deliberate exception to Blood's snake_case style. Style files use the names CSS has (`border-radius`). Do not invent a name when React or CSS has one.
 - Every prop works both in the `.{ ... }` block and as a chained call, and `.child(...)` works in place of the children list.
-- Call this feature "style", never "CSS", in names, docs and messages: `.style` files, `oxy.native.style(...)`. It follows CSS syntax but supports only part of it. "CSS" means the real thing inside a webview.
+- Call this feature "style", never "CSS", in names, docs and messages: `.style` files, `oxy.style.sheet(...)`. It follows CSS syntax but supports only part of it. "CSS" means the real thing inside a webview.
 - Colors are text: hex, `rgb()`, `hsl()`, `oklch()` or a name. Blood's `color` package reads all of them except `hsl()`. Sizes in Blood code are floats, in points.
 - Style order, weakest first: Oxy's theme, the app's style files, the element's own props. The theme is written the same way as a style file.
-- Until the `oxy` command exists, an app writes its style as `pub const STYLE: oxy.native.Sheet = oxy.native.style(r##"..."##)`. The command will write each `.style` file into a generated Blood file like that before `blood build`. Blood has no build hooks and cannot parse an embedded file at compile time, but it does evaluate that constant at compile time. Nothing is parsed at startup, and a mistake in a style file stops the build.
-- Blood reports such a mistake only as `assertion_failed`, without the line. The `oxy` command must check the style file first and print the file, line and reason.
+- `oxy dev` and `oxy build` join the app's `.style` files and write them into `linked.blood` as `const STYLE`, which the app gives to `run`. An app without the command writes that constant itself with `oxy.style.sheet(r##"..."##)`, as `examples/native` does. Blood reads it at compile time, so nothing is parsed at startup, and a mistake in a style file stops the build.
+- Blood reports such a mistake only as `assertion_failed`, without the line. `oxy.style.read` says where it is and why, and the `oxy` command prints that before it builds.
 - Events send a message (`.onClick(.Add)`). Blood closures cannot be stored, but plain functions can, so a text field takes the message's name: `.onChange(Msg.Name)` for `Name(str)`.
 - A checkbox is `o.input(.{ type: "checkbox", checked: s.save }).onClick(.Save)`, and a switch is the same with `role: "switch"`. Put it in an `o.label` with an `o.span`, so that the words name it and a click on them works.
 - Selectors can use tags, `.class`, `#id`, `[type=...]`, `[role=...]`, `:hover`, `:active`, `:checked`, spaces, `>` and commas. `body` is the window. Text color, size and weight pass down to children.
