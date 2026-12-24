@@ -23,6 +23,8 @@ jobs:
     outputs:
       windows: ${{ steps.pick.outputs.windows }}
       linux: ${{ steps.pick.outputs.linux }}
+      blood: ${{ steps.pick.outputs.blood }}
+      website: ${{ steps.pick.outputs.website }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -106,10 +108,34 @@ jobs:
           if (-not (Test-Path $code)) { throw 'the tests took longer than 20 minutes' }
           exit [int](Get-Content $code)
 
+  website:
+    name: Website
+    needs: pick
+    if: needs.pick.outputs.website == 'true' && github.ref_name != 'windows-trial'
+    runs-on: avrea-ubuntu-24.04-4-vcpu
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run check
+      - run: npm run build
+      - run: npx playwright install --with-deps --only-shell chromium > /dev/null
+      - run: npm run test:browser
+
   linux:
     name: Linux
     needs: pick
-    if: github.ref_name != 'windows-trial' # that branch is for trying something on Windows only
+    # The branch `windows-trial` is for trying something on Windows only.
+    if: needs.pick.outputs.blood == 'true' && github.ref_name != 'windows-trial'
     runs-on: avrea-ubuntu-24.04-4-vcpu
     timeout-minutes: 15
     env:
@@ -153,7 +179,7 @@ jobs:
         run: blood check
 
       - name: Lint
-        run: blood lint pkg examples site
+        run: blood lint pkg examples
 
       - name: Work around blood#229
         run: bash tests/linux/own_ui.sh
