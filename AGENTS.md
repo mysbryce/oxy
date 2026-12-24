@@ -34,7 +34,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 
 ## Commands
 
-These come from the Blood v0.0.21 docs and CLI source. They have not been run in this repository. Run them inside a `package.blood` or `workspace.blood` tree; elsewhere `check`, `test` and `build` exit 2.
+`check`, `lint`, `test`, `run` and `build` were run with Blood v0.0.21 on Windows in a new test project. The other flags come from Blood's docs and CLI source. Run them inside a `package.blood` or `workspace.blood` tree; elsewhere `check`, `test` and `build` exit 2.
 
 ```sh
 blood check                          # typecheck and ownership
