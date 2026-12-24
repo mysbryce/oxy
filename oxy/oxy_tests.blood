@@ -1,0 +1,6 @@
+namespace oxy
+
+test "an id must be a plain folder name" {
+    for good in ["notes", "com.example.notes", "my-app_2"] { assert valid_id(good) }
+    for bad in ["", ".", "..", "a/b", "a\\b", "..\\x", "C:", "a b", "a.", "é"] { assert !valid_id(bad) }
+}

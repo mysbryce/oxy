@@ -8,6 +8,8 @@ Words we use in Oxy's code and docs. Use the same word for the same thing everyw
 - **Front end:** the part of an app that people see. An app uses one of two: native or webview.
 - **Native front end:** a front end made of Oxy components and drawn by `pkg/ui`. It uses no HTML.
 - **Webview front end:** a front end made of HTML, CSS and JavaScript and shown in a webview.
+- **State:** the data an app shows. Only `update` changes it.
+- **Message:** what a person did, such as `Add`. Each one goes to `update`.
 - **Component:** a ready-made piece of native interface, such as a button or a switch.
 - **Style file:** a `.style` file that sets how native components look. It follows CSS syntax but supports only part of it, so do not call it CSS.
 - **Bridge:** the connection that lets JavaScript in a webview call Blood functions and get answers back.

@@ -1,0 +1,15 @@
+namespace counter.native
+
+pub fn main() fails { oxy.Error } {
+    provide { ui.WindowHost } { oxy.native.run(counter.WINDOW, counter.Counter {}, counter.update, draw)? }
+}
+
+fn draw(s: counter.Counter, mut v: ui.View<counter.Msg>) {
+    v.col("counter", ui.Box { gap: 12.0, pad: ui.Insets.all(20.0) }) { mut v =>
+        v.text("count", "Count: ${s.count}", ui.StyleId.none())
+        v.row("buttons", ui.Box { gap: 8.0 }) { mut v =>
+            ui.kit.button(mut v, "add", "Add", ui.kit.ButtonStyle { kind: .Primary }, .Dark, counter.Msg.Add)
+            ui.kit.button(mut v, "reset", "Reset", ui.kit.ButtonStyle {}, .Dark, counter.Msg.Reset)
+        }
+    }
+}

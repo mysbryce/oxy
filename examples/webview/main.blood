@@ -5,16 +5,15 @@ namespace webview
 
 fn greet(p: Person) -> str { "Hello, ${p.name}! This is Blood." }
 
-pub fn main() fails { oxy.webview.Error } {
-    let window = oxy.webview.Window {
+pub fn main() fails { oxy.Error } {
+    let window = oxy.Window {
         id: "oxy-webview-example",
         title: "Oxy",
-        page: "examples/webview/page",
         width: 480.0,
         height: 320.0,
     }
     provide { oxy.webview.WebviewSys } {
-        oxy.webview.run(window) { call =>
+        oxy.webview.serve(window, "examples/webview/page") { call =>
             match call.name {
                 "greet" => call.handle(greet)
                 _ => call.not_allowed()

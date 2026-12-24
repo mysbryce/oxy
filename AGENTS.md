@@ -32,11 +32,15 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 
 **Status (2026-12-24):** Windows only so far. Update this file when the layout or a decision below changes.
 
-- `webview/`: the package `oxy.webview`. `webview.blood` is the API (`oxy.webview.run`), and `webview_win.c` holds the window and all WebView2 calls. It can open one window per program. It is separate from the native components so that a native app never links WebView2.
-- **Bridge:** the page runs `await oxy.call(name, args)`, and the closure given to `oxy.webview.run` answers it. The names in that closure's `match` are the only functions the page can reach. Blood pulls calls from a queue in C (`oxy_webview_next`), so apps have no callbacks to approve. Keep it that way.
+- **One app, two front ends:** an app is a state struct, a message enum and `update(mut state, move msg)`. `oxy.native.run(window, state, update, draw)` and `oxy.webview.run(window, state, update, page)` take the same first three arguments. Keep them equal: a new option goes in `oxy.Window` or in both functions.
+- `oxy/`: the package `oxy`, with what both share (`Window`, `Error`). It calls no C code.
+- `native/`: the package `oxy.native`, a thin layer over `ui.app`.
+- `webview/`: the package `oxy.webview`. `webview.blood` is the API (`run` and `serve`), and `webview_win.c` holds the window and all WebView2 calls. It can open one window per program. It is separate from the native components so that a native app never links WebView2.
+- **Bridge:** with `run`, the page uses `oxy.onState(fn)` and `oxy.send(msg)`, and can only send messages that the app's enum has. With `serve`, it uses `await oxy.call(name, args)`, and the names in the closure's `match` are the only functions it can reach. Blood pulls calls from a queue in C (`oxy_webview_next`), so apps have no callbacks to approve. Keep it that way.
 - **Bridge security:** a call is accepted, and a reply sent, only when the top page has the same scheme, host and port as the app's own page (`is_own_site`). Other websites and foreign frames get nothing. A page on another computer must use `https`. Test this by hand after any change to `webview_win.c`: open another site in the window and call `oxy.call` from it.
 - `webview/webview2/`: Microsoft's WebView2 SDK files, unchanged. They stay in the repository because Blood has no build hooks, so app developers would otherwise need a setup step. Its `README.md` has the version and the update steps.
-- `examples/webview`: a local HTML page with a button that calls Blood.
+- `examples/counter`: one app in both front ends. `app/` is shared, and `native/` and `webview/` are separate packages because Blood allows one entry point per package.
+- `examples/webview`: a local HTML page that calls Blood functions through `serve`.
 - `examples/native`: a plain `pkg/ui` window. Oxy's own native components do not exist yet.
 
 ## Commands
@@ -45,13 +49,14 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 
 ```sh
 blood check                          # typecheck and ownership
-blood lint webview examples          # without a path it also lints downloaded packages; --fix applies fixes
+blood lint oxy native webview examples  # without a path it also lints downloaded packages; --fix applies fixes
 blood test                           # all tests
 blood test path/to/foo_tests.blood   # one file
 blood test -k "part of test name"    # one test, by name filter; no match exits 2
 blood test --failed                  # rerun failures
 blood run native.main                # run an entry point; this one opens the native example
-blood run webview.main               # opens the webview example; run it from the repository root
+blood run counter.native.main        # the shared example, native; `counter.webview.main` is the same app as a webview
+blood run webview.main               # opens the webview example; run webview examples from the repository root
 blood build <pkg>.main -o app.exe    # add --release for an optimized build
 ```
 
@@ -81,6 +86,10 @@ Easy to get wrong:
 - **Windows support in Blood is experimental.** The target is `x86_64-pc-windows-msvc`. It needs Clang 16+, `lld-link`, the Visual Studio C++ Build Tools and a Windows SDK. Blood's own docs say `pkg/ui` desktop apps on Windows passed only on an earlier compiler, but `examples/native` works with v0.0.21.
 - **Put WebView2's COM code in C.** Calling a COM vtable from Blood requires `std.Unsafe`, which only `std`, the compiler and local packages declaring `ffi` may hold. Oxy is an external dependency in its users' apps, so it cannot rely on it. Instead, compile C files through `ffi: Ffi { windows: Link { c_sources: [...], libs: [...] } }`, expose flat C functions, and bind them with `extern service`. Blood's `pkg/ui/win/*.c` and `pkg/ui/package.blood` are the working example.
 - **Callbacks from C into Blood** use `@c_fn("symbol")`.
+- **`provide`** is allowed only in a package's own entry `main`, never inside a library, so every app writes `provide { oxy.webview.WebviewSys }` or `provide { ui.WindowHost }` itself.
+- **A closure cannot change state it captured when that state has a generic type.** Own the loop instead, as `oxy.webview.run` does.
+- **Do not run two builds of this workspace at once.** The newer one cancels the older ("source was superseded").
+- **Apps that use `oxy.native` from Git** also need `grants: [Grant { via: ["oxy.native", "ui.app"], allow_ffi: true }]` and a direct `Dep` on `ui`.
 - **Apps that depend on Oxy** must set `allow_ffi: true` on the `Dep` and list Oxy's callbacks in `allow_callbacks`. Keep that callback list short and stable, because it is part of the public API.
 - **Blood has no webview package.** It does have `pkg/ui`, a GPU-drawn native toolkit (Direct3D 12 on Windows, Metal on macOS, wgpu/Vulkan on Linux).
 - **`pkg/ui` can place a native subview but does not create one.** `View.surface(key, slot_id, w, h)` reserves a layout slot, and `Scene.surface(slot_id)` returns its rect, clip and visibility. Creating the webview and moving it to that rect is Oxy's job. On Windows that needs the parent HWND, and the only accessor found (`ui_win_hwnd_for_host`) is documented as being for internal shell tests. Solve that first if a webview must sit inside a `pkg/ui` window; a webview-only window can use Oxy's own Win32 code.

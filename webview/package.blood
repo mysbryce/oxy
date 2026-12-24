@@ -3,6 +3,7 @@
 Package {
     name: "oxy.webview"
     caps: []
+    deps: [Dep { name: "oxy" }]
     ffi: .Some { value: Ffi {
         symbols: ["oxy_webview_*"]
         windows: Link {

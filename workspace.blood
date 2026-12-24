@@ -1,4 +1,4 @@
 Workspace {
-    members: ["webview", "examples/*"]
+    members: ["oxy", "native", "webview", "examples/native", "examples/webview", "examples/counter/*"]
     toolchain: "0.0.21"
 }

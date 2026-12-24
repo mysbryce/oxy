@@ -1,21 +1,15 @@
 namespace oxy.webview
 
-test "an id must be a plain folder name" {
-    for good in ["notes", "com.example.notes", "my-app_2"] { assert valid_id(good) }
-    for bad in ["", ".", "..", "a/b", "a\\b", "..\\x", "C:", "a b", "a.", "é"] { assert !valid_id(bad) }
-}
-
 @derive(std.Json) struct Person { name: str }
 fn greet(p: Person) -> str { "Hello, ${p.name}!" }
 
 fn reply(message: str) -> Option<str> {
-    respond(message) { call =>
-        match call.name {
-            "greet" => call.handle(greet)
-            "break" => call.fail("It \"broke\".")
-            _ => call.not_allowed()
-        }
-    }
+    let .Some(r) = Request.read(message) else { return .None }
+    .Some(r.reply(match r.call.name {
+        "greet" => r.call.handle(greet)
+        "break" => r.call.fail("It \"broke\".")
+        _ => r.call.not_allowed()
+    }))
 }
 
 test "an allowed call gets its answer" {
@@ -35,4 +29,30 @@ test "text that is not a call is ignored" {
     for junk in ["", "hi", "[]", "{}", r#"{"id":1,"name":"greet","args":null}"#, r#"{"id":"a","args":null}"#] {
         assert reply(junk) is .None
     }
+}
+
+@derive(Copy, std.Json, Eq) struct Counter { count: u64 = 0 }
+@derive(Copy, std.Json) enum Msg { Add, Set { to: u64 } }
+fn update(mut s: Counter, move msg: Msg) {
+    match move msg { Msg.Add => s.count = s.count + 1, Msg.Set { to } => s.count = to }
+}
+fn ask(mut s: Counter, name: str, args: str) -> str {
+    let .Some(r) = Request.read("{\"id\":\"a\",\"name\":\"$name\",\"args\":$args}") else { return "" }
+    r.reply(react(r.call, mut s, update))
+}
+
+test "messages from the page change the state and get it back" {
+    let s = Counter {}
+    assert ask(mut s, "oxy.state", "null") == r#"{"id":"a","answer":{"count":0}}"#
+    assert ask(mut s, "oxy.send", r#""Add""#) == r#"{"id":"a","answer":{"count":1}}"#
+    assert ask(mut s, "oxy.send", r#"{"Set":{"to":7}}"#) == r#"{"id":"a","answer":{"count":7}}"#
+}
+
+test "a message the app does not have changes nothing" {
+    let s = Counter { count: 3 }
+    for bad in [r#""Delete""#, "null", "5", r#"{"Set":{"to":-1}}"#, r#"{"Set":{}}"#, r#"["Add"]"#] {
+        assert ask(mut s, "oxy.send", bad) == r#"{"id":"a","error":"The app has no such message."}"#
+    }
+    assert ask(mut s, "greet", "null") == r#"{"id":"a","error":"The app does not allow \"greet\"."}"#
+    assert s.count == 3
 }

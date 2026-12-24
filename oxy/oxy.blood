@@ -1,0 +1,35 @@
+namespace oxy
+
+/// The window an app opens, whichever front end draws it.
+pub struct Window {
+    /// Names the app's own data folder, such as `com.example.notes`.
+    id: str
+    title: str
+    width: f32 = 800.0
+    height: f32 = 600.0
+}
+
+/// Why the window could not open, or had to close.
+@derive(Copy, Eq) pub enum Error {
+    /// The `id` is empty or has a character other than letters, digits, `.`, `-` and `_`.
+    BadId
+    /// Webview only: the WebView2 runtime is not installed.
+    NoRuntime
+    /// Webview only: the folder has no `index.html`, or the address cannot be read.
+    NoPage
+    /// Webview only: the page is on another computer and does not use `https`.
+    UnsafePage
+    /// The system refused, with this error code.
+    Failed { code: i32 }
+}
+
+/// The `id` becomes a folder name, so it must not be able to point somewhere else.
+pub fn valid_id(id: str) -> bool {
+    if id.len() == 0 || id.starts_with(".") || id.ends_with(".") { return false }
+    for i in 0..id.len() {
+        let b = id.byte(i)
+        let letter = (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9')
+        if !letter && b != '.' && b != '-' && b != '_' { return false }
+    }
+    true
+}

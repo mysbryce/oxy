@@ -14,30 +14,6 @@ pub extern service WebviewSys {
     priv fn close() -> i32 = "oxy_webview_close"
 }
 
-pub struct Window {
-    /// Names the app's own data folder, such as `com.example.notes`.
-    id: str
-    title: str
-    /// A folder that contains `index.html`, or the address of a running dev server.
-    /// A relative folder starts at the folder the app is run from.
-    page: str
-    width: f32 = 800.0
-    height: f32 = 600.0
-}
-
-@derive(Copy, Eq) pub enum Error {
-    /// The `id` is empty or has a character other than letters, digits, `.`, `-` and `_`.
-    BadId
-    /// The WebView2 runtime is not installed.
-    NoRuntime
-    /// The folder has no `index.html`, or the address cannot be read.
-    NoPage
-    /// The page is on another computer and does not use `https`.
-    UnsafePage
-    /// Windows refused, with this error code.
-    Failed { code: i32 }
-}
-
 /// One `oxy.call(name, args)` from the page.
 pub struct Call {
     pub name: str
@@ -69,7 +45,7 @@ pub fn Call.not_allowed(c: Call) -> Answer { c.fail("The app does not allow \"${
 
 @derive(std.Json) struct Message { id: str, name: str, args: std.json.Value }
 
-/// Gives every page of the app `oxy.call(name, args)`. Frames inside a page do not get it.
+/// Gives every page of the app `oxy.send`, `oxy.onState` and `oxy.call`. Frames inside a page do not get it.
 const SCRIPT: str = r#"
 (() => {
   const host = window.chrome?.webview;
@@ -89,51 +65,96 @@ const SCRIPT: str = r#"
     host.postMessage(JSON.stringify({ id, name, args }));
     waiting.set(id, { resolve, reject });
   });
-  Object.defineProperty(window, "oxy", { value: Object.freeze({ call }) });
+  const listeners = new Set();
+  let state;
+  const publish = (next) => {
+    state = next;
+    for (const listener of [...listeners]) listener(state);
+  };
+  // Sends a message to the app's `update`. The promise resolves after the new state has arrived.
+  const send = async (msg) => publish(await call("oxy.send", msg));
+  // Runs `listener` with the state now and after every change. Returns a function that stops it.
+  const onState = (listener) => {
+    listeners.add(listener);
+    if (state !== undefined) listener(state);
+    else if (listeners.size === 1) call("oxy.state").then(publish);
+    return () => { listeners.delete(listener); };
+  };
+  Object.defineProperty(window, "oxy", { value: Object.freeze({ call, send, onState }) });
 })();
 "#
 
-/// The `id` becomes a folder name, so it must not be able to point somewhere else.
-pub fn valid_id(id: str) -> bool {
-    if id.len() == 0 || id.starts_with(".") || id.ends_with(".") { return false }
-    for i in 0..id.len() {
-        let b = id.byte(i)
-        let letter = (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9')
-        if !letter && b != '.' && b != '-' && b != '_' { return false }
-    }
-    true
-}
+/// One message from the page, with the `id` its answer must carry.
+struct Request { id: str, call: Call }
 
-/// The reply to one message from the page, or `None` when the message is not a call.
-pub fn respond(message: [u8], on_call: |Call| -> Answer) -> Option<str> {
+/// `None` when the message is not a call.
+fn Request.read(message: [u8]) -> Option<Request> {
     let m: Message = try { std.json.decode_bytes<Message>(message)? } catch { std.json.Bad { .. } => return .None }
     let Message { id, name, args } = move m
-    let answer = on_call(Call { name: move name, args: move args })
-    .Some("{\"id\":${std.json.encode(id)},${answer.json}}")
+    .Some(Request { id: move id, call: Call { name: move name, args: move args } })
+}
+fn Request.reply(r: Request, a: Answer) -> str { "{\"id\":${std.json.encode(r.id)},${a.json}}" }
+
+/// Answers a page that uses `oxy.send` and `oxy.onState`. A message that is not a `Msg` changes nothing.
+fn react<S: std.Json, Msg: std.Json>(call: Call, mut state: S, update: |mut S, move Msg| -> ()) -> Answer {
+    match call.name {
+        "oxy.state" => call.answer(state)
+        "oxy.send" => {
+            let msg: Msg = try { call.args<Msg>()? } catch { std.json.Bad { .. } => return call.fail("The app has no such message.") }
+            update(mut state, move msg)
+            call.answer(state)
+        }
+        _ => call.not_allowed()
+    }
 }
 
-/// Shows the window, answers calls from the page, and returns after the person closes it.
+/// Shows the window and returns after the person closes it. The page reads the state with
+/// `oxy.onState(fn)` and sends messages with `oxy.send(msg)`. Each one goes to `update`, which changes
+/// the state. `oxy.native.run` takes the same state and `update`.
+///
+/// `page` is a folder that contains `index.html`, or the address of a running dev server. A relative
+/// folder starts at the folder the app is run from.
+pub fn run<S: std.Json, Msg: std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), page: str) needs { WebviewSys } fails { oxy.Error } {
+    open(w, page)?
+    while next() is .Some(r) { WebviewSys.reply(r.reply(react(r.call, mut state, update))) }
+    close()?
+}
+
+/// Like `run`, for a page that calls functions with `oxy.call(name, args)` and keeps its own state.
 ///
 /// `on_call` decides what the page may do: it runs only the names it matches. The window cannot
 /// react while it runs, so keep it short.
-pub fn run(w: Window, on_call: |Call| -> Answer) needs { WebviewSys } fails { Error } {
-    if !valid_id(w.id) { fail .BadId }
-    let opened = WebviewSys.open(w.id, w.title, w.page, SCRIPT, w.width, w.height)
-    if opened == 0 {
-        loop {
-            let len = WebviewSys.next()
-            if len < 0 { break }
-            let message = Vec.zeroed_u8(len.to_u64())
-            WebviewSys.take(mut message)
-            if respond(message, on_call) is .Some(json) { WebviewSys.reply(json) }
-        }
-    }
+pub fn serve(w: oxy.Window, page: str, on_call: |Call| -> Answer) needs { WebviewSys } fails { oxy.Error } {
+    open(w, page)?
+    while next() is .Some(r) { WebviewSys.reply(r.reply(on_call(r.call))) }
+    close()?
+}
+
+priv fn open(w: oxy.Window, page: str) needs { WebviewSys } fails { oxy.Error } {
+    if !oxy.valid_id(w.id) { fail .BadId }
+    let opened = WebviewSys.open(w.id, w.title, page, SCRIPT, w.width, w.height)
+    if opened == 0 { return }
     let code = WebviewSys.close()
     match opened {
-        0 => if code != 0 { fail .Failed { code } }
         1 => fail .NoRuntime
         2 => fail .NoPage
         3 => fail .UnsafePage
         _ => fail .Failed { code }
     }
+}
+
+/// Waits for the next call. `None` once the window has closed.
+priv fn next() -> Option<Request> needs { WebviewSys } {
+    loop {
+        let len = WebviewSys.next()
+        if len < 0 { return .None }
+        let message = Vec.zeroed_u8(len.to_u64())
+        WebviewSys.take(mut message)
+        if Request.read(message) is .Some(r) { return .Some(r.clone()) }
+    }
+}
+
+priv fn close() needs { WebviewSys } fails { oxy.Error } {
+    let code = WebviewSys.close()
+    if code != 0 { fail .Failed { code } }
 }

@@ -1,0 +1,9 @@
+namespace oxy.native
+
+/// Shows the window and returns after the person closes it. `draw` shows the state, and each message
+/// from it goes to `update`, which changes the state. `oxy.webview.run` takes the same state and `update`.
+pub fn run<S, Msg: std.Clone + std.Storable>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), draw: |S, mut ui.View<Msg>| -> ()) needs { ui.WindowHost } fails { oxy.Error } {
+    if !oxy.valid_id(w.id) { fail .BadId }
+    let code = ui.app.run(w.title, w.width, w.height, move state, { s, mut v => draw(s, mut v) }) { mut s, move msg, mut _cmds => update(mut s, move msg) }
+    if code != 0 { fail .Failed { code: code.to_i32() } }
+}

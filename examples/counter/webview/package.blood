@@ -1,0 +1,9 @@
+Package {
+    name: "counter.webview"
+    entry: "counter.webview.main"
+    deps: [
+        Dep { name: "counter" }
+        Dep { name: "oxy" }
+        Dep { name: "oxy.webview", allow_ffi: true }
+    ]
+}

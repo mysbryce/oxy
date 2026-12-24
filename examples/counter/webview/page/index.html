@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Counter</title>
+<style>
+  body { margin: 20px; font: 14px system-ui; background: #090A0C; color: #E6E8EC }
+  button { font: inherit; padding: 8px 14px; color: inherit; background: #23272E; border: 0; border-radius: 6px }
+  #add { background: #12329A }
+</style>
+<p>Count: <output></output></p>
+<button id="add">Add</button>
+<button id="reset">Reset</button>
+<script>
+  oxy.onState((state) => document.querySelector("output").textContent = state.count);
+  document.querySelector("#add").addEventListener("click", () => oxy.send("Add"));
+  document.querySelector("#reset").addEventListener("click", () => oxy.send("Reset"));
+</script>
+</html>

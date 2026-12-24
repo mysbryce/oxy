@@ -1,5 +1,8 @@
 Package {
     name: "webview"
     entry: "webview.main"
-    deps: [Dep { name: "oxy.webview", allow_ffi: true }]
+    deps: [
+        Dep { name: "oxy" }
+        Dep { name: "oxy.webview", allow_ffi: true }
+    ]
 }

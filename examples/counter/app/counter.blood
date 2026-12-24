@@ -1,0 +1,12 @@
+/// One app with two front ends. The state, the messages and `update` are the same for both.
+/// Run `counter.native.main` or `counter.webview.main` from the repository folder.
+namespace counter
+
+@derive(Copy, std.Json) pub struct Counter { count: u64 = 0 }
+@derive(Copy, Eq, std.Json) pub enum Msg { Add, Reset }
+
+pub fn update(mut s: Counter, move msg: Msg) {
+    match move msg { Msg.Add => s.count = s.count + 1, Msg.Reset => s.count = 0 }
+}
+
+pub const WINDOW: oxy.Window = oxy.Window { id: "oxy-counter-example", title: "Counter", width: 360.0, height: 220.0 }

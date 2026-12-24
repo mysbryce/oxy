@@ -1,0 +1,4 @@
+Package {
+    name: "counter"
+    deps: [Dep { name: "oxy" }]
+}

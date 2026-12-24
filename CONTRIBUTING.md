@@ -18,6 +18,8 @@ On Windows, work in a Developer PowerShell for Visual Studio, so Blood can find 
 ```sh
 blood run native.main
 blood run webview.main
+blood run counter.native.main
+blood run counter.webview.main
 ```
 
 ## Make a change
@@ -28,7 +30,7 @@ blood run webview.main
 
    ```sh
    blood check
-   blood lint webview examples
+   blood lint oxy native webview examples
    blood test
    ```
 
