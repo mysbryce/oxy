@@ -21,7 +21,7 @@ fn mark<Msg>(p: Props, l: Look, owner: ui.Id, mut v: ui.View<Msg>) {
         if p.role == "switch" {
             let edge: f32 = 4.0
             let knob = height - 2.0 * edge
-            let left = if p.checked { width - knob - edge } else { edge }
+            let left = if p.checked != l.rtl { width - knob - edge } else { edge }
             v.col("rail", ui.Box { pad: ui.Insets { left, top: edge, right: width - knob - left, bottom: edge }, w: .Fill, h: .Fill }) { mut v =>
                 let round = v.style(ui.Style { corners: .Capsule, bg: color(l.color.normal), transition: .Curve(ui.motion.SNAP.enter) })
                 v.rect("knob", ui.Box { style: round, w: ui.Sizing.fixed(knob), h: ui.Sizing.fixed(knob) })

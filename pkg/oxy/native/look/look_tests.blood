@@ -69,3 +69,23 @@ test "a menu in a group keeps the look of a menu" {
     assert parts.nodes[last - 1].props.className == "oxy-menu" && look_at(parts, [0, last - 3, last - 1]).height is .None
     assert look_at(parts, [0, last - 3, last - 2]).height == .Some(oxy.style.FULL)
 }
+
+test "from right to left, the theme changes its sides, and an app's own sides stay" {
+    let o: Build<Msg> = Build {}
+    let e = o.div(.{ dir: "rtl" }, [
+        o.div(.{ className: "oxy-ends-button", paddingRight: 1.0 }),
+        o.div(.{ className: "oxy-addon" }),
+        o.dialog(.{ className: "oxy-drawer", side: "left" }, []),
+        o.div(.{ dir: "ltr" }, [o.div(.{ className: "oxy-ends-button" })]),
+        o.div(.{ textAlign: "left" }, [o.p("Text")]),
+        o.div(.{ className: "oxy-addon" }),
+    ])
+    assert look_at(e, [0]).textAlign == .Right && look_at(e, [0]).rtl
+    let own = look_at(e, [0, 1]).padding
+    assert own.left == 4.0 && own.right == 1.0
+    assert look_at(e, [0, 3]).borderRadius.top_right == 12.0 && look_at(e, [0, 3]).borderRadius.top_left == 0.0
+    let back = look_at(e, [0, 4, 5])
+    assert !back.rtl && back.textAlign == .Left && back.padding.right == 4.0 && back.padding.left == 0.0
+    assert look_at(e, [0, 6, 7]).textAlign == .Left
+    assert look_at(e, [0, 8]).borderRadius.top_left == 5.0 && look_at(e, [0, 8]).borderRadius.top_right == 0.0
+}

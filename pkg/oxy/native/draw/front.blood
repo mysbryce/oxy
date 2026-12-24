@@ -69,10 +69,12 @@ fn show_front<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory
     let .Some(at) = known else { return }
     let mine = m.place(panel) ?? ui.Rect.new(0.0, 0.0, 0.0, 0.0)
     let size = v.vp()
-    let left = std.f32.max(EDGE, std.f32.min(if f.kind == .Tip { at.x + (at.w - mine.w) / 2.0 } else { at.x }, size.w - mine.w - EDGE))
+    // The first time, nobody sees it yet, and at the left it has the space to show how wide it is.
+    let left = if mine.w == 0.0 { EDGE } else { std.f32.max(EDGE, std.f32.min(if f.kind == .Tip { at.x + (at.w - mine.w) / 2.0 } else if f.parent.rtl { at.x + at.w - mine.w } else { at.x }, size.w - mine.w - EDGE)) }
     let below = at.y + at.h + SPACE
     let above = at.y - mine.h - SPACE
-    let top = if (below + mine.h + EDGE > size.h || f.kind == .Tip) && above > EDGE { above } else { below }
+    let near = if (below + mine.h + EDGE > size.h || f.kind == .Tip) && above > EDGE { above } else { below }
+    let top = std.f32.max(EDGE, std.f32.min(near, size.h - mine.h - EDGE))
     let pad = ui.Insets { left, top, right: 0.0, bottom: 0.0 }
     // In its first drawing it has no size yet, so nobody sees it jump to its place.
     let opacity: f32 = if mine.w > 0.0 { 1.0 } else { 0.0 }
@@ -83,7 +85,7 @@ fn show_front<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory
             v.decorative()
             v.col("place", ui.Box { w: .Fill, h: .Fill, pad }) { mut v =>
                 let tip_path: Vec<u64> = [0, 1]
-                show_at(tip, sheet, m, mut tip_path, look(tip, sheet, [0], Look {}), Spot { window }, mut notes, mut fronts, mut v)
+                show_at(tip, sheet, m, mut tip_path, look(tip, sheet, [0], Look { rtl: f.parent.rtl, textAlign: if f.parent.rtl { .Right } else { .Left } }), Spot { window }, mut notes, mut fronts, mut v)
             }
         }
         return
@@ -105,7 +107,15 @@ fn show_front<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory
         back(close, true, mut v)
         if f.beside is .Some(b) { slide_over(b, m, window, mut notes, mut v) }
         v.col("place", ui.Box { w: .Fill, h: .Fill, pad }) { mut v => show_at(e, sheet, m, mut path, f.parent, spot, mut notes, mut fronts, mut v) }
+        tab_keys(window, notes, mut v)
     }
+}
+
+/// `ui` goes through a row from left to right, so in a window that goes the other way, the Tab key is ours.
+fn tab_keys<Msg>(window: u64, notes: Notes, mut v: ui.View<Event<Msg>>) {
+    if !notes.turned.contains(window) { return }
+    v.key(.Tab, ui.Mods {}, Event.Step { window, back: false })
+    v.key(.Tab, ui.Mods { shift: true }, Event.Step { window, back: true })
 }
 
 /// Covers the window behind a menu or dialog. The Escape key sends the event, and so does a click there when `click` is true.

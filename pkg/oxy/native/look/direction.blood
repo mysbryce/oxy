@@ -1,0 +1,22 @@
+namespace oxy.native
+
+/// What Oxy's theme says about one side, for an element that goes from right to left. An app's own style file means the side that it names, as in CSS.
+fn mirrored(d: oxy.style.Decl) -> oxy.style.Decl {
+    match d {
+        .Padding(n) => .Padding(.{ top: n.top, right: n.left, bottom: n.bottom, left: n.right })
+        .OnePadding { side, size } => .OnePadding { side: match side { .Left => .Right, .Right => .Left, _ => side }, size }
+        .BorderRadius(n) => .BorderRadius(.{ top_left: n.top_right, top_right: n.top_left, bottom_right: n.bottom_left, bottom_left: n.bottom_right })
+        .OneRadius { corner, size } => .OneRadius { corner: match corner { .TopLeft => .TopRight, .TopRight => .TopLeft, .BottomLeft => .BottomRight, .BottomRight => .BottomLeft }, size }
+        .TextAlign(v) => .TextAlign(match v { .Left => .Right, .Right => .Left, .Center => .Center })
+        _ => d
+    }
+}
+
+fn other_side(a: ui.TextAlign) -> ui.TextAlign { match a { .Left => .Right, .Right => .Left, _ => a } }
+
+/// `ui` always starts at the left, so what starts at the right is at its end. `row` says whether the children are next to one another.
+fn Look.turn(mut l: Look, row: bool) {
+    if !l.rtl { return }
+    if row { l.justify = match l.justify { .Start => .End, .End => .Start, _ => l.justify } }
+    else { l.align = match l.align { .Start => .End, .End => .Start, _ => l.align } }
+}

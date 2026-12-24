@@ -1,0 +1,58 @@
+namespace oxy.native
+
+fn turned(o: Build<Msg>) -> Element<Msg> {
+    let page: Vec<Element<Msg>> = [
+        o.div(.{ flexDirection: "row", gap: 10.0 }, [o.button("One", .{ width: 30.0 }).onClick(.Go), o.button("Two", .{ width: 50.0 }).onClick(.Go)]),
+        o.div(.{ width: 40.0, height: 10.0 }),
+        o.div(.{ dir: "ltr", flexDirection: "row", gap: 10.0 }, [o.button("Three", .{ width: 30.0 }).onClick(.Go), o.button("Four", .{ width: 50.0 }).onClick(.Go)]),
+        o.p("A text that is much too long for one line of this narrow window, so it needs a second one."),
+        o.resizable(o.div(.{ width: 100.0 }), o.div(), .{ height: 40.0 }),
+    ]
+    o.div(.{ dir: "rtl", width: 320.0, gap: 0.0 }, move page)
+}
+
+/// Where the part of the page is, after the padding of the window. The path starts at the page.
+fn left_and_width(w: ui.Scene<Event<Msg>>, path: Vec<str>) -> (f32, f32) {
+    let id = ui.key("window0").child("0").child("0")
+    for step in path { id = id.child(step) }
+    let at = w.rect_of(id) ?? ui.Rect.zero()
+    (at.x - 20.0, at.w)
+}
+
+test "from right to left, a row starts at the right, and so does what is narrow" {
+    let (w, _notes) = settled(turned, Memory {})
+    assert left_and_width(w, ["0", "0"]) == (290.0, 30.0) && left_and_width(w, ["0", "1"]) == (230.0, 50.0)
+    assert left_and_width(w, ["1"]) == (280.0, 40.0)
+    assert left_and_width(w, ["2", "0"]) == (0.0, 30.0) && left_and_width(w, ["2", "1"]) == (40.0, 50.0)
+    let (first, _) = left_and_width(w, ["3", "line0"])
+    assert first == 0.0 && left_and_width(w, ["3", "line1"]).1 == 320.0
+    assert left_and_width(w, ["4", "0"]) == (220.0, 100.0)
+}
+
+test "the Tab key goes through a page in the order of its words" {
+    let (w, notes) = settled(turned, Memory {})
+    let names = ""
+    let order = tabs(0, notes.stops, w)
+    for id in order { for c in notes.controls { if c.id == id { names = "$names${c.name} " } } }
+    assert names == "One Two Three Four Resize "
+    let tabs: Vec<Want> = []
+    for id in order { tabs.push(Want { window: 0, id }) }
+    let m = Memory { tabs: move tabs, focused: [Want { window: 0, id: order[1] }] }
+    assert m.next(0, false) == .Some(order[2]) && m.next(0, true) == .Some(order[0]) && m.next(1, false) is .None
+    m.focused = [Want { window: 0, id: order[4] }]
+    assert m.next(0, false) == .Some(order[0])
+    m.focused = []
+    assert m.next(0, false) == .Some(order[0]) && m.next(0, true) == .Some(order[4])
+}
+
+fn told(o: Build<Msg>) -> Element<Msg> { o.div(.{ dir: "rtl" }, [o.div(.{ height: 560.0 }).title("As high as the window"), o.span("Corner").title("A tooltip that is wider than its word")]) }
+
+test "a tooltip stays in the window" {
+    let (_w, notes) = settled(told, Memory {})
+    for t in notes.tips {
+        let (w, notes) = settled(told, Memory { tip: .Some(t.id) })
+        let .Some(at) = w.rect_of(notes.wants[notes.wants.len() - 1].id) else { assert false; return }
+        assert at.w > 0.0 && at.h > 0.0
+        assert at.x >= EDGE && at.x + at.w <= 400.0 - EDGE && at.y >= EDGE && at.y + at.h <= 600.0 - EDGE
+    }
+}

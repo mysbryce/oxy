@@ -1,0 +1,47 @@
+namespace oxy.native
+
+/// `ui` draws no background behind a text, so such a text is in a box of its own.
+fn text_box<Msg: std.Clone>(key: str, text: str, l: Look, box: ui.Box, sends: Option<Event<Msg>>, mut v: ui.View<Event<Msg>>) {
+    if l.background.normal is .None && l.borderWidth == 0.0 {
+        v.text_box(key, text, box.w, box.h, box.style)
+        if sends is .Some(sent) { v.on_click(sent.clone()) }
+        return
+    }
+    v.col(key, ui.Box { justify: .Center, ..box }) { mut v =>
+        if sends is .Some(sent) { v.on_click(sent.clone()) }
+        let words = v.style(ui.Style { font: font(l), color: color(l.color.normal), hover_color: color(l.color.hover), text_align: .Some(l.textAlign) })
+        v.text_box("text", text, if box.w is .Hug { .Hug } else { .Fill }, .Hug, words)
+    }
+}
+
+/// `ui` puts every line of a long text at the left. So a text for the middle or the right gets its lines here, from the width that it had
+/// in the drawing before. None when it needs no such help.
+fn lines<Msg>(text: str, window: u64, id: ui.Id, l: Look, box: ui.Box, m: Memory, mut notes: Notes, mut v: ui.View<Msg>) -> Vec<str> {
+    if l.textAlign == .Left || box.w is .Hug { return [] }
+    notes.wants.push(Want { window, id })
+    let .Some(at) = m.place(id) else { return [] }
+    let room = at.w - l.padding.left - l.padding.right
+    if room <= 0.0 || (!text.contains("\n") && v.measure_text(text, font(l)) <= room) { return [] }
+    let out: Vec<str> = []
+    for part in std.text.split_views(text, "\n") {
+        let whole = "$part"
+        let line = ""
+        for word in std.text.split_views(whole, " ") {
+            let longer = if line.len() > 0 { "$line $word" } else { "$word" }
+            if line.len() > 0 && v.measure_text(longer, font(l)) > room {
+                out.push(move line)
+                line = "$word"
+            } else { line = move longer }
+        }
+        out.push(move line)
+    }
+    move out
+}
+
+fn line_box<Msg: std.Clone>(key: str, lines: Vec<str>, l: Look, box: ui.Box, sends: Option<Event<Msg>>, mut v: ui.View<Event<Msg>>) {
+    v.col(key, ui.Box { gap: 0.0, justify: .Center, ..box }) { mut v =>
+        if sends is .Some(sent) { v.on_click(sent.clone()) }
+        let words = v.style(ui.Style { font: font(l), color: color(l.color.normal), hover_color: color(l.color.hover), text_align: .Some(l.textAlign) })
+        for i in 0..lines.len() { v.text_box("line$i", lines[i], .Fill, .Hug, words) }
+    }
+}

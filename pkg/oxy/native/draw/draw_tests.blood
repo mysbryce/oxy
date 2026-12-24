@@ -78,6 +78,7 @@ struct Laid { what: str, path: Vec<str>, x: f32 = 0.0, w: f32, h: f32 }
 /// Blood lets no closure keep an element, so each drawing makes it again.
 fn thing(o: Build<Msg>, what: str) -> Element<Msg> {
     match what {
+        "limits" => o.div(.{ width: 320.0 }, [o.div(.{ aspectRatio: 2.0, width: 300.0, maxWidth: 100.0 }), o.div(.{ aspectRatio: 2.0, width: 100.0, height: 30.0 }), o.img(.{ src: "a.png", aspectRatio: 1.0 }), o.img(.{ src: "a.png", aspectRatio: 1.0, height: 20.0 }), o.avatar("A", .{ size: "small" })])
         "shapes" => o.div(.{ width: 320.0 }, [o.div(.{ aspectRatio: 16.0 / 9.0 }), o.div(.{ aspectRatio: 2.0, height: 50.0 }), o.div(.{ aspectRatio: 0.5, width: 30.0 }), o.img(.{ src: "a.png", aspectRatio: 4.0, width: oxy.style.FULL })])
         _ => o.avatar_group([o.avatar("A"), o.avatar("B"), o.avatar("+3")])
     }
@@ -90,6 +91,11 @@ test "elements keep their shape, and the avatars of a group lie over one another
         Laid { what: "shapes", path: ["1"], w: 100.0, h: 50.0 }
         Laid { what: "shapes", path: ["2"], w: 30.0, h: 60.0 }
         Laid { what: "shapes", path: ["3"], w: 320.0, h: 80.0 }
+        Laid { what: "limits", path: ["0"], w: 100.0, h: 50.0 }
+        Laid { what: "limits", path: ["1"], w: 100.0, h: 30.0 }
+        Laid { what: "limits", path: ["2"], w: 40.0, h: 40.0 }
+        Laid { what: "limits", path: ["3"], w: 20.0, h: 20.0 }
+        Laid { what: "limits", path: ["4"], w: 24.0, h: 24.0 }
         Laid { what: "people", path: ["0", "0"], w: 34.0, h: 34.0 }
         Laid { what: "people", path: ["1", "0"], x: 26.0, w: 34.0, h: 34.0 }
         Laid { what: "people", path: ["2", "0"], x: 52.0, w: 34.0, h: 34.0 }
@@ -100,7 +106,7 @@ test "elements keep their shape, and the avatars of a group lie over one another
             let notes = Notes { testing: true }
             let shell = ui.FakeShell {}
             let w = ui.Scene.open<Event<Msg>>(64, 400.0, 600.0)
-            let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v => show(thing(o, t.what), SHEET, 0, Memory { places: places.clone() }, mut notes, mut v) })
+            let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v => show(thing(o, t.what), SHEET, 0, Memory { places: places.clone(), pictures: [Picture { window: 0, path: "a.png", image: ui.ImageId.none(), w: 40.0, h: 30.0 }] }, mut notes, mut v) })
             places = []
             for want in notes.wants { if w.rect_of(want.id) is .Some(at) { places.push(Place { id: want.id, at }) } }
             let id = ui.key("window0").child("0").child("0")

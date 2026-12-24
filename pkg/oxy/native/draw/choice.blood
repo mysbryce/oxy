@@ -15,19 +15,20 @@ fn choice<Msg: std.Clone>(e: Element<Msg>, ix: u64, key: str, spot: Spot, l: Loo
         if sends is .Some(_) { notes.control(spot, id, name, .Press) }
         v.row("face", ui.Box { style: v.style(ui.Style { pad: l.padding }), w: .Fill, h: .Fill, align: .Center }) { mut v =>
             v.decorative()
-            v.spacer("space", .Fill, .Fill)
-            v.system_symbol("arrow", "chevron.down", 14.0, 11.0, 1, .Color { color: color(l.color.normal) ?? ui.Color.clear() })
+            if !l.rtl { v.spacer("space", .Fill, .Fill) }
+            arrow_symbol("chevron.down", l, mut v)
         }
     }
 }
 
-/// An `i`: one of the symbols that `ui` has, as large as the text.
+/// An `i`: one of the symbols that `ui` has, as large as the text. `chevron.forward` points to where the text goes.
 fn symbol<Msg>(key: str, name: str, l: Look, mut v: ui.View<Msg>) {
     let size = l.width ?? (l.fontSize * 1.3)
     if name == "spinner" {
         ui.kit.spinner(mut v, key, size, color(l.color.normal) ?? ui.Color.clear())
         return
     }
-    v.system_symbol(key, name, size, size * 0.8, 1, .Color { color: color(l.color.normal) ?? ui.Color.clear() })
+    let shown = match name { "chevron.forward" => if l.rtl { "chevron.left" } else { "chevron.right" }, "chevron.backward" => if l.rtl { "chevron.right" } else { "chevron.left" }, _ => name.clone() }
+    v.system_symbol(key, shown, size, size * 0.8, 1, .Color { color: color(l.color.normal) ?? ui.Color.clear() })
     v.decorative()
 }

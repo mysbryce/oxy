@@ -26,11 +26,12 @@ fn divider<Msg: std.Clone>(e: Element<Msg>, path: Vec<u64>, key: str, spot: Spot
         v.button_box("control", name, .Fill, .Fill, clear, Event.Size { id: split, to: now, done: .None })
         v.on_drag { ev =>
             if ev.kind is .Cancel { return .None }
-            let at = if across { ev.rect.x + ev.x - ev.start_x - whole.x } else { ev.rect.y + ev.y - ev.start_y - whole.y }
+            let moved = ev.rect.x + ev.x - ev.start_x
+            let at = if across && l.rtl { whole.x + whole.w - moved - REACH } else if across { moved - whole.x } else { ev.rect.y + ev.y - ev.start_y - whole.y }
             .Some(sized(e, around, split, std.f32.max(least, std.f32.min(at, most)), ev.kind is .End))
         }
-        v.on_key(if across { .Left } else { .Up }, ui.Mods {}, sized(e, around, split, std.f32.max(least, now - NUDGE), true))
-        v.on_key(if across { .Right } else { .Down }, ui.Mods {}, sized(e, around, split, std.f32.min(now + NUDGE, most), true))
+        v.on_key(if !across { .Up } else if l.rtl { .Right } else { .Left }, ui.Mods {}, sized(e, around, split, std.f32.max(least, now - NUDGE), true))
+        v.on_key(if !across { .Down } else if l.rtl { .Left } else { .Right }, ui.Mods {}, sized(e, around, split, std.f32.min(now + NUDGE, most), true))
         notes.control(spot, owner, name, .Press)
         let hair = ui.Sizing.fixed(l.height ?? 1.0)
         v.col("face", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>

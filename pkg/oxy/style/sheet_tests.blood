@@ -28,6 +28,14 @@ test "missing pieces are found" {
     for bad in [". { }", "h1. { }", "#", "h1##a { }"] { assert mistake(bad) != "none" }
 }
 
+test "a shape is one number, or two with a line between them" {
+    let shapes: Vec<(str, f32)> = [("16 / 9", 16.0 / 9.0), ("4/3", 4.0 / 3.0), ("1.5", 1.5)]
+    for (text, want) in shapes {
+        assert decl("aspect-ratio", text) is .Some(.AspectRatio(n)) && n == want
+    }
+    for bad in ["16/0", "0", "a / b", "-16/9", "16/", "/9", "1/2/3", "auto", "16:9"] { assert mistake("img { aspect-ratio: $bad }").contains("does not work for `aspect-ratio`") }
+}
+
 test "good style files have no mistake" {
     for good in ["", "  \n", "/* only a comment */", "h1 {}", "dialog[side=left], button[variant=outline][size=small]:disabled { width: 100%; box-shadow: none }", "*, .a.b > #c[type=\"checkbox\"]:checked:hover { color: red; }\r\n", "/* no end"] { assert mistake(good) == "none" }
 }
@@ -56,7 +64,7 @@ test "sizes, shadows and values of props are read" {
 test "every style name can be read" {
     for name in NAMES.split(" ") {
         if name.len() == 0 { continue }
-        let value = if name.contains("color") || name == "background" { "red" } else if name == "flex-direction" { "row" } else if name == "overflow" { "auto" } else if name == "app-region" { "drag" } else if name == "align-items" || name == "justify-content" { "center" } else if name == "text-align" { "left" } else if name == "box-shadow" { "none" } else { "1px" }
+        let value = if name.contains("color") || name == "background" { "red" } else if name == "flex-direction" { "row" } else if name == "overflow" { "auto" } else if name == "app-region" { "drag" } else if name == "align-items" || name == "justify-content" { "center" } else if name == "text-align" { "left" } else if name == "box-shadow" { "none" } else if name == "aspect-ratio" { "1" } else { "1px" }
         assert decl(name, value) is .Some
     }
 }

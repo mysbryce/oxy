@@ -54,7 +54,7 @@ fn code_field<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory
         }
         v.row("face", box) { mut v =>
             v.decorative()
-            show_kids(e, sheet, m, mut path, l, Spot { in_row: true, place: 0, ..spot.clone() }, mut notes, mut fronts, mut v)
+            show_kids(e, sheet, m, mut path, Look { rtl: false, ..l }, Spot { in_row: true, place: 0, ..spot.clone() }, mut notes, mut fronts, mut v)
         }
     }
 }
