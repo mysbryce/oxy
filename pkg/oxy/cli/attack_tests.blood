@@ -36,8 +36,7 @@ test "oxy new makes a whole app, or nothing that stands in the way of the next t
 }
 
 test "the page of Vite becomes a whole starter, or oxy create stops" {
-    let .Some((framework, typescript)) = find_template("react-ts") else { return }
-    let web = Web { framework, typescript, manager: "npm" }
+    let web = Web { framework: frameworks()[0].clone(), typescript: true, manager: "npm" }
     provide { crip.Plot.Live } {
         crip.assault("put the starter into the page", .{}) {
             provide { std.sys.MemFs } {
@@ -57,8 +56,7 @@ test "the page of Vite becomes a whole starter, or oxy create stops" {
 test "a template that Oxy does not know stops oxy create" {
     provide { std.sys.MemFs } {
         write_file("page/index.html", "<title>Vite</title>") ?? ()
-        let .Some((framework, typescript)) = find_template("vue") else { return }
-        let web = Web { framework, typescript, manager: "npm" }
+        let web = Web { framework: frameworks()[2].clone(), typescript: false, manager: "npm" }
         let why = try {
             web.start("page", "my-app")?
             ""

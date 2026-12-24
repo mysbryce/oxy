@@ -14,10 +14,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A pull request runs only the window tests that its changes need. A trial runs all, and so does a release, from a branch
+  # such as `release-1.2.3`.
+  pick:
+    name: Pick the tests
+    runs-on: avrea-ubuntu-24.04-4-vcpu
+    timeout-minutes: 5
+    outputs:
+      windows: ${{ steps.pick.outputs.windows }}
+      linux: ${{ steps.pick.outputs.linux }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # the pull request, and what it goes into
+      - id: pick
+        run: python3 tests/affected.py HEAD^1 ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'release')) && '--all' || '' }}
+
   windows:
-    name: Windows
+    name: Windows ${{ matrix.part }}
     runs-on: avrea-windows-2025-4-vcpu
     timeout-minutes: 25
+    needs: pick
+    if: needs.pick.outputs.windows != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.pick.outputs.windows) }}
     env:
       # Keep the version equal to `toolchain` in workspace.blood. The hash is in the release's SHA256SUMS.txt.
       BLOOD_VERSION: 0.0.22
@@ -62,17 +85,15 @@ jobs:
         run: blood pkg fetch
 
       - name: Check
+        if: matrix.first
         run: blood check
-
-      - name: Lint
-        run: blood lint pkg examples site
 
       # `blood test` opens windows too, so both need the screen that this task gets.
       - name: Test
         shell: powershell
         run: |
           $log = "$env:RUNNER_TEMP\windows.log"; $code = "$env:RUNNER_TEMP\windows.exit"; $script = "$env:RUNNER_TEMP\on-screen.ps1"
-          "`$env:PATH = '$env:PATH'; `$env:CI = 'true'; Set-Location '$PWD'; cmd /c 'blood test > `"$log`" 2>&1 && powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows.ps1 >> `"$log`" 2>&1'; `$LASTEXITCODE > '$code'" > $script
+          "`$env:PATH = '$env:PATH'; `$env:CI = 'true'; Set-Location '$PWD'; cmd /c '(${{ matrix.first && 'blood test && ' || '' }}powershell -NoProfile -ExecutionPolicy Bypass -File tests\windows.ps1 ${{ matrix.topics }}) > `"$log`" 2>&1'; `$LASTEXITCODE > '$code'" > $script
           $action = New-ScheduledTaskAction -Execute powershell -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$script`""
           Register-ScheduledTask windows -Action $action -Principal (New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive) | Start-ScheduledTask
           for ($i = 0; $i -lt 1200 -and -not (Test-Path $code); $i++) { Start-Sleep 1 }
@@ -82,6 +103,7 @@ jobs:
 
   linux:
     name: Linux
+    needs: pick
     if: github.ref_name != 'windows-trial' # that branch is for trying something on Windows only
     runs-on: avrea-ubuntu-24.04-4-vcpu
     timeout-minutes: 15
@@ -125,6 +147,9 @@ jobs:
       - name: Check
         run: blood check
 
+      - name: Lint
+        run: blood lint pkg examples site
+
       - name: Work around blood#229
         run: bash tests/linux/own_ui.sh
 
@@ -132,4 +157,5 @@ jobs:
         run: xvfb-run -a -s "-screen 0 1200x900x24" blood test
 
       - name: Test the windows
-        run: python3 tests/linux.py
+        if: needs.pick.outputs.linux != ''
+        run: python3 tests/linux.py ${{ needs.pick.outputs.linux }}
