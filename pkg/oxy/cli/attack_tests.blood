@@ -1,0 +1,70 @@
+namespace oxy.cli
+
+// What if the disk is full, or the computer stops? crip (https://github.com/drj613/crip, by drj613) answers each call to the
+// disk in every wrong way that it could, one at a time, and says which one broke a rule. It has to pass before every release.
+@derive(Copy, crip.FsRival) struct Foe {}
+
+/// Whether `folder` has every file of a new app, and each one is whole.
+fn is_whole(folder: str) -> bool needs { std.sys.Fs } {
+    for t in native_app() {
+        let want = t.text.replace("{{name}}", folder).replace("{{namespace}}", folder.replace("-", "_"))
+        if (read_file("$folder/${t.path}") ?? "") != want { return false }
+    }
+    (read_bytes("$folder/icon.png") ?? []) == first_icon()
+}
+
+test "oxy new makes a whole app, or nothing that stands in the way of the next try" {
+    provide { crip.Plot.Live } {
+        crip.assault("oxy new", .{}) {
+            provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+                let made = provide { Foe.Fs } {
+                    let made = (try new("my-app", false)) is .Ok(_)
+                    crip.Plot.restart()
+                    made
+                }
+                let crashed = crip.Plot.crashed()
+                crip.Plot.truce()
+                if is_whole("my-app") { return .None }
+                if made && !crashed { return .Some("it said that the app is there, but the app is not whole") }
+                if (try new("my-app", false)) is .Err(e) { return .Some("it can never make the app again: ${e.why}") }
+                if is_whole("my-app") { .None } else { .Some("the second try did not make the whole app") }
+            }
+        }.assert_survived()
+    }
+}
+
+test "a copied page has every file, or oxy build stops" {
+    provide { crip.Plot.Live } {
+        crip.assault("copy a page", .{}) {
+            provide { std.sys.MemFs } {
+                create_folder("web/fonts") ?? ()
+                write_file("web/index.html", "<h1>Hello") ?? ()
+                write_file("web/fonts/a.ttf", "font") ?? ()
+                let copied = provide { Foe.Fs } { (try copy_folder("web", "release/web")) is .Ok(_) }
+                crip.Plot.truce()
+                let whole = (read_file("release/web/index.html") ?? "") == "<h1>Hello" && (read_file("release/web/fonts/a.ttf") ?? "") == "font"
+                if copied && !whole { .Some("the page is not whole, and nobody said so") } else { .None }
+            }
+        }.assert_survived()
+    }
+}
+
+test "a new package takes the place of the old one, or leaves it alone" {
+    provide { crip.Plot.Live } {
+        crip.assault("write a package", .{}) {
+            provide { std.sys.MemFs } {
+                write_file("app.zip", "old") ?? ()
+                let made = provide { Foe.Fs } {
+                    let made = (try write_bytes("app.zip", b"new")) is .Ok(_)
+                    crip.Plot.restart()
+                    made
+                }
+                let crashed = crip.Plot.crashed()
+                crip.Plot.truce()
+                let text = read_file("app.zip") ?? ""
+                if text != "old" && text != "new" { return .Some("the package is broken: `$text`") }
+                if made && !crashed && text != "new" { .Some("it said that the package is there, but it is the old one") } else { .None }
+            }
+        }.assert_survived()
+    }
+}

@@ -6,13 +6,17 @@ fn new(folder: str, webview: bool) needs { std.sys.Fs, std.sys.Stdio } fails { S
     let name = leaf(path)
     if !good_name(name) { fail Stop { why: "An app's name starts with a small letter, and has only small letters, digits and `-`: my-app" } }
     if is_there(path) && list(path)?.len() > 0 { fail Stop { why: "$path already has files in it" } }
-    create_folder(path)?
-    for t in if webview { webview_app() } else { native_app() } {
-        if t.path.contains("/") { create_folder("$path/${t.path[0..t.path.rfind("/") ?? 0]}")? }
-        write_file("$path/${t.path}", t.text.replace("{{name}}", name).replace("{{namespace}}", name.replace("-", "_")))?
-    }
-    write_bytes("$path/icon.png", first_icon())?
+    let work = "$path.part"
+    delete_folder(work)?
+    for t in if webview { webview_app() } else { native_app() } { write_template(work, t, name)? }
+    write_bytes("$work/icon.png", first_icon())?
+    finish(work, path)?
     say("Made $path. Next:\n  cd $path\n  oxy dev")
+}
+
+fn write_template(folder: str, t: Template, name: str) needs { std.sys.Fs } fails { Stop } {
+    create_folder("$folder/${parent(t.path)}")?
+    write_file("$folder/${t.path}", t.text.replace("{{name}}", name).replace("{{namespace}}", name.replace("-", "_")))?
 }
 
 /// The name is also a folder, a Blood package and, with `_` for `-`, a namespace.
