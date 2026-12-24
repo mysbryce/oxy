@@ -15,8 +15,8 @@ test "every kind of field changes the state" {
         oxy.native.check(WINDOW, State { page: "forms" }, update, view, [
             .Type("Name", "A name with too many letters"), .See("At most 20 letters"),
             .Click("Country"), .See("Brazil"), .Click("Japan"), .Gone("Brazil"), .See("Japan"),
-            .Click("Choose"), .Type("Search", "NOTO"), .See("Noto Sans"), .Gone("Roboto"), .Click("Noto Sans"), .Gone("Search"), .See("Noto Sans"),
-            .Click("Choose a day"), .See("December 2026"), .Click("2027-01"), .See("January 2027"), .Click("31"), .See("2027-01-31"), .Gone("January"),
+            .Click("Font"), .Type("Search", "NOTO"), .See("Noto Sans"), .Gone("Roboto"), .Click("Noto Sans"), .Gone("Search"), .See("Noto Sans"),
+            .Click("Birthday"), .See("December 2026"), .Click("2027-01"), .See("January 2027"), .Click("31"), .See("2027-01-31"), .Gone("January"),
             .Click("Volume"), .See("Volume: 50")
         ], STYLE)?
     }

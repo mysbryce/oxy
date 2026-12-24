@@ -77,6 +77,20 @@ def run():
         if wrong.returncode != 1 or 'step 3: the window shows "Count: 2' not in said:
             raise Exception(f"exit code {wrong.returncode}: {said[-600:]}")
 
+    def apart():
+        saved = Path(os.environ["XDG_DATA_HOME"]) / "new-web/settings.json"
+        saved.parent.mkdir(parents=True, exist_ok=True)
+        saved.write_text("mine")
+        page, extra = APP / "src-webview/index.html", SIDE / "apart_tests.blood"
+        good = page.read_text()
+        page.write_text(good.replace("</html>", SELECT + "</html>"))
+        extra.write_text(APART)
+        done = subprocess.run([oxy, "test"], cwd=APP, capture_output=True, text=True, timeout=90)
+        page.write_text(good), extra.unlink()
+        if done.returncode or saved.read_text() != "mine" or (SIDE / ".blood/oxy-test").exists():
+            raise Exception(f"exit code {done.returncode}, and the app has {saved.read_text()}: {(done.stdout + done.stderr)[-600:]}")
+        saved.unlink()
+
     def use(program):
         driver.open_app(program, Path("/"))
         wait_text("Count: 0"), click("Add"), wait_text("Count: 1")
@@ -116,6 +130,7 @@ def run():
     test("oxy new makes a webview app", new)
     test("oxy dev runs it", dev)
     test("oxy test runs its tests, and says which step failed", tests)
+    test("a test cannot change what the app has saved, or wait for a dialog, and it can use a select", apart)
     test("oxy build makes it, and it runs from any folder", release)
     if os.environ.get("CI"):
         test("the Debian package installs, updates and leaves again", installer)
@@ -125,6 +140,25 @@ def run():
     test("oxy dev starts the web tool, shows its page, and stops it", web_tool)
     react.run(oxy, GITHUB, copy)
 
+
+SELECT = """<label>Size <select onchange="document.title = this.value; chosen.textContent = 'It is ' + this.value"><option value="s">Small</option><option value="l">Large</option></select></label><p id="chosen"></p>"""
+APART = """namespace new_web
+
+test "settings and dialogs" {
+    provide { oxy.desktop.DesktopSys } {
+        assert oxy.desktop.load_settings(WINDOW, State {}).count == 0
+        oxy.desktop.save_settings(WINDOW, State { count: 5 })?
+        assert oxy.desktop.load_settings(WINDOW, State {}).count == 5
+        assert oxy.desktop.save_file(.{})? is .None
+    }
+}
+
+test "a select" {
+    provide { oxy.webview.Host, oxy.desktop.DesktopSys } {
+        oxy.webview.check(WINDOW, State {}, update, PAGE, [.Type("Size", "Large"), .See("It is l")])?
+    }
+}
+"""
 
 SERVE = """
 import time

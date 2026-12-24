@@ -10,17 +10,23 @@ fn dev() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os
 fn run_tests(more: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os.Libc } fails { Stop } {
     let args: Vec<str> = ["test"]
     for word in more { args.push(word.clone()) }
-    develop(Project.open()?, args)?
+    let app = Project.open()?
+    // Tests save their settings here, and not where the installed app does. `oxy.desktop` reads OXY_TEST.
+    let here = full_path(".")?
+    let saved = if here.starts_with("/") { "$here/.blood/oxy-test" } else { "$here\\.blood\\oxy-test" }
+    delete_folder(saved)?
+    defer { delete_folder(saved) catch { Stop { why, .. } => say(why) } }
+    develop(app, args, ["OXY_TEST=$saved"])?
 }
 
 /// Links the app's page or style, and runs `blood` with `args`, while the app's dev server runs if it has one.
-fn develop(app: Project, args: Vec<str>) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os.Libc } fails { Stop } {
+fn develop(app: Project, args: Vec<str>, more: Vec<str> = []) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os.Libc } fails { Stop } {
     if app.web is .Some(web) { link_page(app, if web.devUrl.len() > 0 { web.devUrl.clone() } else { full_path(web.page)? })? } else { let _ = link_styles(app, full_path(".")?)? }
     get_packages()?
     write_types(app)?
     if app.web is .Some(web) && web.dev.len() > 0 {
         let server = start_server(web.dev, web.devUrl, web_folder())?
         defer { server.abort() }
-        blood(args)?
-    } else { blood(args)? }
+        blood(args, more)?
+    } else { blood(args, more)? }
 }

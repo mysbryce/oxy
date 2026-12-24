@@ -44,6 +44,7 @@ static HRESULT ask(IFileDialog *dialog, int32_t kind, const wchar_t *title, cons
 
 // Returns the length of the path, 0 when the person cancels, or a Windows error, which is below 0.
 int64_t oxy_desktop_choose(int32_t kind, const uint8_t *title, size_t title_len, const uint8_t *name, size_t name_len, const uint8_t *extensions, size_t extensions_len) {
+    if (oxy_desktop_nobody_answers()) return 0;
     HRESULT com = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     wchar_t *texts[] = {oxy_desktop_to_wide(title, title_len), oxy_desktop_to_wide(name, name_len), oxy_desktop_to_wide(extensions, extensions_len)};
     IFileDialog *dialog = NULL;

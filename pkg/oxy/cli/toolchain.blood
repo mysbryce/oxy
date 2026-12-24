@@ -1,8 +1,11 @@
 namespace oxy.cli
 
 /// Runs `blood` where the person can see it. Its error is on the screen already, so only the exit code goes on.
-fn blood(args: Vec<str>) needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { Stop } {
-    let c = std.sys.Command { args: args.clone(), env: .Some(environment()), stdout: .Inherit, stderr: .Inherit, ..std.sys.command("blood") }
+/// `more` is added to its environment.
+fn blood(args: Vec<str>, more: Vec<str> = []) needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { Stop } {
+    let env = environment()
+    for one in more { env.push(one.clone()) }
+    let c = std.sys.Command { args: args.clone(), env: .Some(move env), stdout: .Inherit, stderr: .Inherit, ..std.sys.command("blood") }
     let _ = try { std.sys.Process.run(c)? } catch {
         std.sys.IoError { kind, .. } => fail no_blood(kind)
         std.sys.Nonzero { output } => fail Stop { why: "", code: exit_code(output.status) }
