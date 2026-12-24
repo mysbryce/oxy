@@ -19,8 +19,8 @@ ALL = ["counter", "window", "several", "native", "webview", "bridge", "leaks", "
 COMMAND = "cli create updates react"  # the topics that build new apps with the `oxy` command
 # The first rule that fits a path counts. `*` also goes into folders.
 RULES = [
-    ("*.md", ""), ("tests/select/*", ""), ("site/*", ""), ("brand/*", ""), ("LICENSE*", ""), ("*.gitignore", ""), (".github/*", ""), ("examples/plugin/*", ""),
-    (".avrea/*", "counter " + COMMAND), ("tests/windows.ps1", "counter"), ("tests/linux.py", "counter"), ("tests/affected.py", "counter"),
+    ("*.md", ""), ("tests/select/*", ""), ("site/*", ""), ("brand/*", ""), ("LICENSE*", ""), ("*.gitignore", ""), ("examples/plugin/*", ""),
+    (".avrea/*", "counter " + COMMAND), (".github/workflows/*", "counter " + COMMAND), (".github/*", ""), ("tests/*/lanes.*", "counter"), ("tests/windows.ps1", "counter"), ("tests/linux.py", "counter"), ("tests/affected.py", "counter"),
     ("tests/leaks/*", "leaks"), ("tests/updates/*", "updates"), ("tests/attacked/*", "window bridge leaks"),
     ("tests/*/command.*", COMMAND),
     ("examples/react/*", "react"), ("examples/counter/*", "counter window"), ("examples/windows/*", "several"),
@@ -71,7 +71,7 @@ def changed(base):
 
 def jobs(files):
     """Whether Blood's own tests and those of the website have to run. `None` is for every file, as before a release."""
-    website = ["site/*", "brand/*.png", ".avrea/*", "tests/affected.py"]
+    website = ["site/*", "brand/*.png", ".avrea/*", ".github/workflows/*", "tests/linux/lanes.sh", "tests/linux/Dockerfile", "tests/affected.py"]
     return {
         "blood": not files or any(not fnmatch(f, "site/*") and not f.endswith(".md") for f in files),
         "website": files is None or any(fnmatch(f, x) for f in files for x in website),
@@ -81,7 +81,7 @@ def jobs(files):
 def check():
     for folder, end in ("windows", "ps1"), ("linux", "py"):
         files = {x.stem for x in Path(__file__).parent.joinpath(folder).glob(f"*.{end}")}
-        assert files - {"driver", "command"} == set(ALL), f"the topics in tests/{folder} are not the ones in ALL"
+        assert files - {"driver", "command", "lanes"} == set(ALL), f"the topics in tests/{folder} are not the ones in ALL"
         # A run without arguments uses the list in the program itself.
         program = Path(__file__).with_name(f"{folder}.{end}").read_text(encoding="utf-8")
         assert ", ".join(ALL) in re.sub("['\"]", "", program), f"the topics in tests/{folder}.{end} are not the ones in ALL"
@@ -114,3 +114,8 @@ if "GITHUB_OUTPUT" in os.environ:
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
         out.write(f"windows={json.dumps(machines)}\nlinux={' '.join(need['linux'])}\n")
         out.write("".join(f"{name}={str(needed).lower()}\n" for name, needed in jobs(files).items()))
+        # The names of the lanes on our own computers, see `lanes.ps1` and `lanes.sh`. On Windows, some topics share one.
+        extra = [name for name, job in (("unit", "blood"), ("website", "website")) if jobs(files)[job]]
+        shared = {"leaks": "bridge", "window": "screen", "system": "screen", "menu": "screen", "titlebar": "screen"}
+        out.write(f"windows_lanes={' '.join(dict.fromkeys([shared.get(t, t) for t in need['windows']] + ['unit'] * jobs(files)['blood']))}\n")
+        out.write(f"linux_lanes={' '.join(need['linux'] + extra)}\n")
