@@ -17,5 +17,11 @@ pub fn Build.h3<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) ->
 pub fn Build.p<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.P, text, move props, []) }
 pub fn Build.span<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.Span, text, move props, []) }
 pub fn Build.button<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.Button, text, move props, []) }
+/// A drawing, with the children in front of it. `draw` is a function, and it runs again whenever the window is drawn.
+pub fn Build.canvas<Msg>(_o: Build<Msg>, draw: fn(mut Canvas), move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> {
+    let e: Element<Msg> = element(.Canvas, "", move props, move children)
+    e.nodes[0].draw = .Some(draw)
+    move e
+}
 /// A text field, checkbox or switch. The app owns the value: show it with `value` or `checked`, and change it in `update`.
 pub fn Build.input<Msg>(_o: Build<Msg>, move props: Props = Props {}) -> Element<Msg> { element(.Input, "", move props, []) }

@@ -1,0 +1,12 @@
+namespace oxy.native
+
+test "a canvas draws in the color that is set, and leaves out a color that it cannot read" {
+    let c = Canvas { width: 20.0, height: 10.0 }
+    c.fillRect(0.0, 0.0, 20.0, 10.0)
+    c.fillStyle = "rgb(255, 0, 0)"
+    c.fillRect(1.0, 2.0, 3.0, 4.0)
+    c.fillStyle = "reddish"
+    c.fillRect(0.0, 0.0, 1.0, 1.0)
+    assert c.shapes.len() == 2
+    assert c.shapes[1].at == ui.Rect.new(1.0, 2.0, 3.0, 4.0) && c.shapes[1].fill == ui.Color.from_rgb(0xFF0000, 1.0)
+}

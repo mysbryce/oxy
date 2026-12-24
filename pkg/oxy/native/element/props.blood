@@ -32,6 +32,7 @@ pub struct Props {
     borderRadius: f32 = UNSET
     fontSize: f32 = UNSET
     fontWeight: f32 = UNSET
+    fontFamily: str = ""
     opacity: f32 = UNSET
 }
 /// No number here can be negative, so this marks "not written".
@@ -63,4 +64,5 @@ pub fn Element.borderWidth<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg
 pub fn Element.borderRadius<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.borderRadius = value; move e }
 pub fn Element.fontSize<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.fontSize = value; move e }
 pub fn Element.fontWeight<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.fontWeight = value; move e }
+pub fn Element.fontFamily<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { e.nodes[0].props.fontFamily = value.clone(); move e }
 pub fn Element.opacity<Msg>(move e: Element<Msg>, value: f32) -> Element<Msg> { e.nodes[0].props.opacity = value; move e }

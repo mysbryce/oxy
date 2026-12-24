@@ -10,6 +10,9 @@ pub extern service NativeSys {
     priv fn set_area_count(window: u64, n: u32) = "oxy_native_set_area_count"
     @target(os = "linux", os = "windows")
     priv fn show(window: u64) = "oxy_native_show"
+    /// The full path of a file that is next to the program.
+    @target(os = "linux", os = "windows")
+    priv fn font_file(file: [u8], mut out: [u8]) -> i32 = "oxy_native_font_file"
     @target(os = "linux", os = "windows")
     priv fn pause() = "oxy_native_pause"
     @target(os = "linux", os = "windows")
@@ -75,6 +78,10 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
             if code == 0 {
                 oxy.WindowSys.place(w.id, if number == 0 { "" } else { new.id }, new.width, new.height, false, !testing)
                 open[i].ready = true
+                if windows.find_slot(number) is .Some(place) && windows.take_slot(place) is .Some(slot) {
+                    give_fonts(sheet.fonts, mut slot.sh)
+                    windows.restore_slot(place, move slot)
+                }
             } else if number == 0 { fail .Failed { code } }
             else { let _ = open.try_remove(i) }
         }
