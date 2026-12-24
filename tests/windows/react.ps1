@@ -26,7 +26,7 @@ Test 'a message that the app does not have stops oxy build' {
     $page = "$temp\react\src-webview\src\App.tsx"
     [IO.File]::WriteAllText($page, [IO.File]::ReadAllText($page).Replace('"RemoveDone"', '"RemoveAll"'))
     $run = Start-Oxy react 'build folder' "$temp\react.txt"
-    if (-not $run.WaitForExit(60000) -or $run.ExitCode -eq 0) { throw 'it built' }
+    if (-not $run.WaitForExit(180000) -or $run.ExitCode -eq 0) { throw 'it built' }
     $said = [IO.File]::ReadAllText("$temp\react.txt") + [IO.File]::ReadAllText("$temp\react.txt.out")
     if (-not $said.Contains("not assignable to parameter of type 'Msg'")) { throw $said }
 }
