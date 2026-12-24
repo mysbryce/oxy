@@ -14,7 +14,7 @@ fn show_key() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, s
 
 /// The key in this file. When there is none, it makes one, and never puts another in its place.
 fn first_seed(path: str) -> [u8; 32] needs { std.sys.Fs, std.sys.Random } fails { Stop } {
-    if !is_there(path) {
+    if !surely_there(path)? {
         let seed = try { std.crypto.ed25519_keygen()? } catch { std.os.Errno { .. } => fail Stop { why: "the system has no random numbers for a key" } }
         write_file("$path.part", "${std.enc.base64_str(seed, .Standard)}\n")?
         finish("$path.part", path)?
@@ -48,7 +48,7 @@ fn own_seed(app: Project) -> Option<[u8; 32]> needs { std.sys.Fs, std.sys.Env } 
     let path = key_path(app.name)?
     let seed = match std.sys.Env.var_non_empty("OXY_KEY") {
         .Some(text) => read_seed(text, "OXY_KEY")?
-        .None => if is_there(path) { read_seed(read_file(path)?, path)? } else { return .None }
+        .None => if surely_there(path)? { read_seed(read_file(path)?, path)? } else { return .None }
     }
     if public_key(seed) != app.settings.key { fail Stop { why: "the key on this computer does not belong to `key` in oxy.json, so installed apps would refuse the new version" } }
     .Some(seed)

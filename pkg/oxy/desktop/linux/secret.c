@@ -44,10 +44,20 @@ static bool open_library(void) {
 
 static GHashTable *attributes(const uint8_t *id, size_t id_len, const uint8_t *name, size_t name_len) {
     GHashTable *out = g_hash_table_new_full(g_str_hash, g_str_equal, NULL, g_free);
-    // Under `oxy test`, not the ones of the installed app.
-    g_hash_table_insert(out, "app", g_strdup_printf("%.*s%s", (int)id_len, (const char *)id, g_getenv("OXY_TEST") ? "-test" : ""));
+    g_hash_table_insert(out, "app", g_strndup((const char *)id, id_len));
     g_hash_table_insert(out, "name", g_strndup((const char *)name, name_len));
     return out;
+}
+
+// Under `oxy test`, secrets are only in the memory of the test. So they need no keyring, and nothing of them is left.
+static GHashTable *of_test(void) {
+    static GHashTable *all;
+    if (!all && g_getenv("OXY_TEST")) all = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
+    return all;
+}
+
+static char *key_of(const uint8_t *id, size_t id_len, const uint8_t *name, size_t name_len) {
+    return g_strdup_printf("%.*s/%.*s", (int)id_len, (const char *)id, (int)name_len, (const char *)name);
 }
 
 static void answered(GObject *unused, GAsyncResult *result, gpointer to) {
@@ -67,6 +77,7 @@ static int32_t code_of(GError *error) {
 }
 
 int32_t oxy_desktop_save_secret(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *name, size_t name_len, const uint8_t *text, size_t len) {
+    if (of_test()) return g_hash_table_replace(of_test(), key_of(id, id_len, name, name_len), g_strndup((const char *)text, len)), 0;
     if (!open_library()) return -1;
     GHashTable *which = attributes(id, id_len, name, name_len);
     // What the person sees in the keyring's own window.
@@ -84,6 +95,11 @@ int32_t oxy_desktop_save_secret(const uint8_t *id, size_t id_len, const uint8_t 
 
 // The length of the secret, -1 when there is none, -2 when the keyring refused, or -3 when there is no keyring.
 int64_t oxy_desktop_load_secret(const uint8_t *id, size_t id_len, const uint8_t *name, size_t name_len) {
+    if (of_test()) {
+        char *key = key_of(id, id_len, name, name_len), *kept = g_hash_table_lookup(of_test(), key);
+        g_free(key);
+        return kept ? oxy_desktop_keep(strdup(kept)) : -1;
+    }
     if (!open_library()) return -3;
     GHashTable *which = attributes(id, id_len, name, name_len);
     GAsyncResult *result = NULL;
@@ -100,6 +116,11 @@ int64_t oxy_desktop_load_secret(const uint8_t *id, size_t id_len, const uint8_t 
 
 // Returns 0, also when there is no such secret.
 int32_t oxy_desktop_delete_secret(const uint8_t *id, size_t id_len, const uint8_t *name, size_t name_len) {
+    if (of_test()) {
+        char *key = key_of(id, id_len, name, name_len);
+        g_hash_table_remove(of_test(), key), g_free(key);
+        return 0;
+    }
     if (!open_library()) return -1;
     GHashTable *which = attributes(id, id_len, name, name_len);
     GAsyncResult *result = NULL;

@@ -65,6 +65,8 @@ fn Web.run(w: Web, script: str) -> str { "${w.manager} run $script" }
 /// Changes the page that Vite made in `folder` into the page of an Oxy app.
 fn Web.start(w: Web, folder: str, name: str) needs { std.sys.Fs } fails { Stop } {
     let f = w.framework
+    // Without this file, the template is another one than `CREATE_VITE` had, and its demo would stay.
+    if !is_there("$folder/${w.file(f.app)}") { fail Stop { why: "Vite's template `${w.template()}` has no ${w.file(f.app)}, so Oxy cannot put its starter there" } }
     delete_folder("$folder/public")?
     delete_folder("$folder/src/assets")?
     for path in f.demo { delete_folder("$folder/${w.file(path)}")? }

@@ -11,8 +11,10 @@ fn make_app(plan: Plan) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.
     for t in match plan.front { .Native => native_app(), .Page => webview_app(), .Vite(web) => vite_app(web) } { write_template(work, t, name)? }
     write_bytes("$work/${if web { "$SIDE/" } else { "" }}icon.png", first_icon())?
     if plan.front is .Vite(web) {
-        working("Get ${web.template()} from Vite", web.command(), work)?
-        web.start("$work/$PAGE_SIDE", name)?
+        get_page(web, work, name) catch { Stop { why, code } => {
+            delete_folder(work)?
+            fail Stop { why, code }
+        } }
     }
     finish_patiently(work, path)?
     if plan.front is .Vite(web) {
@@ -21,6 +23,11 @@ fn make_app(plan: Plan) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.
         }
     }
     say_ready(path)
+}
+
+fn get_page(web: Web, work: str, name: str) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process } fails { Stop } {
+    working("Get ${web.template()} from Vite", web.command(), work)?
+    web.start("$work/$PAGE_SIDE", name)?
 }
 
 /// On Windows, a virus scanner or the end of the last command can hold the folder for a moment, and then it cannot move.
