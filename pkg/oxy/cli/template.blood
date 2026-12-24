@@ -15,7 +15,7 @@ fn native_app() -> Vec<Template> {
         Template { path: "main_tests.blood", text: NATIVE_TESTS.clone() }
         Template { path: "app.style", text: NATIVE_STYLE.clone() }
         Template { path: "oxy.json", text: facts("") }
-        Template { path: "AGENTS.md", text: agents(AGENTS_NATIVE) }
+        Template { path: "AGENTS.md", text: agents(AGENTS_NATIVE, "") }
         Template { path: "CLAUDE.md", text: CLAUDE.clone() }
         Template { path: ".gitignore", text: IGNORE.clone() }
     ]
@@ -23,12 +23,12 @@ fn native_app() -> Vec<Template> {
 
 fn webview_app() -> Vec<Template> {
     [
-        Template { path: "package.blood", text: WEBVIEW_MANIFEST.clone() }
-        Template { path: "main.blood", text: WEBVIEW_MAIN.clone() }
-        Template { path: "main_tests.blood", text: WEBVIEW_TESTS.clone() }
-        Template { path: "oxy.json", text: facts("  \"page\": \"web\",\n") }
-        Template { path: "web/index.html", text: WEBVIEW_PAGE.clone() }
-        Template { path: "AGENTS.md", text: agents(AGENTS_WEBVIEW) }
+        Template { path: "$SIDE/package.blood", text: WEBVIEW_MANIFEST.clone() }
+        Template { path: "$SIDE/main.blood", text: WEBVIEW_MAIN.clone() }
+        Template { path: "$SIDE/main_tests.blood", text: WEBVIEW_TESTS.clone() }
+        Template { path: "$SIDE/oxy.json", text: facts("  \"page\": \"../$PAGE_SIDE\",\n") }
+        Template { path: "$PAGE_SIDE/index.html", text: WEBVIEW_PAGE.clone() }
+        Template { path: "AGENTS.md", text: agents(AGENTS_WEBVIEW, " Run it in `src-oxy/`.") }
         Template { path: "CLAUDE.md", text: CLAUDE.clone() }
         Template { path: ".gitignore", text: IGNORE.clone() }
     ]

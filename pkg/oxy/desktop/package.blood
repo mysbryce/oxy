@@ -1,7 +1,7 @@
 /// `oxy.desktop`: what an app can ask of the system, such as file dialogs, settings, the clipboard and shortcuts, for both front ends.
 Package {
     name: "oxy.desktop"
-    version: "0.7.7"
+    version: "0.7.8"
     caps: []
     test_caps: [.Env, .Fs]
     deps: [Dep { name: "oxy", allow_ffi: true }]

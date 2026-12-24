@@ -12,6 +12,9 @@ pub extern service PackSys {
     /// Where this program is.
     @target(os = "linux", os = "windows")
     priv fn own_path(mut out: [u8]) -> i32 = "oxy_cli_own_path"
+    /// Goes to `src-oxy`, so that every path after it starts there. Blood has no function for that.
+    @target(os = "linux", os = "windows")
+    priv fn enter_side() -> i32 = "oxy_cli_enter_side"
 }
 
 /// One file of the built app. `folder` is where it is inside the app's folder, such as `web/img`, or empty.

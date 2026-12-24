@@ -92,3 +92,23 @@ test "a key that oxy key has shown is on the disk, and stays the same" {
         }.assert_survived()
     }
 }
+
+test "the types of an app are right, or the next try makes them right" {
+    provide { crip.Plot.Live } {
+        crip.assault("write the types", .{}) {
+            provide { std.sys.MemFs } {
+                write_file("oxy.d.ts", "old") ?? ()
+                let made = provide { Foe.Fs } {
+                    let made = (try save_types("oxy.d.ts", "new")) is .Ok(_)
+                    crip.Plot.restart()
+                    made
+                }
+                let crashed = crip.Plot.crashed()
+                crip.Plot.truce()
+                if made && !crashed && (read_file("oxy.d.ts") ?? "") != "new" { return .Some("it said that the types are there, but they are not") }
+                save_types("oxy.d.ts", "new") ?? ()
+                if (read_file("oxy.d.ts") ?? "") == "new" { .None } else { .Some("the second try did not correct the types") }
+            }
+        }.assert_survived()
+    }
+}

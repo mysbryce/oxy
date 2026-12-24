@@ -1,0 +1,97 @@
+namespace oxy.cli
+
+/// Writes the TypeScript types of the app's `State` and `Msg` into the file that `types` in `oxy.json` names, so that a page
+/// written in TypeScript and the Blood code cannot disagree. `blood show` gives each definition.
+fn write_types(app: Project) needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { Stop } {
+    if app.settings.types.len() == 0 { return }
+    let wanted: Vec<str> = ["${app.scope}.State", "${app.scope}.Msg"]
+    let out: Vec<str> = []
+    let i: u64 = 0
+    while i < wanted.len() {
+        match definition(wanted[i])? {
+            .Text(text) => {
+                let t = Typing { text: without_comments(text), scope: scope_of(wanted[i]), app: app.scope.clone(), sent: i == 1 }
+                out.push(t.declaration(type_name(wanted[i], app.scope)))
+                for name in t.names { if !wanted.contains(name) { wanted.push(name.clone()) } }
+            }
+            // The page of an app with `oxy.webview.serve` has no state and no messages.
+            .Missing => { if i > 1 || (i == 1 && out.len() > 0) { out.push("export type ${type_name(wanted[i], app.scope)} = unknown;") } }
+            // `blood` says what is wrong when it builds the app, and the types from last time still fit until then.
+            .Broken => return
+        }
+        i = i + 1
+    }
+    save_types(app.settings.types, types_file(out))?
+}
+
+/// Leaves a file that is right already as it is, because a web tool would load the page again.
+fn save_types(path: str, text: str) needs { std.sys.Fs } fails { Stop } {
+    if !is_there(path) || read_file(path)? != text { write_file(path, text)? }
+}
+
+enum Definition { Text(str), Missing, Broken }
+@derive(std.Json) struct Shown { ok: bool, text: str = "", error: str = "" }
+
+fn definition(name: str) -> Definition needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { Stop } {
+    let c = std.sys.Command { args: ["show", name.clone(), "--json"], env: .Some(environment()), ..std.sys.command("blood") }
+    let text = try { std.sys.Process.run(c)?.stdout } catch {
+        std.sys.IoError { kind, .. } => fail no_blood(kind)
+        std.sys.Nonzero { output } => output.stdout.clone()
+    }
+    let shown = try { std.json.decode<Shown>(text)? } catch { std.json.Bad { .. } => return .Broken }
+    if shown.ok { .Text(shown.text.clone()) } else if shown.error == "not_found" { .Missing } else { .Broken }
+}
+
+const TYPES_START: str = "// `oxy` writes this file from the app's Blood code. Do not change it.\n\n"
+const TYPES_STATE: str = r##"
+export interface Oxy {
+  /** Runs `listener` with the state now and after every change. Returns a function that stops it. */
+  onState(listener: (state: State) => void): () => void;
+  /** Sends a message to the app's `update`. The promise resolves after the new state has arrived. */
+  send(msg: Msg): Promise<void>;
+"##
+const TYPES_CALL: str = r##"export interface Oxy {
+  /** Calls a function that the app's Blood code offers. */
+  call<Answer = unknown>(name: string, args?: unknown): Promise<Answer>;
+"##
+const TYPES_END: str = r##"  /** The `id` of this window. */
+  readonly window: string;
+}
+
+declare global {
+  const oxy: Oxy;
+}
+"##
+
+/// Without types, the page has only functions to call.
+fn types_file(types: Vec<str>) -> str {
+    if types.len() == 0 { return "$TYPES_START$TYPES_CALL$TYPES_END" }
+    "$TYPES_START${std.text.join(types, "\n")}\n$TYPES_STATE$TYPES_END"
+}
+
+fn scope_of(name: str) -> str { name[0..name.rfind(".") ?? 0].clone() }
+
+/// `Task` for a type of the app itself, and `OxyUpdateState` for `oxy.update.State`.
+fn type_name(name: str, app: str) -> str {
+    if scope_of(name) == app { return name[app.len() + 1..name.len()].clone() }
+    let out = ""
+    for word in std.text.split_views(name.replace("_", "."), ".") {
+        if word.len() > 0 { out.push("${std.text.upper(word[0..1])}${word[1..word.len()]}") }
+    }
+    move out
+}
+
+/// A definition without its comments. A `//` in a text is not one.
+fn without_comments(text: str) -> str {
+    let out = ""
+    for line in text.lines() {
+        let end = line.len()
+        let quoted = false
+        for i in 0..line.len() {
+            if line.byte(i) == '"' && (i == 0 || line.byte(i - 1) != '\\') { quoted = !quoted }
+            if !quoted && i + 1 < line.len() && line.byte(i) == '/' && line.byte(i + 1) == '/' && end == line.len() { end = i }
+        }
+        out.push("${line[0..end]}\n")
+    }
+    move out
+}

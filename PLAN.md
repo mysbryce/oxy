@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: task 26.** Done: tasks 1 to 7, and 10 to 25. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
+**Now: task 27.** Done: tasks 1 to 7, and 10 to 26. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)).
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.
@@ -110,6 +110,7 @@ Work from top to bottom. Finish one task before starting the next.
 
 26. **Show a page made with Vite, React and TypeScript.**
     `oxy` writes the TypeScript types of the app's state and messages, so that the page and the Blood code cannot disagree.
+    The Blood code and the page have a folder each, `src-oxy/` and `src-webview/`, in this example and in every new webview app.
     Done when `examples/react` runs with `oxy dev` and `oxy build`, and a mistake in a message stops its build.
 
 27. **Build the docs website.**

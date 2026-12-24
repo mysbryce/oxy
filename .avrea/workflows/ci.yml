@@ -45,6 +45,11 @@ jobs:
       - name: Allow installers
         run: New-Item HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer -Force | New-ItemProperty -Name DisableMSI -Value 0
 
+      # `examples/react` needs it.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
       - name: Install Blood
         run: |
           $zip = "$env:RUNNER_TEMP\blood.zip"
@@ -97,6 +102,11 @@ jobs:
             clang-19 lld-19 libwebkitgtk-6.0-dev \
             libwayland-dev libxkbcommon-dev libxcb1-dev libxcb-randr0-dev libfreetype-dev libharfbuzz-dev libfontconfig-dev mesa-vulkan-drivers \
             xvfb xauth openbox xcompmgr x11-utils dbus-daemon dbus-bin dunst gnome-keyring xfce4-panel xdotool xclip wmctrl imagemagick tesseract-ocr fonts-dejavu-core > /dev/null
+
+      # `examples/react` needs it.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
 
       - name: Install Blood and wgpu-native
         run: |

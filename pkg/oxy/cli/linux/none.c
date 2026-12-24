@@ -1,6 +1,9 @@
 // Linux cannot make a Windows installer. `oxy build` never asks for it there, but Blood needs the names.
 #include <stddef.h>
 #include <stdint.h>
+#include <unistd.h>
+
+int32_t oxy_cli_enter_side(void) { return chdir("src-oxy"); }
 
 int32_t oxy_cli_finish_program(const uint8_t *path, size_t path_len, const uint8_t *icon, size_t icon_len, const uint8_t *title, size_t title_len, const uint8_t *publisher, size_t publisher_len, const uint8_t *version, size_t version_len) {
     (void)path, (void)path_len, (void)icon, (void)icon_len, (void)title, (void)title_len, (void)publisher, (void)publisher_len, (void)version, (void)version_len;

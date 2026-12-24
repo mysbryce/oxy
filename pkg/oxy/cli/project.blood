@@ -22,7 +22,16 @@ namespace oxy.cli
     devUrl: str = ""
     /// Makes the finished page, such as `npm run build`.
     build: str = ""
+    /// Where to write the TypeScript types of the app's `State` and `Msg`, such as `src/oxy.d.ts`.
+    types: str = ""
 }
+
+/// A webview app keeps its Blood code and its page apart, in these two folders. `oxy` works in the folder around them, and in `src-oxy`.
+const SIDE: str = "src-oxy"
+const PAGE_SIDE: str = "src-webview"
+
+/// Where the web tool's commands run: in the page's folder, or here in an app without one.
+fn web_folder() -> str needs { std.sys.Fs } { if is_there("../$PAGE_SIDE") { "../$PAGE_SIDE" } else { "" } }
 
 /// The app in the current folder. `scope` is the namespace of its `main`, and `web` is there in a webview app.
 struct Project { name: str, version: str, entry: str, scope: str, src: str, settings: Settings, web: Option<Settings> }
@@ -55,10 +64,11 @@ fn read_settings(text: str) -> Settings fails { Stop } {
     let all = try { std.json.decode<Settings>(text)? } catch { std.json.Bad { field, expected, .. } => fail Stop { why: "oxy.json: expected $expected in ${field ?? "the file"}" } }
     let folder = leaf(all.page)
     if all.page.len() > 0 && (folder.len() == 0 || folder == "." || folder == "..") { fail Stop { why: "oxy.json: `page` must name a folder, such as \"web\"" } }
-    if all.page.len() == 0 && (all.dev.len() > 0 || all.devUrl.len() > 0 || all.build.len() > 0) { fail Stop { why: "oxy.json: `dev`, `devUrl` and `build` need a `page`, such as \"web\"" } }
+    if all.page.len() == 0 && (all.dev.len() > 0 || all.devUrl.len() > 0 || all.build.len() > 0 || all.types.len() > 0) { fail Stop { why: "oxy.json: `dev`, `devUrl`, `build` and `types` need a `page`, such as \"web\"" } }
     for line in [all.title.clone(), all.publisher.clone(), all.description.clone()] { if !is_line(line) { fail Stop { why: "oxy.json: `title`, `publisher` and `description` are one line of at most 200 bytes" } } }
     if all.links.len() > 0 && !is_scheme(all.links) { fail Stop { why: "oxy.json: `links` is a name of your own for links, with small letters, digits and `-`, such as \"my-app\"" } }
     if (all.updates.len() > 0 || all.key.len() > 0) && (!is_update_address(all.updates) || key_bytes(all.key).len() != 32) { fail Stop { why: "oxy.json: `updates` is an `https` address without a `/` at its end, and `key` belongs to it. `oxy key` shows both" } }
+    if all.types.len() > 0 && !all.types.ends_with(".d.ts") { fail Stop { why: "oxy.json: `types` names a file that ends with .d.ts, such as \"src/oxy.d.ts\"" } }
     if all.dev.len() > 0 && port(all.devUrl) is .None { fail Stop { why: "oxy.json: `dev` needs a `devUrl` with a port, such as \"http://localhost:5173\"" } }
     move all
 }

@@ -4,6 +4,23 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.7.8 - 2026-12-24
+
+Not published yet.
+
+### Added
+
+- `types` in `oxy.json`: `oxy` writes the TypeScript types of the app's state and messages into that file.
+- `examples/react`, an app made with Vite, React and TypeScript.
+
+### Changed
+
+- `oxy new my-app --webview` puts the Blood code in `src-oxy/` and the page in `src-webview/`, and `oxy` runs the web tool there. Apps with the old layout still work.
+
+### Fixed
+
+- `oxy build` works when the web tool has not made its folder yet. Before, the first build in a fresh clone failed.
+
 ## 0.7.7 - 2026-12-24
 
 Not published yet.
