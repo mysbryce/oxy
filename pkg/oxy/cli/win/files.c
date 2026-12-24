@@ -11,7 +11,7 @@ int32_t oxy_cli_own_path(uint8_t *out, size_t room) {
 static DWORD add_file(HANDLE change, WORD number, const wchar_t *name, const wchar_t *path) {
     HANDLE file = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
     if (file == INVALID_HANDLE_VALUE) return GetLastError();
-    DWORD size = GetFileSize(file, NULL), head = (DWORD)((wcslen(name) + 1) * sizeof *name), got = 0, code = ERROR_NOT_ENOUGH_MEMORY;
+    DWORD size = GetFileSize(file, NULL), head = (DWORD)((wcslen(name) + 1) * sizeof *name), got = 0, code = size < 0x40000000 ? ERROR_NOT_ENOUGH_MEMORY : ERROR_FILE_TOO_LARGE;
     uint8_t *data = size < 0x40000000 ? malloc(head + size) : NULL;
     if (data) {
         memcpy(data, name, head);
@@ -26,7 +26,7 @@ static DWORD add_file(HANDLE change, WORD number, const wchar_t *name, const wch
 int32_t oxy_cli_add_files(const uint8_t *path, size_t path_len, const uint8_t *files, size_t files_len) {
     wchar_t *program = oxy_cli_to_wide(path, path_len), *text = oxy_cli_to_wide(files, files_len);
     HANDLE change = program && text ? BeginUpdateResourceW(program, FALSE) : NULL;
-    DWORD code = change ? 0 : GetLastError();
+    DWORD code = !program || !text ? ERROR_NOT_ENOUGH_MEMORY : change ? 0 : GetLastError();
     WORD number = 1;
     for (wchar_t *line = text; !code && line && *line; number++) {
         wchar_t *end = wcschr(line, 0x1e), *middle = wcschr(line, 0x1f);

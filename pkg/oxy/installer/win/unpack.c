@@ -59,19 +59,21 @@ bool oxy_installer_unpack(const uint8_t *id, size_t len) {
     if (!FindResourceW(NULL, MAKEINTRESOURCEW(1), KIND) || GetEnvironmentVariableW(L"OXY_SETUP", NULL, 0)) return false;
     wchar_t temp[MAX_PATH], folder[MAX_PATH], program[MAX_PATH], self[MAX_PATH * 2], name[128] = {0};
     GetTempPathW(MAX_PATH, temp);
-    bool good = GetModuleFileNameW(NULL, self, ARRAYSIZE(self)) < ARRAYSIZE(self) &&
+    bool made = GetModuleFileNameW(NULL, self, ARRAYSIZE(self)) < ARRAYSIZE(self) &&
         swprintf_s(folder, MAX_PATH, L"%lsoxy-setup-%lx-%llx", temp, GetCurrentProcessId(), GetTickCount64()) > 0 &&
-        swprintf_s(program, MAX_PATH, L"%ls\\setup.exe", folder) > 0 && CreateDirectoryW(folder, NULL);
+        swprintf_s(program, MAX_PATH, L"%ls\\setup.exe", folder) > 0 && CreateDirectoryW(folder, NULL), good = made;
     HRSRC found = NULL;
     for (int i = 1; good && (found = FindResourceW(NULL, MAKEINTRESOURCEW(i), KIND)); i++) good = write_file(folder, found);
     SetEnvironmentVariableW(L"OXY_SETUP", L"1");
     good = good && CopyFileW(self, program, TRUE) && run(program, folder);
     if (!good) MessageBoxW(NULL, L"The installer could not unpack itself. Is the disk full?", L"Setup", MB_ICONERROR);
-    delete_folder(folder);
+    if (made) delete_folder(folder);
 
     PWSTR data = NULL;
     MultiByteToWideChar(CP_UTF8, 0, (const char *)id, (int)min(len, 100), name, 127);
-    if (name[0] && SUCCEEDED(SHGetKnownFolderPath(&FOLDERID_LocalAppData, 0, NULL, &data)) && swprintf_s(folder, MAX_PATH, L"%ls\\%ls", data, name) > 0) delete_folder(folder);
+    // Only the installer's own data. A developer who gives this window the `id` of the app keeps the person's files.
+    size_t n = wcslen(name);
+    if (n > 6 && !wcscmp(name + n - 6, L"-setup") && SUCCEEDED(SHGetKnownFolderPath(&FOLDERID_LocalAppData, 0, NULL, &data)) && swprintf_s(folder, MAX_PATH, L"%ls\\%ls", data, name) > 0) delete_folder(folder);
     CoTaskMemFree(data);
     return true;
 }
