@@ -74,7 +74,7 @@ export function Search({ language: { code, words } }: { language: Language }) {
               </li>
             ))}
           </ul>
-          <p role="status">{failed ? <Say words={words} name="search_failed" /> : entries && query.trim() && !found.length && <Say words={words} name="search_nothing" />}</p>
+          <p role="status">{failed && !entries ? <Say words={words} name="search_failed" /> : entries && query.trim() && !found.length && <Say words={words} name="search_nothing" />}</p>
         </div>
       </dialog>
     </>
