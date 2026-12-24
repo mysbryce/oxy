@@ -11,8 +11,9 @@ Un error detiene `oxy dev` y `oxy build`, que indican en qué línea está.
 | Escribe | Para |
 |---|---|
 | `button`, `.card`, `#save` | una etiqueta, una clase, un id |
-| `[variant=outline]`, `[type=...]`, `[role=...]`, `[size=...]`, `[side=...]` | una prop |
+| `[variant=outline]`, `[type=...]`, `[role=...]`, `[size=...]`, `[side=...]`, `[orientation=...]` | una prop |
 | `:hover`, `:active`, `:checked`, `:disabled` | un estado |
+| `:first-child`, `:last-child` | el primero o el último dentro de su padre |
 | `.card p`, `.card > p` | dentro, directamente dentro |
 | `h1, h2` | ambos |
 
@@ -28,7 +29,7 @@ Un error detiene `oxy dev` y `oxy build`, que indican en qué línea está.
 | Texto | `font-family`, `font-size`, `font-weight`, `text-align` |
 | Ventana | `app-region: drag` para la parte que mueve la ventana |
 
-Los tamaños van en `px`, y `100%` sirve para `width` y `height`. Los colores se escriben de cualquier forma que admita CSS: hexadecimal, `rgb()`, `hsl()`, `oklch()` o un nombre.
+Los tamaños van en `px`. En `width` y `height`, `100%` es todo el espacio que hay, y `fit-content` es lo que necesita el contenido. `padding` y `border-radius` admiten de uno a cuatro tamaños, y cada lado y cada esquina tiene también su nombre, como `padding-left` y `border-top-left-radius`. `overflow` es `auto` para poder desplazarse, o `hidden` para cortar lo que no cabe. Los colores se escriben de cualquier forma que admita CSS: hexadecimal, `rgb()`, `hsl()`, `oklch()` o un nombre.
 
 ## Qué regla gana
 

@@ -59,10 +59,14 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **End-to-end tests** (`check` and `check_serve`) run inside a plain Blood `test`, so a released app has nothing in it that could press its buttons. The webview's `check` adds a script to the page that asks for steps with `oxy.call("oxy.step")`; only `check` answers that name. The native `check` finds a control in `Notes`, where the drawing writes every control and text down during a test, asks `ui` where it is, and puts real mouse and key events in the window's queue.
 - **What a native window remembers by itself** is in `Memory` (`memory.blood`): which menu is open, which `details` are open, and where things were. So controls send an `Event<Msg>`, and only `Event.App` and `Event.Pick` have a message for the app.
 - **Things in front of a native window** (menus, popovers, dialogs, tooltips) are a list of `Front`, which `show` draws after the window. `ui` cannot place something next to a control, so `run` keeps the control's place after each turn in `Memory.places`, and the next drawing uses it. The first drawing of a menu is therefore invisible.
-- **Components** (`native/component/`) are functions of `Build` that only put elements together. Their look is in `theme.blood`, under a class that starts with `oxy-`. An element with `onChange` gets the `value` of the button, radio button or option in it that somebody clicks (`Spot.group`).
+- **Components** (`native/component/`) are functions of `Build` that only put elements together. Their look is in `look/component_theme.blood`, under a class that starts with `oxy-`, and never in Blood code, so that an app can change all of it. `.className()` adds to that class. An element with `onChange` gets the `value` of the button, radio button or option in it that somebody clicks (`Spot.group`).
+- **Props on a component** go to the element that people mean: `Element.box()` is the one with the look, such as the panel of a menu, and `Element.control()` the one that people use, such as the input in an `.oxy-choice`. A new component made of several elements needs a rule there. `disabled` goes down to everything in an element, as in a `fieldset`.
+- **The right mouse button:** `pkg/ui` gives it to us only on macOS. On Windows, `native/win/frame.c` takes it from the window and `run` opens the `context_menu` there. On Linux nothing does yet, so only a test can open one.
+- **`ui` draws some views twice**, first to measure them (`is_probe`). Only a real drawing may write to `Notes`, or a test and the menus look at the wrong places.
+- **A `dialog` with a `side`** is a drawer. `draw/dialog.blood` slides it in with a spring of `ui`. It leaves with a fade, because `ui` moves nothing that the app has already removed.
 - **`oxy.send_after`** waits in `message.c` as a `Change`. A native app gives it to `ui`'s own timer, and a webview app to `later.c`.
 - **A hover card** is a `popover` with the role `hover-card`. `ui` has no timer for a pointer that rests, so `run` counts the time (`REST`) and sends `Event.Rest`.
-- **No text field with several lines:** `ui` draws one, but its window loop sends the keyboard only to fields with one line.
+- **No text field with several lines:** `ui` draws one, but its window loop sends the keyboard only to fields with one line. Task 34 waits for [blood#2249](https://github.com/anomalyco/blood/issues/2249), so look at it with every new Blood version.
 - **Attack tests:** `attack_tests.blood` in `cli/` uses [crip](https://github.com/drj613/crip), by drj613. It answers every call to the disk in every wrong way, one at a time. Code that writes files needs such a test, and all of them have to pass before every release. `crip` is in `test_deps`, so nobody who uses Oxy downloads it. It has no licence file, so never copy its code.
 - **Tests have their own data:** `oxy test` sets `OXY_TEST` to a folder in `.blood/`. `oxy.desktop` then keeps its data there, on Linux keeps secrets only in memory, and answers a file dialog with `.None`, because nobody is there to choose. Code that writes to the person's computer has to look at `OXY_TEST` too.
 - **Blood runs tests side by side**, each in its own process, and ends every program that a test started. So on Windows each webview test gets its own data folder, `%TEMP%\oxy-test-<process>`. With a shared folder the tests would share one browser and lose it.
@@ -113,7 +117,7 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     memory.blood     what a window remembers by itself, and what its controls send
     element/         the tree: tags, props, and the functions that make elements
     component/       components made of elements, one file for each kind
-    look/            Oxy's theme, and which rule wins for an element
+    look/            Oxy's theme (`theme.blood` for elements, `component_theme.blood` for components), and which rule wins for an element
     draw/            turns the tree into `pkg/ui` calls, with one file for each kind of control. `front.blood` has what is in front of the window
     win/, linux/     in C: `frame.c`, the window without the system's title bar, `font.c`, where the app's fonts are, and `picture.c`, which reads the file of an `img`
   webview/           package `oxy.webview`
@@ -265,11 +269,11 @@ o.div(.{ className: "card" }, [
 - `oxy dev` and `oxy build` join the app's `.style` files and write them into `linked.blood` as `const STYLE`, which the app gives to `run`. An app without the command writes that constant itself with `oxy.style.sheet(r##"..."##)`, as `examples/native` does. Blood reads it at compile time, so nothing is parsed at startup, and a mistake in a style file stops the build.
 - Blood reports such a mistake only as `assertion_failed`, without the line. `oxy.style.read` says where it is and why, and the `oxy` command prints that before it builds.
 - Events send a message (`.onClick(.Add)`). Blood closures cannot be stored, but plain functions can, so a text field takes the message's name: `.onChange(Msg.Name)` for `Name(str)`.
-- A checkbox is `o.input(.{ type: "checkbox", checked: s.save }).onClick(.Save)`, and a switch is the same with `role: "switch"`. Put it in an `o.label` with an `o.span`, so that the words name it and a click on them works.
+- A checkbox is `o.input(.{ type: "checkbox", checked: s.save }).onClick(.Save)`, and a switch is the same with `role: "switch"`. `o.checkbox` and `o.toggle_switch` put it in an `o.label` with its words, so that they name it and a click on them works.
 - `o.canvas(draw, .{ width, height }, [...])` is a drawing with elements in front of it. `draw` is a plain function that gets a `Canvas`, whose names are those of the web: `fillStyle` and `fillRect`.
 - `font-family` takes the name of an `@font-face`, or `monospace`. Any other name is the system's font.
-- Selectors can use tags, `.class`, `#id`, `[type=...]`, `[role=...]`, `[variant=...]`, `[size=...]`, `[side=...]`, `:hover`, `:active`, `:checked`, `:disabled`, spaces, `>` and commas. `body` is the window. Text color, font, size and weight pass down to children.
-- `width` fills the space by default. Inside a row, an element is as wide as its content, unless it has `flex-grow`; a text field always fills. `100%` is the only size that is not in points.
+- Selectors can use tags, `.class`, `#id`, `[type=...]`, `[role=...]`, `[variant=...]`, `[size=...]`, `[side=...]`, `[orientation=...]`, `:hover`, `:active`, `:checked`, `:disabled`, `:first-child`, `:last-child`, spaces, `>` and commas. `body` is the window. Text color, font, size and weight pass down to children.
+- `width` fills the space by default. Inside a row, an element is as wide as its content, unless it has `flex-grow`; a text field always fills. `100%` and `fit-content` are the only sizes that are not in points.
 - `o` is a `Build<Msg>` value that carries the app's message type. Without it, chained calls need `<Msg>` written out.
 - Store the tree as a flat list, parent first. Blood cannot build generic types that contain themselves ([blood#700](https://github.com/anomalyco/blood/issues/700)); they pass `blood check` and fail in `blood build`.
 
@@ -277,4 +281,5 @@ Set by `pkg/ui`, so Oxy cannot change it:
 
 - The focus ring is the text color, not our `accent`. A focused control uses its `:active` colors.
 - An empty text field shows its name when it has no `placeholder`.
+- On Linux, symbols are plain characters, such as `?` for `magnifyingglass`.
 - Lists are drawn whole. `View.list`, which draws only the visible rows, needs row heights kept in the app's state.

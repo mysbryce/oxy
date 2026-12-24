@@ -1,7 +1,7 @@
 /// `oxy.cli`: the `oxy` command, which makes, runs and builds apps.
 Package {
     name: "oxy.cli"
-    version: "0.7.10"
+    version: "0.7.11"
     entry: "oxy.cli.main"
     ffi: Ffi {
         symbols: ["oxy_cli_*"]

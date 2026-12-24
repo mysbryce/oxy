@@ -72,7 +72,7 @@ const AGENTS_NATIVE: str = r##"
 
 - `main.blood`: the window, the state, the messages, `update`, which changes the state, and `view`, which shows it.
 - `oxy.json`: the `title`, `publisher` and `description` that people see when they install the app. The picture is `icon.png`, 256 x 256 pixels, and the version is in `package.blood`.
-- `app.style`: how it looks. It has the names of CSS, but only a part of it. Selectors: tags, `.class`, `#id`, `[variant=name]`, `:hover`, `:active`, `:checked`, `:disabled`, spaces and `>`. Names: `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `overflow`, `width`, `height` and their `min-` and `max-`, `background`, `color`, `border-color`, `border-width`, `border-radius`, `box-shadow`, `opacity`, `font-family`, `font-size`, `font-weight` and `text-align`. `:hover` and `:active` change only colors and `opacity`. `oxy test` finds a mistake in this file, and `blood check` does not. `blood show oxy.native.THEME` prints Oxy's own rules.
+- `app.style`: how it looks. It has the names of CSS, but only a part of it. Selectors: tags, `*`, `.class`, `#id`, `[variant=name]`, the same with `size`, `side`, `orientation`, `type` and `role`, `:hover`, `:active`, `:checked`, `:disabled`, `:first-child`, `:last-child`, spaces, `>` and commas. Names: `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `padding-left` and the other sides, `overflow`, `width`, `height` and their `min-` and `max-`, `background`, `color`, `border-color`, `border-width`, `border-radius`, `box-shadow`, `opacity`, `font-family`, `font-size`, `font-weight` and `text-align`. `:hover` and `:active` change only colors and `opacity`. `oxy test` and `oxy build` find a mistake in this file, and `blood check` does not. `blood show oxy.native.COMPONENTS` prints Oxy's own rules for the components, and `oxy.native.ELEMENTS` those for the tags.
 - `main_tests.blood`: the tests.
 - `linked.blood`: `oxy` writes it. Do not change it.
 
@@ -91,8 +91,8 @@ const AGENTS_NATIVE: str = r##"
 
    `view` only reads the state, so text inside `.{ ... }` needs `.clone()`. The first text of an element does not: `o.span(s.name)`.
 
-   A `div` puts its children below each other, and with `flexDirection: "row"` next to each other. The child with `flexGrow: 1.0` gets the space that is left.
-5. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `.Click` also ticks a checkbox, by the words of its label. Give buttons with the same words different names with `.ariaLabel("Remove Milk")`.
+   A `div` puts its children below each other, and with `flexDirection: "row"` next to each other. The child with `flexGrow: 1.0` gets the space that is left, so for something that fills the window, every element around it needs that too.
+5. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `.Click` also ticks a checkbox, by the words of its label, and `.RightClick("name")` opens a context menu. Give buttons with the same words different names with `.ariaLabel("Remove Milk")`.
 
 Props have React's names (`className`, `borderRadius`), and work in `.{ ... }` or as a call: `.className("quiet")`.
 
@@ -103,20 +103,27 @@ Text comes first, then the props `.{ ... }`, then the children `[...]`. Values h
 | What | How |
 |---|---|
 | Button | `o.button("Delete", .{ variant: "danger", size: "small" }).onClick(.Delete)`. Variants: `secondary`, `outline`, `ghost`, `danger`, `link`. With a symbol: `.child(o.i("trash.fill"))` |
-| Field with a name and help | `o.field("Name", o.input(.{ value: s.name.clone() }).onChange(Msg.Name), "help", "what is wrong")` |
+| Buttons in one piece | `o.button_group(.{}, [o.button("Save").onClick(.Save), o.button("Copy").onClick(.Copy)])`, with `orientation: "vertical"` for a column. To show one of them as chosen: `o.button_group(.{ value: s.view.clone() }, [o.button("Day", .{ value: "day" }), ...]).onChange(Msg.View)` |
+| Field with a name and help | `o.field("Name", o.input(.{ value: s.name.clone() }).onChange(Msg.Name), "help", "what is wrong")`. With `.{ orientation: "horizontal" }` at the end, the control is on the right |
+| Field with an icon, a text or a button in it | `o.input_group(.{}, [o.i("magnifyingglass"), o.input(...), o.button("Go").onClick(.Go)])`. `o.addon(.{}, [o.span("https://")])` is a part with its own background, for one of the ends |
 | Select | `o.select(.{ value: s.size.clone() }, [o.option("Small", .{ value: "s" }), ...]).onChange(Msg.Size)`. With a search field: `o.combobox(s.size, s.query, [options], Msg.Query).onChange(Msg.Size)` |
-| Switch, slider | `o.input(.{ type: "checkbox", role: "switch", checked: s.on }).onClick(.On)`, `o.input(.{ type: "range", value: "40", max: 100.0 }).onChange(Msg.Volume)` |
-| One of several | `o.radio_group(.{ value: s.size.clone() }, [o.radio("s", "Small"), ...]).onChange(Msg.Size)`. `o.toggle_group` takes `o.toggle("Left", .{ value: "left" })` |
+| Checkbox, switch, slider | `o.checkbox("Save on exit", .{ checked: s.save }, "help").onClick(.Save)`, `o.toggle_switch("Sync", .{ checked: s.on }).onClick(.On)`, `o.input(.{ type: "range", value: "40", max: 100.0 }).onChange(Msg.Volume)` |
+| Number, code | `o.number_input(.{ value: s.count.clone(), min: 1.0, max: 9.0 }).onChange(Msg.Count)`, `o.input_otp(6, .{ value: s.code.clone() }).onChange(Msg.Code)`. Both messages take a `str`, and somebody can type a number outside of `min` and `max`, so check it in `update` |
+| One of several | `o.radio_group(.{ value: s.size.clone() }, [o.radio("s", "Small"), ...]).onChange(Msg.Size)`. `o.toggle_group` takes `o.toggle("Left", .{ value: "left" })`. As cards with a second line: `o.radio("s", "Small", .{ variant: "card" }, "help")` |
 | Date | `o.date_picker(s.day, s.month, Msg.Month).onChange(Msg.Day)`, with texts such as `2026-12-24` and `2026-12` |
 | Pages | `o.tabs(.{ value: s.tab.clone() }, [o.tab("a", "First"), ...]).onChange(Msg.Tab)`. `o.sidebar` takes `o.sidebar_item("a", "First", "house.fill")`. `o.pagination(1, 9).onChange(Msg.Page)` |
 | Content | `o.card(.{}, [...])`, `o.item("Title", "text", [...])`, `o.badge("New")`, `o.alert("Title", "text")`, `o.empty("folder.fill", "Title", "text", [...])`, `o.avatar("AL")`, `o.progress(.{ value: "60" })`, `o.spinner()`, `o.hr()`, `o.accordion("name", [o.details(.{}, [o.summary("Title"), o.p("text")])])` |
-| Table | `o.table(.{}, [o.tr(.{}, [o.th("Name")]), o.tr(.{}, [o.td("Ann")])])` |
-| Dialog | `o.dialog(.{ open: s.asks, ariaLabel: "Delete?" }, [...]).onClose(.Cancel)`. `side: "right"` puts it at that side |
+| Table | `o.table(.{}, [o.tr(.{}, [o.th("Name")]), o.tr(.{}, [o.td("Ann")])])`. With titles that sort: `o.data_table([.{ title: "Name", key: "name" }], rows, .{ value: s.order.clone() }).onChange(Msg.Order)`, which sends `name` or `-name`, and the app sorts its rows. A column can also have `width` and `textAlign`. To choose a row: `o.tr(.{ checked: s.row == f.name }, [...]).onClick(.Choose(f.name.clone()))` |
+| Two parts with a line to move | `o.resizable(left.width(200.0).minWidth(120.0), right)` |
+| One at a time | `o.carousel(s.slide, [first, second]).onChange(Msg.Slide)`. `s.slide` starts at 1, and the message takes the new one as a `str` |
+| Dialog | `o.dialog(.{ open: s.asks, ariaLabel: "Edit" }, [...]).onClose(.Cancel)`. For a question that needs an answer: `o.alert_dialog("Delete it?", "text", .{ open: s.asks }, [buttons]).onClose(.Cancel)` |
+| Drawer | `o.drawer(.{ open: s.settings, side: "right", ariaLabel: "Settings" }, [o.header(.{}, [o.h2("Settings")]), ..., o.footer(.{}, [buttons])]).onClose(.Close)`. `side` can also be `left`, `top` or `bottom` |
 | Menu, popover | `o.menu(o.button("File"), [o.button("Open", .{ value: "open" }), ...]).onChange(Msg.Menu)`, `o.popover(o.button("More"), [...])`. They open and close by themselves. `o.hover_card(o.a("@ann"), [...])` shows more while the mouse rests on something, but the keyboard does not reach it |
+| More menus | `o.context_menu(o.div(.{}, [...]), [lines])` opens with the right mouse button, not on Linux yet. It does not choose what is under the mouse. `o.menubar([o.menu(o.button("File"), [lines]), ...])` is a row of menus for a window with its own title bar, and other windows have `oxy.desktop.set_menu`. A line has a `value` for the `onChange` of its menu, or its own `onClick` |
 | Short message | `o.toasts([o.toast("Saved", "text")])`, with `oxy.send_after(4000, Msg.Forget)` to take it away |
 | Tooltip | `title: "text"` on any element |
 
-`blood show oxy.native.Build.select` explains one. The class of a component starts with `oxy-`, such as `.oxy-card`, and `app.style` can change it.
+`blood show oxy.native.Build.select` explains one. The class of a component starts with `oxy-`, such as `.oxy-card`, and `app.style` can change everything about it. For one place, use props: `o.card(.{ background: "#1b1430" }, [...])`. There is no text field with several lines yet.
 
 `o.i` takes names such as `plus`, `minus`, `xmark`, `checkmark`, `pencil`, `trash.fill`, `gearshape`, `house.fill`, `folder.fill`, `doc`, `person.fill`, `calendar`, `clock`, `bell`, `star.fill`, `magnifyingglass`, `chevron.down`, `arrow.left`, `info.circle`, `exclamationmark.triangle`, `globe`, `lock`, `link`, `eye` and `ellipsis`.
 
@@ -127,6 +134,7 @@ const AGENTS_END: str = r##"
 ## Tests
 
 - `.See` and `.Gone` look for the words anywhere in the window, also inside a longer text. `.Click` needs the whole name.
+- In a native app, the name of a table row is all of its texts: `.Click("notes.txt 2 KB")`. The words of the whole window are in one text, so `.See("notes.txt 2 KB plan.md")` checks the order of rows. `.RightClick` needs the `ariaLabel` of the area with the menu, or all of its texts.
 - `check` starts with the state that you give it. What `main` does before `run` does not happen.
 - With `oxy test`, each test has its own data. It starts without settings, and never changes what the installed app has saved.
 - Nobody can answer a file dialog in a test, so it gives `.None`. Test the function that makes the content of the file.

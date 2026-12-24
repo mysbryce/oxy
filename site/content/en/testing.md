@@ -35,6 +35,7 @@ A native app uses `oxy.native.check` in the same way, with its `view` and `STYLE
 | Step | What it does |
 |---|---|
 | `.Click("Add")` | clicks a control, also a checkbox |
+| `.RightClick("notes.txt")` | clicks something with the right mouse button |
 | `.Type("Name", "Ann")` | replaces the text in a field, or chooses in a `<select>` of a page |
 | `.See("Saved")` | waits until these words are in the window |
 | `.Gone("Loading")` | waits until they are gone |

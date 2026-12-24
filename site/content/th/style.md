@@ -11,8 +11,9 @@
 | เขียนว่า | หมายถึง |
 |---|---|
 | `button`, `.card`, `#save` | tag, class, id |
-| `[variant=outline]`, `[type=...]`, `[role=...]`, `[size=...]`, `[side=...]` | prop |
+| `[variant=outline]`, `[type=...]`, `[role=...]`, `[size=...]`, `[side=...]`, `[orientation=...]` | prop |
 | `:hover`, `:active`, `:checked`, `:disabled` | สถานะ |
+| `:first-child`, `:last-child` | ตัวแรกหรือตัวสุดท้ายใน parent |
 | `.card p`, `.card > p` | อยู่ข้างใน, อยู่ข้างในชั้นเดียว |
 | `h1, h2` | ทั้งสองอย่าง |
 
@@ -28,7 +29,7 @@
 | ข้อความ | `font-family`, `font-size`, `font-weight`, `text-align` |
 | หน้าต่าง | `app-region: drag` สำหรับส่วนที่ใช้ลากหน้าต่าง |
 
-ขนาดมีหน่วยเป็น `px` ส่วน `100%` ใช้ได้กับ `width` และ `height` สีเขียนแบบไหนก็ได้ที่ CSS มี ทั้ง hex, `rgb()`, `hsl()`, `oklch()` หรือชื่อสี
+ขนาดมีหน่วยเป็น `px` สำหรับ `width` และ `height` ค่า `100%` คือเต็มพื้นที่ที่มี ส่วน `fit-content` คือเท่าที่เนื้อหาต้องใช้ `padding` และ `border-radius` ใส่ได้หนึ่งถึงสี่ค่า และแต่ละด้านแต่ละมุมก็มีชื่อของตัวเอง เช่น `padding-left` และ `border-top-left-radius` ส่วน `overflow` เป็น `auto` เพื่อให้เลื่อนได้ หรือ `hidden` เพื่อตัดส่วนที่เกินทิ้ง สีเขียนแบบไหนก็ได้ที่ CSS มี ทั้ง hex, `rgb()`, `hsl()`, `oklch()` หรือชื่อสี
 
 ## กฎไหนชนะ
 

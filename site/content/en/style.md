@@ -15,8 +15,9 @@ A mistake stops `oxy dev` and `oxy build`, and they say in which line it is.
 | Write | For |
 |---|---|
 | `button`, `.card`, `#save` | a tag, a class, an id |
-| `[variant=outline]`, `[type=...]`, `[role=...]`, `[size=...]`, `[side=...]` | a prop |
+| `[variant=outline]`, `[type=...]`, `[role=...]`, `[size=...]`, `[side=...]`, `[orientation=...]` | a prop |
 | `:hover`, `:active`, `:checked`, `:disabled` | a state |
+| `:first-child`, `:last-child` | the first or the last one in its parent |
 | `.card p`, `.card > p` | inside, directly inside |
 | `h1, h2` | both |
 
@@ -32,7 +33,7 @@ A mistake stops `oxy dev` and `oxy build`, and they say in which line it is.
 | Text | `font-family`, `font-size`, `font-weight`, `text-align` |
 | Window | `app-region: drag` for a part that moves the window |
 
-Sizes are in `px`, and `100%` works for `width` and `height`. Colors are written in any way that CSS has: hex, `rgb()`, `hsl()`, `oklch()` or a name.
+Sizes are in `px`. For `width` and `height`, `100%` is all the space there is, and `fit-content` is as much as the content needs. `padding` and `border-radius` take one to four sizes, and each side and corner has a name too, such as `padding-left` and `border-top-left-radius`. `overflow` is `auto` to scroll, or `hidden` to cut off what does not fit. Colors are written in any way that CSS has: hex, `rgb()`, `hsl()`, `oklch()` or a name.
 
 ## Which rule wins
 
