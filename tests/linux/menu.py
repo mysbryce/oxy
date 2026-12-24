@@ -3,6 +3,7 @@ import glob
 import os
 import re
 import subprocess
+import time
 
 import driver
 from driver import ROOT, build, click, click_at, close_app, open_app, plain, run as shell, temp, test, wait_for, wait_text, windows, words
@@ -26,8 +27,9 @@ PANEL = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
-def choose(text):
-    """Clicks a line of an open menu. Each menu is a window of its own, which no window manager has put a frame around."""
+def choose(text, closes=True):
+    """Clicks a line of an open menu. Each menu is a window of its own, which no window manager has put a frame around.
+    On a busy computer, a menu can be there before it takes clicks, so one that stays open gets another click."""
     seen = []
 
     def find():
@@ -45,7 +47,13 @@ def choose(text):
         window, _, x, y = wait_for(f"'{text}' in a menu", find)
     except Exception as error:
         raise Exception(f"{error}, but the menus show '{' '.join(word for _, word, _, _ in seen)}'") from None
-    shell("xdotool", "mousemove", "--window", window, str(x), str(y), "sleep", "0.3", "click", "1", "sleep", "0.3")
+    for _ in range(4):
+        shell("xdotool", "mousemove", "--window", window, str(x), str(y), "sleep", "0.3", "click", "1", "sleep", "0.3")
+        end = time.time() + 3
+        while closes and time.time() < end and "IsViewable" in shell("xwininfo", "-id", window):
+            time.sleep(0.1)
+        if not closes or "IsViewable" not in shell("xwininfo", "-id", window):
+            return
 
 
 def open_bar():
@@ -97,7 +105,7 @@ def run():
             open_bar(), choose("Wave"), wait_text("Somebody waved")
             open_bar(), choose("Loud"), wait_text("It is loud")
             open_bar(), choose("Loud"), wait_text("It is quiet")
-            open_bar(), choose("More"), choose("Leave")
+            open_bar(), choose("More", closes=False), choose("Leave")
             if driver.app.wait(10) != 0:
                 raise Exception(f"the app ended with exit code {driver.app.returncode}")
 
@@ -108,7 +116,7 @@ def run():
                 wait_text("NoMenu")
                 return close_app()
             choose("Wave"), wait_text("Somebody waved")
-            click("Menu"), choose("More"), choose("Leave")
+            click("Menu"), choose("More", closes=False), choose("Leave")
             if driver.app.wait(10) != 0:
                 raise Exception(f"the app ended with exit code {driver.app.returncode}")
 
@@ -136,14 +144,14 @@ def run():
                         raise Exception("the second start did not end well")
                     wait_for("the window to come back for the second start", windows)
                     # Without an icon, nobody could open the window again.
-                    hide(), click_icon(), choose("More"), choose("icon")
+                    hide(), click_icon(), choose("More", closes=False), choose("icon")
                     wait_for("the window to come back without its icon", windows), wait_text("The icon has gone")
                     click("Tray"), wait_text("The tray has an icon"), wait_for("the icon again", lambda: icons() == 1)
                     hide(), stop(running)
                     wait_for("the window to come back without a tray", windows)
                     running = start_tray()
                     wait_for("the icon in the next tray", lambda: icons() == 1)
-                    hide(), click_icon(), choose("More"), choose("Leave")
+                    hide(), click_icon(), choose("More", closes=False), choose("Leave")
                     if driver.app.wait(10) != 0:
                         raise Exception(f"the app ended with exit code {driver.app.returncode}")
                 wait_for("the icon to go", lambda: icons() == 0)

@@ -164,8 +164,9 @@ check("the reader's system stays, and shows its own parts", async (page) => {
   await page.goto("/install");
   for (const [system, other] of [["windows", "linux"], ["linux", "windows"]]) {
     await page.check(`#os [value=${system}]`, { force: true });
+    await page.waitForFunction((chosen) => localStorage.getItem("os") === chosen, system);
     await page.reload();
-    assert.ok(await page.isChecked(`#os [value=${system}]`));
+    await page.locator(`#os [value=${system}]:checked`).waitFor({ state: "attached" });
     assert.ok(await page.locator(`[data-for=${system}]`).first().isVisible());
     assert.ok(await page.locator(`[data-for=${other}]`).first().isHidden());
   }

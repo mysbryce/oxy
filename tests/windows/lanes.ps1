@@ -8,7 +8,8 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path (Split-Path $PSScriptRoot)
 $lanes = [ordered]@{}
 foreach ($topics in 'counter', 'several', 'native', 'webview', 'bridge leaks', 'desktop', 'cli', 'create', 'updates', 'react') { $lanes[$topics.Split(' ')[0]] = "blood pkg fetch; tests\windows.ps1 $topics; exit `$LASTEXITCODE" }
-$lanes.unit = 'blood pkg fetch; blood check; if ($LASTEXITCODE) { exit 1 }; blood test; exit $LASTEXITCODE'
+# Now and then, Blood 0.0.22 links a test without its entry point when much else runs. Then the tests run once more.
+$lanes.unit = 'blood pkg fetch; blood check; if ($LASTEXITCODE) { exit 1 }; blood test | Tee-Object -Variable said; if ($LASTEXITCODE -and "$said" -match "subsystem must be defined") { blood test }; exit $LASTEXITCODE'
 # These use the real mouse and keyboard, so they run when no other lane opens windows. Their programs are built before that.
 $lanes.screen = 'blood pkg fetch; foreach ($entry in "counter.native", "counter.webview", "attacked", "desktop.native", "desktop.webview", "titlebar.native", "titlebar.webview") { blood build "$entry.main" -o "$env:TEMP\$entry.exe"; if ($LASTEXITCODE) { exit 1 } }'
 $last = 'tests\windows.ps1 window system menu titlebar; exit $LASTEXITCODE'

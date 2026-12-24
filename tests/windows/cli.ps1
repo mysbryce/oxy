@@ -7,7 +7,7 @@ function Find-Window($title, $run) {
     $found = Wait-For "the window '$title'" {
         if ($run.HasExited) { throw "oxy stopped with exit code $($run.ExitCode)" }
         Get-Process | Where-Object { $_.MainWindowTitle -eq $title } | Select-Object -First 1
-    } 120
+    } 300 # The first build of a native app, while every other topic builds too.
     $null = $found.Handle # without this, ExitCode stays empty
     $found
 }
