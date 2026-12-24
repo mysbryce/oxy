@@ -7,23 +7,26 @@ pub fn check<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy.W
     let waited: u32 = 0
     let why: Option<str> = .None
     let current = w.id.clone()
-    let aim: f32 = 0.0
+    let hand = Hand {}
     show_window(w, move state, update, view, sheet, true) { id, number, notes, scene, window =>
         // Every turn comes here once for each window, and the app's own window is always there.
         if id == w.id {
             NativeSys.pause()
             waited = waited + 1
             if at < steps.len() && steps[at] is .Window(name) {
+                if current != name { hand = Hand {} }
                 current = name.clone()
                 why = .Some("the window \"$name\" is not open")
             }
         }
         if at < steps.len() && id == current {
-            why = act(steps[at], number, notes, scene, window, mut aim)
+            why = act(steps[at], number, notes, scene, window, mut hand)
             if why is .None {
                 at = at + 1
                 waited = 0
             }
+            // The real mouse of this computer can be over the window too, and would take the hover away.
+            if waited % 10 == 9 && hand.is_in { post(window, ui.engine.EV_MOVE, 0, hand.x, hand.y) }
         }
         // The window gets two more turns after the last step, to do what that step asked for.
         waited < (if at == steps.len() { 3 } else { TURNS })
@@ -38,15 +41,18 @@ const COMMAND: u32 = 1
 /// The same for the right mouse button.
 const RIGHT: u32 = 65536
 
-/// Does one step, or says why it does not work yet. `aim` is where the control was in the turn before.
-fn act<Msg>(step: oxy.Step, number: u64, notes: Notes, scene: ui.Scene<Event<Msg>>, window: ui.Window, mut aim: f32) -> Option<str> needs { ui.WindowHost } {
+/// The mouse of a test: where it is, and `aim`, where the control for the next press was in the turn before.
+struct Hand { is_in: bool = false, x: f32 = 0.0, y: f32 = 0.0, aim: f32 = 0.0 }
+
+/// Does one step, or says why it does not work yet.
+fn act<Msg>(step: oxy.Step, number: u64, notes: Notes, scene: ui.Scene<Event<Msg>>, window: ui.Window, mut hand: Hand) -> Option<str> needs { ui.WindowHost } {
     match step {
         .See(text) => if shown(number, notes).contains(text) { .None } else { .Some("the window shows \"${shown(number, notes)}\", and not \"$text\"") }
         .Gone(text) => if shown(number, notes).contains(text) { .Some("the window still shows \"$text\"") } else { .None }
-        .Click(name) => press_at(place(number, notes, name, false, scene), name, 0, scene, window, mut aim)
-        .RightClick(name) => press_at(place(number, notes, name, false, scene), name, RIGHT, scene, window, mut aim)
+        .Click(name) => press_at(place(number, notes, name, false, scene), name, 0, scene, window, mut hand)
+        .RightClick(name) => press_at(place(number, notes, name, false, scene), name, RIGHT, scene, window, mut hand)
         .Type(name, text) => {
-            if press_at(place(number, notes, name, true, scene), name, 0, scene, window, mut aim) is .Some(why) { return .Some(why.clone()) }
+            if press_at(place(number, notes, name, true, scene), name, 0, scene, window, mut hand) is .Some(why) { return .Some(why.clone()) }
             let _ = window.post_event(ui.engine.EV_KEY, COMMAND, 97, 0) // `a`, to select everything
             if text.len() == 0 { let _ = window.post_event(ui.engine.EV_KEY, 0, 127, 0) }
             for c in text.chars() { let _ = window.post_event(ui.engine.EV_TEXT, 0, 0, c.to_i32()) }
@@ -58,20 +64,22 @@ fn act<Msg>(step: oxy.Step, number: u64, notes: Notes, scene: ui.Scene<Event<Msg
 
 /// Moves the mouse there, and presses. When the control is above or below what the window shows, it turns the mouse wheel instead, and the next
 /// turn tries again. `ui` counts in sixteenths of a point.
-fn press_at<Msg>(at: Option<ui.Rect>, name: str, button: u32, scene: ui.Scene<Event<Msg>>, window: ui.Window, mut aim: f32) -> Option<str> needs { ui.WindowHost } {
+fn press_at<Msg>(at: Option<ui.Rect>, name: str, button: u32, scene: ui.Scene<Event<Msg>>, window: ui.Window, mut hand: Hand) -> Option<str> needs { ui.WindowHost } {
     let .Some(r) = at else { return .Some("there is no control named \"$name\" in the window") }
     let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0)
     if scene.scroll_range(x, 1.0) is .Some(area) && (y < 0.0 || y > area.height) {
+        hand = Hand { is_in: true, x, y: 1.0, aim: hand.aim }
         post(window, ui.engine.EV_MOVE, 0, x, 1.0)
         post(window, ui.engine.EV_SCROLL, 0, 0.0, if y < 0.0 { WHEEL } else { -WHEEL })
         return .Some("\"$name\" is outside the window, and scrolling does not reach it")
     }
     // `ui` scrolls smoothly, so a press now would miss a control that still moves.
-    let before = aim
-    aim = x + y
-    if aim != before { return .Some("\"$name\" does not stop moving") }
+    let before = hand.aim
+    hand.aim = x + y
+    if hand.aim != before { return .Some("\"$name\" does not stop moving") }
     if scene.pick(.Control, x, y) is .None { return .Some("\"$name\" is not in the part of the window that shows. A window is never larger than the screen") }
     click(window, button, x, y)
+    hand = Hand { is_in: true, x, y, aim: hand.aim }
     .None
 }
 

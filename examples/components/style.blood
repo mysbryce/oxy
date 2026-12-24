@@ -7,7 +7,7 @@ body { padding: 0 }
 .oxy-sidebar { padding: 14px 10px }
 .page { flex-grow: 1; height: 100%; padding: 20px; overflow: auto; background: #0B0D10 }
 .row { flex-direction: row; align-items: center; gap: 8px }
-.half { width: 290px }
+.half { flex-grow: 1 }
 .part { padding: 14px }
 .framed { border-width: 1px; border-color: #23272E; border-radius: 8px }
 "##)
