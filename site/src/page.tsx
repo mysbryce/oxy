@@ -12,7 +12,7 @@ import { Say, To } from "./words.tsx";
 
 /** Runs only while the website is made. The browser gets what it returns as a file. */
 export function loader({ params }: Route.LoaderArgs) {
-  const { code, name } = placeOf(`${params.first ?? ""}/${params.second ?? ""}`);
+  const { code, name } = placeOf(Object.values(params).join("/"));
   if (name === "index") return { language: language(code), name };
   if (!ORDER.includes(name)) throw data(null, 404);
   const { title, lead, blocks, headings, missing } = articleOf(code, name);

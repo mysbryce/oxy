@@ -4,12 +4,15 @@ import { readdirSync, renameSync, rmdirSync } from "node:fs";
 import { LANGUAGES } from "./src/languages.ts";
 
 const out = "out/client";
-for (const code of LANGUAGES) {
-  const folder = code === LANGUAGES[0] ? out : `${out}/${code}`;
+function tidy(folder: string, languages: readonly string[] = []) {
   for (const entry of readdirSync(folder, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name === "assets" || (LANGUAGES as readonly string[]).includes(entry.name)) continue;
-    renameSync(`${folder}/${entry.name}/index.html`, `${folder}/${entry.name}.html`);
-    rmdirSync(`${folder}/${entry.name}`);
+    if (!entry.isDirectory() || entry.name === "assets") continue;
+    const inside = `${folder}/${entry.name}`;
+    tidy(inside);
+    if (languages.includes(entry.name)) continue; // the first page of a language stays in its folder
+    renameSync(`${inside}/index.html`, `${inside}.html`);
+    if (readdirSync(inside).length === 0) rmdirSync(inside);
   }
 }
+tidy(out, LANGUAGES);
 renameSync(`${out}/__spa-fallback.html`, `${out}/404.html`);

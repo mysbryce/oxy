@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import type { Part } from "./code.ts";
 import type { Words } from "./content.server.ts";
 import { Icon } from "./icon.tsx";
-import { type Block, plain } from "./markdown.ts";
+import { type Block, type Code as CodeBlock, type Picture, plain } from "./markdown.ts";
 import { Say, Text, To } from "./words.tsx";
 
 const PICTURES = import.meta.env.BASE_URL + "assets/";
@@ -33,9 +33,15 @@ function One({ block, words }: { block: Block; words: Words }) {
       </div>
     );
     case "alert": return <Alert kind={block.alert} words={words}><Text parts={block.text} /></Alert>;
-    case "picture": return <img src={PICTURES + block.path} alt={block.alt} loading="lazy" />;
+    case "picture": return <Shot picture={block} />;
+    case "example": return <figure className="example"><div><Shot picture={block.picture} /></div><Code block={block.code} words={words} /></figure>;
+    case "cards": return <ul className="cards">{block.items.map((item) => <li key={item.to}><To to={item.to}><span><Shot picture={item.picture} /></span>{item.text}</To></li>)}</ul>;
     case "only": return <div className="only" data-for={block.system}><Blocks blocks={block.blocks} words={words} /></div>;
   }
+}
+
+function Shot({ picture: { path, alt, width, height } }: { picture: Picture }) {
+  return <img src={PICTURES + path} alt={alt} width={width} height={height} loading="lazy" />;
 }
 
 /** Something that the reader must not miss. */
@@ -43,7 +49,7 @@ export function Alert({ kind, words, children }: { kind: "note" | "warning"; wor
   return <div className={`alert ${kind}`}><Icon name={kind} /><div><strong><Say words={words} name={kind} /></strong><p>{children}</p></div></div>;
 }
 
-function Code({ block, words }: { block: Block & { kind: "code" }; words: Words }) {
+function Code({ block, words }: { block: CodeBlock; words: Words }) {
   return (
     <div className="code">
       {block.name && <div className="bar"><Icon name={block.icon} />{block.name}<Copy text={block.parts.map((part) => (typeof part === "string" ? part : part[1])).join("")} words={words} /></div>}

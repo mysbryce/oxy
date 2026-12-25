@@ -40,9 +40,25 @@ export function Docs({ language, name, article }: { language: Language; name: st
   );
 }
 
-/** On a small screen, a button opens the menu. It is the same menu on every page, so it stays where the reader has scrolled it, unless the current page is out of sight. */
+/** The two parts of the menu, with the word above each. */
+const PARTS = [
+  { word: "docs", groups: MENU.filter((group) => !isComponent(group.pages[0])) },
+  { word: "components", groups: MENU.filter((group) => isComponent(group.pages[0])) },
+];
+function isComponent(page: string): boolean { return page.startsWith("components/"); }
+
+/** On a small screen, a button opens the menu. It is the same menu on every page, so it stays where the reader has scrolled it, unless the current page is out of sight.
+ * The groups fold. Those with components are closed until the reader opens one, or comes to a page in it, and then it stays open. */
 function Menu({ language: { code, words, titles }, name }: { language: Language; name: string }) {
   const [open, setOpen] = useState(false);
+  const [last, setLast] = useState(name);
+  const [unfolded, setUnfolded] = useState(() => MENU.filter((group) => !isComponent(group.pages[0]) || group.pages.includes(name)).map((group) => group.name));
+  const fold = (group: string, opens: boolean) => setUnfolded((now) => [...now.filter((each) => each !== group), ...(opens ? [group] : [])]);
+  if (last !== name) {
+    setLast(name);
+    const group = MENU.find((group) => group.pages.includes(name));
+    if (group) fold(group.name, true);
+  }
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const menu = list.current!, current = menu.querySelector<HTMLElement>("[aria-current]")!;
@@ -53,12 +69,17 @@ function Menu({ language: { code, words, titles }, name }: { language: Language;
     <nav className="menu" aria-label={plain(words.pages)}>
       <button className="open" aria-expanded={open} onClick={() => setOpen(!open)}><Say words={words} name="pages" /></button>
       <div ref={list} onClick={(event) => { if ((event.target as Element).closest("a")) setOpen(false); }}>
-        {MENU.map((group) => (
-          <Fragment key={group.name}>
-            <h2><Say words={words} name={group.name} /></h2>
-            <ul>
-              {group.pages.map((page) => <li key={page}><To to={pathOf(code, page)} aria-current={page === name ? "page" : undefined}><Icon name={page} />{titles[page]}</To></li>)}
-            </ul>
+        {PARTS.map((part) => (
+          <Fragment key={part.word}>
+            <h2><Say words={words} name={part.word} /></h2>
+            {part.groups.map((group) => (
+              <details key={group.name} open={unfolded.includes(group.name)} onToggle={(event) => fold(group.name, event.currentTarget.open)}>
+                <summary><h3><Say words={words} name={group.name} /></h3><small>{group.pages.length}</small></summary>
+                <ul>
+                  {group.pages.map((page) => <li key={page}><To to={pathOf(code, page)} aria-current={page === name ? "page" : undefined}><Icon name={page} />{titles[page]}</To></li>)}
+                </ul>
+              </details>
+            ))}
           </Fragment>
         ))}
       </div>

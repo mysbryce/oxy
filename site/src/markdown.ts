@@ -1,16 +1,24 @@
 import { type Part, colored } from "./code.ts";
+import { ADDRESS } from "./languages.ts";
 
 /** A piece of a line: plain text, code, bold words, or a link. */
 export type Inline = string | { code: string } | { strong: string } | { to: string; text: Inline[] };
 export type Heading = { kind: "heading"; level: 2 | 3; id: string; text: Inline[] };
+export type Code = { kind: "code"; icon: string; name: string; parts: Part[] };
+/** `width` and `height` are in points, so that the text below stays in place while the picture loads. `content.server.ts` adds them. */
+export type Picture = { kind: "picture"; path: string; alt: string; width?: number; height?: number };
 export type Block =
   | Heading
   | { kind: "text"; text: Inline[] }
-  | { kind: "code"; icon: string; name: string; parts: Part[] }
+  | Code
   | { kind: "list"; ordered: boolean; items: Inline[][] }
   | { kind: "table"; head: Inline[][]; rows: Inline[][][] }
   | { kind: "alert"; alert: "note" | "warning"; text: Inline[] }
-  | { kind: "picture"; path: string; alt: string }
+  | Picture
+  /** A picture right above the code that draws it. */
+  | { kind: "example"; picture: Picture; code: Code }
+  /** A list of nothing but links to component pages. Each one shows the first picture of its page. */
+  | { kind: "cards"; items: { to: string; text: string; picture: Picture }[] }
   | { kind: "only"; system: string; blocks: Block[] };
 
 export type Article = {
@@ -28,7 +36,7 @@ export type Article = {
 /** Reads the part of Markdown that our pages use: headings, paragraphs, lists, tables, notes as on GitHub (`> [!NOTE]`), code, pictures, and
  * `::: windows` to `:::` for what only one system needs. A translation has `[code]` where the English page has a code
  * block, so that code exists only once. It also gets the English headings' ids, so that a link works in every language.
- * `folder` is the start of the addresses of the other pages in this language. */
+ * `folder` is the address of the folder that the page is in. */
 export function read(markdown: string, english?: Article, folder = "/"): Article {
   const a: Article = { title: "", lead: "", blocks: [], headings: [], codes: [], links: [] };
   const lines = markdown.split("\n").map((line) => line.trimEnd());
@@ -55,7 +63,9 @@ export function read(markdown: string, english?: Article, folder = "/"): Article
       if (own !== undefined) i++;
       const block = own ?? english?.codes[a.codes.length] ?? "```";
       a.codes.push(block);
-      blocks.push(codeBlock(block));
+      const above = blocks.at(-1);
+      if (above?.kind === "picture") blocks[blocks.length - 1] = { kind: "example", picture: above, code: codeBlock(block) };
+      else blocks.push(codeBlock(block));
     } else if (line === ":::") blocks = a.blocks;
     else if (line.startsWith("::: ")) {
       const only = { kind: "only" as const, system: line.slice(4), blocks: [] };
@@ -64,7 +74,11 @@ export function read(markdown: string, english?: Article, folder = "/"): Article
     } else if (/^(- |\d\. )/.test(line)) {
       const ordered = !line.startsWith("- ");
       i--;
-      blocks.push({ kind: "list", ordered, items: while_(ordered ? /^\d\. / : /^- /).map((item) => words(item.slice(ordered ? 3 : 2))) });
+      const items = while_(ordered ? /^\d\. / : /^- /).map((item) => item.slice(ordered ? 3 : 2));
+      const cards = items.map((item) => /^\[(.*)\]\(components\/([\w-]+)\.md\)$/.exec(item));
+      const read = items.map(words);
+      if (cards.every((card) => card !== null)) blocks.push({ kind: "cards", items: cards.map(([, text, name]) => ({ to: `${folder}components/${name}`, text, picture: { kind: "picture", path: `pictures/${name}.png`, alt: "" } })) });
+      else blocks.push({ kind: "list", ordered, items: read });
     } else if (line.startsWith("|")) {
       i--;
       const [head, , ...rows] = while_(/^\|/).map((row) => cells(row).map(words));
@@ -86,7 +100,7 @@ export function read(markdown: string, english?: Article, folder = "/"): Article
 /** The names above code blocks that do not give one after their language: ```` ```blood main_tests.blood ````. */
 const FILES: Record<string, string> = { sh: "Terminal", powershell: "PowerShell", blood: "main.blood", css: "app.style", html: "index.html", js: "JavaScript" };
 
-function codeBlock(block: string): Block {
+function codeBlock(block: string): Code {
   const [first, ...code] = block.split("\n");
   const [, given, name] = /^```(\S*) ?(.*)/.exec(first)!;
   const language = given === "powershell" ? "sh" : given;
@@ -109,8 +123,8 @@ export function inline(text: string, folder = "/", links: string[] = []): Inline
     else if (m[2] !== undefined) found.push({ strong: m[2] });
     else {
       links.push(m[4]);
-      const page = /^([\w-]+)\.md(#.*)?$/.exec(m[4]);
-      const to = page ? folder + page[1] + (page[2] ?? "") : /^(\w+:\/\/|#)/.test(m[4]) ? m[4] : `/${m[4].replace("../", "")}`;
+      const page = /^([\w./-]+)\.md(#.*)?$/.exec(m[4]);
+      const to = page ? new URL(page[1], `${ADDRESS}${folder}`).pathname + (page[2] ?? "") : /^(\w+:\/\/|#)/.test(m[4]) ? m[4] : `/${m[4].replace(/^(\.\.\/)+/, "")}`;
       found.push({ to, text: inline(m[3]) });
     }
   }
