@@ -12,7 +12,7 @@ o.a("Read the guide").onClick(.More)
 
 `oxy.desktop.open_link` opens a website in the person's browser. It is one of the [desktop features](../desktop.md).
 
-For a page of the app itself, the message changes the state, as with a [sidebar](sidebar.md). Next to other buttons, a [button](button.md) with `variant: "link"` looks the same and is as high as the others.
+For a page of the app itself, the message changes the state, as with a [sidebar](sidebar.md). A [button](button.md) with `variant: "link"` looks the same. Use it for something that acts and goes nowhere.
 
 ## What it takes
 

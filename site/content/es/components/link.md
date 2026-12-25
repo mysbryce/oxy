@@ -10,7 +10,7 @@ Parece un enlace de la web. Lo que hace lo decides tú.
 
 `oxy.desktop.open_link` abre un sitio web en el navegador de la persona. Es una de las [funciones de escritorio](../desktop.md).
 
-Para una página de la propia app, el mensaje cambia el estado, como con una [barra lateral](sidebar.md). Junto a otros botones, un [botón](button.md) con `variant: "link"` se ve igual y tiene la misma altura que los demás.
+Para una página de la propia app, el mensaje cambia el estado, como con una [barra lateral](sidebar.md). Un [botón](button.md) con `variant: "link"` se ve igual. Úsalo para algo que actúa y no lleva a ningún sitio.
 
 ## Lo que recibe
 

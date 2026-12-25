@@ -21,7 +21,7 @@ While a menu is open, the mouse only has to move to the next name to open that o
 
 ## What it takes
 
-A `menubar` takes a list of [menus](menu.md). `ariaLabel` is its name for a screen reader.
+A `menubar` takes a list of [menus](menu.md).
 
 ## Keyboard
 

@@ -13,7 +13,7 @@ The name is also what a screen reader says for the control, so the control needs
 
 ## Something is wrong
 
-The fourth argument is the mistake. While it is empty, nothing shows. Otherwise it shows in red below the control, and the border of the control turns red too.
+The fourth argument is the mistake. While it is empty, nothing shows. Otherwise it shows in red below the control. The border of an input, a select, an [input group](input-group.md) or a [number input](number-input.md) turns red too.
 
 ![A field with a red border, and a red text below it](pictures/field-error.png)
 
@@ -52,6 +52,6 @@ o.field(
 | Part | What it is |
 |---|---|
 | `.oxy-field` | the whole field |
-| `.oxy-field > .oxy-title` | its name |
+| `.oxy-field .oxy-title` | its name |
 | `.oxy-error` | what is wrong |
 | `input[variant=danger]` | an input with a mistake |

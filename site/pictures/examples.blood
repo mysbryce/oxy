@@ -1,6 +1,138 @@
 /// Made by `make.ts` from the pages in `content/en/components`. Change those.
 namespace pictures
 
+const STYLE_ACCORDION_0: oxy.style.Sheet = oxy.style.sheet(r##"
+summary { padding: 14px 0; font-weight: bold }
+details { border-color: #23272E; border-width: 1px; padding: 0 14px }
+"##)
+const STYLE_ALERT_DIALOG_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-alert-dialog { width: 360px; border-color: #8F1D2C }
+"##)
+const STYLE_ALERT_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-alert[variant=done] { border-color: seagreen; color: lightgreen }
+"##)
+const STYLE_BADGE_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-badge { border-radius: 4px }
+.oxy-badge[variant=done] { background: seagreen }
+"##)
+const STYLE_BREADCRUMB_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-breadcrumb { gap: 10px; font-size: 13px }
+.oxy-breadcrumb > a { color: plum }
+"##)
+const STYLE_BUTTON_GROUP_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-button-group > button:checked { background: rebeccapurple }
+.oxy-button-group > span { background: #1b1430 }
+"##)
+const STYLE_BUTTON_0: oxy.style.Sheet = oxy.style.sheet(r##"
+button { border-radius: 10px }
+button[variant=brand] { background: rebeccapurple }
+button[variant=brand]:hover { background: slateblue }
+"##)
+const STYLE_CARD_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-card { background: #1b1430; border-radius: 0; padding: 24px }
+.plan:hover { background: #23272E }
+"##)
+const STYLE_CONTEXT_MENU_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.wide { width: 280px }
+"##)
+const STYLE_DATE_PICKER_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-days { background: #1b1430; border-radius: 16px }
+"##)
+const STYLE_DIALOG_0: oxy.style.Sheet = oxy.style.sheet(r##"
+dialog { width: 520px; background: #1b1430; border-radius: 20px }
+"##)
+const STYLE_DRAWER_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-drawer { background: #1b1430 }
+.oxy-drawer[side=right] { width: 460px; border-radius: 24px 0 0 24px }
+"##)
+const STYLE_EMPTY_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-empty { padding: 64px }
+.oxy-empty > i { color: plum }
+"##)
+const STYLE_HOVER_CARD_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.person { width: 320px; background: #1b1430 }
+"##)
+const STYLE_INPUT_OTP_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-otp > span { border-radius: 20px }
+.oxy-otp > span:checked { border-color: plum }
+"##)
+const STYLE_INPUT_0: oxy.style.Sheet = oxy.style.sheet(r##"
+input { background: #0a0a14; border-color: slateblue }
+"##)
+const STYLE_KBD_0: oxy.style.Sheet = oxy.style.sheet(r##"
+kbd { border-radius: 0; color: white }
+code { color: plum }
+"##)
+const STYLE_LINK_0: oxy.style.Sheet = oxy.style.sheet(r##"
+a { color: plum }
+a:hover { color: white }
+"##)
+const STYLE_MENU_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-menu { width: 240px; background: #1b1430 }
+.oxy-menu button:hover { background: rebeccapurple }
+"##)
+const STYLE_MENUBAR_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-menubar { gap: 0; background: #0a0a14 }
+.oxy-menubar > button { border-radius: 0 }
+"##)
+const STYLE_NUMBER_INPUT_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-number { width: 140px }
+.oxy-number > input { text-align: center }
+"##)
+const STYLE_PAGINATION_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-pagination button { border-radius: 17px }
+.oxy-pagination button:checked { background: rebeccapurple }
+"##)
+const STYLE_POPOVER_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-popover { width: 340px; background: #1b1430 }
+"##)
+const STYLE_PROGRESS_0: oxy.style.Sheet = oxy.style.sheet(r##"
+progress { height: 10px; border-radius: 5px; color: plum }
+"##)
+const STYLE_RESIZABLE_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-handle { background: slateblue }
+.oxy-handle:hover { background: plum }
+"##)
+const STYLE_SEPARATOR_0: oxy.style.Sheet = oxy.style.sheet(r##"
+hr { background: slateblue; height: 2px }
+"##)
+const STYLE_SIDEBAR_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-sidebar { width: 240px; padding: 12px; background: #0a0a14 }
+.oxy-sidebar button:checked { background: rebeccapurple }
+"##)
+const STYLE_SKELETON_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-skeleton { background: #1b1430 }
+"##)
+const STYLE_SLIDER_0: oxy.style.Sheet = oxy.style.sheet(r##"
+input[type=range] { color: plum; background: #1b1430 }
+"##)
+const STYLE_SPINNER_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-spinner { color: plum }
+"##)
+const STYLE_SWITCH_0: oxy.style.Sheet = oxy.style.sheet(r##"
+input[role=switch] { width: 46px }
+input[role=switch]:checked { background: rebeccapurple; border-color: plum }
+"##)
+const STYLE_TABLE_0: oxy.style.Sheet = oxy.style.sheet(r##"
+tr:first-child { background: #1b1430 }
+td { padding: 6px 12px }
+table { border-width: 0 }
+"##)
+const STYLE_TABS_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-tabs { background: transparent; border-radius: 0 }
+.oxy-tabs button:checked { background: transparent; color: plum }
+"##)
+const STYLE_TOGGLE_GROUP_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-toggle-group { gap: 0 }
+.oxy-toggle-group > .oxy-toggle { border-radius: 0 }
+"##)
+const STYLE_TOGGLE_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-toggle:checked { background: rebeccapurple; border-color: plum }
+"##)
+const STYLE_TOOLTIP_0: oxy.style.Sheet = oxy.style.sheet(r##"
+.oxy-tooltip { background: rebeccapurple; font-size: 13px }
+"##)
+
 fn example(name: str, s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
     match name {
         "accordion" => draw_accordion(s, o)
@@ -626,10 +758,10 @@ fn draw_empty(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>
 
 fn check_empty_49(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
     [
-        if s.query.len() == 0 {
+        if s.found.len() == 0 {
             o.empty("magnifyingglass", "Nothing found", "Try another word.")
         } else {
-            o.item(s.query, "Your file")
+            o.p("${s.found.len()} files have this word.")
         }
     ]
 }

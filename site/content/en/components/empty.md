@@ -13,10 +13,10 @@ o.empty("folder", "No files yet", "They show here when you add some.", [
 ## Instead of a list
 
 ```blood
-if s.query.len() == 0 {
+if s.found.len() == 0 {
     o.empty("magnifyingglass", "Nothing found", "Try another word.")
 } else {
-    o.item(s.query, "Your file")
+    o.p("${s.found.len()} files have this word.")
 }
 ```
 

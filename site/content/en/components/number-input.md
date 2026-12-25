@@ -36,7 +36,7 @@ o.field("Weight in kg", weight)
 | `step` | how far a button goes. It is 1 when you leave it out |
 | `size`, `variant`, `disabled` | the same as for an [input group](input-group.md) |
 
-Give `value`, `min` and `max` in the props and not after them, because the buttons are made from them.
+Give `value`, `min`, `max`, `step`, `placeholder` and `ariaLabel` in the props and not after them, because the buttons and the field are made from them.
 
 ## Keyboard
 

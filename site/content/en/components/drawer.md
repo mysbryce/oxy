@@ -34,7 +34,7 @@ o.drawer(.{ open: s.settings, side: "bottom", ariaLabel: "Share" }, [
 |---|---|
 | `open` | whether it shows |
 | `side` | `left`, `right`, `top` or `bottom`. It is `right` when you leave it out |
-| `size` | `small` or `large`. Or give it a `width` |
+| `size` | `small` or `large`, for the sides `left` and `right`. Or give it a `width` |
 | `onClose` | the message for the Escape key and a click next to it |
 | `ariaLabel` | its name for a screen reader |
 

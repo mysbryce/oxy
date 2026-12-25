@@ -26,7 +26,7 @@
 | `step` | 按一次按钮变化多少。不写时是 1 |
 | `size`, `variant`, `disabled` | 和[输入组](input-group.md)相同 |
 
-`value`、`min` 和 `max` 要写在属性里，不要接在后面，因为按钮是根据它们生成的。
+`value`、`min`、`max`、`step`、`placeholder` 和 `ariaLabel` 要写在属性里，不要接在后面，因为按钮和输入框是根据它们生成的。
 
 ## 键盘
 

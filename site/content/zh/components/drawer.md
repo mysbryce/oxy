@@ -20,7 +20,7 @@
 |---|---|
 | `open` | 是否显示 |
 | `side` | `left`、`right`、`top` 或 `bottom`。不写时是 `right` |
-| `size` | `small` 或 `large`。也可以给它一个 `width` |
+| `size` | `small` 或 `large`，用于 `left` 和 `right`。也可以给它一个 `width` |
 | `onClose` | 按 Escape 键和点击旁边时发送的消息 |
 | `ariaLabel` | 给屏幕阅读器用的名称 |
 

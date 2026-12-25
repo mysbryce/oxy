@@ -20,7 +20,7 @@
 |---|---|
 | `open` | 表示するかどうか |
 | `side` | `left`、`right`、`top`、`bottom`。省くと `right` です |
-| `size` | `small` か `large`。`width` を指定することもできます |
+| `size` | `small` か `large`。`left` と `right` で使えます。`width` を指定することもできます |
 | `onClose` | Escape キーと外側のクリックで送るメッセージ |
 | `ariaLabel` | スクリーンリーダー向けの名前 |
 

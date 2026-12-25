@@ -22,7 +22,7 @@ o.button("Messages", .{ variant: "outline" })
 o.item("Upload", "photo.png", [o.badge("Failed", .{ variant: "danger" })])
 ```
 
-Nobody can press a badge, so use a [button](button.md) for that.
+A badge is not a button, and the keyboard cannot reach it. So use a [button](button.md) for something to press.
 
 ## What it takes
 

@@ -18,7 +18,7 @@ pub struct State {
     price: str = "12", count: str = "2", weight: str = "1.5", code: str = "428", size: str = "medium", plan: str = "free", country: str = "", font: str = "Inter", query: str = ""
     volume: str = "40", light: str = "0.6", day: str = "2026-12-24", month: str = "2026-12"
     tab: str = "account", page: str = "inbox", current: u64 = 4, slide: u64 = 1, order: str = "name", messages: u64 = 0
-    renames: bool = true, asks: bool = true, settings: bool = true, searches: bool = true
+    renames: bool = true, asks: bool = true, settings: bool = true, searches: bool = true, found: Vec<str> = []
 }
 
 
@@ -66,7 +66,7 @@ fn home(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
     ])]
 }
 
-/// `ui` presses Tab and Space at the start. So the first control opens, and a button that nobody sees takes the keys when it must not.
+/// `ui` presses Tab, Space and the arrow keys at the start. So the first control opens, and a button that nobody sees takes the keys when it must not.
 fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
     let shown = if s.picture == "home" { home(s, o) } else { example(s.picture, s, o) }
     if s.layout == "window" {
