@@ -52,9 +52,11 @@ struct Open {
 fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy.Window, move state: S, update: |mut S, move Msg| -> (), view: |S, Build<Msg>| -> Element<Msg> from {}, sheet: oxy.style.Sheet, testing: bool, go_on: |str, u64, Notes, ui.Scene<Event<Msg>>, ui.Window| -> bool) needs { Host } fails { oxy.Error } {
     if !oxy.valid_id(w.id) { fail .BadId }
     oxy.WindowSys.listen()
+    oxy.WindowSys.follow()
     let windows = ui.app.Runner.open<u64, Event<Msg>>()
     defer windows.close()
     let s = Session { app: move state, memory: Memory {} }
+    let look = sheet.clone()
     let clear = see_through(sheet)
     let notes = Notes { testing }
     let open: Vec<Open> = [Open { number: 0, window: w.clone() }]
@@ -71,7 +73,7 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
         },
         { number, s, mut v =>
             for o in drawn {
-                if o.number == number { show(view(s.app, Build { window: o.window.id.clone() }), if o.window.transparent { clear } else { sheet }, number, s.memory, mut notes, mut v) }
+                if o.number == number { show(view(s.app, Build { window: o.window.id.clone() }), if o.window.transparent { clear } else { look }, number, s.memory, mut notes, mut v) }
             }
         },
         { mut s, move msg, mut cmds => take(mut s, move msg, mut cmds, update) }) {
@@ -89,7 +91,7 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
                 oxy.WindowSys.place(w.id, if number == 0 { "" } else { new.id }, new.width, new.height, false, !testing, number == 0 && new.close_to_tray)
                 open[i].ready = true
                 if windows.find_slot(number) is .Some(place) && windows.take_slot(place) is .Some(slot) {
-                    give_fonts(sheet.fonts, mut slot.sh)
+                    give_fonts(look.fonts, mut slot.sh)
                     windows.restore_slot(place, move slot)
                 }
             } else if number == 0 { fail .Failed { code } }
@@ -116,6 +118,24 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
                 .After { ms, msg } => if oxy.read_message<Msg>(msg) is .Some(later) {
                     let _ = windows.send(mut s, 0, Event.After { ms, msg: move later }) { mut s, move msg, mut cmds => take(mut s, move msg, mut cmds, update) }
                 }
+            }
+            windows.wake_now()
+        }
+        while oxy.next_edit() is .Some(edit) {
+            match edit {
+                .Style(text) => if oxy.style.read(text, sheet.folder) is .Ok(now) {
+                    look = now.clone()
+                    clear = see_through(now)
+                    for o in open {
+                        if windows.find_slot(o.number) is .Some(place) && windows.take_slot(place) is .Some(slot) {
+                            give_fonts(now.fonts, mut slot.sh)
+                            windows.restore_slot(place, move slot)
+                        }
+                    }
+                    windows.invalidate_all()
+                }
+                .Reload => {}
+                .End => return
             }
             windows.wake_now()
         }

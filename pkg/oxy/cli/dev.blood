@@ -1,0 +1,110 @@
+namespace oxy.cli
+
+/// What Oxy itself keeps in an app's folder: the programs of `oxy dev`, and what tests save.
+const WORK: str = ".oxy"
+
+/// `oxy dev`: runs the app, and shows each change in its files while the app is open. Returns when its window closes.
+///
+/// A new style and a new page come into the open window, and the app keeps its state. New Blood code needs a new program,
+/// so then the app starts again. While that code has a mistake, the old app stays.
+fn dev() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os.Libc } fails { Stop } {
+    let app = Project.open()?
+    let seen = Seen.look(app)?
+    // Windows cannot replace a program that runs, so two of them take turns.
+    let turn: u64 = 0
+    build_turn(app, turn)?
+    let server = serve(app)?
+    defer { if move server is .Some(s) { s.abort() } }
+    loop {
+        let open = open_turn(app, turn)?
+        let end = try watch(app, mut open, mut seen, 1 - turn)
+        open.abort()
+        if end? is .Some(code) { if code == 0 { return } else { fail Stop { why: "", code } } }
+        turn = 1 - turn
+    }
+}
+
+/// Shows changes in the open app until it ends, and returns its exit code. `None` when the program for the `next` turn is
+/// ready, and the open one has closed for it.
+fn watch(app: Project, mut open: std.sys.IoChild, mut seen: Seen, next: u64) -> Option<u8> needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process } fails { Stop } {
+    loop {
+        if ended(mut open, 300)? is .Some(code) { return .Some(code) }
+        let now = Seen.look(app)?
+        if now == seen { continue }
+        // Editors and Git write several files, one after the other.
+        loop {
+            if ended(mut open, 100)? is .Some(code) { return .Some(code) }
+            let later = Seen.look(app)?
+            if later == now { break }
+            now = later
+        }
+        let (code, style) = (now.code != seen.code, now.style != seen.style)
+        seen = now
+        try {
+            if code {
+                build_turn(app, next)?
+                tell(mut open, .End)
+                let _ = ended(mut open, 3000)?
+                return .None
+            }
+            tell(mut open, if style { .Style(join_styles()?.text) } else { .Reload })
+        } catch { Stop { why, .. } => {
+            if why.len() > 0 { say(why) }
+            say("The open app is the one from before this mistake.")
+        } }
+    }
+}
+
+/// When each file of an app was last written, and how large it is.
+@derive(std.Eq) struct Seen { code: str, style: str, page: str }
+
+fn Seen.look(app: Project) -> Seen needs { std.sys.Fs } fails { Stop } {
+    // shortcut: packages next to the app that `package.blood` names by their path are not looked at, until somebody needs it.
+    let page = if app.web is .Some(web) && web.dev.len() == 0 { state_of(web.page, "")? } else { "" }
+    Seen { code: state_of(".", ".blood")?, style: if app.web is .Some(_) { "" } else { state_of(".", ".style")? }, page }
+}
+
+fn state_of(folder: str, end: str) -> str needs { std.sys.Fs } fails { Stop } {
+    let paths: Vec<str> = []
+    find_files(folder, end, mut paths)?
+    let out = ""
+    for path in paths {
+        if path.ends_with("linked.blood") { continue }
+        // An editor can take a file away for a moment, to put the new one in its place.
+        let one = try { std.sys.Fs.lstat(path)? } catch { std.sys.IoError { .. } => continue }
+        out.push("$path ${one.len} ${one.modified}\n")
+    }
+    out
+}
+
+fn program(app: Project, turn: u64) -> str needs { std.sys.Env } { "$WORK/dev/$turn/${app.name}${if on_windows() { ".exe" } else { "" }}" }
+
+fn build_turn(app: Project, turn: u64) needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { Stop } {
+    let path = program(app, turn)
+    make_work_folder("dev/$turn")?
+    link(app)?
+    prepare(app)?
+    blood(["build", app.entry.clone(), "-o", path])?
+}
+
+/// Starts the program. It hears about changes on its standard input, and ends when `oxy` does.
+fn open_turn(app: Project, turn: u64) -> std.sys.IoChild needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { Stop } {
+    let path = full_path(program(app, turn))?
+    let options = std.sys.SpawnOptions { stdin: .Pipe, stdout: .Inherit, stderr: .Inherit, own_group: true, ..std.sys.SpawnOptions.piped() }
+    try { std.sys.spawn_io(std.sys.Command { env: .Some(environment("live")), ..std.sys.command(path) }, options)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot start $path: $kind" } }
+}
+
+/// An app that has just closed does not listen any more, and `ended` finds out.
+fn tell(mut open: std.sys.IoChild, edit: oxy.Edit) { open.write_all("${std.json.encode(edit)}\n") catch { std.sys.IoError { .. } => {} } }
+
+/// The app's exit code, once its window has closed.
+fn ended(mut open: std.sys.IoChild, ms: u64) -> Option<u8> fails { Stop } {
+    let done = try { open.wait_within(ms * 1_000_000)? } catch { std.sys.IoError { kind, .. } => fail Stop { why: "cannot wait for the app: $kind" } }
+    if done is .Some(exit) { .Some(exit_code(exit)) } else { .None }
+}
+
+/// A folder in `.oxy`, which Git ignores without a line in the app's own `.gitignore`.
+fn make_work_folder(name: str) needs { std.sys.Fs } fails { Stop } {
+    create_folder("$WORK/$name")?
+    write_file("$WORK/.gitignore", "*\n")?
+}

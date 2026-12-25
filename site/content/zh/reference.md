@@ -8,7 +8,7 @@
 | `oxy create NAME --native` | 不提问，在 `NAME` 文件夹里创建原生应用 |
 | `oxy create NAME --webview` | 创建显示网页的应用 |
 | `oxy create NAME --vite TEMPLATE` | 用 Vite 创建网页，例如 `react-ts` |
-| `oxy dev` | 运行应用，直到窗口关闭 |
+| `oxy dev` | 运行应用，直到窗口关闭，并显示文件的每次改动 |
 | `oxy test` | 运行测试，`oxy test -k NAME` 只运行其中一部分 |
 | `oxy build` | 生成正式版和安装程序 |
 | `oxy build KIND` | 只生成一种：`setup`、`msi`、`deb`、`portable` 或 `folder` |

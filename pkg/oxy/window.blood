@@ -15,6 +15,9 @@ pub shareable extern service WindowSys {
     /// Lets another thread wake `run` with a message. Both front ends call it when they open the first window.
     @target(os = "linux", os = "windows")
     fn listen() = "oxy_window_listen"
+    /// Under `oxy dev`, waits for the changes in the app's files, see `edit.blood`.
+    @target(os = "linux", os = "windows")
+    fn follow() = "oxy_window_follow"
     /// The name before `:` in the app's links, and the message around each one.
     @target(os = "linux", os = "windows")
     fn take_links(scheme: [u8], before: [u8], after: [u8]) = "oxy_window_take_links"

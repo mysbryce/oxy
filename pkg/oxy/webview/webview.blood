@@ -18,6 +18,8 @@ pub extern service WebviewSys {
     @target(os = "linux", os = "windows")
     priv fn close_one(id: [u8]) = "oxy_webview_close_one"
     @target(os = "linux", os = "windows")
+    priv fn reload() = "oxy_webview_reload"
+    @target(os = "linux", os = "windows")
     priv fn is_open(id: [u8]) -> bool = "oxy_webview_is_open"
     @target(os = "linux", os = "windows")
     priv fn has_more() -> bool = "oxy_webview_has_more"
@@ -72,6 +74,7 @@ pub fn serve(w: oxy.Window, page: str, on_call: |Call| -> Answer) needs { Webvie
 priv fn open(w: oxy.Window, page: str, testing: bool = false) needs { WebviewSys, oxy.WindowSys } fails { oxy.Error } {
     if !oxy.valid_id(w.id) { fail .BadId }
     oxy.WindowSys.listen()
+    oxy.WindowSys.follow()
     let .Some(sites) = site_list(w.websites) else { fail .BadWebsite }
     let opened = WebviewSys.open(w.id, w.title, page, script(w.id, testing), w.width, w.height, w.title_bar, w.transparent, sites, policy(sites), testing)
     if opened == 0 {
@@ -108,8 +111,16 @@ priv fn next(w: oxy.Window, testing: bool = false) -> Option<Turn> needs { Webvi
                 .After { ms, msg } => WebviewSys.send_later(ms, msg)
             }
         }
+        while oxy.next_edit() is .Some(edit) {
+            match edit {
+                .Reload => WebviewSys.reload()
+                .End => WebviewSys.close_one(w.id)
+                .Style(_) => {}
+            }
+        }
         let len = WebviewSys.next()
         if len == -2 { return .Some(.Message) }
+        if len == -3 { continue }
         if len < 0 { return .None }
         let message = Vec.zeroed_u8(len.to_u64())
         WebviewSys.take(mut message)

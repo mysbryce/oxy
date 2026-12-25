@@ -18,7 +18,7 @@ test "Add counts up" {
 }
 "##
 
-const IGNORE: str = ".blood/\nrelease/\nlinked.blood\n"
+const IGNORE: str = ".oxy/\nrelease/\nlinked.blood\n"
 
 /// `oxy.json`, where `oxy build` finds what people see when they install the app.
 fn facts(page: str) -> str { "{\n$page  \"title\": \"{{name}}\",\n  \"publisher\": \"\",\n  \"description\": \"\"\n}\n" }
