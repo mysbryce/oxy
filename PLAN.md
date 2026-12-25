@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: nothing.** Done: tasks 1 to 7, 10 to 33 and 35 to 38. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)). Task 34 also waits for Blood ([blood#2249](https://github.com/anomalyco/blood/issues/2249)).
+**Now: task 42.** Done: tasks 1 to 7, 10 to 33 and 35 to 41. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)). Task 34 also waits for Blood ([blood#2249](https://github.com/anomalyco/blood/issues/2249)).
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.
@@ -155,3 +155,23 @@ Work from top to bottom. Finish one task before starting the next.
 38. **Give every app the same folders.**
     One folder for each job, in new apps, in the chat and on a page of the website.
     Done when somebody who knows one app finds everything in the next one.
+
+39. **Show changes while the app runs.**
+    `oxy dev` puts a new style or page into the open window, and opens the app again for new Blood code. `oxy init` puts Oxy into a web project that exists already.
+    Done when a developer sees each change without a command, in both front ends.
+
+40. **Follow the system's light and dark.**
+    Oxy's theme has colors for both, and an app can name its own colors in one place.
+    Done when every component can be read in both, and the website shows both.
+
+41. **Give windows what people know from other apps.**
+    Progress and a number in the taskbar, a smallest size, a fixed size and a window that stays in front.
+    Done when both front ends have them, as far as each system allows it.
+
+42. **Open files with the app.**
+    A file dropped on the window, and a double click on a file of the app's own kind.
+    Done when both work in both front ends, and the installers tell the system about the app's files.
+
+43. **Say what is missing on a computer.**
+    `oxy doctor` looks for everything that Oxy and Blood need, and says how to get it.
+    Done when a new developer never has to guess why a build fails.
