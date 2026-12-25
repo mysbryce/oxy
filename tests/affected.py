@@ -90,7 +90,7 @@ def check():
     assert topics("pkg/oxy/webview/win/rules.c", "linux") == set() != topics("pkg/oxy/webview/win/rules.c", "windows")
     assert jobs(["site/pictures/examples.blood"]) == {"blood": True, "website": True} and jobs(["site/src/page.tsx", "site/content/en/style.md"]) == {"blood": False, "website": True}
     assert topics("pkg/oxy/window.blood", "linux") == topics("a new file", "windows") == topics("tests/linux/driver.py", "linux") == set(ALL)
-    assert topics("pkg/oxy/webview/linux/color.c", "linux") == {"several", "desktop"}
+    assert topics("pkg/oxy/webview/linux/color.c", "linux") == {"several", "desktop", "system"}
     assert "system" in topics("pkg/oxy/desktop/link.blood", "linux") and topics("tests/linux/cli.py", "windows") == {"cli"}
     assert is_small('-    version: "0.7.9"') and is_small('+const VERSION: str = "0.7.9"') and is_small('+    members: ["a"]')
     assert not is_small('+    toolchain: "0.0.23"') and not is_small('+    deps: [Dep { name: "x", version: "1.0.0" }]')
