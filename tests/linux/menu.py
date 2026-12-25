@@ -27,20 +27,26 @@ PANEL = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
+def menus():
+    """The open menus. Each is a window of its own, which no window manager has put a frame around."""
+    for line in shell("xwininfo", "-root", "-children").splitlines():
+        window = re.match(r"\s+(0x[0-9a-f]+) .*?(\d+)x(\d+)\+", line)
+        if not window or int(window[2]) < 60 or int(window[2]) > 400 or int(window[3]) < 25:
+            continue
+        about = shell("xwininfo", "-id", window[1])
+        if "IsViewable" in about and "Override Redirect State: yes" in about:
+            yield window[1]
+
+
 def choose(text, closes=True):
-    """Clicks a line of an open menu. Each menu is a window of its own, which no window manager has put a frame around.
+    """Clicks a line of an open menu.
     On a busy computer, a menu can be there before it takes clicks, so one that stays open gets another click."""
     seen = []
 
     def find():
         seen.clear()
-        for line in shell("xwininfo", "-root", "-children").splitlines():
-            window = re.match(r"\s+(0x[0-9a-f]+) .*?(\d+)x(\d+)\+", line)
-            if not window or int(window[2]) < 60 or int(window[2]) > 400 or int(window[3]) < 25:
-                continue
-            about = shell("xwininfo", "-id", window[1])
-            if "IsViewable" in about and "Override Redirect State: yes" in about:
-                seen.extend((window[1], *word) for word in words(window[1], light_text=False))
+        for window in menus():
+            seen.extend((window, *word) for word in words(window, light_text=False))
         return next((w for w in seen if plain(w[1]) == plain(text)), None)
 
     try:
@@ -57,8 +63,14 @@ def choose(text, closes=True):
 
 
 def open_bar():
-    """The bar is above the page, and its first word is at the left."""
-    click_at(30, 12)
+    """The bar is above the page, and its first word is at the left. While the last menu still closes, GTK takes a click only for that."""
+    for _ in range(4):
+        click_at(30, 12)
+        end = time.time() + 3
+        while time.time() < end:
+            if any(menus()):
+                return
+            time.sleep(0.1)
 
 
 def choose_in_bar(text, result):
