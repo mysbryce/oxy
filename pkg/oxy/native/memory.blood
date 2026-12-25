@@ -54,6 +54,8 @@ struct Memory {
     /// Where the Tab key goes in a window with something that goes from right to left, and the control that has the keyboard there.
     tabs: Vec<Want> = []
     focused: Vec<Want> = []
+    /// How far each `log` could scroll in the last drawing.
+    ends: Vec<Length> = []
 }
 struct Group { name: str, id: ui.Id }
 @derive(Copy) struct Place { id: ui.Id, at: ui.Rect }
@@ -133,6 +135,7 @@ struct Notes {
     /// The elements with a `title`, and what lies in front of them, from the back to the front.
     tips: Vec<Tip> = []
     pictures: Vec<File> = []
+    logs: Vec<Want> = []
     /// The windows with something that goes from right to left, and every control, with its place in the tree.
     turned: Vec<u64> = []
     stops: Vec<Stop> = []
@@ -154,6 +157,7 @@ fn Notes.clear(mut n: Notes, window: u64) {
     n.wants.retain { w => w.window != window }
     n.fronts.retain { f => f.window != window }
     n.pictures.retain { p => p.window != window }
+    n.logs.retain { l => l.window != window }
     n.tips.retain { t => t.window != window }
     n.turned.retain { t => t != window }
     n.stops.retain { s => s.window != window }

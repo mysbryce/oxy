@@ -3,6 +3,7 @@ Package {
     name: "oxy"
     version: "0.7.13"
     caps: []
+    test_caps: [.Scheduler]
     ffi: .Some { value: Ffi {
         symbols: ["oxy_window_*"]
         linux: Link { c_sources: ["message.c", "link.c", "linux/window.c", "linux/link.c"], c_flags: ["-std=gnu23"] }

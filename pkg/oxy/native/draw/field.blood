@@ -24,6 +24,7 @@ fn text_field<Msg: std.Clone>(e: Element<Msg>, ix: u64, key: str, spot: Spot, l:
         v.on_key(.Up, ui.Mods {}, Event.App(change(r.text(r.value + r.step))))
         v.on_key(.Down, ui.Mods {}, Event.App(change(r.text(r.value - r.step))))
     }
+    if submit(e, spot) is .Some(msg) { v.on_key(.Enter, ui.Mods {}, Event.App(move msg)) }
     if shown != name { v.describe(0, name) }
     notes.control(spot, v.scope_id().child(key), name, .Field)
 }
@@ -50,6 +51,7 @@ fn code_field<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory
             let unseen = v.style(ui.Style { bg: clear, color: clear, caret_ink: clear, radii: paint(l).radii })
             let change = e.changes[c]
             v.field("control", name, n.props.value, .{ w: .Fill, h: .Fill, style: unseen, font: .Some(font(l)) }) { move s => Event.App(change(short(s, most))) }
+            if submit(e, spot) is .Some(msg) { v.on_key(.Enter, ui.Mods {}, Event.App(move msg)) }
             notes.control(spot, v.scope_id().child("control"), name, .Field)
         }
         v.row("face", box) { mut v =>

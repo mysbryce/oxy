@@ -1,0 +1,24 @@
+namespace oxy.native
+
+/// The role of an element that scrolls and gets new things at its end, such as the messages of a chat.
+const LOG: str = "log"
+
+/// Keeps each `log` at its end when something new comes, unless somebody has scrolled back to read. Says whether one has moved.
+fn Memory.follow<Msg>(mut m: Memory, window: u64, logs: Vec<Want>, mut scene: ui.Scene<Msg>) -> bool {
+    let moved = false
+    for log in logs {
+        if log.window != window { continue }
+        let .Some(ix) = scene.slab.v.decl.find(log.id) else { continue }
+        let at = ix.to_u64()
+        if at >= scene.slab.laid.target.len() { continue }
+        let most = std.f32.max(ui.engine.content_h_laid(scene.slab.v.decl, at, scene.slab.laid.target) - ui.engine.scroll_viewport_h(scene.slab.v.decl, at, scene.slab.laid.target[at]), 0.0)
+        let before = m.ends.find_index({ e => e.id == log.id })
+        if before is .Some(i) && m.ends[i].to == most { continue }
+        let now = scene.scroll_of(log.id)
+        let was_at_end = if before is .Some(i) { now >= m.ends[i].to - 1.0 } else { true }
+        m.ends.retain { e => e.id != log.id }
+        m.ends.push(Length { id: log.id, to: most })
+        if was_at_end && now < most && scene.eph.scroll_by(log.id, most, most, scene.now_ns) { moved = true }
+    }
+    moved
+}

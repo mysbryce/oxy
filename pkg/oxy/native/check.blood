@@ -38,6 +38,7 @@ pub fn check<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy.W
 const TURNS: u32 = 500
 /// `ui`'s number for the Ctrl key, or Command on a Mac.
 const COMMAND: u32 = 1
+const ENTER: i32 = 13
 /// The same for the right mouse button.
 const RIGHT: u32 = 65536
 
@@ -55,7 +56,7 @@ fn act<Msg>(step: oxy.Step, number: u64, notes: Notes, scene: ui.Scene<Event<Msg
             if press_at(place(number, notes, name, true, scene), name, 0, scene, window, mut hand) is .Some(why) { return .Some(why.clone()) }
             let _ = window.post_event(ui.engine.EV_KEY, COMMAND, 97, 0) // `a`, to select everything
             if text.len() == 0 { let _ = window.post_event(ui.engine.EV_KEY, 0, 127, 0) }
-            for c in text.chars() { let _ = window.post_event(ui.engine.EV_TEXT, 0, 0, c.to_i32()) }
+            for c in text.chars() { let _ = if c == '\n' { window.post_event(ui.engine.EV_KEY, 0, ENTER, 0) } else { window.post_event(ui.engine.EV_TEXT, 0, 0, c.to_i32()) } }
             .None
         }
         .Window(_) => .None

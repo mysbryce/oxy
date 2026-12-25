@@ -1,8 +1,7 @@
-// Messages for `update` from another thread, such as one that installs or downloads something. A hidden window carries
-// them to the thread of the windows, because `message.c` is only for that one.
+// A hidden window that wakes `run` when another thread has a message for `update`, such as one that installs or downloads
+// something. It also gets the links that open the app.
 #include "../link.h"
 #include <windows.h>
-#include <stdlib.h>
 #include <string.h>
 
 void oxy_window_add_message(const uint8_t *json, size_t len);
@@ -14,11 +13,7 @@ static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM len, LPARAM
         const COPYDATASTRUCT *data = (const COPYDATASTRUCT *)json;
         if (!data->cbData || ((const char *)data->lpData)[data->cbData - 1]) return 0;
         oxy_window_add_link(data->lpData);
-    } else if (message == WM_APP) {
-        oxy_window_add_message((const uint8_t *)json, len);
-        free((void *)json);
     } else return DefWindowProcW(window, message, len, json);
-    PostMessageW(window, WM_NULL, 0, 0); // wakes `run`, which looks for the message after each event
     return 0;
 }
 
@@ -32,11 +27,7 @@ void oxy_window_listen(void) {
     mailbox = CreateWindowExW(0, class.lpszClassName, title, 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, class.hInstance, NULL);
 }
 
-// Any thread can call this, after `oxy_window_listen`.
-void oxy_window_send(const char *json) {
-    size_t len = strlen(json);
-    char *copy = malloc(len + 1);
-    if (!copy) return;
-    memcpy(copy, json, len + 1);
-    if (!PostMessageW(mailbox, WM_APP, len, (LPARAM)copy)) free(copy);
-}
+// `run` looks for a message after each event, also after one that says nothing. Before the first window there is nobody to wake.
+void oxy_window_wake(void) { if (mailbox) PostMessageW(mailbox, WM_NULL, 0, 0); }
+
+void oxy_window_send(const char *json) { oxy_window_add_message((const uint8_t *)json, strlen(json)); }

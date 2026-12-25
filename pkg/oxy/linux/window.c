@@ -13,3 +13,7 @@ void oxy_window_place(const uint8_t *app, size_t app_len, const uint8_t *name, s
 // Whether the app's own window has `close_to_tray`.
 bool oxy_window_closes_to_tray(void) { return to_tray; }
 void oxy_window_listen(void) {}
+
+// GLib is there in every webview app. A native app looks ten times a second, see `oxy_native_share_turn`.
+__attribute__((weak)) void g_main_context_wakeup(void *context);
+void oxy_window_wake(void) { if (g_main_context_wakeup) g_main_context_wakeup(NULL); }

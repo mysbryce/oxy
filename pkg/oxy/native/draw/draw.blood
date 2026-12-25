@@ -31,6 +31,8 @@ struct Spot {
     select: Option<u64> = Option.None
     /// The nearest element around it with an `onChange`, which gets the `value` of what somebody clicks.
     group: Option<u64> = Option.None
+    /// The `form` around it.
+    form: Option<u64> = Option.None
     /// The controls of the menus next to this one, in a `menubar`.
     beside: Option<Beside> = Option.None
     /// The `resizable` around it. Its first part has a size that people change, and the second child is the line that they move.
@@ -80,15 +82,19 @@ fn is_toggle(n: Node) -> bool { n.tag == .Input && (n.props.type == "checkbox" |
 /// What a click on the element sends. `id` is that of its control.
 fn event<Msg: std.Clone>(e: Element<Msg>, ix: u64, id: ui.Id, spot: Spot) -> Option<Event<Msg>> {
     let n = e.nodes[ix]
-    // The `msg` of a dialog is for closing it, and not for a click in it.
-    if n.props.disabled || n.tag == .Dialog { return .None }
+    // The `msg` of a dialog is for closing it, and that of a form for sending it, and not for a click in it.
+    if n.props.disabled || n.tag == .Dialog || n.tag == .Form { return .None }
     if spot.opens { return .Some(Event.Open(id)) }
     let sent: Option<Msg> = if n.msg is .Some(m) { .Some(e.msgs[m].clone()) }
         else if !is_toggle(n) && n.tag != .Button && n.tag != .A && n.tag != .Option { .None }
         else if n.change is .Some(c) { .Some(change(e, c, value_of(n))) }
-        else if spot.group is .Some(g) && value_of(n).len() > 0 && e.nodes[g].change is .Some(c) { .Some(change(e, c, value_of(n))) } else { .None }
+        else if spot.group is .Some(g) && value_of(n).len() > 0 && e.nodes[g].change is .Some(c) { .Some(change(e, c, value_of(n))) }
+        else if n.tag == .Button && n.props.type != "button" { submit(e, spot) } else { .None }
     match move sent { .Some(msg) => .Some(if spot.in_menu || n.tag == .Option || n.props.role == "option" { Event.Pick(move msg) } else { Event.App(move msg) }), .None => .None }
 }
+
+/// The message of the `form` around something.
+fn submit<Msg: std.Clone>(e: Element<Msg>, spot: Spot) -> Option<Msg> { if spot.form is .Some(f) && e.nodes[f].msg is .Some(m) { .Some(e.msgs[m].clone()) } else { .None } }
 
 fn change<Msg>(e: Element<Msg>, c: u64, value: str) -> Msg {
     let f = e.changes[c]
@@ -219,9 +225,12 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
     }
     if e.nodes[ix].change is .Some(_) { below = Spot { group: .Some(ix), ..below.clone() } }
     below.split = if p.role == SPLIT { .Some(id) } else { .None }
+    if tag == .Form { below = Spot { form: .Some(ix), ..below.clone() } }
     if tag == .Details { below = Spot { fold: .Some(id), unfolded: m.is_open(id, p), ..below.clone() } }
     // `ui` gives no clicks to an element that scrolls, so another one around it takes them.
-    if l.overflow == .Auto && (spot.area || event(e, ix, id, spot) is .Some(_)) {
+    let within = l.overflow == .Auto && (spot.area || event(e, ix, id, spot) is .Some(_))
+    if l.overflow == .Auto && p.role == LOG { notes.logs.push(Want { window: spot.window, id: if within { id.child("scroll") } else { id } }) }
+    if within {
         v.stack(key, ui.Box { w, h, min_w: box.min_w, max_w: box.max_w, min_h: box.min_h, max_h: box.max_h }) { mut v =>
             clickable(e, ix, id, spot, mut notes, mut v)
             v.scroll("scroll", box) { mut v => show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) }

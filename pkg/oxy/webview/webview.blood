@@ -71,6 +71,7 @@ pub fn serve(w: oxy.Window, page: str, on_call: |Call| -> Answer) needs { Webvie
 
 priv fn open(w: oxy.Window, page: str, testing: bool = false) needs { WebviewSys, oxy.WindowSys } fails { oxy.Error } {
     if !oxy.valid_id(w.id) { fail .BadId }
+    oxy.WindowSys.listen()
     let .Some(sites) = site_list(w.websites) else { fail .BadWebsite }
     let opened = WebviewSys.open(w.id, w.title, page, script(w.id, testing), w.width, w.height, w.title_bar, w.transparent, sites, policy(sites), testing)
     if opened == 0 {
