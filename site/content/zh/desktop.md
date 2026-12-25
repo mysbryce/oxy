@@ -17,6 +17,7 @@
 | 用其他程序打开 | `open_link`, `open_path` |
 | 在任何程序里都有效的快捷键 | `shortcut`, `remove_shortcut` |
 | 菜单和托盘 | `set_menu`, `show_menu`, `set_tray` |
+| 任务栏上的进度和数字 | `set_progress`, `set_badge` |
 | 登录系统时自动启动 | `start_with_computer`, `starts_with_computer` |
 | 通知和日志文件 | `notify`, `log` |
 | 自制标题栏上的按钮 | `minimize`, `toggle_maximize`, `close` |
@@ -45,9 +46,18 @@
 
 应用必须先有托盘图标。没有图标的话，窗口关闭后就没有办法再打开，所以应用会直接退出。在 Windows 上，点击图标也会显示窗口。
 
+## 在任务栏显示进度
+
+应用在任务栏上的按钮可以显示工作进行到哪里，这样用户在使用别的应用时也能看到。按钮上还可以有一个小数字，例如新消息的数量：
+
+[code]
+
+不知道要多久的工作用 `.Running`，`.Failed` 会让按钮变红。传入 `0` 会去掉数字。在 Windows 上，数字最多显示到 99。
+
 ## Linux 上的差别
 
 - 快捷键只能在 X11 上使用，因为 Wayland 不允许。
 - 保存机密需要密钥环，例如 GNOME Keyring 或 KWallet。没有密钥环时，`save_secret` 会失败，而且什么都不保存。
 - GNOME 要有 AppIndicator 扩展才会显示托盘图标。Ubuntu 已经自带。
 - 原生应用即使写了 `close_to_tray`，关闭窗口后也会退出。
+- 进度和数字只出现在支持它们的 dock 上，例如 Ubuntu 和 KDE 的，而且应用必须是通过 `.deb` 安装的。

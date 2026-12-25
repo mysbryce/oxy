@@ -176,6 +176,7 @@ Call these from `update`. They need no setup, and work the same in a webview app
 | `open_link("https://...")`, `open_path(path)` | opens it in the person's own program |
 | `write_clipboard(text)`, `read_clipboard()` | text on the clipboard |
 | `set_menu([submenu("File", [item("Save", Msg.Save)])])`, `show_menu([item("Save", Msg.Save)])`, `set_tray(WINDOW, [item("Save", Msg.Save)])` | shows a menu at the top of the window, at the mouse, or on an icon in the tray. `separator()`, `.checked(on)` and `.disabled(on)` also work. After a change to a check mark, call it again. With `close_to_tray: true` in `WINDOW` and a tray icon, closing the window only hides it: `oxy.open_window(WINDOW)` shows it again, and `oxy.close_window(WINDOW.id)` ends the app |
+| `set_progress(WINDOW, .At(0.5))`, `set_badge(WINDOW, 3)` | shows on the app's button in the taskbar how far some work is, and a small number. `.None` and `0` take them away. `.Running` is for work without a known end, and `.Failed` is red |
 | `shortcut("Ctrl+Shift+K", Msg.Add)` | sends a message when the person presses these keys in any program |
 | `start_with_computer(WINDOW, true)` | starts the app after the person signs in |
 | `log(WINDOW, text)` | adds a line to `app.log` in the app's data folder |

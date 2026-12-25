@@ -107,3 +107,10 @@ test "a menu needs a window" {
         assert (try { show_menu(items)?; "allowed" } catch { e => "$e" }) == "Error.NoMenu"
     }
 }
+
+test "progress stays between nothing and everything" {
+    let zero: f64 = 0.0
+    let parts: Vec<(f64, f64)> = [(0.4, 0.4), (-1.0, 0.0), (7.0, 1.0), (zero / zero, 0.0)]
+    for (part, want) in parts { assert numbers(.At(part)) == (2, want) }
+    assert numbers(.None) == (0, 0.0) && numbers(.Failed) == (3, 1.0)
+}

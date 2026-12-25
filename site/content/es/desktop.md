@@ -17,6 +17,7 @@ La mayoría puede fallar, así que indica qué pasa en ese caso, como hace `catc
 | Abrir algo en otro programa | `open_link`, `open_path` |
 | Un atajo que funciona en cualquier programa | `shortcut`, `remove_shortcut` |
 | Menús y bandeja | `set_menu`, `show_menu`, `set_tray` |
+| Progreso y un número en la barra de tareas | `set_progress`, `set_badge` |
 | Arrancar al iniciar sesión | `start_with_computer`, `starts_with_computer` |
 | Notificaciones y un archivo de registro | `notify`, `log` |
 | Botones de tu propia barra de título | `minimize`, `toggle_maximize`, `close` |
@@ -45,9 +46,18 @@ Con `close_to_tray: true` en `oxy.Window`, cerrar la ventana solo la oculta, y l
 
 Para esto, la app necesita un icono en la bandeja. Sin él, cerrar la ventana termina la app, porque nadie podría volver a abrirla. En Windows, un clic en el icono también muestra la ventana.
 
+## Muestra el progreso en la barra de tareas
+
+El botón de la app en la barra de tareas puede mostrar cuánto falta de un trabajo, y así se ve mientras se usa otra app. También puede llevar un número pequeño, como la cantidad de mensajes nuevos:
+
+[code]
+
+`.Running` es para un trabajo que nadie sabe cuánto dura, y `.Failed` pone el botón en rojo. `0` quita el número. En Windows, el número se detiene en 99.
+
 ## Diferencias en Linux
 
 - Los atajos solo funcionan con X11, porque Wayland no los permite.
 - Los secretos necesitan un llavero, como GNOME Keyring o KWallet. Sin él, `save_secret` falla y no guarda nada.
 - GNOME solo muestra iconos en la bandeja con su extensión AppIndicator. Ubuntu ya la incluye.
 - Una app nativa termina al cerrar su ventana, también con `close_to_tray`.
+- El progreso y el número solo aparecen en un dock que los conozca, como los de Ubuntu y KDE, y solo si la app se instaló desde su `.deb`.
