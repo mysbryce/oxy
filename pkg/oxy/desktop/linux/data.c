@@ -1,6 +1,7 @@
 // The app's data folder: `~/.local/share/<id>`, or what XDG_DATA_HOME says. Under `oxy test`, it is in
 // the folder that OXY_TEST names, and each test has its own, so that tests never change what the installed app has saved.
 #include "../data.h"
+#include <errno.h>
 #include <glib/gstdio.h>
 #include <unistd.h>
 
@@ -18,6 +19,13 @@ FILE *oxy_desktop_open_data(const char *id, const char *name, const char *mode) 
     FILE *f = g_fopen(path, mode);
     g_free(folder), g_free(path);
     return f;
+}
+
+int32_t oxy_desktop_delete_data(const char *id, const char *name) {
+    char *folder = folder_of(id), *path = g_build_filename(folder, name, NULL);
+    int code = g_remove(path) && errno != ENOENT ? errno : 0;
+    g_free(folder), g_free(path);
+    return code;
 }
 
 bool oxy_desktop_replace_data(const char *id, const char *from, const char *to) {

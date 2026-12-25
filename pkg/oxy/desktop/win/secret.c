@@ -5,8 +5,6 @@
 #include "desktop.h"
 #include <wincrypt.h>
 
-int32_t oxy_desktop_delete_data(const char *id, const char *name); // in `data.c`
-
 typedef struct Place {
     char *app, *file; // `file` also goes into the encryption, so that one secret cannot take the place of another
 } Place;

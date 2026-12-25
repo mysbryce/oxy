@@ -2,6 +2,7 @@
 // its own, so that tests never change what the installed app has saved.
 #include "desktop.h"
 #include "../data.h"
+#include <share.h>
 #include <shlobj.h>
 
 static wchar_t *base_folder(void) {
@@ -33,15 +34,24 @@ static wchar_t *path_of(const char *id, const char *name, bool make) {
     return path;
 }
 
+// Windows refuses a file for a moment while another copy of the app reads or replaces it. Waits then, at most a second.
+static bool wait_for_other(DWORD code, int *turns) {
+    if ((code != ERROR_ACCESS_DENIED && code != ERROR_SHARING_VIOLATION) || ++*turns > 100) return false;
+    Sleep(10);
+    return true;
+}
+
 FILE *oxy_desktop_open_data(const char *id, const char *name, const char *mode) {
     wchar_t *path = path_of(id, name, *mode != 'r');
     FILE *f = NULL;
-    if (path && _wfopen_s(&f, path, *mode == 'r' ? L"rb" : *mode == 'w' ? L"wb" : L"ab")) f = NULL;
+    int turns = 0;
+    do {
+        f = path ? _wfsopen(path, *mode == 'r' ? L"rb" : *mode == 'w' ? L"wb" : L"ab", *mode == 'r' ? _SH_DENYNO : _SH_DENYWR) : NULL;
+    } while (path && !f && wait_for_other(GetLastError(), &turns));
     free(path);
     return f;
 }
 
-// Returns 0, also when there is no such file, or an error code.
 int32_t oxy_desktop_delete_data(const char *id, const char *name) {
     wchar_t *path = path_of(id, name, false);
     DWORD code = !path ? ERROR_NOT_ENOUGH_MEMORY : DeleteFileW(path) ? 0 : GetLastError();
@@ -51,7 +61,11 @@ int32_t oxy_desktop_delete_data(const char *id, const char *name) {
 
 bool oxy_desktop_replace_data(const char *id, const char *from, const char *to) {
     wchar_t *old = path_of(id, from, false), *new = path_of(id, to, false);
-    bool good = old && new && MoveFileExW(old, new, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+    bool good = false;
+    int turns = 0;
+    do {
+        good = old && new && MoveFileExW(old, new, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+    } while (old && new && !good && wait_for_other(GetLastError(), &turns));
     free(old), free(new);
     return good;
 }
