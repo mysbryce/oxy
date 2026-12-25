@@ -1,7 +1,7 @@
 /// `oxy.installer`: what the window of an installer needs. `oxy build setup` uses it on Windows.
 Package {
     name: "oxy.installer"
-    version: "0.7.12"
+    version: "0.7.13"
     caps: []
     deps: [Dep { name: "oxy", allow_ffi: true }]
     ffi: .Some { value: Ffi {
