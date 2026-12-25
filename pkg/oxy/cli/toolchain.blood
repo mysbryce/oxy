@@ -24,7 +24,7 @@ fn get_packages() needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdi
 }
 
 fn no_blood(kind: std.sys.IoKind) -> Stop {
-    if kind == .NotFound { Stop { why: "Oxy needs Blood. Install it from https://blood-lang.org, then open a new terminal and try again." } }
+    if kind == .NotFound { Stop { why: "Oxy needs Blood. Install it from https://blood-lang.org, then open a new terminal and try again. `oxy doctor` says what else is missing." } }
     else { Stop { why: "cannot start blood: $kind" } }
 }
 
@@ -44,6 +44,13 @@ fn environment(dev: str = "1") -> Vec<str> needs { std.sys.Fs, std.sys.Env, std.
 }
 
 fn msvc_folder() -> Option<str> needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let studio = studio_folder() ?? return .None
+    let version = try { read_file("$studio\\VC\\Auxiliary\\Build\\Microsoft.VCToolsVersion.default.txt")? } catch { Stop { .. } => return .None }
+    .Some("$studio\\VC\\Tools\\MSVC\\${version.trim()}\\")
+}
+
+/// The newest Visual Studio that has the C++ tools.
+fn studio_folder() -> Option<str> needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
     let .Some(programs) = std.sys.Env.var_non_empty("ProgramFiles(x86)") else { return .None }
     let finder = "$programs\\Microsoft Visual Studio\\Installer\\vswhere.exe"
     if !is_there(finder) { return .None }
@@ -53,7 +60,5 @@ fn msvc_folder() -> Option<str> needs { std.sys.Fs, std.sys.Env, std.sys.Process
     }
     let found = try { std.sys.Process.run(c)? } catch { std.sys.IoError { .. } => return .None, std.sys.Nonzero { .. } => return .None }
     let studio = found.stdout.trim()
-    if studio.len() == 0 { return .None }
-    let version = try { read_file("$studio\\VC\\Auxiliary\\Build\\Microsoft.VCToolsVersion.default.txt")? } catch { Stop { .. } => return .None }
-    .Some("$studio\\VC\\Tools\\MSVC\\${version.trim()}\\")
+    if studio.len() == 0 { .None } else { .Some(studio.clone()) }
 }

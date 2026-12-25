@@ -44,6 +44,8 @@ También puedes compilarlo desde el código fuente. En Linux, quita `.exe`.
 
 ## Comprueba que funciona
 
+`oxy doctor` busca todo lo de la lista de arriba en tu equipo y dice cómo conseguir lo que falta.
+
 [code]
 
 Se abre una ventana pequeña con un contador. La primera vez tarda más, porque Blood tiene que compilarlo todo.
@@ -55,3 +57,4 @@ Se abre una ventana pequeña con un contador. La primera vez tarda más, porque 
 | `refused external package "ui"` | Visual Studio está fuera de `Program Files`. Usa su Developer PowerShell. |
 | `There is no package.blood here` | Entra primero en la carpeta de tu app. |
 | La app necesita `libwebkitgtk` | Instala el paquete de la lista de arriba. |
+| Blood se detiene con un error de `clang`, del enlazador o de una cabecera | Ejecuta `oxy doctor`. Dice lo que falta. |

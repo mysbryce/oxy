@@ -15,6 +15,7 @@
 | `oxy build KIND` | makes only one: `setup`, `msi`, `deb`, `portable` or `folder` |
 | `oxy installer` | puts the window of the installer into the app, to change it |
 | `oxy key` | makes the key that signs new versions |
+| `oxy doctor` | looks for everything that Oxy needs on this computer, and says how to get the rest |
 | `oxy --version` | says which version this is, and whether there is a newer one. `oxy create` says it too |
 
 ## oxy.json

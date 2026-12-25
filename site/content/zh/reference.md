@@ -15,6 +15,7 @@
 | `oxy build KIND` | 只生成一种：`setup`、`msi`、`deb`、`portable` 或 `folder` |
 | `oxy installer` | 把安装程序的窗口放进应用里，方便修改 |
 | `oxy key` | 生成给新版本签名的密钥 |
+| `oxy doctor` | 检查电脑上有没有 Oxy 需要的所有东西，并说明缺少的怎么安装 |
 | `oxy --version` | 显示版本号，并说明有没有更新的版本。`oxy create` 也会提示 |
 
 ## oxy.json

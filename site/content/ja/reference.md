@@ -15,6 +15,7 @@
 | `oxy build KIND` | 1 種類だけ作ります: `setup`、`msi`、`deb`、`portable`、`folder` |
 | `oxy installer` | インストーラーの画面をアプリに取り込み、変更できるようにします |
 | `oxy key` | 新しいバージョンに署名する鍵を作ります |
+| `oxy doctor` | Oxy に必要なものがそろっているかを調べ、足りないものの入れ方を表示します |
 | `oxy --version` | バージョンと、新しいバージョンがあるかどうかを表示します。`oxy create` でも知らせます |
 
 ## oxy.json

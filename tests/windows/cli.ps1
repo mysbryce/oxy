@@ -24,6 +24,18 @@ $apps = 'new-native', 'new-web'
 # Where the Blood code of each app is, and what `oxy build` makes.
 $side = @{ 'new-native' = "$temp\new-native"; 'new-web' = "$temp\new-web\src-oxy" }
 
+Test 'oxy doctor finds what is here, and says what is missing' {
+    $path = $env:PATH
+    try {
+        foreach ($case in @{ Path = $path; Code = 0; Words = 'ok       Blood 0.', 'ok       Clang ', "ok       Visual Studio's C++ tools", 'ok       Windows SDK 10.' }, @{ Path = "$env:SystemRoot\System32"; Code = 1; Words = 'missing  Blood 0.', 'winget install Git.Git' }) {
+            $env:PATH = $case.Path
+            $said = cmd /c "`"$oxy`" doctor 2>&1" | Out-String
+            if ($LASTEXITCODE -ne $case.Code) { throw "exit code $LASTEXITCODE`: $said" }
+            foreach ($word in $case.Words) { if (-not $said.Contains($word)) { throw "'$word' is missing in: $said" } }
+        }
+    } finally { $env:PATH = $path }
+}
+
 Test 'oxy new makes an app of each kind' {
     Push-Location $temp
     try { & $oxy new new-native --native; & $oxy new new-web --webview } finally { Pop-Location }

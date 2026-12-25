@@ -15,6 +15,7 @@
 | `oxy build KIND` | genera solo uno: `setup`, `msi`, `deb`, `portable` o `folder` |
 | `oxy installer` | pone la ventana del instalador en la app, para cambiarla |
 | `oxy key` | crea la clave que firma las versiones nuevas |
+| `oxy doctor` | busca todo lo que Oxy necesita en este equipo y dice cómo conseguir lo que falta |
 | `oxy --version` | dice qué versión es y si hay una más nueva. `oxy create` también lo avisa |
 
 ## oxy.json

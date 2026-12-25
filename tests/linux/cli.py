@@ -19,6 +19,12 @@ SIDE = APP / "src-oxy"
 def run():
     oxy, _ = prepare()
 
+    def doctor():
+        for path, code, words in [(os.environ["PATH"], 0, ["ok       Blood 0.", "ok       Clang ", "ok       WebKitGTK 6.0", "ok       Git 2."]), (str(temp), 1, ["missing  Blood 0.", "missing  Clang", "sudo apt install git"])]:
+            done = subprocess.run([oxy, "doctor"], cwd=temp, env={**os.environ, "PATH": path}, capture_output=True, text=True, timeout=60)
+            if done.returncode != code or any(word not in done.stderr for word in words):
+                raise Exception(f"exit code {done.returncode}: {done.stderr}")
+
     def new():
         subprocess.run([oxy, "new", "new-web", "--webview"], cwd=temp, check=True, capture_output=True)
         from_copy(SIDE / "package.blood")
@@ -107,6 +113,7 @@ def run():
         # `oxy` ends the tool together with the shell that started it, but waits only for the shell.
         wait_for("the web tool to end", ended, 5)
 
+    test("oxy doctor finds what is here, and says what is missing", doctor)
     test("oxy new makes a webview app", new)
     test("oxy dev runs it", dev)
     test("oxy test runs its tests, and says which step failed", tests)
