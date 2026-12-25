@@ -73,7 +73,7 @@ def jobs(files):
     """Whether Blood's own tests and those of the website have to run. `None` is for every file, as before a release."""
     website = ["site/*", "brand/*.png", ".avrea/*", ".github/workflows/*", "tests/linux/lanes.sh", "tests/linux/Dockerfile", "tests/affected.py"]
     return {
-        "blood": not files or any(not fnmatch(f, "site/*") and not f.endswith(".md") for f in files),
+        "blood": not files or any(f.endswith(".blood") or not fnmatch(f, "site/*") and not f.endswith(".md") for f in files),
         "website": files is None or any(fnmatch(f, x) for f in files for x in website),
     }
 
@@ -87,6 +87,7 @@ def check():
         assert ", ".join(ALL) in re.sub("['\"]", "", program), f"the topics in tests/{folder}.{end} are not the ones in ALL"
     assert {x for _, needs in RULES for x in needs.split()} == set(ALL), "a rule has an unknown topic, or a topic has no rule"
     assert topics("pkg/oxy/webview/win/rules.c", "linux") == set() != topics("pkg/oxy/webview/win/rules.c", "windows")
+    assert jobs(["site/pictures/examples.blood"]) == {"blood": True, "website": True} and jobs(["site/src/page.tsx", "site/content/en/style.md"]) == {"blood": False, "website": True}
     assert topics("pkg/oxy/window.blood", "linux") == topics("a new file", "windows") == topics("tests/linux/driver.py", "linux") == set(ALL)
     assert "system" in topics("pkg/oxy/desktop/link.blood", "linux") and topics("tests/linux/cli.py", "windows") == {"cli"}
     assert is_small('-    version: "0.7.9"') and is_small('+const VERSION: str = "0.7.9"') and is_small('+    members: ["a"]')

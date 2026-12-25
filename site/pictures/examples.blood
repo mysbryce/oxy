@@ -1,0 +1,1295 @@
+/// Made by `make.ts` from the pages in `content/en/components`. Change those.
+namespace pictures
+
+fn example(name: str, s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    match name {
+        "accordion" => draw_accordion(s, o)
+        "accordion-details" => draw_accordion_details(s, o)
+        "alert-dialog" => draw_alert_dialog(s, o)
+        "alert" => draw_alert(s, o)
+        "avatar" => draw_avatar(s, o)
+        "avatar-group" => draw_avatar_group(s, o)
+        "badge" => draw_badge(s, o)
+        "badge-in" => draw_badge_in(s, o)
+        "breadcrumb" => draw_breadcrumb(s, o)
+        "breadcrumb-menu" => draw_breadcrumb_menu(s, o)
+        "button-group" => draw_button_group(s, o)
+        "button-group-value" => draw_button_group_value(s, o)
+        "button-group-field" => draw_button_group_field(s, o)
+        "button-group-vertical" => draw_button_group_vertical(s, o)
+        "button" => draw_button(s, o)
+        "button-size" => draw_button_size(s, o)
+        "button-symbol" => draw_button_symbol(s, o)
+        "button-off" => draw_button_off(s, o)
+        "calendar" => draw_calendar(s, o)
+        "calendar-words" => draw_calendar_words(s, o)
+        "card" => draw_card(s, o)
+        "card-row" => draw_card_row(s, o)
+        "card-click" => draw_card_click(s, o)
+        "carousel" => draw_carousel(s, o)
+        "chart" => draw_chart(s, o)
+        "chart-stacked" => draw_chart_stacked(s, o)
+        "chart-line" => draw_chart_line(s, o)
+        "chart-area" => draw_chart_area(s, o)
+        "chart-donut" => draw_chart_donut(s, o)
+        "checkbox" => draw_checkbox(s, o)
+        "checkbox-card" => draw_checkbox_card(s, o)
+        "checkbox-off" => draw_checkbox_off(s, o)
+        "checkbox-alone" => draw_checkbox_alone(s, o)
+        "combobox" => draw_combobox(s, o)
+        "command" => draw_command(s, o)
+        "command-dialog" => draw_command_dialog(s, o)
+        "draw_context_menu" => draw_context_menu(s, o)
+        "context-menu" => over_area(s, o)
+        "data-table" => draw_data_table(s, o)
+        "data-table-choose" => draw_data_table_choose(s, o)
+        "date-picker" => draw_date_picker(s, o)
+        "date-picker-field" => draw_date_picker_field(s, o)
+        "dialog" => draw_dialog(s, o)
+        "drawer" => draw_drawer(s, o)
+        "drawer-bottom" => draw_drawer_bottom(s, o)
+        "empty" => draw_empty(s, o)
+        "check_empty_49" => check_empty_49(s, o)
+        "field" => draw_field(s, o)
+        "field-error" => draw_field_error(s, o)
+        "field-horizontal" => draw_field_horizontal(s, o)
+        "hover-card" => draw_hover_card(s, o)
+        "image" => draw_image(s, o)
+        "image-ratio" => draw_image_ratio(s, o)
+        "input-group" => draw_input_group(s, o)
+        "input-group-button" => draw_input_group_button(s, o)
+        "input-group-size" => draw_input_group_size(s, o)
+        "input-otp" => draw_input_otp(s, o)
+        "input" => draw_input(s, o)
+        "input-field" => draw_input_field(s, o)
+        "input-off" => draw_input_off(s, o)
+        "item" => draw_item(s, o)
+        "item-list" => draw_item_list(s, o)
+        "kbd" => draw_kbd(s, o)
+        "kbd-button" => draw_kbd_button(s, o)
+        "kbd-code" => draw_kbd_code(s, o)
+        "link" => draw_link(s, o)
+        "menu" => draw_menu(s, o)
+        "menu-value" => draw_menu_value(s, o)
+        "menubar" => draw_menubar(s, o)
+        "navigation-menu" => draw_navigation_menu(s, o)
+        "number-input" => draw_number_input(s, o)
+        "check_number_input_76" => check_number_input_76(s, o)
+        "number-input-step" => draw_number_input_step(s, o)
+        "pagination" => draw_pagination(s, o)
+        "pagination-table" => draw_pagination_table(s, o)
+        "popover" => draw_popover(s, o)
+        "progress" => draw_progress(s, o)
+        "progress-words" => draw_progress_words(s, o)
+        "radio-group" => draw_radio_group(s, o)
+        "radio-group-card" => draw_radio_group_card(s, o)
+        "radio-group-row" => draw_radio_group_row(s, o)
+        "resizable" => draw_resizable(s, o)
+        "resizable-vertical" => draw_resizable_vertical(s, o)
+        "select" => draw_select(s, o)
+        "select-placeholder" => draw_select_placeholder(s, o)
+        "select-group" => draw_select_group(s, o)
+        "separator" => draw_separator(s, o)
+        "separator-row" => draw_separator_row(s, o)
+        "sidebar" => draw_sidebar(s, o)
+        "sidebar-group" => draw_sidebar_group(s, o)
+        "skeleton" => draw_skeleton(s, o)
+        "slider" => draw_slider(s, o)
+        "slider-step" => draw_slider_step(s, o)
+        "spinner" => draw_spinner(s, o)
+        "switch" => draw_switch(s, o)
+        "switch-card" => draw_switch_card(s, o)
+        "switch-field" => draw_switch_field(s, o)
+        "symbol" => draw_symbol(s, o)
+        "table" => draw_table(s, o)
+        "table-width" => draw_table_width(s, o)
+        "tabs" => draw_tabs(s, o)
+        "tabs-wide" => draw_tabs_wide(s, o)
+        "toast" => draw_toast(s, o)
+        "toggle-group" => draw_toggle_group(s, o)
+        "toggle-group-symbol" => draw_toggle_group_symbol(s, o)
+        "toggle" => draw_toggle(s, o)
+        "tooltip" => draw_tooltip(s, o)
+        "symbol-all" => symbols(o)
+        _ => []
+    }
+}
+
+fn draw_accordion(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.accordion("questions", [
+            o.details(.{ open: true }, [
+                o.summary("Does it work without a network?"),
+                o.p("Yes. Everything is on your computer."),
+            ]),
+            o.details(.{}, [
+                o.summary("Can I move my files?"),
+                o.p("Yes, to any folder."),
+            ]),
+            o.details(.{}, [
+                o.summary("Does it cost anything?"),
+                o.p("No."),
+            ]),
+        ])
+    ]
+}
+
+fn draw_accordion_details(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.details(.{ open: true }, [o.summary("Size"), o.p("4 KB")])
+        o.details(.{ open: true }, [o.summary("Folder"), o.p("Documents")])
+    ]
+}
+
+fn draw_alert_dialog(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.alert_dialog("Delete the file?", "Nobody can bring it back.", .{ open: s.asks }, [
+            o.button("Keep it", .{ variant: "secondary" }).onClick(.Cancel),
+            o.button("Delete it", .{ variant: "danger" }).onClick(.Delete),
+        ]).onClose(.Cancel)
+    ]
+}
+
+fn draw_alert(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.alert("No connection", "Your changes are saved here for now.")
+        o.alert("The backup failed", "The disk is full.", .{ variant: "danger" }, [
+            o.button("Try again", .{ variant: "secondary", size: "small" }).onClick(.Open),
+        ])
+    ]
+}
+
+fn draw_avatar(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.avatar("AL", .{ size: "small" })
+        o.avatar("AL")
+        o.avatar("AL", .{ size: "large" })
+        o.avatar("Oxy", .{ size: "large", src: "assets/icon.png" })
+    ]
+}
+
+fn draw_avatar_group(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.avatar_group([
+            o.avatar("AL"),
+            o.avatar("GH"),
+            o.avatar("AT"),
+            o.avatar("+3"),
+        ])
+    ]
+}
+
+fn draw_badge(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.badge("New")
+        o.badge("Draft", .{ variant: "secondary" })
+        o.badge("Beta", .{ variant: "outline" })
+        o.badge("Failed", .{ variant: "danger" })
+    ]
+}
+
+fn draw_badge_in(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.button("Messages", .{ variant: "outline" })
+            .child(o.badge("3"))
+            .onClick(.Open)
+        o.item("Upload", "photo.png", [o.badge("Failed", .{ variant: "danger" })])
+    ]
+}
+
+fn draw_breadcrumb(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.breadcrumb([
+            o.a("Files").onClick(.Open),
+            o.a("Pictures").onClick(.More),
+            o.span("Summer"),
+        ])
+    ]
+}
+
+fn draw_breadcrumb_menu(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.breadcrumb([
+            o.a("Files").onClick(.Open),
+            o.menu(o.button("…", .{ variant: "link", ariaLabel: "More" }), [
+                o.button("Pictures").onClick(.More),
+                o.button("2026").onClick(.More),
+            ]),
+            o.span("Summer"),
+        ])
+    ]
+}
+
+fn draw_button_group(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.button_group(.{}, [
+            o.button("Save").onClick(.Save),
+            o.menu(o.button("", .{ size: "icon", ariaLabel: "More" }).child(o.i("chevron.down")), [
+                o.button("Save a copy").onClick(.Copy),
+                o.button("Save as").onClick(.Open),
+            ]),
+        ])
+    ]
+}
+
+fn draw_button_group_value(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.button_group(.{ value: s.period.clone() }, [
+            o.button("Year", .{ value: "year", variant: "outline" }),
+            o.button("Month", .{ value: "month", variant: "outline" }),
+            o.button("Day", .{ value: "day", variant: "outline" }),
+        ]).onChange(Msg.Period)
+    ]
+}
+
+fn draw_button_group_field(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.button_group(.{}, [
+            o.span("Find"),
+            o.input(.{ value: s.search.clone(), placeholder: "A name" }).onChange(Msg.Search),
+            o.button("Go", .{ variant: "secondary" }).onClick(.Open),
+        ])
+    ]
+}
+
+fn draw_button_group_vertical(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.button_group(.{ orientation: "vertical" }, [
+            o.button("", .{ size: "icon", variant: "outline", ariaLabel: "Larger" })
+                .child(o.i("plus")).onClick(.Open),
+            o.button("", .{ size: "icon", variant: "outline", ariaLabel: "Smaller" })
+                .child(o.i("minus")).onClick(.Close),
+        ])
+    ]
+}
+
+fn draw_button(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.button("Save").onClick(.Save)
+        o.button("Cancel", .{ variant: "secondary" }).onClick(.Cancel)
+        o.button("Open", .{ variant: "outline" }).onClick(.Open)
+        o.button("Skip", .{ variant: "ghost" }).onClick(.Close)
+        o.button("Delete", .{ variant: "danger" }).onClick(.Delete)
+        o.button("Read more", .{ variant: "link" }).onClick(.More)
+    ]
+}
+
+fn draw_button_size(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.button("Small", .{ size: "small" }).onClick(.Save)
+        o.button("Normal").onClick(.Save)
+        o.button("Large", .{ size: "large" }).onClick(.Save)
+    ]
+}
+
+fn draw_button_symbol(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.button("Share").child(o.i("square.and.arrow.up")).onClick(.Share)
+        o.button("", .{ variant: "secondary" })
+            .child(o.i("folder"))
+            .child(o.span("Open"))
+            .onClick(.Open)
+        o.button("", .{ size: "icon", variant: "outline", ariaLabel: "Settings" })
+            .child(o.i("gearshape"))
+            .onClick(.More)
+    ]
+}
+
+fn draw_button_off(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.button("Save", .{ disabled: true }).onClick(.Save)
+        o.button("Saving", .{ variant: "secondary", disabled: true })
+            .child(o.spinner())
+            .onClick(.Save)
+    ]
+}
+
+fn draw_calendar(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.calendar(s.day, s.month, Msg.Month).onChange(Msg.Day)
+    ]
+}
+
+fn draw_calendar_words(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let spanish = oxy.native.CalendarWords {
+        months: "enero,febrero,marzo,abril,mayo,junio,julio,agosto,septiembre,octubre,noviembre,diciembre",
+        days: "do,lu,ma,mi,ju,vi,sá",
+        first: 1,
+    }
+    [
+        o.calendar(s.day, s.month, Msg.Month, spanish).onChange(Msg.Day)
+    ]
+}
+
+fn draw_card(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.card(.{}, [
+            o.header(.{}, [o.h3("Invite somebody"), o.p("They can read, but not write.")]),
+            o.input(.{ value: s.email.clone(), ariaLabel: "Email" }).onChange(Msg.Email),
+            o.footer(.{}, [
+                o.button("Cancel", .{ variant: "ghost" }).onClick(.Cancel),
+                o.button("Invite").onClick(.Share),
+            ]),
+        ])
+    ]
+}
+
+fn draw_card_row(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.div(.{ flexDirection: "row" }, [
+            o.card(.{ flexGrow: 1.0 }, [o.p("Files"), o.h1("128")]),
+            o.card(.{ flexGrow: 1.0 }, [o.p("Folders"), o.h1("12")]),
+            o.card(.{ flexGrow: 1.0 }, [o.p("Free"), o.h1("40 GB")]),
+        ])
+    ]
+}
+
+fn draw_card_click(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.card(.{ className: "plan", borderColor: "#4A7FF2" }, [
+            o.h3("Team"),
+            o.p("For up to ten people."),
+        ]).onClick(.Open)
+    ]
+}
+
+fn draw_carousel(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.carousel(s.slide, [
+            o.card(.{}, [o.h3("Write"), o.p("Notes in plain text.")]),
+            o.card(.{}, [o.h3("Find"), o.p("Every word in every note.")]),
+            o.card(.{}, [o.h3("Share"), o.p("One file, by mail or by link.")]),
+        ]).onChange(Msg.Slide)
+    ]
+}
+
+fn update_carousel(mut s: State, move msg: Msg) needs { oxy.WindowSys } {
+    match move msg {
+        .Slide(n) => s.slide = std.text.parse_u64(n) ?? 1
+        .Next => {
+            s.slide = s.slide % 3 + 1
+            oxy.send_after(5000, Msg.Next)
+        }
+        _ => {}
+    }
+}
+
+fn draw_chart(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.chart(["January", "February", "March", "April", "May"], [
+            o.series("Web", [186.0, 305.0, 237.0, 73.0, 209.0]),
+            o.series("App", [80.0, 200.0, 120.0, 190.0, 130.0]),
+        ], .{ ariaLabel: "Visitors" })
+    ]
+}
+
+fn draw_chart_stacked(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.chart(["January", "February", "March", "April", "May"], [
+            o.series("Web", [186.0, 305.0, 237.0, 73.0, 209.0]),
+            o.series("App", [80.0, 200.0, 120.0, 190.0, 130.0]),
+        ], .{ variant: "stacked", ariaLabel: "Visitors" })
+    ]
+}
+
+fn draw_chart_line(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.chart(["January", "February", "March", "April", "May"], [
+            o.series("Web", [186.0, 305.0, 237.0, 73.0, 209.0]),
+            o.series("App", [80.0, 200.0, 120.0, 190.0, 130.0]),
+        ], .{ type: "line", ariaLabel: "Visitors" })
+    ]
+}
+
+fn draw_chart_area(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.chart(["January", "February", "March", "April", "May"], [
+            o.series("Web", [186.0, 305.0, 237.0, 73.0, 209.0]),
+            o.series("App", [80.0, 200.0, 120.0, 190.0, 130.0]),
+        ], .{ type: "area", ariaLabel: "Visitors" })
+    ]
+}
+
+fn draw_chart_donut(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.chart([], [
+            o.series("Windows", [62.0]),
+            o.series("Linux", [28.0]),
+            o.series("Other", [10.0]),
+        ], .{ type: "pie", variant: "donut", ariaLabel: "Systems" }, .Some(percent))
+    ]
+}
+
+fn percent(n: f32) -> str { "${n.to_i64()} %" }
+
+fn draw_checkbox(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.checkbox("Save on exit", .{ checked: s.save }).onClick(.Save)
+        o.checkbox("Send me news", .{ checked: s.news }).onClick(.News)
+    ]
+}
+
+fn draw_checkbox_card(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.checkbox("Backup", .{ checked: s.save }, "Every night at two").onClick(.Save)
+        o.checkbox("Backup", .{ checked: s.save, variant: "card" }, "Every night at two")
+            .onClick(.Save)
+    ]
+}
+
+fn draw_checkbox_off(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.checkbox("Backup", .{ checked: s.save, disabled: true }, "Only while the disk is there")
+            .onClick(.Save)
+    ]
+}
+
+fn draw_checkbox_alone(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.input(.{ type: "checkbox", checked: s.save, ariaLabel: "Choose this row" }).onClick(.Save)
+    ]
+}
+
+fn draw_combobox(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.combobox(s.font, s.query, [
+            o.option("Fira Code"),
+            o.option("Inter"),
+            o.option("JetBrains Mono"),
+            o.option("Noto Sans"),
+        ], Msg.Query).onChange(Msg.Font)
+    ]
+}
+
+fn update_combobox(mut s: State, move msg: Msg) {
+    match move msg {
+        .Font(font) => {
+            s.font = move font
+            s.query = ""
+        }
+        .Query(text) => s.query = move text
+        _ => {}
+    }
+}
+
+fn draw_command(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.command(s.query, [
+            o.option("New file", .{ value: "new" }),
+            o.option("Open settings", .{ value: "settings" }),
+            o.option("Show the guide", .{ value: "guide" }),
+        ], Msg.Query).onChange(Msg.Run)
+    ]
+}
+
+fn draw_command_dialog(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.dialog(.{ open: s.searches, ariaLabel: "Search" }, [
+            o.command(s.query, [
+                o.option("New file", .{ value: "new" }),
+                o.option("Open settings", .{ value: "settings" }),
+                o.option("Show the guide", .{ value: "guide" }),
+            ], Msg.Query),
+        ]).onChange(Msg.Run).onClose(.Close)
+    ]
+}
+
+fn over_area(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let area = o.div(.{
+        height: 120.0,
+        borderWidth: 1.0,
+        borderColor: "#23272E",
+        borderRadius: 8.0,
+        justifyContent: "center",
+        textAlign: "center",
+    }, [o.p("Click here with the right mouse button")])
+    [area.child(o.div(.{ className: "mouse" }, [
+o.menu(o.button("", .{ className: "decoy", ariaLabel: "Open" }), [
+        o.button("Copy").child(o.kbd("Ctrl+C")).onClick(.Copy),
+        o.button("Rename").onClick(.Edit),
+        o.hr(),
+        o.button("Delete").onClick(.Delete),
+    ])
+    ]))]
+}
+
+fn draw_context_menu(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let area = o.div(.{
+        height: 120.0,
+        borderWidth: 1.0,
+        borderColor: "#23272E",
+        borderRadius: 8.0,
+        justifyContent: "center",
+        textAlign: "center",
+    }, [o.p("Click here with the right mouse button")])
+    [
+        o.context_menu(area, [
+            o.button("Copy").child(o.kbd("Ctrl+C")).onClick(.Copy),
+            o.button("Rename").onClick(.Edit),
+            o.hr(),
+            o.button("Delete").onClick(.Delete),
+        ])
+    ]
+}
+
+fn draw_data_table(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.data_table([
+            .{ title: "Name", key: "name" },
+            .{ title: "Size", key: "size", width: 110.0, textAlign: "right" },
+        ], [
+            o.tr(.{ key: "a", checked: true }, [o.td("notes.txt"), o.td("4 KB")]),
+            o.tr(.{ key: "b" }, [o.td("photo.png"), o.td("2 MB")]),
+            o.tr(.{ key: "c" }, [o.td("plan.pdf"), o.td("820 KB")]),
+        ], .{ value: s.order.clone() }).onChange(Msg.Order)
+    ]
+}
+
+fn draw_data_table_choose(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let one = o.input(.{ type: "checkbox", checked: s.save, ariaLabel: "notes.txt" })
+    let two = o.input(.{ type: "checkbox", checked: s.news, ariaLabel: "plan.pdf" })
+    [
+        o.data_table([
+            .{ title: "", width: 44.0 },
+            .{ title: "Name", key: "name" },
+        ], [
+            o.tr(.{ checked: s.save }, [o.td("").child(one.onClick(.Save)), o.td("notes.txt")]),
+            o.tr(.{ checked: s.news }, [o.td("").child(two.onClick(.News)), o.td("plan.pdf")]),
+        ], .{ value: s.order.clone() }).onChange(Msg.Order)
+    ]
+}
+
+fn draw_date_picker(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.date_picker(s.day, s.month, Msg.Month).onChange(Msg.Day)
+    ]
+}
+
+fn draw_date_picker_field(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let birthday = o.date_picker("", s.month, Msg.Month, "Choose your birthday")
+        .onChange(Msg.Day)
+    [
+        o.field("Birthday", birthday)
+    ]
+}
+
+fn draw_dialog(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.dialog(.{ open: s.renames, ariaLabel: "Rename the file" }, [
+            o.header(.{}, [o.h2("Rename the file"), o.p("Links to it still work.")]),
+            o.input(.{ value: s.name.clone(), ariaLabel: "Name" }).onChange(Msg.Name),
+            o.footer(.{}, [
+                o.button("Cancel", .{ variant: "ghost" }).onClick(.Cancel),
+                o.button("Rename").onClick(.Save),
+            ]),
+        ]).onClose(.Cancel)
+    ]
+}
+
+fn update_dialog(mut s: State, move msg: Msg) {
+    match move msg {
+        .Edit => s.renames = true
+        .Cancel => s.renames = false
+        _ => {}
+    }
+}
+
+fn draw_drawer(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.drawer(.{ open: s.settings, ariaLabel: "Settings" }, [
+            o.header(.{}, [o.h2("Settings"), o.p("For this computer")]),
+            o.div(.{ flexGrow: 1.0, overflow: "auto" }, [
+                o.toggle_switch("Sync", .{ checked: s.sync }).onClick(.Sync),
+                o.toggle_switch("Dark mode", .{ checked: s.dark }).onClick(.Dark),
+            ]),
+            o.footer(.{}, [o.button("Done").onClick(.Close)]),
+        ]).onClose(.Close)
+    ]
+}
+
+fn draw_drawer_bottom(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.drawer(.{ open: s.settings, side: "bottom", ariaLabel: "Share" }, [
+            o.header(.{}, [o.h2("Share"), o.p("Everybody with the link can read it.")]),
+            o.footer(.{}, [o.button("Copy the link").onClick(.Copy)]),
+        ]).onClose(.Close)
+    ]
+}
+
+fn draw_empty(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.empty("folder", "No files yet", "They show here when you add some.", [
+            o.button("Add a file").onClick(.Open),
+        ])
+    ]
+}
+
+fn check_empty_49(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        if s.query.len() == 0 {
+            o.empty("magnifyingglass", "Nothing found", "Try another word.")
+        } else {
+            o.item(s.query, "Your file")
+        }
+    ]
+}
+
+fn draw_field(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let name = o.input(.{ value: s.name.clone() }).onChange(Msg.Name)
+    [
+        o.field("Name", name, "Other people see it.")
+    ]
+}
+
+fn draw_field_error(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let wrong = if s.name.contains("@") { "" } else { "An address has an @ in it." }
+    let email = o.input(.{ value: s.name.clone() }).onChange(Msg.Name)
+    [
+        o.field("Email", email, "", wrong)
+    ]
+}
+
+fn draw_field_horizontal(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.field(
+            "Sound",
+            o.input(.{ type: "checkbox", role: "switch", checked: s.sync }).onClick(.Sync),
+            "For new messages",
+            "",
+            .{ orientation: "horizontal" },
+        )
+    ]
+}
+
+fn draw_hover_card(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.hover_card(o.a("@ada").onClick(.Profile), [
+            o.div(.{ flexDirection: "row", alignItems: "center" }, [
+                o.avatar("AL", .{ size: "large" }),
+                o.div(.{ gap: 2.0, flexGrow: 1.0 }, [
+                    o.h3("Ada Lovelace"),
+                    o.p("Wrote the first program."),
+                ]),
+            ]),
+        ])
+    ]
+}
+
+fn draw_image(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.img(.{ src: "assets/icon.png", alt: "The logo of Oxy", width: 96.0 })
+        o.img(.{ src: "assets/icon.png", alt: "The logo of Oxy", width: 48.0, borderRadius: 12.0 })
+    ]
+}
+
+fn draw_image_ratio(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.div(.{
+            width: 240.0,
+            aspectRatio: 16.0 / 9.0,
+            background: "#16191E",
+            borderRadius: 8.0,
+            alignItems: "center",
+            justifyContent: "center",
+        }, [o.i("play.fill")])
+    ]
+}
+
+fn draw_input_group(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let search = o.input(.{ value: s.search.clone(), placeholder: "Search" })
+        .onChange(Msg.Search)
+    let address = o.input(.{ value: s.address.clone(), ariaLabel: "Address" })
+        .onChange(Msg.Address)
+    [
+        o.input_group(.{}, [o.i("magnifyingglass"), search, o.kbd("Ctrl+K")])
+        o.input_group(.{}, [o.addon(.{}, [o.span("https://")]), address])
+    ]
+}
+
+fn draw_input_group_button(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let email = o.input(.{ value: s.email.clone(), ariaLabel: "Email" })
+        .onChange(Msg.Email)
+    let file = o.input(.{ value: s.name.clone(), ariaLabel: "File" })
+        .onChange(Msg.Name)
+    [
+        o.input_group(.{}, [email, o.button("Send").onClick(.Share)])
+        o.input_group(.{}, [
+            file,
+            o.menu(o.button("", .{ size: "icon", variant: "ghost", ariaLabel: "More" })
+                .child(o.i("ellipsis")), [o.button("Copy").onClick(.Copy)]),
+        ])
+    ]
+}
+
+fn draw_input_group_size(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let small = o.input(.{ value: s.price.clone(), ariaLabel: "Price" }).onChange(Msg.Price)
+    let normal = o.input(.{ value: s.price.clone(), ariaLabel: "Price" }).onChange(Msg.Price)
+    let large = o.input(.{ value: s.price.clone(), ariaLabel: "Price" }).onChange(Msg.Price)
+    [
+        o.input_group(.{ size: "small" }, [o.span("€"), small, o.span("EUR")])
+        o.input_group(.{}, [o.span("€"), normal, o.span("EUR")])
+        o.input_group(.{ size: "large" }, [o.span("€"), large, o.span("EUR")])
+    ]
+}
+
+fn draw_input_otp(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.input_otp(6, .{ value: s.code.clone(), ariaLabel: "Code" }).onChange(Msg.Code)
+    ]
+}
+
+fn update_input_otp(mut s: State, move msg: Msg) {
+    match move msg {
+        .Code(code) => {
+            s.code = move code
+            if s.code.len() == 6 { s.busy = true }
+        }
+        _ => {}
+    }
+}
+
+fn draw_input(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.input(.{ value: s.search.clone(), placeholder: "Search" }).onChange(Msg.Search)
+        o.input(.{ value: s.name.clone(), ariaLabel: "Name" }).onChange(Msg.Name)
+    ]
+}
+
+fn update_input(mut s: State, move msg: Msg) {
+    match move msg {
+        .Name(text) => s.name = text.replace(" ", "")
+        _ => {}
+    }
+}
+
+fn draw_input_field(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let name = o.input(.{ value: s.name.clone() }).onChange(Msg.Name)
+    [
+        o.field("Name", name)
+    ]
+}
+
+fn draw_input_off(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.input(.{ value: s.name.clone(), disabled: true }).onChange(Msg.Name)
+    ]
+}
+
+fn draw_item(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.item("Backup", "Every night at two", [o.badge("On")])
+        o.item("Password", "Changed in May", [
+            o.button("Change", .{ variant: "secondary", size: "small" }).onClick(.Edit),
+        ])
+    ]
+}
+
+fn draw_item_list(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let people: Vec<oxy.native.Element<Msg>> = []
+    for (letters, name) in [("AL", "Ada Lovelace"), ("GH", "Grace Hopper")] {
+        people.push(o.item(name, "Can write", [o.avatar(letters)], .{ key: letters.clone() }))
+    }
+    [
+        o.div(.{ gap: 6.0 }, move people)
+    ]
+}
+
+fn draw_kbd(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.kbd("Ctrl+S")
+        o.kbd("Esc")
+        o.kbd("F12")
+    ]
+}
+
+fn draw_kbd_button(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.button("Search", .{ variant: "outline" })
+            .child(o.kbd("Ctrl+K"))
+            .onClick(.More)
+    ]
+}
+
+fn draw_kbd_code(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.code("oxy dev")
+    ]
+}
+
+fn draw_link(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.a("Read the guide").onClick(.More)
+    ]
+}
+
+fn draw_menu(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.menu(o.button("File", .{ variant: "outline" }).child(o.i("chevron.down")), [
+            o.button("New").child(o.kbd("Ctrl+N")).onClick(.New),
+            o.button("Open").child(o.kbd("Ctrl+O")).onClick(.Open),
+            o.hr(),
+            o.button("Delete").onClick(.Delete),
+        ])
+    ]
+}
+
+fn draw_menu_value(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.menu(o.button("Sort", .{ variant: "outline" }), [
+            o.span("Sort by"),
+            o.button("Name", .{ value: "name", checked: s.order == "name" }),
+            o.button("Size", .{ value: "size", checked: s.order == "size" }),
+            o.button("Date", .{ value: "date", checked: s.order == "date" }),
+        ]).onChange(Msg.Order)
+    ]
+}
+
+fn draw_menubar(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.menubar([
+            o.menu(o.button("File"), [
+                o.button("New").child(o.kbd("Ctrl+N")).onClick(.New),
+                o.button("Open").child(o.kbd("Ctrl+O")).onClick(.Open),
+            ]),
+            o.menu(o.button("Edit"), [o.button("Copy").onClick(.Copy)]),
+            o.menu(o.button("Help"), [o.button("Guide").onClick(.More)]),
+        ])
+    ]
+}
+
+fn draw_navigation_menu(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.navigation_menu([
+            o.navigation_item("Learn", [
+                o.navigation_link("First app", "A window with a counter.").onClick(.Open),
+                o.navigation_link("Components", "Everything that is ready.").onClick(.More),
+                o.navigation_link("Style", "Colors, sizes and fonts.").onClick(.Copy),
+            ]),
+            o.navigation_item("Tools", [
+                o.navigation_link("Command line").onClick(.Open),
+            ]),
+            o.button("News").onClick(.News),
+        ])
+    ]
+}
+
+fn draw_number_input(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.number_input(.{ value: s.count.clone(), min: 1.0, max: 9.0, ariaLabel: "People" })
+            .onChange(Msg.Count)
+    ]
+}
+
+fn check_number_input_76(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let people = std.text.parse_u64(s.count) ?? 1
+    [
+        o.p("A table for $people")
+    ]
+}
+
+fn draw_number_input_step(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let weight = o.number_input(.{ value: s.weight.clone(), min: 0.0, step: 0.5 })
+        .onChange(Msg.Weight)
+    [
+        o.field("Weight in kg", weight)
+    ]
+}
+
+fn draw_pagination(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.pagination(s.current, 12).onChange(Msg.Current)
+    ]
+}
+
+fn update_pagination(mut s: State, move msg: Msg) {
+    match move msg {
+        .Current(page) => s.current = std.text.parse_u64(page) ?? 1
+        _ => {}
+    }
+}
+
+fn draw_pagination_table(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.table(.{}, [
+            o.tr(.{}, [o.th("Name"), o.th("Size")]),
+            o.tr(.{}, [o.td("notes.txt"), o.td("4 KB")]),
+            o.tr(.{}, [o.td("plan.pdf"), o.td("820 KB")]),
+        ])
+        o.footer(.{}, [o.pagination(1, 3).onChange(Msg.Current)])
+    ]
+}
+
+fn draw_popover(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.popover(o.button("View", .{ variant: "outline" }), [
+            o.toggle_switch("Dark mode", .{ checked: s.dark }).onClick(.Dark),
+            o.field(
+                "Volume",
+                o.input(.{ type: "range", value: s.volume.clone() }).onChange(Msg.Volume),
+            ),
+        ])
+    ]
+}
+
+fn draw_progress(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.progress(.{ value: "60", ariaLabel: "Upload" })
+    ]
+}
+
+fn draw_progress_words(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.div(.{ gap: 8.0 }, [
+            o.div(.{ flexDirection: "row", justifyContent: "space-between" }, [
+                o.span("photo.png"),
+                o.span("6 of 10 MB", .{ color: "#8F96A3" }),
+            ]),
+            o.progress(.{ value: "6", max: 10.0, ariaLabel: "photo.png" }),
+        ])
+    ]
+}
+
+fn draw_radio_group(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.radio_group(.{ value: s.size.clone() }, [
+            o.radio("small", "Small"),
+            o.radio("medium", "Medium"),
+            o.radio("large", "Large"),
+        ]).onChange(Msg.Size)
+    ]
+}
+
+fn draw_radio_group_card(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.radio_group(.{ value: s.plan.clone() }, [
+            o.radio("free", "Free", .{ variant: "card" }, "For one person"),
+            o.radio("team", "Team", .{ variant: "card" }, "For up to ten people"),
+        ]).onChange(Msg.Plan)
+    ]
+}
+
+fn draw_radio_group_row(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.radio_group(.{ value: s.size.clone(), flexDirection: "row", gap: 20.0 }, [
+            o.radio("small", "Small"),
+            o.radio("medium", "Medium"),
+            o.radio("large", "Large"),
+        ]).onChange(Msg.Size)
+    ]
+}
+
+fn draw_resizable(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let files = o.div(.{ padding: 14.0 }, [o.span("notes.txt"), o.span("plan.pdf")])
+    let page = o.div(.{ padding: 14.0 }, [o.h3("Notes"), o.p("Buy milk.")])
+    [
+        o.resizable(files.width(160.0).minWidth(120.0), page, .{ height: 140.0 })
+    ]
+}
+
+fn draw_resizable_vertical(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let page = o.div(.{ padding: 14.0 }, [o.h3("main.blood"), o.p("No mistakes.")])
+    let messages = o.div(.{ padding: 14.0 }, [o.code("ok: check")])
+    [
+        o.resizable(page.height(90.0), messages, .{ orientation: "vertical", height: 160.0 })
+    ]
+}
+
+fn draw_select(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.select(.{ value: s.size.clone() }, [
+            o.option("Small", .{ value: "small" }),
+            o.option("Medium", .{ value: "medium" }),
+            o.option("Large", .{ value: "large" }),
+        ]).onChange(Msg.Size)
+    ]
+}
+
+fn draw_select_placeholder(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let country = o.select(.{ value: s.country.clone(), placeholder: "Choose one" }, [
+        o.option("Brazil", .{ value: "br" }),
+        o.option("Japan", .{ value: "jp" }),
+        o.option("Thailand", .{ value: "th" }),
+    ]).onChange(Msg.Country)
+    [
+        o.field("Country", country)
+    ]
+}
+
+fn draw_select_group(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.select(.{ value: s.size.clone(), placeholder: "Paper" }, [
+            o.span("Europe"),
+            o.option("A4", .{ value: "a4" }),
+            o.option("A3", .{ value: "a3" }),
+            o.hr(),
+            o.span("America"),
+            o.option("Letter", .{ value: "letter" }),
+        ]).onChange(Msg.Size)
+    ]
+}
+
+fn draw_separator(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.hr()
+        o.separator("or")
+    ]
+}
+
+fn draw_separator_row(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.div(.{ flexDirection: "row", alignItems: "center" }, [
+            o.span("4 KB"),
+            o.hr(),
+            o.span("Changed today"),
+        ])
+    ]
+}
+
+fn draw_sidebar(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.div(.{ flexDirection: "row", gap: 24.0 }, [
+            o.sidebar(.{ value: s.page.clone() }, [
+                o.sidebar_item("inbox", "Inbox", "tray"),
+                o.sidebar_item("sent", "Sent", "paperplane"),
+                o.sidebar_item("trash", "Trash", "trash"),
+                o.sidebar_item("settings", "Settings", "gearshape"),
+            ]).onChange(Msg.Page),
+            o.div(.{ flexGrow: 1.0 }, [o.h2("Inbox"), o.p("Nothing new.")]),
+        ])
+    ]
+}
+
+fn draw_sidebar_group(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.sidebar(.{ value: s.page.clone() }, [
+            o.span("Mail", .{ color: "#8F96A3", fontSize: 12.0 }),
+            o.sidebar_item("inbox", "Inbox", "tray"),
+            o.sidebar_item("sent", "Sent", "paperplane"),
+            o.span("App", .{ color: "#8F96A3", fontSize: 12.0 }),
+            o.sidebar_item("settings", "Settings", "gearshape"),
+        ]).onChange(Msg.Page)
+    ]
+}
+
+fn draw_skeleton(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.div(.{ flexDirection: "row", alignItems: "center" }, [
+            o.skeleton(.{ width: 44.0, height: 44.0, borderRadius: 22.0 }),
+            o.div(.{ gap: 8.0 }, [
+                o.skeleton(.{ width: 180.0 }),
+                o.skeleton(.{ width: 120.0 }),
+            ]),
+        ])
+    ]
+}
+
+fn draw_slider(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let volume = o.input(.{ type: "range", value: s.volume.clone() }).onChange(Msg.Volume)
+    [
+        o.field("Volume: ${s.volume}", volume)
+    ]
+}
+
+fn draw_slider_step(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let light = o.input(.{
+        type: "range",
+        value: s.light.clone(),
+        min: 0.0,
+        max: 1.0,
+        step: 0.1,
+    }).onChange(Msg.Light)
+    [
+        o.field("Light: ${s.light}", light)
+    ]
+}
+
+fn draw_spinner(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.spinner()
+        o.spinner(.{ width: 32.0, color: "#4A7FF2" })
+        o.button("Saving", .{ disabled: true }).child(o.spinner()).onClick(.Save)
+    ]
+}
+
+fn draw_switch(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.toggle_switch("Sync", .{ checked: s.sync }).onClick(.Sync)
+        o.toggle_switch("Dark mode", .{ checked: s.dark }).onClick(.Dark)
+    ]
+}
+
+fn draw_switch_card(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.toggle_switch("Sync", .{ checked: s.sync, variant: "card" }, "Every hour")
+            .onClick(.Sync)
+    ]
+}
+
+fn draw_switch_field(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.field(
+            "Sync",
+            o.input(.{ type: "checkbox", role: "switch", checked: s.sync }).onClick(.Sync),
+            "Every hour",
+            "",
+            .{ orientation: "horizontal" },
+        )
+    ]
+}
+
+fn draw_symbol(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.i("folder.fill")
+        o.i("star.fill", .{ color: "#4A7FF2" })
+        o.i("bell", .{ fontSize: 24.0 })
+    ]
+}
+
+fn draw_table(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.table(.{}, [
+            o.tr(.{}, [o.th("Name"), o.th("Kind"), o.th("Size")]),
+            o.tr(.{}, [o.td("notes.txt"), o.td("Text"), o.td("4 KB")]),
+            o.tr(.{}, [o.td("plan.pdf"), o.td("PDF"), o.td("820 KB")]),
+        ])
+    ]
+}
+
+fn draw_table_width(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.table(.{}, [
+            o.tr(.{}, [o.th("Name"), o.th("State").width(110.0)]),
+            o.tr(.{}, [o.td("Backup"), o.td("").width(110.0).child(o.badge("On"))]),
+            o.tr(.{}, [
+                o.td("Sync"),
+                o.td("").width(110.0).child(o.badge("Off", .{ variant: "secondary" })),
+            ]),
+        ])
+    ]
+}
+
+fn draw_tabs(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.tabs(.{ value: s.tab.clone() }, [
+            o.tab("account", "Account"),
+            o.tab("team", "Team"),
+            o.tab("billing", "Billing"),
+        ]).onChange(Msg.Tab)
+        match s.tab {
+            "team" => o.p("Everybody who can open this project.")
+            "billing" => o.p("Your plan and your invoices.")
+            _ => o.p("Your name and your password.")
+        }
+    ]
+}
+
+fn draw_tabs_wide(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.tabs(.{ value: s.tab.clone() }, [
+            o.tab("account", "Account").flexGrow(1.0),
+            o.tab("team", "Team").flexGrow(1.0),
+        ]).onChange(Msg.Tab)
+    ]
+}
+
+fn draw_toast(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.toasts([
+            o.toast("Saved", "notes.txt"),
+            o.toast("Deleted", "plan.pdf", .{}, [
+                o.button("Undo", .{ variant: "ghost", size: "small" }).onClick(.Undo),
+            ]),
+        ])
+    ]
+}
+
+fn update_toast(mut s: State, move msg: Msg) needs { oxy.WindowSys } {
+    match move msg {
+        .Save => {
+            s.messages = s.messages + 1
+            oxy.send_after(4000, Msg.Close)
+        }
+        .Close => if s.messages > 0 { s.messages = s.messages - 1 }
+        _ => {}
+    }
+}
+
+fn draw_toggle_group(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.toggle_group(.{ value: s.side.clone() }, [
+            o.toggle("Left", .{ value: "left" }),
+            o.toggle("Center", .{ value: "center" }),
+            o.toggle("Right", .{ value: "right" }),
+        ]).onChange(Msg.Side)
+    ]
+}
+
+fn draw_toggle_group_symbol(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.toggle_group(.{ value: s.side.clone() }, [
+            o.toggle("", .{ value: "left", size: "icon", ariaLabel: "List" })
+                .child(o.i("line.3.horizontal")),
+            o.toggle("", .{ value: "center", size: "icon", ariaLabel: "Text" })
+                .child(o.i("text.alignleft")),
+            o.toggle("", .{ value: "right", size: "icon", ariaLabel: "Two parts" })
+                .child(o.i("rectangle.split.2x1.fill")),
+        ]).onChange(Msg.Side)
+    ]
+}
+
+fn draw_toggle(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.toggle("Bold", .{ checked: s.bold }).onClick(.Bold)
+        o.toggle("Italic", .{ checked: s.italic }).onClick(.Italic)
+    ]
+}
+
+fn update_toggle(mut s: State, move msg: Msg) {
+    match move msg {
+        .Bold => s.bold = !s.bold
+        _ => {}
+    }
+}
+
+fn draw_tooltip(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.button("", .{ size: "icon", ariaLabel: "Refresh", title: "Load the list again" })
+            .child(o.i("arrow.clockwise"))
+            .onClick(.Open)
+    ]
+}
+
+fn symbol(o: oxy.native.Build<Msg>, name: str) -> oxy.native.Element<Msg> { o.div(.{}, [o.i(name), o.span(name)]) }
+
+fn symbols(o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [o.div(.{ className: "names" }, [
+        o.div(.{}, [symbol(o, "arrow.clockwise"), symbol(o, "arrow.counterclockwise"), symbol(o, "arrow.down")])
+        o.div(.{}, [symbol(o, "arrow.down.circle"), symbol(o, "arrow.left"), symbol(o, "arrow.right")])
+        o.div(.{}, [symbol(o, "arrow.up"), symbol(o, "arrow.up.message.fill"), symbol(o, "bell")])
+        o.div(.{}, [symbol(o, "bell.fill"), symbol(o, "bolt"), symbol(o, "bolt.fill")])
+        o.div(.{}, [symbol(o, "bubble.left"), symbol(o, "bubble.left.fill"), symbol(o, "calendar")])
+        o.div(.{}, [symbol(o, "checkmark"), symbol(o, "checkmark.circle"), symbol(o, "checkmark.circle.fill")])
+        o.div(.{}, [symbol(o, "chevron.down"), symbol(o, "chevron.down.square.fill"), symbol(o, "chevron.left")])
+        o.div(.{}, [symbol(o, "chevron.right"), symbol(o, "chevron.right.square.fill"), symbol(o, "chevron.up")])
+        o.div(.{}, [symbol(o, "clock"), symbol(o, "doc"), symbol(o, "doc.fill")])
+        o.div(.{}, [symbol(o, "doc.on.doc"), symbol(o, "doc.text"), symbol(o, "ellipsis")])
+        o.div(.{}, [symbol(o, "exclamationmark.triangle"), symbol(o, "eye"), symbol(o, "eye.slash")])
+        o.div(.{}, [symbol(o, "flame"), symbol(o, "flame.fill"), symbol(o, "folder")])
+        o.div(.{}, [symbol(o, "folder.fill"), symbol(o, "gear"), symbol(o, "gearshape")])
+        o.div(.{}, [symbol(o, "gearshape.fill"), symbol(o, "globe"), symbol(o, "house")])
+        o.div(.{}, [symbol(o, "house.fill"), symbol(o, "info.circle"), symbol(o, "line.3.horizontal")])
+        o.div(.{}, [symbol(o, "link"), symbol(o, "lock"), symbol(o, "lock.fill")])
+        o.div(.{}, [symbol(o, "magnifyingglass"), symbol(o, "message"), symbol(o, "message.fill")])
+        o.div(.{}, [symbol(o, "minus"), symbol(o, "minus.circle"), symbol(o, "paperplane")])
+        o.div(.{}, [symbol(o, "paperplane.fill"), symbol(o, "pause.fill"), symbol(o, "pencil")])
+        o.div(.{}, [symbol(o, "person"), symbol(o, "person.fill"), symbol(o, "pin")])
+        o.div(.{}, [symbol(o, "pin.fill"), symbol(o, "play.fill"), symbol(o, "plus")])
+        o.div(.{}, [symbol(o, "plus.circle"), symbol(o, "plus.circle.fill"), symbol(o, "rectangle.split.2x1.fill")])
+        o.div(.{}, [symbol(o, "sidebar.left"), symbol(o, "slider.horizontal.3"), symbol(o, "sparkles")])
+        o.div(.{}, [symbol(o, "square.and.arrow.up"), symbol(o, "square.and.pencil"), symbol(o, "star")])
+        o.div(.{}, [symbol(o, "star.fill"), symbol(o, "stop.fill"), symbol(o, "terminal")])
+        o.div(.{}, [symbol(o, "terminal.fill"), symbol(o, "text.alignleft"), symbol(o, "trash")])
+        o.div(.{}, [symbol(o, "trash.fill"), symbol(o, "tray"), symbol(o, "xmark")])
+        o.div(.{}, [symbol(o, "xmark.circle"), symbol(o, "xmark.circle.fill")])
+    ])]
+}

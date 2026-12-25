@@ -95,7 +95,8 @@ code, pre { font-family: var(--mono); font-size: .875em }
 .three .pane + .pane { border-left: 1px solid var(--divider) }
 .pane h3 { padding: 12px 20px 0; font-size: 13px; font-weight: 500; color: var(--text-muted) }
 .shot { margin-top: auto }
-.shot img { display: block; width: 100%; height: auto; border-top: 1px solid var(--divider) }
+.shot { padding: 20px; background: var(--bg); border-top: 1px solid var(--divider) }
+.shot img { display: block; width: 100%; height: auto }
 .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; padding: 0; list-style: none; background: var(--divider) }
 .features li { padding: 18px 20px; background: var(--surface) }
 .features a { font-weight: 500 }
@@ -125,9 +126,19 @@ code, pre { font-family: var(--mono); font-size: .875em }
 .docs { flex: 1; display: grid; grid-template-columns: 244px minmax(0, 1fr) 220px }
 .menu { border-right: 1px solid var(--divider) }
 .menu > div { position: sticky; top: 63px; max-height: calc(100vh - 152px); overflow-y: auto; padding: 14px 10px 28px }
-.menu h2, aside h2 { padding: 0 10px; font-size: 12px; font-weight: 500; line-height: 20px; color: var(--text-muted) }
-.menu h2 { display: flex; align-items: center; gap: 10px; margin: 16px 0 4px }
+.menu h2, .menu h3, aside h2 { font-size: 12px; font-weight: 500; line-height: 20px; color: var(--text-muted) }
+aside h2 { padding: 0 10px }
+.menu h2 { display: flex; align-items: center; gap: 10px; margin: 8px 0 4px; padding: 0 10px; font-size: 14px; font-weight: 600; color: var(--text) }
+.menu details + h2 { margin-top: 28px }
 .menu h2::after { content: ""; flex: 1; height: 1px; background: var(--divider) }
+.menu summary { display: flex; align-items: center; margin-top: 6px; padding: 5px 10px; border-radius: 6px; list-style: none; cursor: pointer }
+.menu summary::-webkit-details-marker { display: none }
+.menu summary:hover { background: var(--raised) }
+.menu summary:hover h3 { color: var(--text) }
+.menu summary small { margin-left: auto; font: 11px/20px var(--mono); color: var(--text-muted) }
+.menu [open] > summary small { visibility: hidden }
+.menu summary::after { content: ""; width: 6px; height: 6px; margin-left: 10px; border: solid var(--text-muted); border-width: 0 1px 1px 0; transform: rotate(-45deg) }
+.menu [open] > summary::after { transform: rotate(45deg) translate(-1px, -1px) }
 .menu ul, aside ul, .languages ul { list-style: none; padding: 0 }
 .menu a { position: relative; display: flex; gap: 10px; padding: 5px 10px; border-radius: 6px; font-size: 13.5px; line-height: 20px; color: var(--text-muted); text-decoration: none }
 .menu .icon { flex: none; margin-top: 2px }
@@ -164,6 +175,17 @@ article li::marker { color: var(--accent) }
 article :is(p, li, td, th) code, .pad code, .features code { color: var(--accent-soft); overflow-wrap: anywhere }
 article strong { font-weight: 600 }
 article img { display: block; max-width: 100%; height: auto; border: 1px solid var(--divider); border-radius: 8px }
+/* A picture with the code that draws it, and the cards that lead to the components. The pictures have the color of the page around them. */
+.example { border: 1px solid var(--divider); border-radius: 8px; overflow: hidden; background: var(--bg) }
+.example > div:first-child { display: grid; place-items: center; min-height: 140px; padding: 32px 24px }
+.example > div:has([width="720"]) { padding: 0 } /* the picture of a whole window */
+.example img, .cards img { border: 0; border-radius: 0 }
+.example .code { border: 0; border-top: 1px solid var(--divider); border-radius: 0 }
+article .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; padding: 0; list-style: none }
+.cards a { display: block; padding: 9px 14px; border: 1px solid var(--divider); border-radius: 8px; overflow: hidden; font-size: 14px; font-weight: 500; line-height: 22px; color: var(--text); text-decoration: none }
+.cards a:hover { border-color: var(--control-border); background: var(--raised) }
+.cards span { display: grid; place-items: center; height: 168px; margin: -9px -14px 9px; padding: 16px; background: var(--bg); border-bottom: 1px solid var(--divider) }
+.cards img { height: 136px; object-fit: contain }
 .alert { --tone: var(--accent); position: relative; display: flex; gap: 14px; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--tone) 34%, var(--divider)); border-radius: 8px; background: color-mix(in srgb, var(--tone) 7%, var(--surface)); overflow: hidden }
 .alert.warning { --tone: var(--warning) }
 .alert::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 1.5px 1.5px, var(--tone) 1px, transparent 1.2px) 0 0 / 5px 5px; opacity: .3; mask-image: linear-gradient(to left, #000, transparent 38%); -webkit-mask-image: linear-gradient(to left, #000, transparent 38%) }

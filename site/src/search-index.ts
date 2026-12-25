@@ -21,6 +21,8 @@ export function loader({ request }: Route.LoaderArgs) {
 }
 
 function textOf(block: Exclude<Block, { kind: "only" | "heading" }>): string {
+  if (block.kind === "example") return `${block.picture.alt} ${textOf(block.code)}`;
+  if (block.kind === "cards") return block.items.map((item) => item.text).join(" ");
   if (block.kind === "code") return block.parts.map((part) => (typeof part === "string" ? part : part[1])).join("");
   if (block.kind === "list") return block.items.map(plain).join(" ");
   if (block.kind === "table") return [block.head, ...block.rows].flat().map(plain).join(" ");

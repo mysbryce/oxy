@@ -10,13 +10,13 @@ import { ADDRESS, LANGUAGES, pathOf } from "./src/languages.ts";
 
 const TYPES: Record<string, string> = { json: "application/json", html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css", svg: "image/svg+xml", png: "image/png", woff2: "font/woff2", txt: "text/plain; charset=utf-8" };
 
-// As GitHub Pages does it: `/first-app` shows `first-app.html`, a folder gets a slash, and anything else is `404.html`.
+// As GitHub Pages does it: `/first-app` shows `first-app.html`, also when there is a folder with that name. Another folder gets a slash, and anything else is `404.html`.
 const server = createServer((request, response) => {
   const path = new URL(request.url!, "http://x").pathname;
   let file = `out/client${path}`;
   if (path.endsWith("/")) file += "index.html";
+  else if ((!existsSync(file) || statSync(file).isDirectory()) && existsSync(`${file}.html`)) file += ".html";
   else if (existsSync(file) && statSync(file).isDirectory()) return void response.writeHead(301, { Location: `${path}/` }).end();
-  else if (!existsSync(file) && existsSync(`${file}.html`)) file += ".html";
   const there = existsSync(file);
   if (!there) file = "out/client/404.html";
   response.writeHead(there ? 200 : 404, { "Content-Type": TYPES[file.split(".").pop()!] ?? "application/octet-stream", "Cache-Control": "max-age=600" }).end(readFileSync(file));
@@ -145,6 +145,44 @@ check("another language shows the same page at the same place", async (page) => 
   await page.click(".brand");
   await page.locator(".hero").waitFor();
   assert.equal(page.url(), `${SITE}/th/`);
+});
+
+check("a card leads to the page of a component, and its pictures are sharp and hold their place", async (page) => {
+  await page.goto("/th/components");
+  await mark(page);
+  assert.equal(await page.locator(".cards a").count(), ORDER.filter((name) => name.startsWith("components/")).length);
+  await page.click(".cards a[href='/th/components/dialog']");
+  await heading(page, "Dialog");
+  assert.ok(await marked(page));
+  assert.equal(new URL(page.url()).pathname, "/th/components/dialog");
+  assert.ok(await page.locator(".menu [aria-current]", { hasText: "Dialog" }).evaluate((link) => { const [a, b] = [link, link.closest("div")!].map((each) => each.getBoundingClientRect()); return a.top >= b.top && a.bottom <= b.bottom; }));
+  const picture = page.locator(".example img").first();
+  const { width, height } = (await picture.boundingBox())!;
+  await picture.evaluate((img: HTMLImageElement) => img.decode());
+  const [wide, high] = await picture.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]);
+  assert.ok(wide >= width * 2 && Math.abs(wide / high - width / height) < 0.02, `${wide} x ${high} in ${width} x ${height}`);
+  await page.click("article td a[href='/th/components/drawer']");
+  await heading(page, "Drawer");
+  await page.goto("/components/button.html");
+  await heading(page, "Button");
+});
+
+check("the groups of the menu fold, and one opens when the reader comes to a page in it", async (page) => {
+  const open = () => page.locator(".menu details").evaluateAll((all) => all.map((each) => (each as HTMLDetailsElement).open));
+  const docs = Array(5).fill(true);
+  await page.goto("/components");
+  assert.deepEqual(await open(), [...docs, false, false, false, false, false]);
+  await page.click(".menu summary:has-text('Forms')");
+  await page.click(".menu summary:has-text('Webview apps')");
+  await page.click(".cards a[href='/components/card']");
+  await heading(page, "Card");
+  assert.deepEqual(await open(), [true, true, false, true, true, false, true, false, true, false]);
+  await page.click(".menu summary:has-text('Content')");
+  await page.click("[rel=next]");
+  await heading(page, "Item");
+  assert.deepEqual((await open())[8], true);
+  await page.goto("/components/tabs");
+  assert.deepEqual(await open(), [...docs, false, false, true, false, false]);
 });
 
 check("addresses from the old website still work", async (page) => {

@@ -7,6 +7,7 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 ### Added
 
 - `oxy create` and `oxy --version` say when there is a newer Oxy. They ask GitHub for its versions, wait at most three seconds, and say nothing without a network.
+- Every component of a native app has its own page on the website, with pictures, examples, what it takes, its keys and its look.
 
 ### Fixed
 

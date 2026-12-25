@@ -1,0 +1,93 @@
+/// Draws one example of the website into a file. `make.ts` writes `examples.blood` from the pages and runs this for each picture:
+/// `pictures PICTURE LAYOUT WIDTH --headless-render FILE`. No window opens.
+namespace pictures
+
+/// Every message in the examples. None of them does anything here.
+@derive(std.Json) pub enum Msg {
+    New, Next, Open, Close, Save, Cancel, Delete, Undo, Copy, Share, Edit, More, Profile, News, Bold, Italic, Sync, Dark
+    Period(str), Search(str), Side(str), Name(str), Email(str), Address(str), Price(str), Count(str), Weight(str), Code(str)
+    Size(str), Plan(str), Country(str), Font(str), Query(str), Volume(str), Light(str), Day(str), Month(str)
+    Tab(str), Page(str), Current(str), Slide(str), Order(str), Run(str)
+}
+
+/// What the examples show.
+pub struct State {
+    picture: str, layout: str, width: f32
+    bold: bool = true, italic: bool = false, sync: bool = true, dark: bool = false, save: bool = true, news: bool = false, busy: bool = false
+    period: str = "month", search: str = "", side: str = "left", name: str = "Ada", email: str = "ada@example.com", address: str = "bloodpkgs.org"
+    price: str = "12", count: str = "2", weight: str = "1.5", code: str = "428", size: str = "medium", plan: str = "free", country: str = "", font: str = "Inter", query: str = ""
+    volume: str = "40", light: str = "0.6", day: str = "2026-12-24", month: str = "2026-12"
+    tab: str = "account", page: str = "inbox", current: u64 = 4, slide: u64 = 1, order: str = "name", messages: u64 = 0
+    renames: bool = true, asks: bool = true, settings: bool = true, searches: bool = true
+}
+
+
+const STYLE: oxy.style.Sheet = oxy.style.sheet(r##"
+body { padding: 0; background: #090A0C }
+.stage { gap: 0; padding: 40px }
+.center { flex-grow: 1; align-items: center; justify-content: center }
+.shot { gap: 14px }
+.row > .shot { flex-direction: row; align-items: center; width: fit-content }
+.behind { padding: 24px; gap: 16px }
+.decoy { width: 1px; height: 1px; padding: 0; background: #090A0C }
+.mouse { padding: 0 0 0 150px }
+.home { flex-direction: row; gap: 16px }
+.home > div { flex-grow: 1 }
+.home .narrow { width: 250px; flex-grow: 0 }
+.names { gap: 2px }
+.names > div { flex-direction: row; gap: 2px }
+.names > div > div { width: 226px; flex-direction: row; align-items: center; gap: 12px; padding: 5px 0; font-size: 13px }
+.names i { font-size: 16px }
+"##)
+
+/// The picture on the first page of the website.
+fn home(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [o.div(.{ className: "home" }, [
+        o.div(.{ className: "narrow" }, [
+            o.card(.{}, [
+                o.header(.{}, [o.h3("Invite somebody"), o.p("They can read, but not write.")]),
+                o.field("Email", o.input(.{ value: s.email.clone() }).onChange(Msg.Email)),
+                o.toggle_switch("Send a copy to me", .{ checked: s.sync }).onClick(.Sync),
+                o.footer(.{}, [o.button("Cancel", .{ variant: "ghost" }).onClick(.Cancel), o.button("Invite").onClick(.Share)]),
+            ]),
+            o.alert("The backup is done", "128 files, 40 seconds"),
+            o.div(.{ flexDirection: "row", gap: 6.0 }, [o.badge("New"), o.badge("Draft", .{ variant: "secondary" }), o.badge("Beta", .{ variant: "outline" }), o.badge("Failed", .{ variant: "danger" })]),
+        ]),
+        o.div(.{}, [
+            o.tabs(.{ value: s.tab.clone() }, [o.tab("account", "Visitors"), o.tab("team", "Downloads")]).onChange(Msg.Tab),
+            o.chart(["May", "June", "July", "August"], [o.series("Web", [186.0, 305.0, 237.0, 280.0]), o.series("App", [80.0, 200.0, 120.0, 190.0])], .{ ariaLabel: "Visitors" }),
+            o.input_group(.{}, [o.i("magnifyingglass"), o.input(.{ value: s.search.clone(), placeholder: "Search" }).onChange(Msg.Search), o.kbd("Ctrl+K")]),
+        ]),
+        o.div(.{ className: "narrow" }, [
+            o.calendar(s.day, s.month, Msg.Month).onChange(Msg.Day),
+            o.div(.{ flexDirection: "row", alignItems: "center", gap: 12.0 }, [o.avatar_group([o.avatar("AL"), o.avatar("GH"), o.avatar("+3")]), o.button_group(.{ value: s.period.clone() }, [o.button("Month", .{ value: "month", variant: "outline" }), o.button("Day", .{ value: "day", variant: "outline" })]).onChange(Msg.Period)]),
+            o.radio_group(.{ value: s.plan.clone(), flexDirection: "row" }, [o.radio("free", "Free"), o.radio("team", "Team")]).onChange(Msg.Plan),
+        ]),
+    ])]
+}
+
+/// `ui` presses Tab and Space at the start. So the first control opens, and a button that nobody sees takes the keys when it must not.
+fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    let shown = if s.picture == "home" { home(s, o) } else { example(s.picture, s, o) }
+    if s.layout == "window" {
+        return o.div(.{ className: "behind" }, [
+            o.h1("Files")
+            o.div(.{ gap: 6.0 }, [o.item("notes.txt", "4 KB"), o.item("photo.png", "2 MB"), o.item("plan.pdf", "820 KB")])
+            o.div(.{}, move shown)
+        ])
+    }
+    let decoy: oxy.native.Element<Msg> = o.button("", .{ className: "decoy", ariaLabel: "Nothing" }).onClick(.Save)
+    let shot: oxy.native.Element<Msg> = o.div(.{ className: "shot" }, move shown)
+    if s.layout != "row" && s.layout != "open-row" { shot = shot.width(s.width) }
+    let class = if s.layout == "center" { "stage center" } else if s.layout == "row" || s.layout == "open-row" { "stage row" } else { "stage" }
+    o.div(.{ className: move class }, if s.layout == "open" || s.layout == "open-row" { [move shot] } else { [move decoy, move shot] })
+}
+
+pub fn main() needs { std.sys.Fs, std.sys.Env } fails { oxy.Error, std.sys.IoError } {
+    let args = std.os.args()
+    let here = std.sys.Fs.resolve(".")?
+    let (picture, layout) = (args[0].clone(), args[1].clone())
+    let (width, height): (f32, f32) = if layout == "window" { (720.0, 380.0) } else { (1000.0, 1500.0) }
+    let s = State { picture: move picture, layout: move layout, width: (std.text.parse_u64(args[2]) ?? 360).to_f32() }
+    provide { oxy.native.Host } { oxy.native.run(oxy.Window { id: "oxy-pictures", title: "Oxy", width, height, one_window: false }, move s, { mut _s, move _msg => }, view, oxy.style.Sheet { folder: "$here/", ..STYLE })? }
+}

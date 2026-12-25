@@ -11,10 +11,21 @@ export const ORDER = MENU.flatMap((group) => group.pages);
 
 /** The text of a page. `missing` says that it is the English one, because this language does not have it yet. */
 export function articleOf(code: Code, name: string): Article & { missing: boolean } {
-  const english = read(textOf(`content/en/${name}.md`));
-  if (code === "en") return { ...english, missing: false };
+  const folder = (code: Code) => pathOf(code, name).replace(/[^/]*$/, "");
+  const english = read(textOf(`content/en/${name}.md`), undefined, folder("en"));
   const own = `content/${code}/${name}.md`;
-  return existsSync(own) ? { ...read(textOf(own), english, pathOf(code, "index")), missing: false } : { ...english, missing: true };
+  const missing = code !== "en" && !existsSync(own);
+  const article = code === "en" || missing ? english : read(textOf(own), english, folder(code));
+  for (const block of article.blocks) {
+    for (const picture of block.kind === "picture" ? [block] : block.kind === "example" ? [block.picture] : block.kind === "cards" ? block.items.map((item) => item.picture) : []) Object.assign(picture, sizeOf(picture.path));
+  }
+  return { ...article, missing };
+}
+
+/** A PNG says its size in its first bytes. Ours have two pixels for each point. */
+function sizeOf(path: string): { width: number; height: number } {
+  const start = readFileSync(`public/assets/${path}`).subarray(16, 24);
+  return { width: start.readUInt32BE(0) / 2, height: start.readUInt32BE(4) / 2 };
 }
 
 export type Words = Record<string, Inline[]>;

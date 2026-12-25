@@ -67,7 +67,7 @@ export function Home({ language: { code, words, titles } }: { language: Language
         </Window>
         <Window title={say("components_title")}>
           <p className="pad">{say("components_text")}</p>
-          <To className="shot" to={pathOf(code, "components")}><img src="/assets/pictures/forms.png" alt={plain(words.components_alt)} width="860" height="420" /></To>
+          <To className="shot" to={pathOf(code, "components")}><img src="/assets/pictures/home.png" alt={plain(words.components_alt)} width="844" height="346" /></To>
         </Window>
         <Window title={say("types_title")}>
           <p className="pad">{say("types_text")} <To to={pathOf(code, "web-tools")}>{titles["web-tools"]}</To></p>
