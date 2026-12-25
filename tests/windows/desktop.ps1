@@ -46,10 +46,11 @@ foreach ($exe in (Build-App desktop.native.main), (Build-App desktop.webview.mai
         $dialog = Find-Dialog 1152
         if ($dialog.Title -ne 'Choose a folder') { throw "the title is '$($dialog.Title)'" }
         Close-Dialog $dialog 1 $folder
-        # Often this only goes to the folder, and the next press chooses it.
+        # Often this only goes to the folder, and the next press chooses it. When the dialog has closed, its box has no name or is gone.
         $null = Wait-For 'the folder' {
-            try { $name = $dialog.Edit.Current.Name } catch { return $true } # the dialog has closed
-            if ($name -eq 'some files') { Close-Dialog $dialog 1; $true }
+            $name = try { "$($dialog.Edit.Current.Name)" } catch { '' }
+            if ($name -eq 'some files') { Close-Dialog $dialog 1 }
+            $name -in '', 'some files'
         }
         Wait-Text "Folder: $folder"
         Push-Button Save
