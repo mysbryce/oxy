@@ -50,6 +50,10 @@ pub extern service DesktopSys {
     priv fn show_menu() -> i32 = "oxy_desktop_show_menu"
     @target(os = "linux", os = "windows")
     priv fn set_tray(id: [u8], title: [u8]) -> i32 = "oxy_desktop_set_tray"
+    @target(os = "linux", os = "windows")
+    priv fn set_progress(id: [u8], kind: u32, part: f64) = "oxy_desktop_set_progress"
+    @target(os = "linux", os = "windows")
+    priv fn set_badge(id: [u8], count: u32) = "oxy_desktop_set_badge"
 }
 
 /// Shows a notification under the title of `w`. The system decides how, and the person can turn it off.

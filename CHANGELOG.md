@@ -9,6 +9,7 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 - `oxy dev` shows what you change. A new style or page comes into the open window, and the app keeps its state. New Blood code opens the app again. A mistake leaves the open window as it is.
 - Windows are light or dark, as the person has chosen in the system. Oxy's own theme has colors for both, and a page gets them as `prefers-color-scheme`. `color_scheme` in `oxy.Window` keeps an app light or dark, and `oxy.set_color_scheme` changes it while the app runs.
 - A style file can name colors: `body { --brand: #7A1FA2 }` and then `var(--brand)`, also in a prop. [Oxy's own colors](https://oxy.bloodpkgs.org/style#light-and-dark) have names too, so one line changes the main color of every component. `@media (prefers-color-scheme: light)` has the rules for a light window.
+- `oxy.desktop.set_progress` shows on the app's button in the taskbar how far some work is, and `oxy.desktop.set_badge` puts a small number on it.
 - Every thread can call `oxy.send`. So work that takes long, such as a download or a connection, runs in a `fork` and sends what it has, while the window stays quick. [The docs](https://oxy.bloodpkgs.org/messages#work-that-takes-long) show how.
 - `o.form(...)` with `onSubmit` in native apps: Enter in a text field sends the form, and so does a button without a message of its own. While that button is disabled, Enter does nothing.
 - A native list with `role: "log"` and `overflow: "auto"` stays at its end when something new comes, unless somebody has scrolled back.

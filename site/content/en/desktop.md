@@ -23,6 +23,7 @@ Most of them can fail, so say what happens then, as `catch` does here.
 | Open something in another program | `open_link`, `open_path` |
 | A shortcut that works in every program | `shortcut`, `remove_shortcut` |
 | Menus and the tray | `set_menu`, `show_menu`, `set_tray` |
+| Progress and a number in the taskbar | `set_progress`, `set_badge` |
 | Start when the person signs in | `start_with_computer`, `starts_with_computer` |
 | Notifications and a log file | `notify`, `log` |
 | Buttons of your own title bar | `minimize`, `toggle_maximize`, `close` |
@@ -79,9 +80,25 @@ const WINDOW: oxy.Window = oxy.Window {
 
 The app needs an icon in the tray for this. Without one, closing the window ends the app, because nobody could open it again. On Windows, a click on the icon also shows the window.
 
+## Show progress in the taskbar
+
+The app's button in the taskbar can show how far some work is, so that people see it while they use another app. It can also have a small number, such as how many messages are new:
+
+```blood
+.Loaded(part) => oxy.desktop.set_progress(WINDOW, .At(part)) // from 0.0 to 1.0
+.Finished => {
+    oxy.desktop.set_progress(WINDOW, .None)
+    s.unread = s.unread + 1
+    oxy.desktop.set_badge(WINDOW, s.unread)
+}
+```
+
+`.Running` is for work that nobody knows the length of, and `.Failed` makes the button red. `0` takes the number away. On Windows, the number stops at 99.
+
 ## Differences on Linux
 
 - Shortcuts work only with X11, because Wayland does not allow them.
 - Secrets need a keyring, such as GNOME Keyring or KWallet. Without one, `save_secret` fails and saves nothing.
 - GNOME shows tray icons only with its AppIndicator extension. Ubuntu has it.
 - A native app ends when its window closes, also with `close_to_tray`.
+- Progress and the number appear only in a dock that knows them, such as the ones of Ubuntu and KDE, and only for an app that was installed from its `.deb`.

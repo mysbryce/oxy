@@ -23,6 +23,7 @@ fn view(s: desktop.State, o: oxy.native.Build<desktop.Msg>) -> oxy.native.Elemen
             o.button("Keep").onClick(.Keep),
             o.button("Look").onClick(.Look),
             o.button("Forget").onClick(.Forget),
+            o.button("Work").onClick(.Work),
         ]),
         o.div(.{ flexDirection: "row" }, [
             o.button("Bar").onClick(.Bar),

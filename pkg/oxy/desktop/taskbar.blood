@@ -1,0 +1,35 @@
+namespace oxy.desktop
+
+/// How far a piece of work is, for `set_progress`.
+@derive(Copy, Eq, Show) pub enum Progress {
+    /// Nothing to show.
+    None
+    /// It runs, and nobody knows how long.
+    Running
+    /// From 0.0 to 1.0.
+    At(f64)
+    /// It stopped because of a mistake. The person should look at the window.
+    Failed
+}
+
+/// Shows on the app's button in the taskbar how far its work is, so that people see it while they use another app.
+/// Say `.None` when the work is done. On Linux it needs a desktop with a dock that knows this, such as Ubuntu or KDE,
+/// and an app from the `.deb`.
+pub fn set_progress(w: oxy.Window, p: Progress) needs { DesktopSys } {
+    let (kind, part) = numbers(p)
+    if oxy.valid_id(w.id) { DesktopSys.set_progress(w.id, kind, part) }
+}
+
+/// What C has for it.
+fn numbers(p: Progress) -> (u32, f64) {
+    match p {
+        .None => (0, 0.0)
+        .Running => (1, 0.0)
+        .At(part) => (2, if part > 0.0 { std.f64.min(part, 1.0) } else { 0.0 })
+        .Failed => (3, 1.0)
+    }
+}
+
+/// A small number on the app's button in the taskbar, such as how many messages are new. 0 takes it away.
+/// On Windows it stops at 99, because no more fits. For Linux, see `set_progress`.
+pub fn set_badge(w: oxy.Window, count: u32) needs { DesktopSys } { if oxy.valid_id(w.id) { DesktopSys.set_badge(w.id, count) } }

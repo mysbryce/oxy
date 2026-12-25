@@ -64,6 +64,22 @@ def run():
             finally:
                 portal.kill()
 
+        def launcher():
+            log = temp / f"{kind}-launcher.txt"
+            watch = subprocess.Popen(["dbus-monitor", "interface='com.canonical.Unity.LauncherEntry',member='Update'"], stdout=open(log, "w"))
+            try:
+                open_app(program)
+                said = lambda count, progress, shown: all(part in log.read_text().split("member=Update")[-1] for part in (
+                    '"application://oxy-desktop-example.desktop"', f"int64 {count}", f"double {progress}", f"boolean {shown}"))
+                click("Work"), wait_text("1 of 4"), wait_for("a quarter", lambda: said(1, "0.25", "true"))
+                for done in "2 of 4", "3 of 4", "4 of 4", "0 of 4":
+                    click("Work"), wait_text(done)
+                wait_for("no progress and no number", lambda: said(0, "0", "false") and "boolean true" not in log.read_text().split("member=Update")[-1])
+                close_app()
+            finally:
+                watch.terminate()
+
+        test(f"the dock hears of progress and a number ({kind})", launcher)
         test(f"an app is light or dark, as the desktop says ({kind})", colors)
         test(f"file dialogs give the app a path ({kind})", dialogs)
         test(f"a notification arrives ({kind})", notification)

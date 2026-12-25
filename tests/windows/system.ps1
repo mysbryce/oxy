@@ -2,8 +2,8 @@
 # These use the clipboard, the browser, the registry and the real keyboard, so they run only on a computer that nobody uses.
 if (-not $env:CI) { Write-Host 'skip  the clipboard, links, shortcuts and settings: they need a computer that nobody uses'; return }
 
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -Namespace Keys -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window); [DllImport("user32.dll")] public static extern IntPtr GetShellWindow(); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -Namespace Keys -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window); [DllImport("user32.dll")] public static extern IntPtr GetShellWindow(); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
 
 # Ctrl, Shift and F9, while the desktop is in front and not the app.
 function Push-Shortcut {
@@ -12,6 +12,21 @@ function Push-Shortcut {
     if ([Keys.Api]::GetForegroundWindow() -eq $app.MainWindowHandle) { throw 'the app is still in front' }
     foreach ($key in 0x11, 0x10, 0x78) { [Keys.Api]::keybd_event($key, 0, 0, [UIntPtr]::Zero) }
     foreach ($key in 0x78, 0x10, 0x11) { [Keys.Api]::keybd_event($key, 0, 2, [UIntPtr]::Zero) }
+}
+
+# How many dots in the taskbar are red, as the circle with a number, or green, as the progress.
+function Get-Colors {
+    $bar = [Windows.Forms.Screen]::PrimaryScreen; $height = $bar.Bounds.Height - $bar.WorkingArea.Height
+    $picture = New-Object Drawing.Bitmap $bar.Bounds.Width, $height
+    [Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, $bar.WorkingArea.Height, 0, 0, $picture.Size)
+    $red = 0; $green = 0
+    for ($x = 0; $x -lt [Math]::Min(1200, $picture.Width); $x++) {
+        for ($y = 0; $y -lt $height; $y++) {
+            $dot = $picture.GetPixel($x, $y)
+            if ($dot.R -gt 170 -and $dot.G -lt 80 -and $dot.B -lt 80) { $red++ } elseif ($dot.G -gt $dot.R + 50 -and $dot.G -gt $dot.B + 50) { $green++ }
+        }
+    }
+    @{ Red = $red; Green = $green }
 }
 
 foreach ($exe in (Build-App desktop.native.main), (Build-App desktop.webview.main)) {
@@ -33,6 +48,22 @@ foreach ($exe in (Build-App desktop.native.main), (Build-App desktop.webview.mai
         Close-App
         $log = @(Get-Content "$data\app.log")
         if ($log.Count -ne 3 -or $log[0] -notmatch '^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d The app started\.$') { throw "the log has: $($log -join ' / ')" }
+    }
+
+    Test "the taskbar shows progress and a number ($kind)" {
+        Open-App $exe; Wait-Text 'Nothing yet.'
+        $before = Get-Colors
+        foreach ($done in 1, 2, 3) { Push-Button Work; Wait-Text "Work: $done of 4" }
+        $null = Wait-For 'a red circle and a green bar' { $now = Get-Colors; $now.Red -gt $before.Red + 40 -and $now.Green -gt $before.Green + 40 } 10
+        # The button in the taskbar is a new one after this, and Windows forgets what the old one had.
+        $window = $app.MainWindowHandle
+        $null = [Keys.Api]::ShowWindow($window, 0); Start-Sleep -Milliseconds 700
+        $null = Wait-For 'the button to go' { (Get-Colors).Red -le $before.Red + 10 } 10
+        $null = [Keys.Api]::ShowWindow($window, 5)
+        $null = Wait-For 'the circle to come back' { (Get-Colors).Red -gt $before.Red + 40 } 10
+        foreach ($done in 4, 0) { Push-Button Work; Wait-Text "Work: $done of 4" }
+        $null = Wait-For 'an empty button' { $now = Get-Colors; $now.Red -le $before.Red + 10 -and $now.Green -le $before.Green + 10 } 10
+        Close-App
     }
 
     Test "text goes to the clipboard and comes back ($kind)" {
