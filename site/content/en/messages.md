@@ -58,7 +58,7 @@ pub fn main() fails { oxy.Error } {
 
 `orders` is the way to the other thread, and `Order` is an enum of your own. `update` puts something into it with `orders.try_send(.Load("notes.txt"))`, and returns at once. The thread takes one after the other, and says what came out:
 
-```blood
+```blood services/orders.blood
 fn do_orders(orders: std.sync.Channel<Order>) needs { oxy.WindowSys } {
     loop {
         let order = orders.recv() catch { _ => return }

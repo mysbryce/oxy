@@ -43,7 +43,7 @@ def run():
 
     def tests():
         subprocess.run([oxy, "test"], cwd=APP, check=True, capture_output=True, timeout=90)
-        code = SIDE / "main.blood"
+        code = SIDE / "state/state.blood"
         good = code.read_text()
         code.write_text(good.replace("s.count + 1", "s.count + 2"))
         wrong = subprocess.run([oxy, "test"], cwd=APP, capture_output=True, text=True, timeout=90)

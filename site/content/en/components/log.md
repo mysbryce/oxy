@@ -19,7 +19,7 @@ It needs two things: `overflow: "auto"`, and a height. To fill the rest of the w
 
 The window draws all lines, also those that nobody sees. So remove the oldest ones in `update` before there are too many:
 
-```blood main.blood
+```blood state/state.blood
 .Line(text) => {
     s.said.push(move text)
     if s.said.len() > 1000 { let _ = try s.said.remove(0) }

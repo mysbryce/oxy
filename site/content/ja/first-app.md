@@ -17,9 +17,14 @@
 
 [code]
 
-`oxy new` も同じコマンドです。ネイティブアプリは、すべてのファイルが 1 つのフォルダーに入ります。webview アプリでは、Blood のコードとページが分かれています。
+`oxy new` も同じコマンドです。よく変更するのは次のファイルです。すべてのファイルは[アプリのフォルダー構成](structure.md)にあります。
 
-[code]
+| | ネイティブ | webview |
+|---|---|---|
+| 状態とメッセージ | `state/state.blood` | `src-oxy/state/state.blood` |
+| ウィンドウに表示するもの | `view/view.blood` | `src-webview/index.html` |
+| 見た目 | `view/app.style` | `src-webview/style.css` |
+| ウィンドウのテスト | `tests/window_tests.blood` | `src-oxy/tests/window_tests.blood` |
 
 ## 動かす
 
@@ -29,11 +34,11 @@
 
 ## 変更する
 
-どのアプリにも、状態とメッセージ、それに状態を変える `update` があります。1 つ減らすボタンを追加してみましょう。`main.blood` にメッセージを追加し、その動作を書きます。
+どのアプリにも、状態とメッセージ、それに状態を変える `update` があります。1 つ減らすボタンを追加してみましょう。`state/state.blood` にメッセージを追加し、その動作を書きます。
 
 [code]
 
-次に、ウィンドウからこのメッセージを送ります。ネイティブアプリでは、`main.blood` の `view` に 1 行追加します。
+次に、ウィンドウからこのメッセージを送ります。ネイティブアプリでは、`view/view.blood` に 1 行追加します。
 
 [code]
 
@@ -43,7 +48,7 @@ webview アプリでは、`src-webview/index.html` に次の行を追加しま�
 
 ## テストする
 
-テストは本物のウィンドウを開き、人と同じように操作します。次のコードを `main_tests.blood` に追加して、`oxy test` を実行してください。これはネイティブアプリ用です。webview アプリでは、すでにあるテストをコピーして手順を書き換えます。
+テストは本物のウィンドウを開き、人と同じように操作します。次のコードを `tests/window_tests.blood` に追加して、`oxy test` を実行してください。これはネイティブアプリ用です。webview アプリでは、すでにあるテストをコピーして手順を書き換えます。
 
 [code]
 

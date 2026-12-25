@@ -5,6 +5,19 @@ struct Template { path: str, text: str }
 
 fn filled(text: str, name: str) -> str { text.replace("{{name}}", name).replace("{{version}}", VERSION).replace("{{namespace}}", name.replace("-", "_")) }
 
+/// The test next to `state.blood`, which is the same in both front ends.
+const STATE_TESTS: str = r##"namespace {{namespace}}
+
+// `oxy test` runs this. A test of a function is next to it, and needs no window.
+test "Add counts up" {
+    provide { oxy.WindowSys, oxy.desktop.DesktopSys } {
+        let s = State {}
+        update(mut s, .Add)
+        assert s.count == 1
+    }
+}
+"##
+
 const IGNORE: str = ".blood/\nrelease/\nlinked.blood\n"
 
 /// `oxy.json`, where `oxy build` finds what people see when they install the app.
@@ -14,8 +27,11 @@ fn native_app() -> Vec<Template> {
     [
         Template { path: "package.blood", text: NATIVE_MANIFEST.clone() }
         Template { path: "main.blood", text: NATIVE_MAIN.clone() }
-        Template { path: "main_tests.blood", text: NATIVE_TESTS.clone() }
-        Template { path: "app.style", text: NATIVE_STYLE.clone() }
+        Template { path: "state/state.blood", text: NATIVE_STATE.clone() }
+        Template { path: "state/state_tests.blood", text: STATE_TESTS.clone() }
+        Template { path: "view/view.blood", text: NATIVE_VIEW.clone() }
+        Template { path: "view/app.style", text: NATIVE_STYLE.clone() }
+        Template { path: "tests/window_tests.blood", text: NATIVE_TESTS.clone() }
         Template { path: "oxy.json", text: facts("") }
         Template { path: "AGENTS.md", text: agents(AGENTS_NATIVE, "") }
         Template { path: "CLAUDE.md", text: CLAUDE.clone() }
@@ -43,7 +59,9 @@ fn web_side(page: str, guide: str) -> Vec<Template> {
     [
         Template { path: "$SIDE/package.blood", text: WEBVIEW_MANIFEST.clone() }
         Template { path: "$SIDE/main.blood", text: WEBVIEW_MAIN.clone() }
-        Template { path: "$SIDE/main_tests.blood", text: WEBVIEW_TESTS.clone() }
+        Template { path: "$SIDE/state/state.blood", text: WEBVIEW_STATE.clone() }
+        Template { path: "$SIDE/state/state_tests.blood", text: STATE_TESTS.clone() }
+        Template { path: "$SIDE/tests/window_tests.blood", text: WEBVIEW_TESTS.clone() }
         Template { path: "$SIDE/oxy.json", text: facts(page) }
         Template { path: "AGENTS.md", text: agents(guide, " Run it in `src-oxy/`.") }
         Template { path: "CLAUDE.md", text: CLAUDE.clone() }

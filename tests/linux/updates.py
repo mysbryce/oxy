@@ -56,7 +56,8 @@ def run():
             raise Exception("the second key is another one")
         shutil.copy(ROOT / "tests/updates/app.txt", APP / "main.blood")
         shutil.copy(ROOT / "tests/updates/page.html", APP.parent / "src-webview/index.html")
-        (APP / "main_tests.blood").unlink()
+        for folder in ["state", "tests"]:
+            shutil.rmtree(APP / folder)
         (APP / "oxy.json").write_text(f'{{ "page": "../src-webview", "links": "new-updates", "updates": "http://localhost:5181", "key": "{key[0]}" }}')
         manifest = APP / "package.blood"
         from_copy(manifest)

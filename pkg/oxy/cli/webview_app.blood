@@ -18,7 +18,18 @@ const WEBVIEW_MAIN: str = r##"namespace {{namespace}}
 
 const WINDOW: oxy.Window = oxy.Window { id: "{{name}}", title: "{{name}}", width: 480.0, height: 340.0 }
 
+pub fn main() fails { oxy.Error } {
+    // `oxy dev` and `oxy build` make PAGE from `oxy.json`.
+    provide { oxy.webview.Host, oxy.desktop.DesktopSys } { oxy.webview.run(WINDOW, State {}, update, PAGE)? }
+}
+"##
+
+const WEBVIEW_STATE: str = r##"namespace {{namespace}}
+
+/// What the app knows. The page gets all of it.
 @derive(Copy, std.Json) pub struct State { count: u64 = 0 }
+
+/// What can happen.
 @derive(Copy, std.Json) pub enum Msg { Add, Reset }
 
 /// Changes the state for each message from the page. The page can send only these messages.
@@ -28,25 +39,11 @@ fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys, oxy.desktop.Deskto
         .Reset => s.count = 0
     }
 }
-
-pub fn main() fails { oxy.Error } {
-    // `oxy dev` and `oxy build` make PAGE from `oxy.json`.
-    provide { oxy.webview.Host, oxy.desktop.DesktopSys } { oxy.webview.run(WINDOW, State {}, update, PAGE)? }
-}
 "##
 
 const WEBVIEW_TESTS: str = r##"namespace {{namespace}}
 
-// `oxy test` runs these. A unit test calls the app's own functions.
-test "Add counts up" {
-    provide { oxy.WindowSys, oxy.desktop.DesktopSys } {
-        let s = State {}
-        update(mut s, .Add)
-        assert s.count == 1
-    }
-}
-
-// An end-to-end test opens the real window, and uses it as a person would.
+// `oxy test` runs this. It opens the real window, and uses it as a person would.
 test "the buttons change the number" {
     provide { oxy.webview.Host, oxy.desktop.DesktopSys } {
         oxy.webview.check(WINDOW, State {}, update, PAGE, [
@@ -66,7 +63,7 @@ const WEBVIEW_PAGE: str = r##"<!doctype html>
   <p>Count: <output></output></p>
   <button class="primary" id="add">Add</button>
   <button id="reset">Reset</button>
-  <small>Change <code>src-webview/index.html</code> and <code>src-oxy/main.blood</code></small>
+  <small>Change <code>src-webview/index.html</code> and <code>src-oxy/state/state.blood</code></small>
 </main>
 <script>
   oxy.onState((state) => document.querySelector("output").textContent = state.count);

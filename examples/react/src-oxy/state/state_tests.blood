@@ -12,12 +12,3 @@ test "tasks are added, finished and removed" {
     update(mut s, .Remove(2))
     assert s.tasks.len() == 0
 }
-
-test "the page shows what the app knows" {
-    provide { oxy.webview.Host } {
-        oxy.webview.check(WINDOW, State {}, update, PAGE, [
-            .See("0 tasks left"), .Type("New task", "Milk"), .Click("Add"), .See("1 task left"),
-            .Click("Milk"), .See("0 tasks left"), .Click("Remove finished"), .Gone("Milk")
-        ])?
-    }
-}

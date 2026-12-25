@@ -17,9 +17,14 @@
 
 [code]
 
-`oxy new` คือคำสั่งเดียวกัน แอป native เก็บไฟล์ทั้งหมดไว้ในโฟลเดอร์เดียว ส่วนแอป webview แยกโค้ด Blood กับหน้าเว็บออกจากกัน:
+`oxy new` คือคำสั่งเดียวกัน ไฟล์ที่คุณจะแก้บ่อยที่สุดมีตามนี้ ส่วนรายการทั้งหมดอยู่ใน [โฟลเดอร์ของแอป](structure.md)
 
-[code]
+| | Native | Webview |
+|---|---|---|
+| State และ message | `state/state.blood` | `src-oxy/state/state.blood` |
+| สิ่งที่หน้าต่างแสดง | `view/view.blood` | `src-webview/index.html` |
+| หน้าตา | `view/app.style` | `src-webview/style.css` |
+| Test ของหน้าต่าง | `tests/window_tests.blood` | `src-oxy/tests/window_tests.blood` |
 
 ## เปิดแอป
 
@@ -29,11 +34,11 @@
 
 ## แก้แอป
 
-ทุกแอปมี state, message และ `update` ที่คอยแก้ state ลองเพิ่มปุ่มที่ลดค่าลงหนึ่ง เริ่มที่ `main.blood` โดยเพิ่ม message แล้วบอกว่ามันทำอะไร:
+ทุกแอปมี state, message และ `update` ที่คอยแก้ state ลองเพิ่มปุ่มที่ลดค่าลงหนึ่ง เริ่มที่ `state/state.blood` โดยเพิ่ม message แล้วบอกว่ามันทำอะไร:
 
 [code]
 
-จากนั้นส่ง message นี้จากหน้าต่าง ถ้าเป็นแอป native ให้เพิ่มหนึ่งบรรทัดใน `view` ของ `main.blood`:
+จากนั้นส่ง message นี้จากหน้าต่าง ถ้าเป็นแอป native ให้เพิ่มหนึ่งบรรทัดใน `view/view.blood`:
 
 [code]
 
@@ -43,7 +48,7 @@
 
 ## เขียน test
 
-Test จะเปิดหน้าต่างจริงขึ้นมา แล้วใช้งานเหมือนคนใช้ เพิ่มโค้ดนี้ใน `main_tests.blood` แล้วรัน `oxy test` ตัวอย่างนี้เป็นของแอป native ถ้าทำแอป webview ให้คัดลอก test ที่มีอยู่แล้วมาเปลี่ยนขั้นตอน
+Test จะเปิดหน้าต่างจริงขึ้นมา แล้วใช้งานเหมือนคนใช้ เพิ่มโค้ดนี้ใน `tests/window_tests.blood` แล้วรัน `oxy test` ตัวอย่างนี้เป็นของแอป native ถ้าทำแอป webview ให้คัดลอก test ที่มีอยู่แล้วมาเปลี่ยนขั้นตอน
 
 [code]
 

@@ -20,7 +20,7 @@ Test 'oxy key makes a key once, and oxy build signs with it' {
 
     Copy-Item tests\updates\app.txt "$folder\main.blood"
     Copy-Item tests\updates\page.html "$temp\new-updates\src-webview\index.html"
-    Remove-Item "$folder\main_tests.blood"
+    Remove-Item "$folder\state", "$folder\tests" -Recurse
     [IO.File]::WriteAllText("$folder\oxy.json", "{ `"page`": `"../src-webview`", `"links`": `"new-updates`", `"updates`": `"http://localhost:5181`", `"key`": `"$key`" }")
     Use-Copy "$folder\package.blood"
     $manifest = [IO.File]::ReadAllText("$folder\package.blood").Replace('"oxy.desktop"', '"oxy.update"').Replace('pkg/oxy/desktop', 'pkg/oxy/update')

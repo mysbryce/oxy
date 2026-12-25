@@ -35,7 +35,7 @@ test "the questions lead to a page made with Vite" {
 test "a native app and a page without tools have fewer questions" {
     let w = wizard(["npm"], "app")
     press_all(mut w, [DOWN, ENTER])
-    assert w.step == .Review && w.plan().front is .Native && screen(w).contains("app.style")
+    assert w.step == .Review && w.plan().front is .Native && screen(w).contains("view/")
     // Escape keeps the answers. The last framework is no framework.
     press_all(mut w, [terminal.KEY_ESCAPE, terminal.KEY_ESCAPE, terminal.KEY_UP, ENTER, terminal.KEY_UP, ENTER])
     assert w.step == .Review && w.plan().front is .Page

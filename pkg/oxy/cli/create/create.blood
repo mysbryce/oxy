@@ -7,7 +7,7 @@ enum Front { Native, Page, Vite(Web) }
 /// The folders and files that a person should know about, and what is in them.
 fn Plan.tree(p: Plan) -> Vec<(str, str)> {
     match p.front {
-        .Native => [("main.blood", "the app and its window, in Blood"), ("app.style", "its colors and sizes"), ("main_tests.blood", "its tests"), ("AGENTS.md", "a guide for AI agents")]
+        .Native => [("main.blood", "opens the window"), ("state/", "what the app knows, and what changes it"), ("view/", "what the window shows, and its style"), ("tests/", "tests that use the window"), ("AGENTS.md", "a guide for AI agents")]
         .Page => [("src-oxy/", "the app, in Blood"), ("src-webview/", "the page: index.html and style.css"), ("AGENTS.md", "a guide for AI agents")]
         .Vite(web) => [("src-oxy/", "the app, in Blood"), ("src-webview/", "the page: ${web.framework.name} and Vite"), ("AGENTS.md", "a guide for AI agents")]
     }
