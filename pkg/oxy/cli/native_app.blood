@@ -5,7 +5,7 @@ const NATIVE_MANIFEST: str = r##"Package {
     name: "{{name}}"
     version: "0.1.0"
     entry: "{{namespace}}.main"
-    toolchain: "0.0.22"
+    toolchain: "0.0.23"
     grants: [Grant { via: ["oxy.native", "ui.app"], allow_ffi: true }]
     deps: [
         Dep { name: "oxy", source: .Git { url: "https://github.com/mysbryce/oxy", tag: "v{{version}}", path: "pkg/oxy" }, allow_ffi: true }

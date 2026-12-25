@@ -14,6 +14,7 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ### Changed
 
+- Oxy needs Blood 0.0.23. Write `toolchain: "0.0.23"` in your `package.blood`, and delete the folder `.blood` in your project, because Blood no longer uses it.
 - `oxy create` gives a new app a folder for each job: `state/`, `view/` and `tests/`, next to `main.blood`. Your own app can stay as it is. [The docs](https://oxy.bloodpkgs.org/structure) say what goes where, also when an app grows.
 
 ### Fixed

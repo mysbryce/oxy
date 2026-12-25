@@ -1,8 +1,9 @@
 # For CI only, because it changes the manifests. Run it after `blood pkg fetch`.
-# Blood 0.0.22 cannot build its own `ui` package for Linux when it is downloaded (blood#229), but it can when the package
+# Blood 0.0.23 cannot build its own `ui` package for Linux when it is downloaded (blood#229), but it can when the package
 # is part of the workspace. This copies the downloaded packages into the workspace, without their tests. `tui` and what it
 # uses come too, because they share packages with `ui`.
-for d in .blood/pkgs/*/; do
+for hash in $(sed -n "s/.*blake3:\([0-9a-f]*\).*/\1/p" package.lock); do
+    d=${BLOOD_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/blood}/v1/pkgs/$hash/
     n=$(sed -nE 's/^ *name: "([a-z_.]+)".*/\1/p' "$d/package.blood" | head -1)
     case "$n" in abi | ansi | color | fuzzy | terminal | tui | ui | ui.*) mkdir -p "pkg/${n//.//}"; cp -r "$d". "pkg/${n//.//}/" ;; esac
 done

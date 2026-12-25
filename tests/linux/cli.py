@@ -1,6 +1,6 @@
 """The `oxy` command: a new webview app runs with `oxy dev`, tests itself with `oxy test`, builds with `oxy build`, and can use a web tool.
 
-shortcut: no native app, because Blood 0.0.22 cannot build a downloaded `ui` on Linux (blood#229), add it when Blood can
+shortcut: no native app, because Blood 0.0.23 cannot build a downloaded `ui` on Linux (blood#229), add it when Blood can
 """
 import os
 import signal

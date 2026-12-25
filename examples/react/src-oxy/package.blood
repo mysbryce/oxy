@@ -2,7 +2,7 @@ Package {
     name: "react"
     version: "0.1.0"
     entry: "react.main"
-    toolchain: "0.0.22"
+    toolchain: "0.0.23"
     deps: [
         Dep { name: "oxy", source: .Git { url: "https://github.com/mysbryce/oxy", tag: "v0.7.13", path: "pkg/oxy" }, allow_ffi: true }
         Dep { name: "oxy.webview", source: .Git { url: "https://github.com/mysbryce/oxy", tag: "v0.7.13", path: "pkg/oxy/webview" }, allow_ffi: true }
