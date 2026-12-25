@@ -6,7 +6,7 @@ Turns while something takes a moment.
 
 ```blood
 o.spinner()
-o.spinner(.{ width: 32.0, color: "#4A7FF2" })
+o.spinner(.{ width: 32.0, color: "var(--accent)" })
 o.button("Saving", .{ disabled: true }).child(o.spinner()).onClick(.Save)
 ```
 

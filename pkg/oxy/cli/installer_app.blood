@@ -36,7 +36,7 @@ fn source_of(manifest: str) -> Option<str> {
 
 const INSTALLER_NATIVE: str = r##"namespace {{namespace}}
 
-const WINDOW: oxy.Window = oxy.Window { id: "{{name}}", title: "Setup", width: 520.0, height: 320.0, title_bar: false }
+const WINDOW: oxy.Window = oxy.Window { id: "{{name}}", title: "Setup", width: 520.0, height: 320.0, title_bar: false, color_scheme: .Dark }
 
 /// What the window shows. Its look is in `installer.style`, and what a message does is in `oxy.installer`.
 fn view(s: oxy.installer.State, o: oxy.native.Build<oxy.installer.Msg>) -> oxy.native.Element<oxy.installer.Msg> {
@@ -120,7 +120,7 @@ canvas { gap: 0 }
 
 const INSTALLER_WEBVIEW: str = r##"namespace {{namespace}}
 
-const WINDOW: oxy.Window = oxy.Window { id: "{{name}}", title: "Setup", width: 520.0, height: 320.0, title_bar: false }
+const WINDOW: oxy.Window = oxy.Window { id: "{{name}}", title: "Setup", width: 520.0, height: 320.0, title_bar: false, color_scheme: .Dark }
 
 /// The window shows `page/index.html`, and what a message does is in `oxy.installer`.
 pub fn main() fails { oxy.Error } {

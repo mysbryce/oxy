@@ -45,6 +45,8 @@ void oxy_webview_serve_folder(WebKitWebContext *context);
 // bridge.c
 WebKitUserContentManager *oxy_webview_listen(Window *w, const char *script);
 
+// In `color.c`: gives GTK and the page what the app or the desktop wants, when it has changed.
+void oxy_webview_follow_colors(void);
 // place.c
 void oxy_webview_place(Window *w);
 

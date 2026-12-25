@@ -45,6 +45,7 @@
 | `width`, `height` | 800, 600 | 最初に起動したときの大きさ (ポイント) |
 | `title_bar` | `true` | `false` で OS のタイトルバーを隠します |
 | `transparent` | `false` | ウィンドウの後ろが見えるようにします |
+| `color_scheme` | `.System` | [システム](style.md#light-and-dark)に合わせないときは `.Light` か `.Dark` |
 | `one_window` | `true` | `false` にすると、アプリをもう一度起動したときに別のウィンドウを開きます |
 | `close_to_tray` | `false` | `true` にすると、ウィンドウを閉じてもアプリが[トレイに残ります](desktop.md#stay-in-the-tray) |
 | `websites` | なし | ページがつながる Web サイト |

@@ -35,6 +35,38 @@
 
 Oxy 自带的主题优先级最低，然后是你的样式文件，最高的是元素自己的属性。所以元素上写了 `.background("red")`，它就一定是红色。
 
+## 浅色和深色
+
+窗口是浅色还是深色，由用户在系统里的设置决定。Oxy 的主题两种颜色都有。如果应用只想用其中一种，把 `oxy.Window` 的 `color_scheme` 设为 `.Light` 或 `.Dark`。想让用户在应用里选择，就在 `update` 中调用 `oxy.set_color_scheme(.Dark)`。
+
+![浅色窗口，里面有表单、图表和日历](pictures/home-light.png)
+
+主题的颜色都有名称，样式文件可以直接使用，颜色会跟着窗口变化：
+
+[code]
+
+| 名称 | 用于 |
+|---|---|
+| `--surface`, `--raised`, `--hover` | 窗口、窗口上的内容，以及鼠标所指的内容 |
+| `--text`, `--text-muted` | 文字和次要文字 |
+| `--divider`, `--control-border` | 线条和控件的边框 |
+| `--primary`, `--primary-hover`, `--primary-pressed`, `--on-primary` | 主按钮和按钮上的文字 |
+| `--secondary`, `--secondary-hover` | 次要按钮 |
+| `--selection` | 菜单中选中的一行 |
+| `--accent`, `--accent-soft` | 链接和标记 |
+| `--danger`, `--danger-hover`, `--danger-pressed`, `--danger-text` | 无法撤销的操作和错误 |
+| `--shadow` | 阴影 |
+| `--chart-1` … `--chart-8` | 图表的各个部分 |
+
+在 `body` 中改一个颜色，所有用到它的地方都会改变，包括 Oxy 自己的组件。你也可以自己起名称，用法相同。`@media` 中的内容只对浅色或深色窗口生效：
+
+[code]
+
+属性里也能用这些名称：`.background("var(--raised)")`。
+
+> [!NOTE]
+> 在 Linux 上，原生应用只有使用了 `oxy.desktop` 才会读取桌面的设置，`oxy create` 创建的应用都已经用了它。没有用它的应用，窗口是深色的。
+
 ## 字体
 
 把字体文件放进应用的文件夹，声明一次名字即可。`oxy build` 会把它一起打包。

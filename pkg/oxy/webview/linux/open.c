@@ -16,6 +16,7 @@ static void check_sandbox(void) {
 static int32_t open_app(const char *id, const char *title, const char *page, const char *script, float width, float height, bool title_bar, bool transparent) {
     g_set_prgname(id); // the desktop matches the window with the app's icon by this name
     if (!gtk_init_check()) return OXY_FAILED;
+    oxy_webview_follow_colors();
     int32_t found = oxy_webview_find_page(page);
     if (found != OXY_OK) return found;
 

@@ -45,6 +45,7 @@
 | `width`, `height` | 800, 600 | ขนาดตอนเปิดครั้งแรก หน่วยเป็น point |
 | `title_bar` | `true` | `false` จะซ่อนแถบชื่อหน้าต่างของระบบ |
 | `transparent` | `false` | ให้มองทะลุไปเห็นของที่อยู่ข้างหลังหน้าต่าง |
+| `color_scheme` | `.System` | ใส่ `.Light` หรือ `.Dark` ถ้าไม่อยากให้หน้าต่างเปลี่ยน[ตามระบบ](style.md#light-and-dark) |
 | `one_window` | `true` | `false` จะเปิดอีกหน้าต่างเมื่อเปิดแอปซ้ำ |
 | `close_to_tray` | `false` | `true` จะให้แอป[อยู่ต่อใน tray](desktop.md#stay-in-the-tray) เมื่อปิดหน้าต่าง |
 | `websites` | ไม่มี | เว็บไซต์ที่หน้าเว็บติดต่อได้ |

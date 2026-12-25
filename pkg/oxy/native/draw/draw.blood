@@ -251,8 +251,8 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
         }
     }
     else if l.overflow == .Auto { v.scroll(key, box) { mut v => show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
-    else if l.direction == .Row { v.row(key, box) { mut v => drawing(e, ix, l, mut v); clickable(e, ix, id, spot, mut notes, mut v); show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
-    else { v.col(key, box) { mut v => if tag == .Dialog && p.role != "status" { v.describe_dialog(); if p.ariaLabel.len() > 0 { v.describe(0, p.ariaLabel) } }; drawing(e, ix, l, mut v); clickable(e, ix, id, spot, mut notes, mut v); show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
+    else if l.direction == .Row { v.row(key, box) { mut v => drawing(e, sheet, ix, l, mut v); clickable(e, ix, id, spot, mut notes, mut v); show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
+    else { v.col(key, box) { mut v => if tag == .Dialog && p.role != "status" { v.describe_dialog(); if p.ariaLabel.len() > 0 { v.describe(0, p.ariaLabel) } }; drawing(e, sheet, ix, l, mut v); clickable(e, ix, id, spot, mut notes, mut v); show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
 }
 
 /// Makes the missing size out of the other one. A width that only the layout knows comes from the drawing before.

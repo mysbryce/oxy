@@ -92,3 +92,26 @@ test "one side of the padding, and a size from what is in it" {
     assert side == .Left && size == 3.0 && w == FIT && h == FIT
     assert mistake("h1 { gap: fit-content }").ends_with("does not work for `gap`")
 }
+
+test "a color gets a name in body, and light and dark windows can have other rules" {
+    let .Ok(s) = read("body { --a: red; gap: 1px }\n@media (prefers-color-scheme: light) {\n  :root { --a: blue }\n  p { color: var(--a) }\n}\n@media (prefers-color-scheme:dark){ p { color: red } }\nh1 { color: var(--accent) }") else { assert false; return }
+    assert s.colors.len() == 2 && s.colors[0].only == .All && s.colors[1].only == .Light && s.colors[1].color == 0x0000FFFF
+    let only: Vec<Only> = []
+    for rule in s.rules { only.push(rule.only) }
+    assert only == [Only.All, .Light, .Dark, .All]
+    assert Only.All.fits(true) && Only.All.fits(false) && Only.Light.fits(true) && !Only.Light.fits(false) && !Only.Dark.fits(true) && Only.Dark.fits(false)
+}
+
+test "a mistake with a named color says what to do" {
+    assert mistake("p { color: var(--brnad) }") == "color: var(--brnad) } -> no color has the name `--brnad`. Give it one in `body { --brnad: ... }`"
+    assert mistake("body { --a: 5px }") == "--a: 5px } -> `5px` is not a color"
+    assert mistake(".card { --a: red }").ends_with("a color gets its name in `body { ... }`, for the whole window")
+    assert mistake("p { gap: var(--accent) }").ends_with("`var(--accent)` does not work for `gap`")
+    assert mistake("@media (width > 5px) { p { gap: 1px } }").ends_with("Oxy knows only `@media (prefers-color-scheme: light)` and `dark`")
+    assert mistake("@media (prefers-color-scheme: light) { p { gap: 1px }").ends_with("`}` is missing for this `@media`")
+    assert mistake("@media (prefers-color-scheme: light) { p { gap: 1px }\n@media (prefers-color-scheme: dark) { p { gap: 1px } }").ends_with("`}` is missing before this `@media`")
+    assert mistake("p { gap: 1px } }").ends_with("`{` is missing before this `}`")
+    // Another style file of the app has this one.
+    assert read("p { color: var(--brand) }", "", color_names("/* --no: red */ body { --brand: red; --other : blue }")) is .Ok(_)
+    assert color_names("/* --no: red */ body { --brand: red; --other : blue } p { color: var(--brand) }") == " brand other "
+}

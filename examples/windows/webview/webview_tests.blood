@@ -6,7 +6,7 @@ test "the settings window changes the main window, closes and opens again" {
             .See("Hello, Ann!"), .Click("Settings"),
             .Window("settings"), .Type("Name", "Bob"),
             .Window("oxy-windows-example"), .See("Hello, Bob!"),
-            .Window("settings"), .Click("Done"),
+            .Window("settings"), .Click("Light"), .Click("System"), .Click("Done"),
             .Window("oxy-windows-example"), .Click("Settings"),
             .Window("settings"), .Type("Name", "Cy"), .Click("Done")
         ])?

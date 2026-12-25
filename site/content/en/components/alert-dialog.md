@@ -33,5 +33,5 @@ A click next to it does not close it, so nobody answers by accident. Write the s
 ## Its look
 
 ```css
-.oxy-alert-dialog { width: 360px; border-color: #8F1D2C }
+.oxy-alert-dialog { width: 360px; border-color: var(--danger) }
 ```

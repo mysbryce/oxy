@@ -42,6 +42,8 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **The installer's window** is an Oxy app with `oxy.installer`. `setup.blood` builds it, and `win/files.c` puts the `.msi` and the app's other files into its program. When somebody starts that program, `unpack.c` writes them to a folder in `%TEMP%`, starts itself again from there, and deletes the folder at the end. `oxy installer` writes the same app into `installer/`, where a developer changes it. Without a packed `.msi`, as under `oxy dev`, it only acts.
 - **Links:** `oxy.json` names them in `links`. The `.msi` writes that name into the registry, and the `.deb` into the `.desktop` file. Windows starts the app again for each link, so `win/link.c` sends the link to the open app's hidden window, `OxyMailbox`. On Linux, GTK does this. Only a text that starts with the app's own name becomes a message.
 - **Updates:** `release.blood` has what is signed: the app's name, the system, the version, the file and its hash. `oxy build` signs it, and `oxy.update` checks it, so neither the server nor the page has to be trusted. A page can send the events of a download too, so C keeps the path of an installer only after its hash was right. On Windows, the app starts the new `setup.exe` with `OXY_UPDATE=<process>`, and `oxy.installer` waits for that process, installs and opens the app. On Linux, `pkexec dpkg -i` runs while the old app is open. The developer's key is in the folder for settings, never in the app.
+- **Light and dark:** `oxy_window_colors` in C (`win/color.c`, `linux/color.c`) says 1 for light and 2 for dark: what the app asked for, or else the system. Linux answers 0 when nobody knows, because only the desktop's portal says it, and GLib is not in every native app. A native app is then dark. The webview gives the same to WebView2's profile and to GTK, which make `prefers-color-scheme` from it. A native test with `.System` is always dark, so that it does not depend on the computer.
+- **Colors with a name:** `look/color_theme.blood` has every color of the theme twice, and `finished` puts the right ones into the rules before a window draws. Write `var(--name)` in the theme and in examples, never a color. A new color also needs its name in `COLORS` in `style/variable.blood`, because the `oxy` command checks the names without `oxy.native`. Text on something that changes only while the mouse presses it, or the keyboard is on it, keeps its color in the elements inside: `--selection` is therefore a color that `--text` can be read on.
 - **Fonts** of a native app are files that a style file names in `@font-face`. `Look.face` has the number that `pkg/ui` knows a font by: 16 is the first `@font-face`. `link.blood` gives the sheet the app's folder under `oxy dev`, and nothing in `oxy build`, so that a built app reads only the files next to it. An `img` finds its file in the same folder (`Sheet.folder`), and `oxy build` copies `assets` for it.
 - **Pictures** of a native app are read in C (`picture.c`), by Windows' own WIC and by GdkPixbuf, which opens while the app runs, so the `.deb` asks for it. `ui` has no name for a picture, so its `alt` is a text that nobody sees behind it. `draw` only notes which files it wants, because it cannot read any. `run` then loads them, draws again, and gives back those that the window no longer shows.
 - **An installed app** is in `%LOCALAPPDATA%\Programs\<name>` or `/usr/lib/<name>`. `UpgradeCode` comes from the package's name, so a new name is another app. Keep `id` in `oxy.Window` equal to that name: the desktop on Linux finds the icon with it, and the uninstaller on Windows the key of the notifications.
@@ -123,10 +125,11 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error`, `Step`)
   window.blood       what every window does without setup, with its C code in `win/window.c`. `linux/window.c` does nothing. `win/thread.c` wakes the window for a message from another thread, and takes links
   message.blood      `send`, `open_window` and `close_window`, and what waits in `message.c`
+  color.blood        light or dark: `color_scheme` and `set_color_scheme`, with `win/color.c` (also the title bars) and `linux/color.c`
   edit.blood         what `oxy dev` tells the open app, with `edit.c`
   link.blood         links that open the app, with `link.c`, `win/link.c` and `linux/link.c`
   release.blood      one signed version of an app: what the `oxy` command writes and `oxy.update` reads
-  style/             package `oxy.style`: reads style files and says what is wrong in them, no C code
+  style/             package `oxy.style`: reads style files and says what is wrong in them, no C code. `variable.blood` has the colors with a name
   native/            package `oxy.native`
     native.blood     the API: `run`
     check.blood      `check`, for end-to-end tests
@@ -134,7 +137,7 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     log.blood        keeps a list with `role: "log"` at its end
     element/         the tree: tags, props, and the functions that make elements
     component/       components made of elements, one file for each kind, such as `chart.blood` and `navigation.blood`
-    look/            Oxy's theme (`theme.blood` for elements, `component_theme.blood` for components), which rule wins for an element, and `direction.blood`, which swaps left and right
+    look/            Oxy's theme (`theme.blood` for elements, `component_theme.blood` for components, `color_theme.blood` for the colors of both), which rule wins for an element, and `direction.blood`, which swaps left and right
     draw/            turns the tree into `pkg/ui` calls, with one file for each kind of control. `front.blood` has what is in front of the window, and `text.blood` the lines of a text
     win/, linux/     in C: `frame.c`, the window without the system's title bar, `font.c`, where the app's fonts are, and `picture.c`, which reads the file of an `img`. `linux/mouse.c` has the right mouse button
   webview/           package `oxy.webview`
@@ -144,7 +147,7 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     script.blood     the JavaScript that every page gets
     queue.c          the calls that wait for Blood, for every system
     win/             Windows, in C: `open.c` (what Blood calls), `window.c` (one window), `frame.c` (title bar and transparency), `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call), `later.c` (`oxy.send_after`), `rules.c` (where the page may go), `network.c` (no network without `websites`)
-    linux/           Linux, in C: `open.c` (what Blood calls), `window.c` (one window), `frame.c`, `again.c` (the app is open already), `place.c` (the size from last time), `page.c` (what to show, and the files of a folder), `bridge.c` (who may call), `later.c`, `rules.c` (where the page may go)
+    linux/           Linux, in C: `open.c` (what Blood calls), `window.c` (one window), `frame.c`, `again.c` (the app is open already), `place.c` (the size from last time), `page.c` (what to show, and the files of a folder), `bridge.c` (who may call), `later.c`, `color.c` (light or dark), `rules.c` (where the page may go)
     rules.blood      checks the app's `websites`, and makes the page's policy from them
   desktop/           package `oxy.desktop`: what an app can ask of the system, for both front ends
     desktop.blood    the API, except for the next five
@@ -285,6 +288,7 @@ o.div(.{ className: "card" }, [
 - Every prop works both in the `.{ ... }` block and as a chained call, and `.child(...)` works in place of the children list.
 - Call this feature "style", never "CSS", in names, docs and messages: `.style` files, `oxy.style.sheet(...)`. It follows CSS syntax but supports only part of it. "CSS" means the real thing inside a webview.
 - Colors are text: hex, `rgb()`, `hsl()`, `oklch()` or a name. Blood's `color` package reads all of them except `hsl()`. Sizes in Blood code are floats, in points.
+- Colors with a name are the custom properties of CSS, but only colors, and only in `body` or `:root`: `body { --brand: #7A1FA2 }`, then `var(--brand)`. `@media` takes only `(prefers-color-scheme: light)` and `dark`.
 - Style order, weakest first: Oxy's theme, the app's style files, the element's own props. The theme is written the same way as a style file.
 - `oxy dev` and `oxy build` join the app's `.style` files and write them into `linked.blood` as `const STYLE`, which the app gives to `run`. An app without the command writes that constant itself with `oxy.style.sheet(r##"..."##)`, as `examples/native` does. Blood reads it at compile time, so nothing is parsed at startup, and a mistake in a style file stops the build.
 - Blood reports such a mistake only as `assertion_failed`, without the line. `oxy.style.read` says where it is and why, and the `oxy` command prints that before it builds.

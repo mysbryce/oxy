@@ -18,7 +18,7 @@ fn run_tests(more: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sy
 }
 
 /// Puts the app's page or style where its code finds it.
-fn link(app: Project) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process } fails { Stop } {
+fn link(app: Project) needs { std.sys.Fs, std.sys.Stdio } fails { Stop } {
     if app.web is .Some(web) { link_page(app, if web.devUrl.len() > 0 { web.devUrl.clone() } else { full_path(web.page)? })? } else { let _ = link_styles(app, full_path(".")?)? }
 }
 

@@ -3,10 +3,10 @@ namespace pictures
 
 const STYLE_ACCORDION_0: oxy.style.Sheet = oxy.style.sheet(r##"
 summary { padding: 14px 0; font-weight: bold }
-details { border-color: #23272E; border-width: 1px; padding: 0 14px }
+details { border-color: var(--divider); border-width: 1px; padding: 0 14px }
 "##)
 const STYLE_ALERT_DIALOG_0: oxy.style.Sheet = oxy.style.sheet(r##"
-.oxy-alert-dialog { width: 360px; border-color: #8F1D2C }
+.oxy-alert-dialog { width: 360px; border-color: var(--danger) }
 "##)
 const STYLE_ALERT_0: oxy.style.Sheet = oxy.style.sheet(r##"
 .oxy-alert[variant=done] { border-color: seagreen; color: lightgreen }
@@ -30,7 +30,7 @@ button[variant=brand]:hover { background: slateblue }
 "##)
 const STYLE_CARD_0: oxy.style.Sheet = oxy.style.sheet(r##"
 .oxy-card { background: #1b1430; border-radius: 0; padding: 24px }
-.plan:hover { background: #23272E }
+.plan:hover { background: var(--secondary) }
 "##)
 const STYLE_CONTEXT_MENU_0: oxy.style.Sheet = oxy.style.sheet(r##"
 .wide { width: 280px }
@@ -481,7 +481,7 @@ fn draw_card_row(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<M
 
 fn draw_card_click(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
     [
-        o.card(.{ className: "plan", borderColor: "#4A7FF2" }, [
+        o.card(.{ className: "plan", borderColor: "var(--accent)" }, [
             o.h3("Team"),
             o.p("For up to ten people."),
         ]).onClick(.Open)
@@ -633,7 +633,7 @@ fn over_area(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>>
     let area = o.div(.{
         height: 120.0,
         borderWidth: 1.0,
-        borderColor: "#23272E",
+        borderColor: "var(--divider)",
         borderRadius: 8.0,
         justifyContent: "center",
         textAlign: "center",
@@ -652,7 +652,7 @@ fn draw_context_menu(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Eleme
     let area = o.div(.{
         height: 120.0,
         borderWidth: 1.0,
-        borderColor: "#23272E",
+        borderColor: "var(--divider)",
         borderRadius: 8.0,
         justifyContent: "center",
         textAlign: "center",
@@ -844,7 +844,7 @@ fn draw_image_ratio(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Elemen
         o.div(.{
             width: 240.0,
             aspectRatio: 16.0 / 9.0,
-            background: "#16191E",
+            background: "var(--raised)",
             borderRadius: 8.0,
             alignItems: "center",
             justifyContent: "center",
@@ -982,7 +982,7 @@ fn draw_link(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>>
 fn draw_log(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
     let lines: Vec<oxy.native.Element<Msg>> = []
     for text in s.said { lines.push(o.p(text)) }
-    let box = oxy.native.Props { role: "log", ariaLabel: "Output", overflow: "auto", height: 170.0, gap: 4.0, padding: 14.0, background: "#16191E" }
+    let box = oxy.native.Props { role: "log", ariaLabel: "Output", overflow: "auto", height: 170.0, gap: 4.0, padding: 14.0, background: "var(--raised)" }
     [
         o.div(move box, move lines)
     ]
@@ -1108,7 +1108,7 @@ fn draw_progress_words(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Ele
         o.div(.{ gap: 8.0 }, [
             o.div(.{ flexDirection: "row", justifyContent: "space-between" }, [
                 o.span("photo.png"),
-                o.span("6 of 10 MB", .{ color: "#8F96A3" }),
+                o.span("6 of 10 MB", .{ color: "var(--text-muted)" }),
             ]),
             o.progress(.{ value: "6", max: 10.0, ariaLabel: "photo.png" }),
         ])
@@ -1228,10 +1228,10 @@ fn draw_sidebar(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Ms
 fn draw_sidebar_group(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
     [
         o.sidebar(.{ value: s.page.clone() }, [
-            o.span("Mail", .{ color: "#8F96A3", fontSize: 12.0 }),
+            o.span("Mail", .{ color: "var(--text-muted)", fontSize: 12.0 }),
             o.sidebar_item("inbox", "Inbox", "tray"),
             o.sidebar_item("sent", "Sent", "paperplane"),
-            o.span("App", .{ color: "#8F96A3", fontSize: 12.0 }),
+            o.span("App", .{ color: "var(--text-muted)", fontSize: 12.0 }),
             o.sidebar_item("settings", "Settings", "gearshape"),
         ]).onChange(Msg.Page)
     ]
@@ -1272,7 +1272,7 @@ fn draw_slider_step(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Elemen
 fn draw_spinner(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
     [
         o.spinner()
-        o.spinner(.{ width: 32.0, color: "#4A7FF2" })
+        o.spinner(.{ width: 32.0, color: "var(--accent)" })
         o.button("Saving", .{ disabled: true }).child(o.spinner()).onClick(.Save)
     ]
 }
@@ -1306,7 +1306,7 @@ fn draw_switch_field(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Eleme
 fn draw_symbol(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
     [
         o.i("folder.fill")
-        o.i("star.fill", .{ color: "#4A7FF2" })
+        o.i("star.fill", .{ color: "var(--accent)" })
         o.i("bell", .{ fontSize: 24.0 })
     ]
 }

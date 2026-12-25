@@ -45,6 +45,7 @@ Los cinco últimos son solo para apps con webview.
 | `width`, `height` | 800, 600 | el tamaño la primera vez que se abre, en puntos |
 | `title_bar` | `true` | `false` oculta la barra de título del sistema |
 | `transparent` | `false` | deja ver lo que hay detrás de la ventana |
+| `color_scheme` | `.System` | `.Light` o `.Dark` si la ventana no debe seguir [al sistema](style.md#light-and-dark) |
 | `one_window` | `true` | `false` abre otra ventana cuando se abre la app de nuevo |
 | `close_to_tray` | `false` | `true` mantiene la app [en la bandeja](desktop.md#stay-in-the-tray) cuando se cierra su ventana |
 | `websites` | ninguno | los sitios web a los que puede llegar una página |

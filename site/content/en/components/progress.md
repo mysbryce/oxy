@@ -18,7 +18,7 @@ o.progress(.{ value: "60", ariaLabel: "Upload" })
 o.div(.{ gap: 8.0 }, [
     o.div(.{ flexDirection: "row", justifyContent: "space-between" }, [
         o.span("photo.png"),
-        o.span("6 of 10 MB", .{ color: "#8F96A3" }),
+        o.span("6 of 10 MB", .{ color: "var(--text-muted)" }),
     ]),
     o.progress(.{ value: "6", max: 10.0, ariaLabel: "photo.png" }),
 ])

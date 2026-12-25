@@ -23,6 +23,8 @@ namespace oxy.style
     Padding(Sides), OnePadding { side: Side, size: f32 }, Width(f32), Height(f32), Background(u32), Color(u32), BorderColor(u32), BorderWidth(f32), BorderRadius(Corners), OneRadius { corner: Corner, size: f32 }
     FontSize(f32), FontWeight(f32), FontFamily(Families), Opacity(f32), AppRegion(Region)
     TextAlign(TextAlign), MinWidth(f32), MaxWidth(f32), MinHeight(f32), MaxHeight(f32), AspectRatio(f32), BoxShadow(Shadow)
+    /// `var(--name)`
+    Var { to: Use, name: u32 }
 }
 
 /// Every name that `decl` reads.
@@ -49,6 +51,7 @@ pub fn decl(name: str, value: str) -> Option<Decl> {
             else if value == "space-around" { .Some(.JustifyContent(.SpaceAround)) } else if value == "space-evenly" { .Some(.JustifyContent(.SpaceEvenly)) } else { .None }
     }
     if name == "background" || name == "background-color" || name == "color" || name == "border-color" {
+        if variable(value) is .Some(v) { return .Some(.Var { to: if name == "color" { .Color } else if name == "border-color" { .BorderColor } else { .Background }, name: family_of(v) }) }
         let .Some(c) = parse_color(value) else { return .None }
         return .Some(if name == "color" { .Color(c) } else if name == "border-color" { .BorderColor(c) } else { .Background(c) })
     }
@@ -113,8 +116,10 @@ fn shadow(value: str) -> Option<Decl> {
     let .Some(x) = size(text[0..first]) else { return .None }
     let .Some(y) = size(text[first + 1..second]) else { return .None }
     let .Some(blur) = size(text[second + 1..third]) else { return .None }
-    let .Some(color) = parse_color(text[third + 1..text.len()]) else { return .None }
     if x != 0.0 { return .None }
+    let last = text[third + 1..text.len()]
+    if variable(last) is .Some(v) { return .Some(.Var { to: .BoxShadow { y, blur }, name: family_of(v) }) }
+    let .Some(color) = parse_color(last) else { return .None }
     .Some(.BoxShadow(Shadow { y, blur, color }))
 }
 

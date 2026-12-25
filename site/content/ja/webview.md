@@ -26,6 +26,14 @@ webview アプリは、OS に入っている webview でページを表示する
 
 失敗することがある関数には、`handle` の代わりに `attempt` を使います。失敗すると、ページの Promise も理由とともに失敗します。
 
+## ライトとダーク
+
+ページは、ふつうの Web サイトと同じように `prefers-color-scheme` でシステムの設定を受け取ります。タイトルバーも同じ色になります。CSS の `light-dark()` には、それぞれの色を書けます。
+
+[code]
+
+ページが暗い色だけのときは、`oxy.Window` で `color_scheme: .Dark` にすると、タイトルバーも暗くなります。アプリの実行中に両方を変えるには、`update` で `oxy.set_color_scheme` を呼び出します。
+
 ## 使える機能
 
 webview は、Windows では WebView2、Linux では WebKitGTK なので、新しい Web の機能には少し違いがあります。ページが `localStorage` に保存したものは、次に起動したときも残っています。開発中は F12 で開発者ツールを開けます。`oxy build` で作ったアプリでは開けません。

@@ -21,6 +21,9 @@ typedef struct Memory {
     wchar_t file[MAX_PATH * 3]; // empty when it does not save its place
 } Memory;
 
+void oxy_window_color_frames(void); // in `color.c`
+void oxy_window_wake(void);
+
 static wchar_t name[MAX_PATH]; // of the mutex that says the app is open, and of the mark on its window
 static wchar_t folder[MAX_PATH * 2];
 static HANDLE mine;
@@ -80,6 +83,7 @@ static BOOL CALLBACK has_icon(HWND window, LPARAM found) { return !(*(bool *)fou
 static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l, UINT_PTR id, DWORD_PTR data) {
     Memory *memory = (Memory *)data;
     if (message == WM_ENDSESSION && w) memory->to_tray = false; // Windows, or an installer, ends the app
+    if (message == WM_SETTINGCHANGE && l && !wcscmp((const wchar_t *)l, L"ImmersiveColorSet")) oxy_window_color_frames(), oxy_window_wake();
     if (message == WM_SHOWWINDOW && w) RemovePropW(window, IN_TRAY);
     if (message == WM_CLOSE && memory->to_tray) {
         bool icon = false;
@@ -138,6 +142,7 @@ void oxy_window_place(const uint8_t *app, size_t app_len, const uint8_t *which, 
         if (!folder[0] || !GetPrivateProfileStructW(L"window", L"place", &old, sizeof old, memory->file) || old.width != width || old.height != height) old = (Place){0};
     }
     SetWindowSubclass(window, on_message, 1, (DWORD_PTR)memory);
+    oxy_window_color_frames();
     if (old.at.length == sizeof old.at) {
         bool large = old.at.showCmd == SW_SHOWMAXIMIZED || (old.at.showCmd == SW_SHOWMINIMIZED && old.at.flags & WPF_RESTORETOMAXIMIZED);
         old.at.flags = 0;

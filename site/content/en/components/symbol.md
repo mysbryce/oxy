@@ -6,7 +6,7 @@ A small picture by its name, as large as the text around it.
 
 ```blood
 o.i("folder.fill")
-o.i("star.fill", .{ color: "#4A7FF2" })
+o.i("star.fill", .{ color: "var(--accent)" })
 o.i("bell", .{ fontSize: 24.0 })
 ```
 

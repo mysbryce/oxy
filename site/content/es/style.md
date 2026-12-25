@@ -35,6 +35,38 @@ Los tamaños van en `px`. En `width` y `height`, `100%` es todo el espacio que h
 
 El tema de Oxy es lo más débil, luego vienen tus archivos de estilo y por último las props del propio elemento. Por eso `.background("red")` en un elemento siempre es rojo.
 
+## Claro y oscuro
+
+Una ventana es clara u oscura según lo que la persona haya elegido en el sistema. El tema de Oxy tiene colores para las dos. Si tu aplicación debe ser siempre de una forma, pon `.Light` o `.Dark` en `color_scheme`, dentro de `oxy.Window`. Para que se pueda elegir en la aplicación, llama a `oxy.set_color_scheme(.Dark)` en `update`.
+
+![Una ventana clara con un formulario, un gráfico y un calendario](pictures/home-light.png)
+
+Los colores del tema tienen nombres que puedes usar en tus archivos de estilo. Cambian con la ventana:
+
+[code]
+
+| Nombre | Para |
+|---|---|
+| `--surface`, `--raised`, `--hover` | la ventana, lo que está encima y lo que está bajo el ratón |
+| `--text`, `--text-muted` | el texto y el texto menos importante |
+| `--divider`, `--control-border` | las líneas y los bordes de los controles |
+| `--primary`, `--primary-hover`, `--primary-pressed`, `--on-primary` | el botón principal y su texto |
+| `--secondary`, `--secondary-hover` | los botones discretos |
+| `--selection` | la línea elegida en un menú |
+| `--accent`, `--accent-soft` | los enlaces y las marcas |
+| `--danger`, `--danger-hover`, `--danger-pressed`, `--danger-text` | lo que no se puede deshacer y los errores |
+| `--shadow` | las sombras |
+| `--chart-1` … `--chart-8` | las partes de un gráfico |
+
+Cambia uno en `body` y cambiará todo lo que lo usa, también los componentes de Oxy. Tus propios nombres funcionan igual. Lo que está en `@media` solo vale para una ventana clara o para una oscura:
+
+[code]
+
+Una propiedad también acepta estos nombres: `.background("var(--raised)")`.
+
+> [!NOTE]
+> En Linux, una aplicación nativa solo pregunta al escritorio si usa `oxy.desktop`, como todas las que crea `oxy create`. Sin él, la ventana es oscura.
+
 ## Fuentes
 
 Pon el archivo en la carpeta de la app y dale nombre una sola vez. `oxy build` lo empaqueta.

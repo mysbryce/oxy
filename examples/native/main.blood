@@ -9,8 +9,8 @@ pub struct Settings { name: str = "", save: bool = true, dark: bool = false, sav
 /// The app's own style. It can use the same selectors and names as Oxy's theme.
 pub const STYLE: oxy.style.Sheet = oxy.style.sheet(r##"
 .actions { flex-direction: row; gap: 8px }
-button.quiet { background: #23272E }
-button.quiet:hover { background: slategray }
+button.quiet { background: var(--secondary); color: var(--text) }
+button.quiet:hover { background: var(--secondary-hover) }
 .empty { color: hsl(219, 10%, 45%) }
 "##)
 

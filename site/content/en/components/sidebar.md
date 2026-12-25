@@ -26,10 +26,10 @@ Any element can be in it, such as a small title above a group of pages.
 
 ```blood
 o.sidebar(.{ value: s.page.clone() }, [
-    o.span("Mail", .{ color: "#8F96A3", fontSize: 12.0 }),
+    o.span("Mail", .{ color: "var(--text-muted)", fontSize: 12.0 }),
     o.sidebar_item("inbox", "Inbox", "tray"),
     o.sidebar_item("sent", "Sent", "paperplane"),
-    o.span("App", .{ color: "#8F96A3", fontSize: 12.0 }),
+    o.span("App", .{ color: "var(--text-muted)", fontSize: 12.0 }),
     o.sidebar_item("settings", "Settings", "gearshape"),
 ]).onChange(Msg.Page)
 ```

@@ -20,15 +20,15 @@ pub fn next_message<Msg: std.Json>() -> Option<Msg> needs { WindowSys } { next<M
 /// through the same `update`. A window with this `id` that is open already comes to the front.
 ///
 /// What it shows depends on the window's `id`: a native app reads `o.window` in its `view`, and a page reads `oxy.window`.
-/// The window can use every option of `Window` except `one_window` and `websites`, which only the app's own window has.
+/// The window can use every option of `Window` except `one_window`, `color_scheme` and `websites`, which only the app's own window has.
 /// All windows close with the app's own one. In a native app on Linux, an open window does not come to the front for now.
 pub fn open_window(w: Window) needs { WindowSys } { WindowSys.add(WINDOWS, std.json.encode(Change.Open(w.clone()))) }
 
 /// Closes the window with this `id`, if it is open. With the `id` of the app's own window, the app ends.
 pub fn close_window(id: str) needs { WindowSys } { WindowSys.add(WINDOWS, std.json.encode(Change.Close(id.clone()))) }
 
-/// For a front end: what `open_window`, `close_window` and `send_after` asked for. `msg` is JSON.
-@derive(std.Json) pub enum Change { Open(Window), Close(str), After { ms: u64, msg: str } }
+/// For a front end: what `open_window`, `close_window`, `send_after` and `set_color_scheme` asked for. `msg` is JSON.
+@derive(std.Json) pub enum Change { Open(Window), Close(str), After { ms: u64, msg: str }, Colors(ColorScheme) }
 
 /// For a front end: the oldest change that waits.
 pub fn next_change() -> Option<Change> needs { WindowSys } { next<Change>(WINDOWS) }

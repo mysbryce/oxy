@@ -1,9 +1,10 @@
 namespace oxy.style
 
-pub struct Rule { pub parts: Vec<Part>, pub state: State, weight: u64, pub decls: Vec<Decl> }
+pub struct Rule { pub parts: Vec<Part>, pub state: State, weight: u64, pub decls: Vec<Decl>, pub only: Only = Only.All }
 /// A style file that has been read. Its rules are sorted so that the last match wins, as in CSS.
-/// `folder` is where the app's files are, with a `/` at the end, or empty when they are next to the program.
-pub struct Sheet { pub rules: Vec<Rule> = [], pub fonts: Vec<FontFace> = [], pub folder: str = "" }
+/// `folder` is where the app's files are, with a `/` at the end, or empty when they are next to the program. `theme` has the
+/// rules that are weaker than all of `rules`: the front end puts its own ones there.
+pub struct Sheet { pub rules: Vec<Rule> = [], pub fonts: Vec<FontFace> = [], pub folder: str = "", pub colors: Vec<Variable> = [], pub theme: Vec<Rule> = [] }
 
 /// What is wrong in a style file, and the byte where it starts.
 pub struct Mistake { pub at: u64, pub why: str }
@@ -20,9 +21,13 @@ pub fn sheet(source: str, folder: str = "") -> Sheet {
     }
 }
 
-/// Like `sheet`, but says what is wrong.
-pub fn read(source: str, folder: str = "") -> Result<Sheet, Mistake> {
+/// Like `sheet`, but says what is wrong. `known` has the names of colors from the app's other style files, from `color_names`.
+pub fn read(source: str, folder: str = "", known: str = "") -> Result<Sheet, Mistake> {
     let rules: Vec<Rule> = []
+    let colors: Vec<Variable> = []
+    let own = color_names(source)
+    let only: Only = .All
+    let media: u64 = 0
     let fonts: Vec<FontFace> = []
     let text = blank_comments(source)
     let at: u64 = 0
@@ -30,6 +35,22 @@ pub fn read(source: str, folder: str = "") -> Result<Sheet, Mistake> {
         let end = text.find_from("}", at) ?? text.len()
         let block = text[at..end]
         let brace = block.find("{") ?? block.len()
+        if block[0..brace].trim().starts_with("@media") {
+            let start = skip_space(text, at)
+            if only != .All { return .Err(Mistake { at: start, why: "`}` is missing before this `@media`" }) }
+            let asks = block[0..brace].clone().replace(" ", "").replace("\n", "")
+            if asks == "@media(prefers-color-scheme:light)" { only = .Light }
+            else if asks == "@media(prefers-color-scheme:dark)" { only = .Dark }
+            else { return .Err(Mistake { at: start, why: "Oxy knows only `@media (prefers-color-scheme: light)` and `dark`" }) }
+            media = start
+            at = at + brace + 1
+            continue
+        }
+        if only != .All && end < text.len() && block.trim().len() == 0 {
+            only = .All
+            at = end + 1
+            continue
+        }
         if brace == block.len() {
             if end == text.len() && block.trim().len() == 0 { break }
             return .Err(Mistake { at: skip_space(text, at), why: if end < text.len() { "`{` is missing before this `}`" } else { "`{` is missing after this selector" } })
@@ -40,26 +61,34 @@ pub fn read(source: str, folder: str = "") -> Result<Sheet, Mistake> {
             at = end + 1
             continue
         }
-        let decls = match read_decls(text, at + brace + 1, end) { .Ok(d) => d, .Err(m) => return .Err(m) }
+        let before = colors.len()
+        let decls = match read_decls(text, at + brace + 1, end, "$own$known", only, mut colors) { .Ok(d) => d, .Err(m) => return .Err(m) }
+        let whole = block[0..brace].trim()
+        if colors.len() > before && whole != "body" && whole != ":root" { return .Err(Mistake { at: skip_space(text, at), why: "a color gets its name in `body { ... }`, for the whole window" }) }
+        if whole == ":root" && decls.len() == 0 {
+            at = end + 1
+            continue
+        }
         let start = at
         for piece in block[0..brace].clone().split(",") {
             let here = skip_space(text, start)
             start = start + piece.len() + 1
             let Selector { parts, state, weight } = match parse_selector(piece) { .Ok(s) => s, .Err(why) => return .Err(Mistake { at: here, why }) }
             if state != .Normal {
-                for d in decls { if !(d is .Background(_) | .Color(_) | .BorderColor(_) | .Opacity(_)) { return .Err(Mistake { at: here, why: "only colors and `opacity` can change in `:hover` and `:active`" }) } }
+                for d in decls { if !(d is .Background(_) | .Color(_) | .BorderColor(_) | .Opacity(_) | .Var { .. }) { return .Err(Mistake { at: here, why: "only colors and `opacity` can change in `:hover` and `:active`" }) } }
             }
             let place = rules.len()
             while place > 0 && rules[place - 1].weight > weight { place = place - 1 }
-            rules.insert(place, Rule { parts: move parts, state, weight, decls: decls.clone() }) ?? ()
+            rules.insert(place, Rule { parts: move parts, state, weight, decls: decls.clone(), only }) ?? ()
         }
         at = end + 1
     }
-    .Ok(Sheet { rules: move rules, fonts: move fonts, folder: folder.clone() })
+    if only != .All { return .Err(Mistake { at: media, why: "`}` is missing for this `@media`" }) }
+    .Ok(Sheet { rules: move rules, fonts: move fonts, folder: folder.clone(), colors: move colors })
 }
 
-/// The lines between `{` and `}`.
-fn read_decls(text: str, from: u64, to: u64) -> Result<Vec<Decl>, Mistake> {
+/// The lines between `{` and `}`. Colors that get a name here go into `colors`.
+fn read_decls(text: str, from: u64, to: u64, known: str, only: Only, mut colors: Vec<Variable>) -> Result<Vec<Decl>, Mistake> {
     let decls: Vec<Decl> = []
     let start = from
     for line in text[from..to].clone().split(";") {
@@ -69,8 +98,16 @@ fn read_decls(text: str, from: u64, to: u64) -> Result<Vec<Decl>, Mistake> {
         let colon = line.find(":") ?? line.len()
         if colon == line.len() { return .Err(Mistake { at: here, why: "`:` is missing in `${line.trim()}`" }) }
         let (name, value) = (line[0..colon].trim(), line[colon + 1..line.len()].trim())
+        if name.starts_with("--") {
+            let .Some(color) = parse_color(value) else { return .Err(Mistake { at: here, why: "`$value` is not a color" }) }
+            colors.push(Variable { name: family_of(name[2..name.len()]), color, only })
+            continue
+        }
         if !is_name(name) { return .Err(Mistake { at: here, why: "`$name` is not a style that Oxy has" }) }
         let .Some(d) = decl(name, value) else { return .Err(Mistake { at: here, why: "`$value` does not work for `$name`" }) }
+        if variable(value[value.find("var(--") ?? value.len()..value.len()]) is .Some(used) && !COLORS.contains(" $used ") && !known.contains(" $used ") {
+            return .Err(Mistake { at: here, why: "no color has the name `--$used`. Give it one in `body { --$used: ... }`" })
+        }
         decls.push(d)
     }
     .Ok(move decls)

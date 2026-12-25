@@ -45,6 +45,7 @@ The last five are only for webview apps.
 | `width`, `height` | 800, 600 | the size at the first start, in points |
 | `title_bar` | `true` | `false` hides the system's title bar |
 | `transparent` | `false` | shows what is behind the window |
+| `color_scheme` | `.System` | `.Light` or `.Dark` when the window should not follow [the system](style.md#light-and-dark) |
 | `one_window` | `true` | `false` opens another window when the app starts again |
 | `close_to_tray` | `false` | `true` keeps the app [in the tray](desktop.md#stay-in-the-tray) when its window closes |
 | `websites` | none | the websites that a page may reach |

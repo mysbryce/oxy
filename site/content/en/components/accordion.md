@@ -54,5 +54,5 @@ The first child of a `details` is its `summary`, and any elements can follow.
 
 ```css
 summary { padding: 14px 0; font-weight: bold }
-details { border-color: #23272E; border-width: 1px; padding: 0 14px }
+details { border-color: var(--divider); border-width: 1px; padding: 0 14px }
 ```

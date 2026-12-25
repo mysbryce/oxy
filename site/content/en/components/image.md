@@ -23,7 +23,7 @@ With only a `width` or only a `height`, the picture keeps its shape. Without bot
 o.div(.{
     width: 240.0,
     aspectRatio: 16.0 / 9.0,
-    background: "#16191E",
+    background: "var(--raised)",
     borderRadius: 8.0,
     alignItems: "center",
     justifyContent: "center",

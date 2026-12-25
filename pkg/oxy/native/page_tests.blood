@@ -5,14 +5,14 @@ namespace oxy.native
 
 fn text(move _s: str) -> Msg { .Go }
 
-const SHEET: oxy.style.Sheet = oxy.style.sheet(r##"
+const SHEET: oxy.style.Sheet = finished(oxy.style.sheet(r##"
 /* Tags, classes, states, children and lists of selectors. */
 .card { padding: 20px 10px; color: #112233 }
 .card > p, .none { color: hsl(0, 100%, 50%) }
 .row button.quiet { background: rgb(35, 39, 46); }
 .row button.quiet:hover { background: slategray }
 input[type="checkbox"]:checked { background: #010203 }
-"##)
+"##), false)
 
 fn page(o: Build<Msg>) -> Element<Msg> {
     o.div(.{ className: "card wide" }, [

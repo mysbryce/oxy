@@ -1,83 +1,75 @@
 namespace oxy.native
 
-/// Oxy's own look, written like an app's style file. The colors are the ones in AGENTS.md.
-const THEME: oxy.style.Sheet = oxy.style.sheet("$ELEMENTS$COMPONENTS")
+/// Oxy's own look, written like an app's style file. The colors are in `color_theme.blood`.
+const THEME: oxy.style.Sheet = oxy.style.sheet("$COLORS$ELEMENTS$COMPONENTS")
 
 const ELEMENTS: str = r##"
-body { background: #0F1114; color: #E6E8EC; padding: 20px; gap: 12px; overflow: auto }
+body { background: var(--surface); color: var(--text); padding: 20px; gap: 12px; overflow: auto }
 div, ul, form { gap: 12px }
 h1 { font-size: 24px; font-weight: bold }
 h2 { font-size: 18px; font-weight: bold }
 h3 { font-size: 15px; font-weight: bold }
-p { color: #8F96A3 }
+p { color: var(--text-muted) }
 header { gap: 4px }
 footer { flex-direction: row; align-items: center; justify-content: end; gap: 8px }
 
-button { padding: 8px 14px; border-radius: 6px; background: #12329A; align-items: center; justify-content: center; gap: 8px; text-align: center }
-button:hover { background: #1740C4 }
-button:active { background: #0E2775 }
-button[variant=secondary] { background: #23272E }
-button[variant=secondary]:hover { background: #2D323B }
-button[variant=secondary]:active { background: #1B1E24 }
-button[variant=outline] { padding: 7px 13px; background: #0F1114; border-width: 1px; border-color: #666E7C }
-button[variant=outline]:hover, button[variant=ghost]:hover { background: #1B1E24 }
-button[variant=outline]:active, button[variant=ghost]:active { background: #23272E }
-button[variant=ghost] { background: transparent }
-button[variant=danger] { background: #8F1D2C }
-button[variant=danger]:hover { background: #AD2438 }
-button[variant=danger]:active { background: #6E1622 }
-button[variant=link] { padding: 0; background: transparent; color: #4A7FF2 }
-button[variant=link]:hover { color: #A9C1F5 }
+button { padding: 8px 14px; border-radius: 6px; background: var(--primary); align-items: center; justify-content: center; gap: 8px; text-align: center; color: var(--on-primary) }
+button:hover { background: var(--primary-hover) }
+button:active { background: var(--primary-pressed) }
+button[variant=secondary] { background: var(--secondary); color: var(--text) }
+button[variant=secondary]:hover { background: var(--secondary-hover) }
+button[variant=secondary]:active { background: var(--hover) }
+button[variant=outline] { padding: 7px 13px; background: var(--surface); border-width: 1px; border-color: var(--control-border); color: var(--text) }
+button[variant=outline]:hover, button[variant=ghost]:hover { background: var(--hover) }
+button[variant=outline]:active, button[variant=ghost]:active { background: var(--secondary) }
+button[variant=ghost] { background: transparent; color: var(--text) }
+button[variant=danger] { background: var(--danger); color: var(--on-primary) }
+button[variant=danger]:hover { background: var(--danger-hover) }
+button[variant=danger]:active { background: var(--danger-pressed) }
+button[variant=link] { padding: 0; background: transparent; color: var(--accent) }
+button[variant=link]:hover { color: var(--accent-soft) }
 button[size=small] { padding: 5px 10px; font-size: 12px }
 button[size=large] { padding: 11px 20px; font-size: 15px }
 button[size=icon] { width: 34px; height: 34px; padding: 0 }
 button:disabled, input:disabled, select:disabled, option:disabled { opacity: 0.5 }
-a { background: transparent; color: #4A7FF2 }
-a:hover { color: #A9C1F5 }
+a { background: transparent; color: var(--accent) }
+a:hover { color: var(--accent-soft) }
 
 label { flex-direction: row; align-items: center; gap: 10px }
-input { height: 34px; padding: 7px 10px; background: #16191E; border-width: 1px; border-color: #666E7C; border-radius: 6px }
-input[type=range] { height: 20px; padding: 0; background: #23272E; color: #4A7FF2 }
+input { height: 34px; padding: 7px 10px; background: var(--raised); border-width: 1px; border-color: var(--control-border); border-radius: 6px }
+input[type=range] { height: 20px; padding: 0; background: var(--divider); color: var(--accent) }
 input[type=radio] { width: 18px; height: 18px; padding: 0; border-radius: 9px }
-input[type=radio]:checked { border-color: #4A7FF2; color: #4A7FF2 }
+input[type=radio]:checked { border-color: var(--accent); color: var(--accent) }
 input[type=checkbox] { width: 18px; height: 18px; padding: 0; border-radius: 4px }
 input[role=switch] { width: 38px; height: 22px; border-radius: 11px }
-input[type=checkbox]:checked { background: #12329A; border-color: #4A7FF2 }
+input[type=checkbox]:checked { background: var(--primary); border-color: var(--accent); color: var(--on-primary) }
 
-ul { gap: 0; background: #16191E; border-width: 1px; border-color: #23272E; border-radius: 6px }
+ul { gap: 0; background: var(--raised); border-width: 1px; border-color: var(--divider); border-radius: 6px }
 li { flex-direction: row; align-items: center; gap: 10px; padding: 9px 12px }
 
-hr { height: 1px; background: #23272E }
-kbd { padding: 2px 6px; background: #16191E; color: #8F96A3; border-width: 1px; border-color: #23272E; border-radius: 4px; font-size: 12px }
-code { padding: 2px 6px; background: #16191E; color: #A9C1F5; border-radius: 4px; font-family: monospace; font-size: 13px }
+hr { height: 1px; background: var(--divider) }
+kbd { padding: 2px 6px; background: var(--raised); color: var(--text-muted); border-width: 1px; border-color: var(--divider); border-radius: 4px; font-size: 12px }
+code { padding: 2px 6px; background: var(--raised); color: var(--accent-soft); border-radius: 4px; font-family: monospace; font-size: 13px }
 details { gap: 0 }
 summary { padding: 10px 0; background: transparent; align-items: center; gap: 8px }
-summary:hover { color: #A9C1F5 }
+summary:hover { color: var(--accent-soft) }
 details > p { padding: 0 0 10px 0 }
-progress { height: 6px; background: #23272E; color: #4A7FF2; border-radius: 3px }
-table { gap: 1px; background: #23272E; border-width: 1px; border-color: #23272E }
-tr { flex-direction: row; align-items: center; background: #0F1114 }
+progress { height: 6px; background: var(--divider); color: var(--accent); border-radius: 3px }
+table { gap: 1px; background: var(--divider); border-width: 1px; border-color: var(--divider) }
+tr { flex-direction: row; align-items: center; background: var(--surface) }
 th, td { padding: 9px 12px }
-th { color: #8F96A3; font-size: 12px; font-weight: bold }
-tr:checked { background: #16191E }
-.oxy-sort { padding: 0; background: transparent; color: #8F96A3; font-size: 12px; gap: 4px }
-.oxy-sort:hover, .oxy-sort:checked { color: #E6E8EC }
+th { color: var(--text-muted); font-size: 12px; font-weight: bold }
+tr:checked { background: var(--raised) }
+.oxy-sort { padding: 0; background: transparent; color: var(--text-muted); font-size: 12px; gap: 4px }
+.oxy-sort:hover, .oxy-sort:checked { color: var(--text) }
 
-select { height: 34px; padding: 7px 10px; background: #16191E; border-width: 1px; border-color: #666E7C; border-radius: 6px }
-select:hover { background: #1B1E24 }
+select { height: 34px; padding: 7px 10px; background: var(--raised); border-width: 1px; border-color: var(--control-border); border-radius: 6px }
+select:hover { background: var(--hover) }
 option { width: 100%; padding: 7px 10px; background: transparent; border-radius: 5px; text-align: left; justify-content: space-between }
-option:hover { background: #23272E }
-option:checked { background: #23272E; color: #A9C1F5 }
-option:active { background: #12329A; color: #E6E8EC }
+option:hover { background: var(--secondary) }
+option:checked { background: var(--secondary); color: var(--accent-soft) }
+option:active { background: var(--selection); color: var(--text) }
 
-dialog { width: 420px; padding: 20px; gap: 12px; background: #16191E; border-width: 1px; border-color: #23272E; border-radius: 10px; box-shadow: 0 16px 48px #000000A6 }
+dialog { width: 420px; padding: 20px; gap: 12px; background: var(--raised); border-width: 1px; border-color: var(--divider); border-radius: 10px; box-shadow: 0 16px 48px var(--shadow) }
 dialog[side=left], dialog[side=right], dialog[side=top], dialog[side=bottom] { border-radius: 0 }
 "##
-
-/// `sheet` for a transparent window: the theme's background goes, and the app's own style can still set one.
-fn see_through(sheet: oxy.style.Sheet) -> oxy.style.Sheet {
-    let rules = CLEAR.rules.clone()
-    for rule in sheet.rules { rules.push(rule.clone()) }
-    oxy.style.Sheet { rules: move rules }
-}
-const CLEAR: oxy.style.Sheet = oxy.style.sheet("body { background: transparent }")

@@ -49,6 +49,8 @@ const AGENTS_WEBVIEW: str = r##"
 5. In the page, show the state: `oxy.onState((state) => { ... })`. It runs at the start and after each message. Put text from the state in the page with `textContent`, never with `innerHTML`: a person could type HTML.
 6. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `\n` at the end of the text presses Enter. `.Click` also ticks a checkbox or picks a radio button, and `.Type` chooses in a `<select>`. A control's name is what a screen reader says: its words, its `label`, or its `aria-label`.
 
+The page is light or dark, as the person's system is. In CSS, `light-dark(#F6F7F9, #0F1114)` has a color for each. `color_scheme: .Dark` in `WINDOW` keeps the page and the title bar dark, and `oxy.set_color_scheme(.Light)` in `update` changes them while the app runs.
+
 A page can only send the messages in `Msg`. It reaches a website only when `WINDOW` lists it: `websites: ["https://api.example.com"]`.
 "##
 
@@ -82,6 +84,7 @@ const AGENTS_NATIVE: str = r##"
 - `tests/`: the tests that use the window.
 - `oxy.json`: the `title`, `publisher` and `description` that people see when they install the app. The picture is `icon.png`, 256 x 256 pixels, and the version is in `package.blood`.
 - A `.style` file has the names of CSS, but only a part of it. Selectors: tags, `*`, `.class`, `#id`, `[variant=name]`, the same with `size`, `side`, `orientation`, `type` and `role`, `:hover`, `:active`, `:checked`, `:disabled`, `:first-child`, `:last-child`, spaces, `>` and commas. Names: `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `padding-left` and the other sides, `overflow`, `width`, `height` and their `min-` and `max-`, `background`, `color`, `border-color`, `border-width`, `border-radius`, `box-shadow`, `opacity`, `font-family`, `font-size`, `font-weight` and `text-align`. `:hover` and `:active` change only colors and `opacity`. `oxy test` and `oxy build` find a mistake in this file, and `blood check` does not. `blood show oxy.native.COMPONENTS` prints Oxy's own rules for the components, and `oxy.native.ELEMENTS` those for the tags.
+- A window is light or dark, as the person's system is, and Oxy's colors fit both. So use them by name, in a style file and in props: `background: var(--raised)`, `.color("var(--text-muted)")`. The names are `--surface`, `--raised`, `--hover`, `--text`, `--text-muted`, `--divider`, `--control-border`, `--primary`, `--on-primary`, `--secondary`, `--selection`, `--accent`, `--danger`, `--danger-text`, `--chart-1` to `--chart-8` and more: `blood show oxy.native.COLORS`. `body { --primary: #7A1FA2 }` changes one everywhere, and `body { --brand: #123456 }` adds your own. `@media (prefers-color-scheme: light) { ... }` has what counts only in a light window. `color_scheme: .Dark` in `WINDOW` keeps the app dark, and `oxy.set_color_scheme(.Light)` in `update` changes it while the app runs.
 - `linked.blood` and `package.lock`: `oxy` writes them. Do not change them. The second one belongs in Git.
 
 {{folders}} A part of the window, such as its settings, gets its own `view/settings.blood` and `view/settings.style`. `oxy` joins all style files.

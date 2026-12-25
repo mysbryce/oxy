@@ -7,6 +7,8 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 ### Added
 
 - `oxy dev` shows what you change. A new style or page comes into the open window, and the app keeps its state. New Blood code opens the app again. A mistake leaves the open window as it is.
+- Windows are light or dark, as the person has chosen in the system. Oxy's own theme has colors for both, and a page gets them as `prefers-color-scheme`. `color_scheme` in `oxy.Window` keeps an app light or dark, and `oxy.set_color_scheme` changes it while the app runs.
+- A style file can name colors: `body { --brand: #7A1FA2 }` and then `var(--brand)`, also in a prop. [Oxy's own colors](https://oxy.bloodpkgs.org/style#light-and-dark) have names too, so one line changes the main color of every component. `@media (prefers-color-scheme: light)` has the rules for a light window.
 - Every thread can call `oxy.send`. So work that takes long, such as a download or a connection, runs in a `fork` and sends what it has, while the window stays quick. [The docs](https://oxy.bloodpkgs.org/messages#work-that-takes-long) show how.
 - `o.form(...)` with `onSubmit` in native apps: Enter in a text field sends the form, and so does a button without a message of its own. While that button is disabled, Enter does nothing.
 - A native list with `role: "log"` and `overflow: "auto"` stays at its end when something new comes, unless somebody has scrolled back.
@@ -16,6 +18,8 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 ### Changed
 
 - Oxy needs Blood 0.0.23. Write `toolchain: "0.0.23"` in your `package.blood`, and delete the folder `.blood` in your project, because Blood no longer uses it.
+- On a light system, native apps are now light. If the colors in your style file fit only a dark window, use Oxy's colors by name, or write `color_scheme: .Dark` in its `oxy.Window`. For a page that is only dark, that line also makes the title bar dark.
+- Text on a button has the color `--on-primary`, and on a button of the variants `secondary`, `outline` and `ghost` the color `--text`. If your style file gives `button` another background, give it a `color` too.
 - `oxy create` gives a new app a folder for each job: `state/`, `view/` and `tests/`, next to `main.blood`. Your own app can stay as it is. [The docs](https://oxy.bloodpkgs.org/structure) say what goes where, also when an app grows.
 
 ### Fixed

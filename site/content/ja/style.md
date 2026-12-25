@@ -35,6 +35,38 @@
 
 いちばん弱いのが Oxy のテーマ、次がアプリのスタイルファイル、いちばん強いのが要素自身の props です。要素に `.background("red")` と書けば、必ず赤になります。
 
+## ライトとダーク
+
+ウィンドウは、システムの設定に合わせて明るくも暗くもなります。Oxy のテーマには両方の色があります。どちらかに固定するときは、`oxy.Window` の `color_scheme` を `.Light` か `.Dark` にします。アプリの中で選べるようにするには、`update` で `oxy.set_color_scheme(.Dark)` を呼び出します。
+
+![フォーム、グラフ、カレンダーがある明るいウィンドウ](pictures/home-light.png)
+
+テーマの色には名前があり、スタイルファイルで使えます。色はウィンドウに合わせて変わります。
+
+[code]
+
+| 名前 | 使う場所 |
+|---|---|
+| `--surface`, `--raised`, `--hover` | ウィンドウ、その上に載るもの、マウスの下にあるもの |
+| `--text`, `--text-muted` | 文字と、控えめな文字 |
+| `--divider`, `--control-border` | 線と、コントロールの枠 |
+| `--primary`, `--primary-hover`, `--primary-pressed`, `--on-primary` | メインのボタンと、その上の文字 |
+| `--secondary`, `--secondary-hover` | 控えめなボタン |
+| `--selection` | メニューで選ばれている行 |
+| `--accent`, `--accent-soft` | リンクと目印 |
+| `--danger`, `--danger-hover`, `--danger-pressed`, `--danger-text` | 元に戻せない操作とエラー |
+| `--shadow` | 影 |
+| `--chart-1` … `--chart-8` | グラフの各部分 |
+
+`body` で色を一つ変えると、それを使うものがすべて変わります。Oxy のコンポーネントも同じです。自分で付けた名前も同じように使えます。`@media` の中は、明るいウィンドウか暗いウィンドウだけに効きます。
+
+[code]
+
+プロパティにも使えます。例: `.background("var(--raised)")`
+
+> [!NOTE]
+> Linux のネイティブアプリがデスクトップの設定を調べるのは、`oxy.desktop` を使うときだけです。`oxy create` で作ったアプリは使っています。使わないアプリのウィンドウは暗くなります。
+
 ## フォント
 
 フォントファイルをアプリのフォルダーに置き、名前を 1 回だけ宣言します。`oxy build` が一緒にまとめます。

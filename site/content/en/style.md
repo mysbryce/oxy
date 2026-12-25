@@ -3,8 +3,8 @@
 A `.style` file says how the elements look. It is written like CSS and knows the part of it that a desktop app needs. `oxy` reads every `.style` file in the app's folder.
 
 ```css
-.card { padding: 20px; gap: 12px; background: #0F1114; border-radius: 8px }
-.card button.quiet:hover { background: slategray }
+.card { padding: 20px; gap: 12px; background: var(--raised); border-radius: 8px }
+.card button.quiet:hover { background: var(--secondary-hover) }
 input[type="checkbox"]:checked { background: oklch(0.6 0.2 260) }
 ```
 
@@ -38,6 +38,47 @@ Sizes are in `px`. For `width` and `height`, `100%` is all the space there is, a
 ## Which rule wins
 
 Oxy's own theme is the weakest, then come your style files, then the props of the element itself. So `.background("red")` on an element is always red.
+
+## Light and dark
+
+A window is light or dark, as the person has set it for all apps in the system. Oxy's theme has colors for both. When your app should always be one of them, set `color_scheme` in `oxy.Window` to `.Light` or `.Dark`. To offer the choice in the app, call `oxy.set_color_scheme(.Dark)` in `update`.
+
+![A light window with a form, a chart and a calendar](pictures/home-light.png)
+
+The theme's colors have names that your style files can use. They change with the window:
+
+```css
+.card { background: var(--raised); color: var(--text) }
+.card p { color: var(--text-muted) }
+```
+
+| Name | For |
+|---|---|
+| `--surface`, `--raised`, `--hover` | the window, what lies on it, and what is under the mouse |
+| `--text`, `--text-muted` | text, and less important text |
+| `--divider`, `--control-border` | lines, and the edges of controls |
+| `--primary`, `--primary-hover`, `--primary-pressed`, `--on-primary` | the main button, and the text on it |
+| `--secondary`, `--secondary-hover` | quiet buttons |
+| `--selection` | the chosen line in a menu |
+| `--accent`, `--accent-soft` | links and marks |
+| `--danger`, `--danger-hover`, `--danger-pressed`, `--danger-text` | what somebody cannot undo, and errors |
+| `--shadow` | shadows |
+| `--chart-1` … `--chart-8` | the parts of a chart |
+
+Change one in `body`, and everything that uses it changes too, also Oxy's own components. Names of your own work in the same way. What is in `@media` counts only for a light or a dark window:
+
+```css
+body { --primary: #7A1FA2; --primary-hover: #9C27B0; --brand: #F5E9FA }
+@media (prefers-color-scheme: light) {
+  body { --brand: #4A0072 }
+  .card { border-color: var(--brand) }
+}
+```
+
+A prop takes these names as well: `.background("var(--raised)")`.
+
+> [!NOTE]
+> On Linux, a native app asks the desktop only when it uses `oxy.desktop`, as every new app from `oxy create` does. Without it, the window is dark.
 
 ## Fonts
 

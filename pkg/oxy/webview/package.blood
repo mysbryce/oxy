@@ -8,7 +8,7 @@ Package {
     ffi: .Some { value: Ffi {
         symbols: ["oxy_webview_*"]
         linux: Link {
-            c_sources: ["queue.c", "linux/open.c", "linux/window.c", "linux/frame.c", "linux/page.c", "linux/again.c", "linux/place.c", "linux/bridge.c", "linux/later.c", "linux/rules.c"]
+            c_sources: ["queue.c", "linux/open.c", "linux/window.c", "linux/frame.c", "linux/page.c", "linux/again.c", "linux/place.c", "linux/bridge.c", "linux/later.c", "linux/color.c", "linux/rules.c"]
             // Where `pkg-config webkitgtk-6.0` points on Debian, Ubuntu and Arch. Folders that a system lacks do no harm.
             // shortcut: Fedora keeps two of these in `/usr/lib64`, which Blood does not allow, add it when Blood does
             c_flags: [

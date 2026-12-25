@@ -81,6 +81,7 @@ fn apply(mut look: Look, state: oxy.style.State, d: oxy.style.Decl) {
         .BorderColor(c) => look.borderColor = shade(look.borderColor, state, c)
         .TextAlign(v) => look.textAlign = match v { .Left => .Left, .Center => .Center, .Right => .Right }
         .BoxShadow(v) => look.boxShadow = v
+        .Var { .. } => {} // `finished` has put the color there
         .MinWidth(n) => look.minWidth = n
         .MaxWidth(n) => look.maxWidth = n
         .MinHeight(n) => look.minHeight = n
@@ -115,7 +116,7 @@ fn look<Msg>(e: Element<Msg>, sheet: oxy.style.Sheet, path: Vec<u64>, parent: Lo
     let out = Look { rtl, color: Shades { normal: parent.color.normal }, fontSize: parent.fontSize, fontWeight: parent.fontWeight, fontFamily: parent.fontFamily, textAlign: if rtl == parent.rtl { parent.textAlign } else { other_side(parent.textAlign) } }
     // A dialog stays at the side of the window that the app has chosen, so its corners stay too.
     let turns = rtl && n.tag != .Dialog
-    for rule in THEME.rules { if fits(e, rule, rule.parts.len(), path, path.len()) { for d in rule.decls { apply(mut out, rule.state, if turns { mirrored(d) } else { d }) } } }
+    for rule in sheet.theme { if fits(e, rule, rule.parts.len(), path, path.len()) { for d in rule.decls { apply(mut out, rule.state, if turns { mirrored(d) } else { d }) } } }
     for rule in sheet.rules { if fits(e, rule, rule.parts.len(), path, path.len()) { for d in rule.decls { apply(mut out, rule.state, d) } } }
     let p = e.nodes[path[path.len() - 1]].props
     if p.flexGrow != UNSET { out.flexGrow = p.flexGrow }
@@ -136,17 +137,17 @@ fn look<Msg>(e: Element<Msg>, sheet: oxy.style.Sheet, path: Vec<u64>, parent: Lo
     if p.fontSize != UNSET { out.fontSize = p.fontSize }
     if p.fontWeight != UNSET { out.fontWeight = p.fontWeight }
     if p.opacity != UNSET { apply(mut out, .Normal, .Opacity(p.opacity)) }
-    set(mut out, "flex-direction", p.flexDirection)
-    set(mut out, "justify-content", p.justifyContent)
-    set(mut out, "align-items", p.alignItems)
-    set(mut out, "overflow", p.overflow)
-    set(mut out, "app-region", p.appRegion)
-    set(mut out, "background", p.background)
-    set(mut out, "color", p.color)
-    set(mut out, "border-color", p.borderColor)
-    set(mut out, "font-family", p.fontFamily)
-    set(mut out, "text-align", p.textAlign)
-    set(mut out, "box-shadow", p.boxShadow)
+    set(mut out, "flex-direction", p.flexDirection, sheet.colors)
+    set(mut out, "justify-content", p.justifyContent, sheet.colors)
+    set(mut out, "align-items", p.alignItems, sheet.colors)
+    set(mut out, "overflow", p.overflow, sheet.colors)
+    set(mut out, "app-region", p.appRegion, sheet.colors)
+    set(mut out, "background", p.background, sheet.colors)
+    set(mut out, "color", p.color, sheet.colors)
+    set(mut out, "border-color", p.borderColor, sheet.colors)
+    set(mut out, "font-family", p.fontFamily, sheet.colors)
+    set(mut out, "text-align", p.textAlign, sheet.colors)
+    set(mut out, "box-shadow", p.boxShadow, sheet.colors)
     if p.minWidth != UNSET { out.minWidth = p.minWidth }
     if p.maxWidth != UNSET { out.maxWidth = p.maxWidth }
     if p.minHeight != UNSET { out.minHeight = p.minHeight }
@@ -156,4 +157,6 @@ fn look<Msg>(e: Element<Msg>, sheet: oxy.style.Sheet, path: Vec<u64>, parent: Lo
     out
 }
 /// A value that cannot be read is ignored, as in a browser.
-fn set(mut l: Look, name: str, value: str) { if value.len() > 0 && oxy.style.decl(name, value) is .Some(d) { apply(mut l, .Normal, d) } }
+fn set(mut l: Look, name: str, value: str, colors: Vec<oxy.style.Variable>) {
+    if value.len() > 0 && oxy.style.decl(name, value) is .Some(d) && d.with(colors) is .Some(own) { apply(mut l, .Normal, own) }
+}

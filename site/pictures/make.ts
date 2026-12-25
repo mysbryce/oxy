@@ -21,7 +21,7 @@ const LAYOUTS: Record<string, [layout: string, width?: number]> = {
   "accordion": ["column", 460], "accordion-details": ["column", 460], "alert": ["column", 460], "card-row": ["column", 520], "command": ["column", 420], "context-menu": ["open", 420],
   "data-table": ["column", 480], "data-table-choose": ["column", 480], "empty": ["column", 420], "item": ["column", 460], "item-list": ["column", 460], "pagination-table": ["column", 480],
   "resizable": ["column", 480], "resizable-vertical": ["column", 480], "sidebar": ["column", 460], "sidebar-group": ["column", 200], "table": ["column", 520], "table-width": ["column", 420], "symbol-all": ["column", 690],
-  "chart": ["center", 560], "chart-stacked": ["column", 560], "chart-line": ["column", 560], "chart-area": ["column", 560], "chart-donut": ["column", 420], "home": ["column", 860],
+  "chart": ["center", 560], "chart-stacked": ["column", 560], "chart-line": ["column", 560], "chart-area": ["column", 560], "chart-donut": ["column", 420], "home": ["column", 860], "home-light": ["column", 724],
   "hover-card": ["center", 40], "tooltip": ["center", 34],
   "combobox": ["open", 280], "date-picker": ["open", 240], "menu": ["open"], "menu-value": ["open"], "menubar": ["open"], "navigation-menu": ["open"], "popover": ["open"], "select": ["open", 240], "select-group": ["open", 240],
   "dialog": ["window"], "alert-dialog": ["window"], "drawer": ["window"], "drawer-bottom": ["window"], "toast": ["window"], "command-dialog": ["window"],
@@ -84,13 +84,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     mkdirSync(`${out}/assets`, { recursive: true });
     copyFileSync(`${site}../brand/icon.png`, `${out}/assets/icon.png`);
     execFileSync("blood", ["build", "pictures.main", "-o", `${out}/pictures.exe`], { cwd: `${site}..`, stdio: "inherit" });
-    const wanted = [...all.map((each) => each.picture), "symbol-all", "home"].filter((name) => name && (only.length === 0 || only.includes(name)));
+    const wanted = [...all.map((each) => each.picture), "symbol-all", "home", "home-light"].filter((name) => name && (only.length === 0 || only.includes(name)));
     // Six at a time, so that the graphics card is not too busy.
     await Promise.all(Array.from({ length: 6 }, async () => {
       for (let picture = wanted.pop(); picture; picture = wanted.pop()) {
-        const [layout, width = 360] = LAYOUTS[picture] ?? ["column"];
-        await run(`${out}/pictures.exe`, [picture, layout, `${width}`, "--headless-render", `${picture}.png`, "--frames", "120"], { cwd: out });
-        writeFileSync(`${site}public/assets/pictures/${picture}.png`, cropped(readFileSync(`${out}/${picture}.png`), layout === "window" ? 0 : 60));
+        const example = picture.replace(/-light$/, "");
+        const [layout, width = 360] = LAYOUTS[picture] ?? LAYOUTS[example] ?? ["column"];
+        const env = { ...process.env, OXY_PICTURES: example === picture ? "" : "light" };
+        await run(`${out}/pictures.exe`, [example, layout, `${width}`, "--headless-render", `${picture}.png`, "--frames", "120"], { cwd: out, env });
+        writeFileSync(`${site}public/assets/pictures/${picture}.png`, cropped(readFileSync(`${out}/${picture}.png`), layout === "window" ? 0 : 60, example === picture ? 0 : 12)); // light on a dark website
       }
     }));
   }

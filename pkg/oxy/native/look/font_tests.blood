@@ -2,7 +2,7 @@ namespace oxy.native
 
 fn pick(sheet: oxy.style.Sheet, names: str, weight: f32) -> u8 {
     let l = Look { fontWeight: weight }
-    set(mut l, "font-family", names)
+    set(mut l, "font-family", names, [])
     face(l, sheet.fonts)
 }
 

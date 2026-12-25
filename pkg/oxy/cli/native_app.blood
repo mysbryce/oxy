@@ -72,6 +72,6 @@ test "the buttons change the number" {
 
 const NATIVE_STYLE: str = r##"/* The names are the ones CSS has. A mistake here stops `oxy dev` and shows the line. */
 .buttons { flex-direction: row; gap: 8px }
-button.quiet { background: #23272E }
-button.quiet:hover { background: #2D323B }
+button.quiet { background: var(--secondary); color: var(--text) }
+button.quiet:hover { background: var(--secondary-hover) }
 "##
