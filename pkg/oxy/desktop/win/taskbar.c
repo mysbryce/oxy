@@ -8,6 +8,7 @@
 static HWND owner; // the app's own window, as for the menu bar
 static uint32_t state, number;
 static double part;
+static UINT is_new; // the message for a new button
 
 // A red circle with the number in it. The caller destroys it.
 static HICON draw(const wchar_t *text) {
@@ -67,8 +68,6 @@ static void show(void) {
 // Windows forgets both when the button is new: after the window was hidden, or after the taskbar has started again.
 static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l, UINT_PTR id, DWORD_PTR data) {
     (void)id, (void)data;
-    static UINT is_new;
-    if (!is_new) is_new = RegisterWindowMessageW(L"TaskbarButtonCreated");
     if (message == is_new) show();
     return DefSubclassProc(window, message, w, l);
 }
@@ -76,6 +75,8 @@ static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l
 static void change(void) {
     if (!IsWindow(owner)) {
         if (!(owner = oxy_desktop_own_window())) return;
+        is_new = RegisterWindowMessageW(L"TaskbarButtonCreated");
+        ChangeWindowMessageFilterEx(owner, is_new, MSGFLT_ALLOW, NULL); // Windows keeps it from an app that runs as administrator
         SetWindowSubclass(owner, on_message, 1, 0);
     }
     show();

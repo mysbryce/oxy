@@ -49,6 +49,7 @@ static bool make_window(void) {
     RegisterClassW(&class);
     restarted = RegisterWindowMessageW(L"TaskbarCreated");
     icon.hWnd = CreateWindowExW(WS_EX_TOOLWINDOW, class.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0, NULL, NULL, class.hInstance, NULL);
+    ChangeWindowMessageFilterEx(icon.hWnd, restarted, MSGFLT_ALLOW, NULL); // Windows keeps it from an app that runs as administrator
     icon.uCallbackMessage = FROM_ICON;
     // The picture that `oxy build` has put into the program, or the one that Windows has for all programs.
     icon.hIcon = LoadImageW(class.hInstance, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED);

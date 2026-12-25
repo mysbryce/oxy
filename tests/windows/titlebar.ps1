@@ -76,7 +76,7 @@ foreach ($kind in 'native', 'webview') {
         Open-App $exe
         $null = Find-Control ([Windows.Automation.ControlType]::Button) 'Close'
         Wait-Color 'green in the empty strip' 200 ([Frame]::Size($app.MainWindowHandle).Y - 20) { param($c) $c.R -lt 5 -and $c.G -gt 180 }
-        Wait-Color 'no green in the header' 200 20 { param($c) $c.G -lt 40 }
+        Wait-Color 'no green in the header' 200 20 { param($c) [Math]::Abs($c.G - $c.R) -lt 40 } # grey, in a light window and in a dark one
         Close-App
     }
 }
