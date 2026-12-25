@@ -48,6 +48,13 @@ int64_t oxy_desktop_load(const uint8_t *id, size_t id_len) {
     return text ? oxy_desktop_keep(text) : -1;
 }
 
+// Keeps a file that nobody can read under another name, so that the next `oxy_desktop_save` does not delete what is in it.
+void oxy_desktop_put_aside(const uint8_t *id, size_t id_len) {
+    char *app = oxy_desktop_to_text(id, id_len);
+    if (app) oxy_desktop_replace_data(app, "settings.json", "settings.unreadable.json");
+    free(app);
+}
+
 // Returns 0, or 1 when the disk refuses.
 int32_t oxy_desktop_save(const uint8_t *id, size_t id_len, const uint8_t *json, size_t len) {
     char *app = oxy_desktop_to_text(id, id_len);
