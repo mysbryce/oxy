@@ -5,7 +5,7 @@ const THEME: oxy.style.Sheet = oxy.style.sheet("$ELEMENTS$COMPONENTS")
 
 const ELEMENTS: str = r##"
 body { background: #0F1114; color: #E6E8EC; padding: 20px; gap: 12px; overflow: auto }
-div, ul { gap: 12px }
+div, ul, form { gap: 12px }
 h1 { font-size: 24px; font-weight: bold }
 h2 { font-size: 18px; font-weight: bold }
 h3 { font-size: 15px; font-weight: bold }

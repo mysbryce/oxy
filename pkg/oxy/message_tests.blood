@@ -1,6 +1,6 @@
 namespace oxy
 
-@derive(std.Json) struct Count { thread: u64, i: u64 }
+@derive(Copy, std.Json) struct Count { thread: u64, i: u64 }
 
 test "messages from many threads all arrive, and each thread's own ones stay in order" {
     provide { std.tasks.PoolTasks, WindowSys } {
