@@ -26,7 +26,7 @@ Un campo para un número, con un botón a cada lado que lo hace menor o mayor.
 | `step` | cuánto avanza un botón. Si no lo escribes, es 1 |
 | `size`, `variant`, `disabled` | lo mismo que en un [grupo de input](input-group.md) |
 
-Pon `value`, `min` y `max` en las props y no después, porque los botones se crean a partir de ellos.
+Pon `value`, `min`, `max`, `step`, `placeholder` y `ariaLabel` en las props y no después, porque los botones y el campo se crean a partir de ellos.
 
 ## Teclado
 

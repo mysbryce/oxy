@@ -26,7 +26,7 @@
 | `step` | ボタン 1 回で変わる量。省くと 1 です |
 | `size`, `variant`, `disabled` | [入力グループ](input-group.md)と同じです |
 
-ボタンは `value`、`min`、`max` をもとに作られるので、後ろではなく props の中で指定してください。
+ボタンと入力欄は `value`、`min`、`max`、`step`、`placeholder`、`ariaLabel` をもとに作られるので、後ろではなく props の中で指定してください。
 
 ## キーボード
 

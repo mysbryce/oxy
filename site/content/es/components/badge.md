@@ -12,7 +12,7 @@ Una palabra o un número junto a algo, como su estado.
 
 [code]
 
-Una etiqueta no se puede pulsar, así que para eso usa un [botón](button.md).
+Una etiqueta no es un botón, y el teclado no llega a ella. Para algo que se pulsa, usa un [botón](button.md).
 
 ## Lo que recibe
 

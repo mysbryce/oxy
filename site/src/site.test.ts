@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { crc32, deflateSync, inflateSync } from "node:zlib";
+import { cropped } from "../pictures/crop.ts";
 import { APP, app, examples } from "../pictures/make.ts";
 import { colored } from "./code.ts";
 import { articleOf, language, ORDER } from "./content.server.ts";
@@ -127,4 +129,36 @@ test("the search finds every word, and a heading before the text", () => {
   assert.deepEqual([places(""), places("  "), places("tray nowhere")], [[], [], []]);
   const [far] = find([{ to: "/", page: "", heading: "", text: `${"word ".repeat(40)}needle and more` }], "needle");
   assert.match(far.near, /^… (word ){7}needle and more$/);
+});
+
+/** A PNG as `ui` writes it, where each row is packed in another way. */
+function png(width: number, height: number, isRed: (x: number, y: number) => boolean): Buffer {
+  const chunk = (name: string, data: Buffer) => {
+    const all = Buffer.alloc(data.length + 12);
+    all.writeUInt32BE(data.length, 0), all.write(name, 4, "latin1"), all.set(data, 8), all.writeUInt32BE(crc32(all.subarray(4, data.length + 8)), data.length + 8);
+    return all;
+  };
+  const at = (x: number, y: number, i: number) => (x < 0 || y < 0 ? 0 : (isRed(x, y) ? [200, 40, 30, 255] : [9, 10, 12, 255])[i]);
+  const rows = Buffer.alloc((width * 4 + 1) * height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) for (let i = 0; i < 4; i++) {
+    const [a, b, c] = [at(x - 1, y, i), at(x, y - 1, i), at(x - 1, y - 1, i)], far = [a, b, c].map((near) => Math.abs(a + b - c - near));
+    rows[y * (width * 4 + 1)] = y % 5;
+    rows[y * (width * 4 + 1) + 1 + x * 4 + i] = at(x, y, i) - [0, a, b, (a + b) >> 1, [a, b, c][far.indexOf(Math.min(...far))]][y % 5];
+  }
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0), head.writeUInt32BE(height, 4), head.set([8, 6, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from("\x89PNG\r\n\x1a\n", "latin1"), chunk("IHDR", head), chunk("IDAT", deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]);
+}
+
+test("a picture loses what is empty around it, and keeps an even size and its colors", () => {
+  // Which part of 12 x 10 dots is red, and which part stays: left, top, right, bottom. The last dot says what is empty.
+  for (const [red, stays] of [[[3, 2, 8, 7], [3, 2, 9, 8]], [[7, 5, 12, 10], [6, 4, 12, 10]]]) {
+    const isRed = (x: number, y: number) => x >= red[0] && y >= red[1] && x < red[2] && y < red[3] && !(x === 11 && y === 9);
+    const small = cropped(png(12, 10, isRed), 1), [w, h] = [small.readUInt32BE(16), small.readUInt32BE(20)];
+    assert.deepEqual([w, h], [stays[2] - stays[0], stays[3] - stays[1]]);
+    const colors = small.subarray(small.indexOf("PLTE") + 4), rows = inflateSync(small.subarray(small.indexOf("IDAT") + 4));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) assert.equal(colors[rows[y * (w + 1) + 1 + x] * 3], isRed(stays[0] + x, stays[1] + y) ? 200 : 9);
+  }
+  assert.equal(cropped(png(12, 10, (x, y) => x === 3 && y === 3), 0).readUInt32BE(16), 12);
+  assert.throws(() => cropped(png(12, 10, () => false), 1));
 });

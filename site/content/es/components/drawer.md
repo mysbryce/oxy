@@ -20,7 +20,7 @@ La parte con `flexGrow` y `overflow` ocupa el espacio entre el título y los bot
 |---|---|
 | `open` | si se muestra |
 | `side` | `left`, `right`, `top` o `bottom`. Si no lo escribes, es `right` |
-| `size` | `small` o `large`. O bien dale un `width` |
+| `size` | `small` o `large`, para los lados `left` y `right`. O bien dale un `width` |
 | `onClose` | el mensaje para la tecla Escape y para un clic fuera |
 | `ariaLabel` | su nombre para un lector de pantalla |
 

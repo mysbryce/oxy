@@ -20,7 +20,7 @@
 |---|---|
 | `open` | แสดงอยู่หรือไม่ |
 | `side` | `left`, `right`, `top` หรือ `bottom` ถ้าไม่ใส่จะเป็น `right` |
-| `size` | `small` หรือ `large` หรือจะกำหนด `width` เองก็ได้ |
+| `size` | `small` หรือ `large` ใช้กับด้าน `left` และ `right` หรือจะกำหนด `width` เองก็ได้ |
 | `onClose` | message ที่ส่งเมื่อกด Escape หรือคลิกข้างนอก |
 | `ariaLabel` | ชื่อสำหรับโปรแกรมอ่านหน้าจอ |
 

@@ -10,7 +10,7 @@
 
 ## 出错时
 
-第四个参数是错误信息。它为空时什么都不显示，否则文字显示为红色，控件的边框也变红。
+第四个参数是错误信息。它为空时什么都不显示，否则它以红色显示在控件下方。输入框、选择框、[输入组](input-group.md)和[数字输入组件](number-input.md)的边框也会变红。
 
 ![带红色边框的输入框，下面是红色文字](pictures/field-error.png)
 
@@ -37,6 +37,6 @@
 | 部分 | 说明 |
 |---|---|
 | `.oxy-field` | 整个组件 |
-| `.oxy-field > .oxy-title` | 它的名称 |
+| `.oxy-field .oxy-title` | 它的名称 |
 | `.oxy-error` | 错误信息 |
 | `input[variant=danger]` | 有错误的输入框 |

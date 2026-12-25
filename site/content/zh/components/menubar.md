@@ -12,7 +12,7 @@
 
 ## 接收的内容
 
-`menubar` 接收一个[菜单](menu.md)列表。`ariaLabel` 是给屏幕阅读器用的名称。
+`menubar` 接收一个[菜单](menu.md)列表。
 
 ## 键盘
 

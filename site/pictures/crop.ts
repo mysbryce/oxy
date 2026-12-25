@@ -23,8 +23,9 @@ export function cropped(png: Buffer, edge: number): Buffer {
     left = Math.min(left, x), top = Math.min(top, y), right = Math.max(right, x + 1), bottom = Math.max(bottom, y + 1);
   }
   if (right <= left) throw new Error("the picture is empty");
-  // Two dots are one point, so both sizes are even.
-  right += (right - left) % 2, bottom += (bottom - top) % 2;
+  // Two dots are one point, so both sizes are even. At the end of the picture, the missing dot comes from the other side.
+  if ((right - left) % 2) right < width ? right++ : left--;
+  if ((bottom - top) % 2) bottom < height ? bottom++ : top--;
 
   const [w, h] = [right - left, bottom - top];
   const colors = new Map<number, number>(), indexed = Buffer.alloc((w + 1) * h), plain = Buffer.alloc((w * 3 + 1) * h);

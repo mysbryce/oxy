@@ -12,7 +12,7 @@ Mientras hay un menú abierto, basta con mover el ratón al nombre siguiente par
 
 ## Lo que recibe
 
-Un `menubar` recibe una lista de [menús](menu.md). `ariaLabel` es su nombre para un lector de pantalla.
+Un `menubar` recibe una lista de [menús](menu.md).
 
 ## Teclado
 

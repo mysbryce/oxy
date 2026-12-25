@@ -57,7 +57,12 @@ export function app(all: Example[]): string {
     }
     functions.push(`fn ${name}(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {\n${body.map((each) => `    ${each}\n`).join("")}    [\n${elements.map((each) => `        ${each.replaceAll("\n", "\n    ")}\n`).join("")}    ]\n}`);
   }
-  return `/// Made by \`make.ts\` from the pages in \`content/en/components\`. Change those.\nnamespace pictures\n\nfn example(name: str, s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {\n    match name {\n${names.join("\n")}\n        "symbol-all" => symbols(o)\n        _ => []\n    }\n}\n\n${functions.join("\n\n")}\n\n${symbols()}\n`;
+  return `/// Made by \`make.ts\` from the pages in \`content/en/components\`. Change those.\nnamespace pictures\n\n${styles()}\n\nfn example(name: str, s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {\n    match name {\n${names.join("\n")}\n        "symbol-all" => symbols(o)\n        _ => []\n    }\n}\n\n${functions.join("\n\n")}\n\n${symbols()}\n`;
+}
+
+/** The style files on the pages. Blood reads such a constant while it checks the app, so a mistake in one of them is found too. */
+function styles(): string {
+  return readdirSync(pages).sort().flatMap((file) => [...readFileSync(`${pages}/${file}`, "utf8").replaceAll("\r\n", "\n").matchAll(/^```css\n([^]*?)\n```$/gm)].map((m, i) => `const STYLE_${file.replace(".md", "").replaceAll("-", "_").toUpperCase()}_${i}: oxy.style.Sheet = oxy.style.sheet(r##"\n${m[1]}\n"##)`)).join("\n");
 }
 
 /** Every symbol with its name, from the list on their page. */

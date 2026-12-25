@@ -10,7 +10,7 @@ El nombre es también lo que un lector de pantalla dice del control, así que el
 
 ## Algo está mal
 
-El cuarto argumento es el error. Mientras está vacío, no se muestra nada. Si no, el texto y el borde del control se ponen rojos.
+El cuarto argumento es el error. Mientras está vacío, no se muestra nada. Si no, aparece en rojo debajo del control. El borde de un campo, un select, un [grupo](input-group.md) o un [campo numérico](number-input.md) también se pone rojo.
 
 ![Un campo con un borde rojo, y un texto rojo debajo](pictures/field-error.png)
 
@@ -37,6 +37,6 @@ El cuarto argumento es el error. Mientras está vacío, no se muestra nada. Si n
 | Parte | Qué es |
 |---|---|
 | `.oxy-field` | el campo entero |
-| `.oxy-field > .oxy-title` | su nombre |
+| `.oxy-field .oxy-title` | su nombre |
 | `.oxy-error` | lo que está mal |
 | `input[variant=danger]` | un input con un error |
