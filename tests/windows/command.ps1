@@ -23,8 +23,8 @@ function Start-Oxy($name, $verb, $log) {
 }
 
 function Stop-Oxy($run, $code) {
-    # A first build of a native app and its installer can take more than a minute on a slow machine.
-    if (-not $run.WaitForExit(180000)) { $run.Kill(); throw "oxy kept running: $(if ($run.log) { [IO.File]::ReadAllText($run.log) })" }
+    # The first build after a new version of Blood takes more than three minutes while all lanes build.
+    if (-not $run.WaitForExit(400000)) { $run.Kill(); throw "oxy kept running: $(if ($run.log) { [IO.File]::ReadAllText($run.log) })" }
     if ($run.ExitCode -ne $code) { throw "oxy ended with exit code $($run.ExitCode): $(if ($run.log) { [IO.File]::ReadAllText($run.log) })" }
 }
 
