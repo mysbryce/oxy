@@ -1,7 +1,7 @@
 /// `oxy`: what both front ends share. It draws nothing.
 Package {
     name: "oxy"
-    version: "0.7.13"
+    version: "0.7.14"
     caps: []
     test_caps: [.Scheduler]
     ffi: .Some { value: Ffi {

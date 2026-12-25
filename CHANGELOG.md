@@ -4,6 +4,8 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.7.14 - 2026-12-26
+
 ### Added
 
 - `oxy dev` shows what you change. A new style or page comes into the open window, and the app keeps its state. New Blood code opens the app again. A mistake leaves the open window as it is.
