@@ -21,6 +21,7 @@ Una app nativa usa `oxy.native.check` del mismo modo, con su `view` y su `STYLE`
 | `.Click("Add")` | hace clic en un control, también en una casilla |
 | `.RightClick("notes.txt")` | hace clic con el botón derecho del ratón |
 | `.Type("Name", "Ann")` | sustituye el texto de un campo, o elige en un `<select>` de una página |
+| `.Type("Message", "Hi\n")` | hace lo mismo y después pulsa Enter |
 | `.See("Saved")` | espera hasta que estas palabras estén en la ventana |
 | `.Gone("Loading")` | espera hasta que desaparezcan |
 | `.Window("settings")` | hace los pasos siguientes en otra ventana |

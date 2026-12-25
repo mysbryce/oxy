@@ -17,6 +17,7 @@ Element ที่มี `onChange` จะได้ `value` ของสิ่ง
 
 ## ฟอร์ม
 
+- [Form](components/form.md)
 - [Field](components/field.md)
 - [Input](components/input.md)
 - [Input group](components/input-group.md)
@@ -48,6 +49,7 @@ Element ที่มี `onChange` จะได้ `value` ของสิ่ง
 
 - [Card](components/card.md)
 - [Item](components/item.md)
+- [Log](components/log.md)
 - [Table](components/table.md)
 - [Data table](components/data-table.md)
 - [Badge](components/badge.md)

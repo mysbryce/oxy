@@ -17,6 +17,7 @@ Un elemento con `onChange` recibe el `value` de lo que se pulse dentro de él. P
 
 ## Formularios
 
+- [Form](components/form.md)
 - [Field](components/field.md)
 - [Input](components/input.md)
 - [Input group](components/input-group.md)
@@ -48,6 +49,7 @@ Todavía no hay un campo de texto de varias líneas. Antes tiene que admitirlo B
 
 - [Card](components/card.md)
 - [Item](components/item.md)
+- [Log](components/log.md)
 - [Table](components/table.md)
 - [Data table](components/data-table.md)
 - [Badge](components/badge.md)

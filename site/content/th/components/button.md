@@ -33,7 +33,7 @@
 | ชื่อ | ทำอะไร |
 |---|---|
 | `text` | ข้อความบนปุ่ม และเป็น argument ตัวแรก |
-| `onClick` | message ที่ส่งให้ `update` ถ้าไม่ใส่ ปุ่มจะกดไม่ได้ |
+| `onClick` | message ที่ส่งให้ `update` ถ้าไม่ใส่ ปุ่มจะกดไม่ได้ ยกเว้นปุ่มที่อยู่ใน [form](form.md) |
 | `variant` | `secondary`, `outline`, `ghost`, `danger` หรือ `link` |
 | `size` | `small`, `large` หรือ `icon` สำหรับปุ่มสี่เหลี่ยมจัตุรัส |
 | `disabled` | `true` ทำให้ปุ่มจางลง และไม่รับทั้งคลิกและคีย์บอร์ด |

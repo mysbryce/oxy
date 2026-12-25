@@ -33,7 +33,7 @@
 | 名称 | 作用 |
 |---|---|
 | `text` | 按钮上的文字，也是第一个参数 |
-| `onClick` | 发给 `update` 的消息。没有它，按钮就按不了 |
+| `onClick` | 发给 `update` 的消息。没有它，按钮就按不了，除非按钮在[表单](form.md)里 |
 | `variant` | `secondary`、`outline`、`ghost`、`danger` 或 `link` |
 | `size` | `small`、`large`，或者表示方形按钮的 `icon` |
 | `disabled` | `true` 让它变淡，并且不响应点击和按键 |

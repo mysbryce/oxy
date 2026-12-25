@@ -58,7 +58,7 @@ o.button("Saving", .{ variant: "secondary", disabled: true })
 | Name | What it does |
 |---|---|
 | `text` | the words on it, and the first argument |
-| `onClick` | the message for `update`. Without one, nobody can press the button |
+| `onClick` | the message for `update`. Without one, nobody can press the button, unless it is in a [form](form.md) |
 | `variant` | `secondary`, `outline`, `ghost`, `danger` or `link` |
 | `size` | `small`, `large`, or `icon` for a square one |
 | `disabled` | `true` makes it pale, and it takes no clicks and no keys |

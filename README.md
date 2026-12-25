@@ -55,6 +55,7 @@ The apps in [`examples`](examples) show each part at work.
 ## Documents
 
 - [Plan](PLAN.md): what we are building, in order
+- [Showcase](https://oxy.bloodpkgs.org/showcase): apps made with Oxy, such as [a chat](https://github.com/mysbryce/oxy-example-appchat) with a WebSocket server and SQLite
 - [Changelog](CHANGELOG.md): what changed in each version
 - [Glossary](GLOSSARY.md): what our words mean
 - [Contributing](CONTRIBUTING.md): how to help

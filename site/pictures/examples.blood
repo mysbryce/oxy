@@ -185,6 +185,8 @@ fn example(name: str, s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Elem
         "field" => draw_field(s, o)
         "field-error" => draw_field_error(s, o)
         "field-horizontal" => draw_field_horizontal(s, o)
+        "form" => draw_form(s, o)
+        "form-one" => draw_form_one(s, o)
         "hover-card" => draw_hover_card(s, o)
         "image" => draw_image(s, o)
         "image-ratio" => draw_image_ratio(s, o)
@@ -201,12 +203,13 @@ fn example(name: str, s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Elem
         "kbd-button" => draw_kbd_button(s, o)
         "kbd-code" => draw_kbd_code(s, o)
         "link" => draw_link(s, o)
+        "log" => draw_log(s, o)
         "menu" => draw_menu(s, o)
         "menu-value" => draw_menu_value(s, o)
         "menubar" => draw_menubar(s, o)
         "navigation-menu" => draw_navigation_menu(s, o)
         "number-input" => draw_number_input(s, o)
-        "check_number_input_76" => check_number_input_76(s, o)
+        "check_number_input_79" => check_number_input_79(s, o)
         "number-input-step" => draw_number_input_step(s, o)
         "pagination" => draw_pagination(s, o)
         "pagination-table" => draw_pagination_table(s, o)
@@ -793,6 +796,28 @@ fn draw_field_horizontal(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.E
     ]
 }
 
+fn draw_form(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.form(.{}, [
+            o.field("Name", o.input(.{ value: s.name.clone() }).onChange(Msg.Name)),
+            o.field("Email", o.input(.{ value: s.email.clone() }).onChange(Msg.Email)),
+            o.footer(.{}, [
+                o.button("Cancel").variant("secondary").onClick(.Cancel),
+                o.button("Save"),
+            ]),
+        ]).onSubmit(.Save)
+    ]
+}
+
+fn draw_form_one(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    [
+        o.form(.{ flexDirection: "row", gap: 8.0 }, [
+            o.input(.{ value: s.query.clone(), placeholder: "Message" }).onChange(Msg.Query),
+            o.button("Send"),
+        ]).onSubmit(.Save)
+    ]
+}
+
 fn draw_hover_card(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
     [
         o.hover_card(o.a("@ada").onClick(.Profile), [
@@ -954,6 +979,15 @@ fn draw_link(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>>
     ]
 }
 
+fn draw_log(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+    let lines: Vec<oxy.native.Element<Msg>> = []
+    for text in s.said { lines.push(o.p(text)) }
+    let box = oxy.native.Props { role: "log", ariaLabel: "Output", overflow: "auto", height: 170.0, gap: 4.0, padding: 14.0, background: "#16191E" }
+    [
+        o.div(move box, move lines)
+    ]
+}
+
 fn draw_menu(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
     [
         o.menu(o.button("File", .{ variant: "outline" }).child(o.i("chevron.down")), [
@@ -1012,7 +1046,7 @@ fn draw_number_input(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Eleme
     ]
 }
 
-fn check_number_input_76(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
+fn check_number_input_79(s: State, o: oxy.native.Build<Msg>) -> Vec<oxy.native.Element<Msg>> {
     let people = std.text.parse_u64(s.count) ?? 1
     [
         o.p("A table for $people")
