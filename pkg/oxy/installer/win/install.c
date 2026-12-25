@@ -82,6 +82,7 @@ static DWORD WINAPI install(void *unused) {
     MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
     MsiSetExternalUIRecord(on_message, INSTALLLOGMODE_PROGRESS | INSTALLLOGMODE_ERROR | INSTALLLOGMODE_FATALEXIT, NULL, NULL);
     UINT code = MsiInstallProductW(path, L"REBOOT=ReallySuppress");
+    SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, NULL, NULL); // the file manager then shows the app's icon on its files
     if (code == ERROR_SUCCESS || code == ERROR_SUCCESS_REBOOT_REQUIRED) oxy_window_send("\"Done\"");
     else send_failure(code);
     return 0;

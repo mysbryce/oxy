@@ -2,7 +2,23 @@ namespace oxy.webview
 
 /// Gives every page of the app `oxy.send`, `oxy.onState`, `oxy.call` and `oxy.window`. Frames inside a page do not get it.
 /// `WINDOW` is the `id` of the page's window, which `valid_id` has checked.
-fn script(id: str, testing: bool) -> str { "${SCRIPT.replace("WINDOW", id)}${if testing { TESTER } else { "" }}" }
+/// `files` is there when the app takes files.
+fn script(id: str, testing: bool, files: bool) -> str { "${SCRIPT.replace("WINDOW", id)}${if files { FILES } else { "" }}${if testing { TESTER } else { "" }}" }
+
+/// Gives the app what somebody drops on the page, unless the page has taken it with `preventDefault`. Only on Windows: on
+/// Linux, `linux/drop.c` gets the files before the page.
+const FILES: str = r#"
+(() => {
+  const host = window.chrome?.webview;
+  if (window.top !== window || !host) return;
+  window.addEventListener("dragover", (event) => { if (event.dataTransfer?.types.includes("Files")) event.preventDefault(); });
+  window.addEventListener("drop", (event) => {
+    if (event.defaultPrevented || !event.dataTransfer?.files.length) return;
+    event.preventDefault();
+    host.postMessageWithAdditionalObjects("oxy.files", event.dataTransfer.files);
+  });
+})();
+"#
 
 const SCRIPT: str = r#"
 (() => {

@@ -81,6 +81,8 @@ void oxy_webview_end_test(void);
 // bridge.c
 HRESULT oxy_webview_listen(Window *w);
 bool oxy_webview_is_own_site(const wchar_t *address);
+// drop.c
+void oxy_webview_take_files(ICoreWebView2WebMessageReceivedEventArgs *args);
 
 // rules.c
 HRESULT oxy_webview_start_rules(ICoreWebView2 *view);

@@ -30,6 +30,16 @@ La mayoría puede fallar, así que indica qué pasa en ese caso, como hace `catc
 
 La app espera hasta que la persona responde. `.None` significa que ha cancelado.
 
+## Abre archivos con la app
+
+La gente suelta un archivo en la ventana o hace doble clic en él. Llama a esto en `main`, antes de `run`, y `update` recibirá la ruta de cada archivo como un mensaje:
+
+[code]
+
+Para el doble clic, escribe en `oxy.json` cómo terminan tus archivos, por ejemplo `"files": ["note"]` para `list.note`. La app instalada es entonces uno de los programas que los abren, y nadie pierde el programa que había elegido antes. Si la app ya está abierta, recibe el archivo y no se abre otra.
+
+Una página no puede enviar este mensaje por su cuenta, así que la ruta siempre es de un archivo que ha elegido una persona. En Windows, una página puede quedarse con un archivo que sueltan en ella con `preventDefault`. En Linux, siempre lo recibe la app.
+
 ## Menús
 
 Un menú es una lista de líneas, y cada una envía un mensaje:
@@ -59,5 +69,6 @@ El botón de la app en la barra de tareas puede mostrar cuánto falta de un trab
 - Los atajos solo funcionan con X11, porque Wayland no los permite.
 - Los secretos necesitan un llavero, como GNOME Keyring o KWallet. Sin él, `save_secret` falla y no guarda nada.
 - GNOME solo muestra iconos en la bandeja con su extensión AppIndicator. Ubuntu ya la incluye.
+- Una app nativa no recibe los archivos que se sueltan en su ventana, y cada doble clic abre otra ventana.
 - Una app nativa termina al cerrar su ventana, también con `close_to_tray`.
 - El progreso y el número solo aparecen en un dock que los conozca, como los de Ubuntu y KDE, y solo si la app se instaló desde su `.deb`.

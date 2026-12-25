@@ -15,6 +15,12 @@ fn write_deb(app: Project, folder: str, program: str, icon: [u8]) -> str needs {
         add_entry(mut files, made, "usr/share/icons/hicolor/256x256/apps/${app.name}.png", '0', "", icon)?
     }
 
+    let kinds = own_kinds(app)
+    if kinds.len() > 0 {
+        for dir in ["usr/share/mime/", "usr/share/mime/packages/"] { add_entry(mut files, made, dir, '5', "", [])? }
+        add_entry(mut files, made, "usr/share/mime/packages/${app.name}.xml", '0', "", kinds)?
+    }
+
     let arch = architecture()?
     let control: Vec<u8> = []
     add_entry(mut control, made, "control", '0', "", control_file(app, arch, size / 1024 + 1))?
@@ -40,7 +46,11 @@ fn control_file(app: Project, arch: str, kilobytes: u64) -> str {
 fn desktop_file(app: Project, icon: bool) -> str {
     let look = if icon { "Icon=${app.name}\n" } else { "" }
     let what = if app.settings.description.len() > 0 { "Comment=${app.settings.description.replace("\\", "\\\\")}\n" } else { "" }
-    "[Desktop Entry]\nType=Application\nName=${app.settings.title.replace("\\", "\\\\")}\n${what}Exec=/usr/bin/${app.name}${if app.settings.links.len() > 0 { " %u\nMimeType=x-scheme-handler/${app.settings.links};" } else { "" }}\n${look}Terminal=false\nStartupWMClass=${app.name}\n"
+    let types = if app.settings.links.len() > 0 { "x-scheme-handler/${app.settings.links};" } else { "" }
+    for ending in app.settings.files { types.push("${kind_name(app, ending)};") }
+    // `%u` is one link, and `%U` also stands for several files.
+    let opens = if types.len() == 0 { "" } else { " ${if app.settings.files.len() > 0 { "%U" } else { "%u" }}\nMimeType=$types" }
+    "[Desktop Entry]\nType=Application\nName=${app.settings.title.replace("\\", "\\\\")}\n${what}Exec=/usr/bin/${app.name}$opens\n${look}Terminal=false\nStartupWMClass=${app.name}\n"
 }
 
 /// Adds one file to the outer archive of a `.deb`, which has the format of `ar`.

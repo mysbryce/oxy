@@ -27,6 +27,7 @@ Paths start at the folder of this file.
 | `publisher` | who made it |
 | `description` | what it does, in one line |
 | `links` | the start of links that open the app, such as `my-app` |
+| `files` | the ends of the files that open with the app, such as `["note"]` |
 | `updates` | the address of new versions, from `oxy key` |
 | `key` | the public half of your key, from `oxy key` |
 | `page` | the folder with the finished page |

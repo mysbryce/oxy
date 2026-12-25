@@ -41,6 +41,18 @@ Most of them can fail, so say what happens then, as `catch` does here.
 
 The app waits until the person answers. `.None` means that they cancelled.
 
+## Open files with the app
+
+People drop a file on the window, or double-click it. Call this in `main`, before `run`, and `update` gets the path of each file as a message:
+
+```blood
+oxy.on_file(Msg.File)    // for File(str) in Msg
+```
+
+For the double click, write the ends of your files in `oxy.json`, such as `"files": ["note"]` for `list.note`. The installed app is then one of the programs for them, and nobody loses the program they have chosen before. When the app is open already, it gets the file, and no second one starts.
+
+A page cannot send this message itself, so its path is always one that a person has chosen. On Windows, a page can keep a dropped file with `preventDefault`. On Linux, the app always gets it.
+
 ## Menus
 
 A menu is a list of lines, and each one sends a message:
@@ -100,5 +112,6 @@ The app's button in the taskbar can show how far some work is, so that people se
 - Shortcuts work only with X11, because Wayland does not allow them.
 - Secrets need a keyring, such as GNOME Keyring or KWallet. Without one, `save_secret` fails and saves nothing.
 - GNOME shows tray icons only with its AppIndicator extension. Ubuntu has it.
+- A native app does not get files that somebody drops on its window, and each double click opens another window.
 - A native app ends when its window closes, also with `close_to_tray`.
 - Progress and the number appear only in a dock that knows them, such as the ones of Ubuntu and KDE, and only for an app that was installed from its `.deb`.

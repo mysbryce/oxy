@@ -16,8 +16,8 @@ fn verdict(text: str) -> str {
 }
 
 test "oxy.json is checked" {
-    for good in ["{}", r#"{"page":"web/dist"}"#, r#"{"page":"web","dev":"npm run dev","devUrl":"http://localhost:5173/"}"#, r#"{"title":"My App"}"#] { assert verdict(good) == "ok" }
-    for bad in ["", "[]", r#"{"page":5}"#, r#"{"build":"npm run build"}"#, r#"{"title":"a\nb"}"#, r#"{"page":"web/"}"#, r#"{"page":".."}"#] { assert verdict(bad).starts_with("oxy.json: ") }
+    for good in ["{}", r#"{"page":"web/dist"}"#, r#"{"page":"web","dev":"npm run dev","devUrl":"http://localhost:5173/"}"#, r#"{"title":"My App"}"#, r#"{"files":["note","md"]}"#] { assert verdict(good) == "ok" }
+    for bad in ["", "[]", r#"{"page":5}"#, r#"{"build":"npm run build"}"#, r#"{"title":"a\nb"}"#, r#"{"page":"web/"}"#, r#"{"page":".."}"#, r#"{"files":"note"}"#, r#"{"files":[".note"]}"#, r#"{"files":["Note"]}"#, r#"{"files":[""]}"#] { assert verdict(bad).starts_with("oxy.json: ") }
     for url in ["", "http://localhost", "https://example.com:5173", "http://localhost:0", "http://localhost:99999", "http://localhost:5173x"] {
         assert verdict("{\"page\":\"web\",\"dev\":\"npm run dev\",\"devUrl\":\"$url\"}").contains("devUrl")
     }

@@ -27,7 +27,7 @@ start() {
 
 # The first one downloads the packages, so that the others find them.
 start fetch || exit 1
-for topic in ${*:-unit counter window several native webview bridge leaks desktop system menu titlebar dev cli create updates react website}; do
+for topic in ${*:-unit counter window several native webview bridge leaks desktop files system menu titlebar dev cli create updates react website}; do
     (SECONDS=0; start "$topic" > "$logs/$topic" 2>&1; code=$?
     { echo "::group::$topic: exit code $code, $SECONDS s"; cat "$logs/$topic"; echo "::endgroup::"; } > "$logs/$topic.all"
     cat "$logs/$topic.all"; exit $code) &
