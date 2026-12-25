@@ -48,7 +48,7 @@ To empty the field after that, set its text to `""` in `update`.
 
 | Key | What it does |
 |---|---|
-| Enter in a text field | sends the form |
+| Enter in a text field | sends the form, unless the button that sends it is disabled |
 | Enter or Space on a button | presses the button |
 
 ## Its look

@@ -4,4 +4,7 @@
 <label>Size <select onchange="told.textContent = 'It is ' + this.value"><option value="s">Small<option value="l">Large</select></label>
 <p id="told"></p>
 <form onsubmit="told.textContent = 'Sent ' + note.value; return false"><input id="note" placeholder="Note"></form>
+<form onsubmit="told.textContent += ' with ' + mail.value; return false"><input id="mail" placeholder="Mail"><button onclick="told.textContent = 'Clicked'">Go</button></form>
+<form onsubmit="told.textContent = 'Wrong'; return false"><input placeholder="Locked"><button disabled>Go</button></form>
+<form onsubmit="told.textContent = 'Wrong'; return false"><input placeholder="First"><input placeholder="Second"></form>
 <button oncontextmenu="told.textContent = 'Menu of ' + this.textContent; return false">notes.txt</button>

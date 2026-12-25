@@ -46,7 +46,8 @@ test "a message from outside the window changes it too" {
 fn note(s: Form, o: Build<Edit>) -> Element<Edit> {
     o.div(.{}, [
         o.p("name=${s.name} save=${s.save} likes=${s.likes}"),
-        o.form(.{}, [o.input(.{ value: s.name.clone(), ariaLabel: "Note" }).onChange(Edit.Name), o.button("Send"), o.button("Save").onClick(.Save), o.button("Nothing", .{ type: "button" })]).onSubmit(.Like),
+        o.form(.{}, [o.input(.{ value: s.name.clone(), ariaLabel: "Note" }).onChange(Edit.Name), o.button("Send").disabled(s.dark), o.button("Save").onClick(.Save), o.button("Nothing", .{ type: "button" })]).onSubmit(.Like),
+        o.button("Lock").onClick(.Dark),
     ])
 }
 
@@ -54,6 +55,9 @@ test "Enter in a text field sends the form around it, and so does a button witho
     provide { Host } {
         check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, note, [
             .Type("Note", "Milk\n"), .See("name=Milk save=false likes=1"), .Click("Send"), .See("likes=2"), .Click("Save"), .See("save=true likes=2")
+            .Click("Send"), .See("likes=3")
+            // Enter does no more than the button could.
+            .Click("Lock"), .Type("Note", "Tea\n"), .See("name=Tea save=true likes=3"), .Click("Lock"), .Type("Note", "Jam\n"), .See("name=Jam save=true likes=4")
         ])?
     }
 }
@@ -63,6 +67,46 @@ test "check scrolls to a control outside the window, and back" {
         check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 120.0 }, Form {}, edit, form, [
             .Click("Like"), .See("likes=1"), .Type("Name", "Ann"), .See("name=Ann"), .Click("Like"), .See("likes=2")
         ])?
+    }
+}
+
+test "a button of the type button leaves the form alone" {
+    let o: Build<Edit> = Build {}
+    let e = o.form(.{}, [o.button("Send"), o.button("Nothing", .{ type: "button" })]).onSubmit(.Like)
+    let spot = Spot { window: 0, form: .Some(0) }
+    assert event(e, 1, ui.Id.root(), spot) is .Some(.App(.Like)) && event(e, 2, ui.Id.root(), spot) is .None
+}
+
+fn code(s: Form, o: Build<Edit>) -> Element<Edit> { o.form(.{}, [o.p("name=${s.name} likes=${s.likes}"), o.input_otp(4, .{ value: s.name.clone(), ariaLabel: "Code" }).onChange(Edit.Name)]).onSubmit(.Like) }
+
+test "Enter also sends a form without a button, from the boxes of a code" {
+    provide { Host } {
+        check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, code, [.Type("Code", "1234\n"), .See("name=1234 likes=1")])?
+    }
+}
+
+fn build_log(s: Form, o: Build<Edit>) -> Element<Edit> {
+    let lines: Vec<Element<Edit>> = []
+    for i in 0..40 + s.likes { lines.push(o.p("Line $i")) }
+    o.div(.{ role: "log", overflow: "auto", height: 200.0 }, move lines)
+}
+
+test "a window opens with its log at the end, and follows what comes" {
+    provide { Host } {
+        let turns: u32 = 0
+        let first: f32 = 0.0
+        let now: f32 = 0.0
+        show_window(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, build_log, oxy.style.Sheet {}, true) { _id, _number, notes, scene, _window =>
+            NativeSys.pause()
+            turns = turns + 1
+            now = scene.scroll_of(notes.logs[0].id)
+            if first == 0.0 && now > 0.0 {
+                first = now
+                oxy.send(Edit.Like)
+            }
+            turns < 300 && !(first > 0.0 && now > first)
+        }?
+        assert first > 0.0 && now > first
     }
 }
 

@@ -1,0 +1,36 @@
+/// A thread that sends messages while nobody touches the window. `check` cannot test that, because it makes turns by itself.
+namespace threads
+
+const WINDOW: oxy.Window = oxy.Window { id: "org.example.threads", title: "Threads", width: 420.0, height: 200.0 }
+const SECOND: u64 = 1_000_000_000
+
+@derive(Copy) struct State { count: u64 = 0, slow: bool = false }
+
+/// Has the time when the thread sent it.
+@derive(Copy, std.Json) enum Msg { Sent(u64) }
+
+fn update(mut s: State, move msg: Msg) needs { std.sys.Clock } {
+    let Msg.Sent(at) = msg
+    s.count += 1
+    // Without anybody who wakes the window, a message waits until the mouse moves, or the test looks at the window.
+    if std.sys.Clock.now() > at + SECOND { s.slow = true }
+}
+
+fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    o.p(if s.count == 0 { "Nothing yet" } else if s.count < 20 { "Only some" } else if s.slow { "Too late" } else { "All in time" })
+}
+
+pub fn main() fails { oxy.Error } {
+    provide { oxy.native.Host, std.sys.Clock.Live, std.tasks.Tasks = std.tasks.PoolTasks } {
+        let end = scope {
+            let work = fork {
+                std.time.sleep(std.time.seconds(4))
+                for _ in 0..20 { oxy.send(Msg.Sent(std.sys.Clock.now())) }
+            }
+            let end = try oxy.native.run(WINDOW, State {}, { mut s, move msg => update(mut s, move msg) }, view, oxy.style.Sheet {})
+            std.tasks.Task.join_ok(move work)
+            end
+        }
+        end?
+    }
+}

@@ -37,7 +37,8 @@ test "settings stay, also when a later version of the app has more of them" {
     }
 }
 
-// Blood runs these two at the same time, each in its own process, like an app that is open twice.
+// Blood runs these two at the same time, each in its own process, like an app that is open twice. That needs `blood test`:
+// `oxy test` gives each of them a folder of its own.
 fn save_again_and_again() needs { DesktopSys } fails { oxy.Error } {
     let w = oxy.Window { id: "oxy-open-twice-test", title: "Settings" }
     for i in 0..200 {

@@ -7,7 +7,7 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 ### Added
 
 - Every thread can call `oxy.send`. So work that takes long, such as a download or a connection, runs in a `fork` and sends what it has, while the window stays quick. [The docs](https://oxy.bloodpkgs.org/messages#work-that-takes-long) show how.
-- `o.form(...)` with `onSubmit` in native apps: Enter in a text field sends the form, and so does a button without a message of its own.
+- `o.form(...)` with `onSubmit` in native apps: Enter in a text field sends the form, and so does a button without a message of its own. While that button is disabled, Enter does nothing.
 - A native list with `role: "log"` and `overflow: "auto"` stays at its end when something new comes, unless somebody has scrolled back.
 - `\n` at the end of a `.Type` step presses Enter, in both front ends.
 - The website has a [showcase](https://oxy.bloodpkgs.org/showcase). Its first app is [a chat](https://github.com/mysbryce/oxy-example-appchat) with a WebSocket server and SQLite.
