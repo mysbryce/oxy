@@ -6,6 +6,7 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ### Added
 
+- `oxy dev` shows what you change. A new style or page comes into the open window, and the app keeps its state. New Blood code opens the app again. A mistake leaves the open window as it is.
 - Every thread can call `oxy.send`. So work that takes long, such as a download or a connection, runs in a `fork` and sends what it has, while the window stays quick. [The docs](https://oxy.bloodpkgs.org/messages#work-that-takes-long) show how.
 - `o.form(...)` with `onSubmit` in native apps: Enter in a text field sends the form, and so does a button without a message of its own. While that button is disabled, Enter does nothing.
 - A native list with `role: "log"` and `overflow: "auto"` stays at its end when something new comes, unless somebody has scrolled back.

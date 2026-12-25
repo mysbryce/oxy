@@ -25,8 +25,8 @@ typedef struct Message {
     char text[]; // JSON, not NUL-terminated
 } Message;
 
-// Keep these in step with `message.blood`.
-enum { MESSAGES, WINDOWS, KINDS };
+// Keep these in step with `message.blood` and `edit.blood`.
+enum { MESSAGES, WINDOWS, EDITS, KINDS };
 static struct { Message *first, *last; } waiting[KINDS];
 
 void oxy_window_add(uint32_t kind, const uint8_t *json, size_t len) {
@@ -53,6 +53,7 @@ int64_t oxy_window_next(uint32_t kind) {
 }
 
 bool oxy_window_has_message(void) { return oxy_window_next(MESSAGES) >= 0; }
+bool oxy_window_has_change(void) { return oxy_window_next(WINDOWS) >= 0 || oxy_window_next(EDITS) >= 0; }
 
 // Moves the oldest one into `out`, which must have exactly that length.
 void oxy_window_take(uint32_t kind, uint8_t *out, size_t len) {

@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 (Get-Process -Id $PID).PriorityClass = 'BelowNormal' # the computer has other work too, and every lane inherits this
 $repo = Split-Path (Split-Path $PSScriptRoot)
 $lanes = [ordered]@{}
-foreach ($topics in 'counter', 'several', 'native', 'webview', 'bridge leaks', 'desktop', 'cli', 'create', 'updates', 'react') { $lanes[$topics.Split(' ')[0]] = "blood pkg fetch; tests\windows.ps1 $topics; exit `$LASTEXITCODE" }
+foreach ($topics in 'counter', 'several', 'native', 'webview', 'bridge leaks', 'desktop', 'dev', 'cli', 'create', 'updates', 'react') { $lanes[$topics.Split(' ')[0]] = "blood pkg fetch; tests\windows.ps1 $topics; exit `$LASTEXITCODE" }
 # Now and then, Blood 0.0.23 cannot link a test when much else runs: "subsystem must be defined". It also keeps the broken part in both
 # of its caches, so without help every later run would fail. It exits with 2 then, and with 1 when a test fails.
 $lanes.unit = '$env:BLOOD_DB = "$PWD\.blood\store"; blood pkg fetch; blood check; if ($LASTEXITCODE) { exit 1 }; blood test; if ($LASTEXITCODE -eq 2) { Remove-Item -Recurse -Force $env:BLOOD_DB; $env:BLOOD_OBJ_CACHE = 0; blood test }; exit $LASTEXITCODE'

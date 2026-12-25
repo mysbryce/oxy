@@ -77,7 +77,9 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **A hover card** is a `popover` with the role `hover-card`. `ui` has no timer for a pointer that rests, so `run` counts the time (`REST`) and sends `Event.Rest`.
 - **No text field with several lines:** `ui` draws one, but its window loop sends the keyboard only to fields with one line. Task 34 waits for [blood#2249](https://github.com/anomalyco/blood/issues/2249), so look at it with every new Blood version.
 - **Attack tests:** `attack_tests.blood` in `cli/` uses [crip](https://github.com/drj613/crip), by drj613. It answers every call to the disk in every wrong way, one at a time. Code that writes files needs such a test, and all of them have to pass before every release. `crip` is in `test_deps`, so nobody who uses Oxy downloads it. It has no licence file, so never copy its code.
-- **Tests have their own data:** `oxy test` sets `OXY_TEST` to a folder in `.blood/`. `oxy.desktop` then keeps its data there, on Linux keeps secrets only in memory, and answers a file dialog with `.None`, because nobody is there to choose. Code that writes to the person's computer has to look at `OXY_TEST` too.
+- **`oxy dev`** (`cli/dev.blood`) looks at the app's files three times a second, and talks to the open app through its standard input: one `Edit` as JSON in each line (`edit.blood`, `edit.c`). `Style` and `Reload` leave the app open, and `End` closes it, after the new program is built. The app reads its input only with `OXY_DEV=live`, which only `oxy dev` sets. When `oxy dev` ends, the input ends, and then so does the app. Windows cannot replace a program that runs, so two of them take turns, in `.oxy/dev/`.
+- **`.oxy/`** in an app's folder has what `oxy` itself writes, and its own `.gitignore`. Do not write into `.blood`: when that folder exists, Blood 0.0.23 prints a warning with every command.
+- **Tests have their own data:** `oxy test` sets `OXY_TEST` to a folder in `.oxy/`. `oxy.desktop` then keeps its data there, on Linux keeps secrets only in memory, and answers a file dialog with `.None`, because nobody is there to choose. Code that writes to the person's computer has to look at `OXY_TEST` too.
 - **Blood runs tests side by side**, each in its own process, and ends every program that a test started. So on Windows each webview test gets its own data folder, `%TEMP%\oxy-test-<process>`. With a shared folder the tests would share one browser and lose it.
 - **What every window does without setup** is in `pkg/oxy/window.blood`: one window per app, and the place from last time, in `window.ini` in the app's data folder, or `window-settings.ini` for the window `settings`. A place counts only while the app asks for the same size. A test does neither. `oxy dev` and `oxy test` set `OXY_DEV=1`, and then every start opens a window, because the open one can be an older version. On Linux this is in the webview's `again.c` and `place.c`, because it needs GTK, and native apps there have neither.
 - **Developer tools** are off when the page is `app:FOLDER`, which only `oxy build` writes.
@@ -121,6 +123,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error`, `Step`)
   window.blood       what every window does without setup, with its C code in `win/window.c`. `linux/window.c` does nothing. `win/thread.c` wakes the window for a message from another thread, and takes links
   message.blood      `send`, `open_window` and `close_window`, and what waits in `message.c`
+  edit.blood         what `oxy dev` tells the open app, with `edit.c`
   link.blood         links that open the app, with `link.c`, `win/link.c` and `linux/link.c`
   release.blood      one signed version of an app: what the `oxy` command writes and `oxy.update` reads
   style/             package `oxy.style`: reads style files and says what is wrong in them, no C code
@@ -154,7 +157,7 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
   update/            package `oxy.update`: an app that replaces itself. In C, for each system: `load.c` (loads and checks) and `start.c` (starts the new version)
   installer/         package `oxy.installer`: what the window of an installer does. In C: `unpack.c`, `install.c` and `app.c` (what the `.msi` says about the app), and `linux/preview.c`, which only acts
   files/             package `oxy.files`: keeps file names from a page inside a folder, no C code
-  cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `run.blood` (`dev` and `test`), `build.blood`, one file for each kind of package (`msi`, `setup`, `deb`, `tar`, `zip`), `update.blood` (`oxy key`, and signing), `pack.blood` (what they share), `link.blood`, `types.blood` (the TypeScript types of the app, with `typing.blood`, which turns one Blood type into TypeScript), `template.blood` (the files of a new app, with `native_app.blood`, `webview_app.blood` and `agents.blood`), and `create/`: the questions of `oxy create`, Vite's templates and a starter for each framework
+  cli/               package `oxy.cli`, the `oxy` command: `new.blood`, `dev.blood`, `run.blood` (`test`), `build.blood`, one file for each kind of package (`msi`, `setup`, `deb`, `tar`, `zip`), `update.blood` (`oxy key`, and signing), `pack.blood` (what they share), `link.blood`, `types.blood` (the TypeScript types of the app, with `typing.blood`, which turns one Blood type into TypeScript), `template.blood` (the files of a new app, with `native_app.blood`, `webview_app.blood` and `agents.blood`), and `create/`: the questions of `oxy create`, Vite's templates and a starter for each framework
 examples/            one folder for each example app
 site/                the docs website, with Vite and TypeScript
   content/           one folder for each language: its pages, and `words.json` for everything else
@@ -166,7 +169,7 @@ brand/               draws the logo and the banner: `blood run brand.main`. It a
 tests/threads/       a native app that gets messages from a thread while nobody touches it
 tests/updates/       the app that updates itself in the tests, for both systems
 tests/leaks/         a page that tries every way to reach another website, for both systems
-tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`, and `command.ps1` for topics that use the `oxy` command) and `lanes.ps1`, which runs topics side by side, and one file for each topic (`counter`, `window`, `several`, `native`, `webview`, `bridge`, `leaks`, `desktop`, `system`, `menu`, `titlebar`, `cli`, `create`, `updates`, `react`)
+tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`, and `command.ps1` for topics that use the `oxy` command) and `lanes.ps1`, which runs topics side by side, and one file for each topic (`counter`, `window`, `several`, `native`, `webview`, `bridge`, `leaks`, `desktop`, `system`, `menu`, `titlebar`, `dev`, `cli`, `create`, `updates`, `react`)
 tests/linux.py       the same for Linux, with its files in `tests/linux/`, such as `lanes.sh` and the `Dockerfile` for it
 ```
 

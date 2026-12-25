@@ -1,0 +1,10 @@
+namespace oxy
+
+/// What waits in `message.c`, next to messages and windows.
+const EDITS: u32 = 2
+
+/// For a front end: what `oxy dev` has seen in the app's files. `Style` has the text of all style files.
+@derive(std.Json) pub enum Edit { Style(str), Reload, End }
+
+/// For a front end: the oldest edit that waits.
+pub fn next_edit() -> Option<Edit> needs { WindowSys } { next<Edit>(EDITS) }

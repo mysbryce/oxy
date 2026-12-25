@@ -46,6 +46,7 @@ WebKitUserContentManager *oxy_webview_listen(Window *w, const char *script) {
 int64_t oxy_webview_next(void) {
     while (!oxy_webview_first_call) {
         if (!app.first || !app.first->window) return -1;
+        if (oxy_window_has_change()) return -3;
         // The window goes first, so that it still works when an app keeps sending itself messages.
         bool message = oxy_window_has_message();
         if (!g_main_context_iteration(NULL, !message) && message) return -2;

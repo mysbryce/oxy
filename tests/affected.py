@@ -15,8 +15,8 @@ import sys
 from fnmatch import fnmatch
 from pathlib import Path
 
-ALL = ["counter", "window", "several", "native", "webview", "bridge", "leaks", "desktop", "system", "menu", "titlebar", "cli", "create", "updates", "react"]
-COMMAND = "cli create updates react"  # the topics that build new apps with the `oxy` command
+ALL = ["counter", "window", "several", "native", "webview", "bridge", "leaks", "desktop", "system", "menu", "titlebar", "dev", "cli", "create", "updates", "react"]
+COMMAND = "dev cli create updates react"  # the topics that build new apps with the `oxy` command
 # The first rule that fits a path counts. `*` also goes into folders.
 RULES = [
     ("*.md", ""), ("tests/select/*", ""), ("site/*", ""), ("brand/*", ""), ("LICENSE*", ""), ("*.gitignore", ""), ("examples/plugin/*", ""),
@@ -27,13 +27,14 @@ RULES = [
     ("examples/components/*", "native"), ("examples/native/*", "native"), ("examples/webview/*", "webview window"),
     ("examples/desktop/*", "desktop system menu"), ("examples/titlebar/*", "titlebar"),
     ("pkg/oxy/cli/create/create.blood", "cli create"), ("pkg/oxy/cli/create/*", "create"), ("pkg/oxy/cli/*", COMMAND), ("pkg/oxy/installer/*", "cli updates"), ("pkg/oxy/update/*", "updates"),
+    ("pkg/oxy/edit.*", "dev"),
     # `cli` tests that `oxy test` keeps away from what the app has saved.
     ("pkg/oxy/files/*", "bridge leaks"), ("pkg/oxy/desktop/*", "desktop system menu titlebar cli"),
     # New apps, and the React example, call these two, and `blood check` does not see them.
-    ("pkg/oxy/native/native.blood", "counter window several native desktop system menu titlebar cli"),
-    ("pkg/oxy/webview/webview.blood", "counter window several webview bridge leaks desktop system menu titlebar cli react"),
-    ("pkg/oxy/style/*", "native titlebar cli"), ("pkg/oxy/native/*", "counter window several native desktop system menu titlebar"),
-    ("pkg/oxy/webview/*", "counter window several webview bridge leaks desktop system menu titlebar"),
+    ("pkg/oxy/native/native.blood", "counter window several native desktop system menu titlebar dev cli"),
+    ("pkg/oxy/webview/webview.blood", "counter window several webview bridge leaks desktop system menu titlebar dev cli react"),
+    ("pkg/oxy/style/*", "native titlebar dev cli"), ("pkg/oxy/native/*", "counter window several native desktop system menu titlebar"),
+    ("pkg/oxy/webview/*", "counter window several webview bridge leaks desktop system menu titlebar dev"),
     ("pkg/oxy/release*.blood", "updates"), ("pkg/oxy/*link*.*", "counter window updates"),
 ]
 

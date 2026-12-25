@@ -9,7 +9,7 @@ const USAGE: str = r#"usage:
       --native            do not ask: a native app
       --webview           do not ask: an app that shows a web page, without other tools
       --vite TEMPLATE     do not ask: a web page made with Vite, such as `react-ts`, `vue` or `svelte-ts`
-  oxy dev                 run the app in this folder
+  oxy dev                 run the app in this folder, and show each change in its files
   oxy test                run the app's tests; `oxy test -k NAME` runs only those with NAME in their name
   oxy build               build the app for release, and make its installers, in the folder `release`
   oxy build KIND          make only one kind: `setup`, `msi` or `portable` on Windows, `deb` or `portable` on Linux

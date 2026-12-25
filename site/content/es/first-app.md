@@ -30,7 +30,15 @@ Pregunta el nombre y cómo se hace la ventana. Para una página web pregunta tam
 
 [code]
 
-`oxy dev` abre la app y termina cuando cierras la ventana. A partir de la segunda vez, compila solo lo que ha cambiado.
+`oxy dev` abre la app y termina cuando cierras la ventana. Déjalo abierto mientras trabajas, porque vigila tus archivos y muestra cada cambio:
+
+| Cambias | Qué pasa |
+|---|---|
+| un archivo de estilo | la ventana abierta recibe el estilo nuevo |
+| la página | la página se vuelve a cargar. Con una herramienta web como Vite, lo hace esa herramienta |
+| código Blood | Oxy compila la app y la abre otra vez, con un estado nuevo |
+
+En los dos primeros casos la app conserva su estado. Los errores aparecen en la terminal, y la ventana abierta se queda como está hasta que los corriges.
 
 ## Cámbiala
 

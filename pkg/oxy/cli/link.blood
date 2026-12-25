@@ -11,13 +11,22 @@ fn link_page(app: Project, page: str) needs { std.sys.Fs } fails { Stop } {
     write_linked(app, "pub const PAGE: str = r##\"$page\"##")?
 }
 
-/// Reads every `.style` file in the app and joins them in order of their names. Returns the font files that they use.
-/// The app looks for those in `folder`, or next to the program when it is empty.
+/// Gives the app its style, and returns the font files that it uses. The app looks for those in `folder`, or next to the
+/// program when it is empty.
 fn link_styles(app: Project, folder: str) -> Vec<str> needs { std.sys.Fs, std.sys.Stdio } fails { Stop } {
+    let style = join_styles()?
+    write_linked(app, "pub const STYLE: oxy.style.Sheet = oxy.style.sheet(r##\"${style.text}\"##${if folder.len() > 0 { ", r##\"$folder/\"##" } else { "" }})")?
+    style.fonts.clone()
+}
+
+struct Styles { text: str, fonts: Vec<str> }
+
+/// Reads every `.style` file in the app and joins them in order of their names.
+fn join_styles() -> Styles needs { std.sys.Fs, std.sys.Stdio } fails { Stop } {
     let fonts: Vec<str> = []
     let paths: Vec<str> = []
-    find_styles(".", mut paths)?
-    let all = ""
+    find_files(".", ".style", mut paths)?
+    let all = "\n"
     let mistakes: u64 = 0
     for path in paths {
         let text = read_file(path)?.replace("\r\n", "\n")
@@ -34,15 +43,15 @@ fn link_styles(app: Project, folder: str) -> Vec<str> needs { std.sys.Fs, std.sy
         all.push("/* $path */\n$text\n")
     }
     if mistakes > 0 { fail Stop { why: "" } }
-    write_linked(app, "pub const STYLE: oxy.style.Sheet = oxy.style.sheet(r##\"\n$all\"##${if folder.len() > 0 { ", r##\"$folder/\"##" } else { "" }})")?
-    move fonts
+    Styles { text: all, fonts }
 }
 
-fn find_styles(folder: str, mut into: Vec<str>) needs { std.sys.Fs } fails { Stop } {
+/// The files in a folder of the app whose names end with `end`. Another package inside it is not part of the app.
+fn find_files(folder: str, end: str, mut into: Vec<str>) needs { std.sys.Fs } fails { Stop } {
     for e in list(folder)? {
         let path = if folder == "." { e.name.clone() } else { "$folder/${e.name}" }
-        if e.kind == .File && e.name.ends_with(".style") { into.push(move path) }
-        else if e.kind == .Dir && !e.name.starts_with(".") && e.name != "node_modules" && e.name != OUT && !is_there("$path/package.blood") { find_styles(path, mut into)? }
+        if e.kind == .File && e.name.ends_with(end) { into.push(move path) }
+        else if e.kind == .Dir && !e.name.starts_with(".") && e.name != "node_modules" && e.name != OUT && !is_there("$path/package.blood") { find_files(path, end, mut into)? }
     }
 }
 

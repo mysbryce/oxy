@@ -17,7 +17,7 @@ const AGENTS_START: str = r##"# AGENTS.md
 ## Commands
 
 ```sh
-oxy dev       # opens the app, and returns when its window closes
+oxy dev       # opens the app, shows each change in its files, and returns when its window closes
 oxy test      # runs every test, also those that click and type in the real window. Nobody has to help
 blood check   # finds mistakes without opening the app.{{where}} In a new app, or a new copy of one, run `oxy test` first: it gets the packages and writes `linked.blood`. Before that, `blood check`, `blood map` and `blood show` do not work
 oxy build     # makes the release version, its installer and a portable version in `{{side}}release/`

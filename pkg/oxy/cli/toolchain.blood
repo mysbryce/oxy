@@ -16,10 +16,10 @@ fn blood(args: Vec<str>, more: Vec<str> = []) needs { std.sys.Fs, std.sys.Env, s
 fn get_packages() needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { Stop } {
     let verb = if is_there("package.lock") { "fetch" } else { "lock" }
     if verb == "lock" { say("getting packages...") }
-    let c = std.sys.Command { args: ["pkg", verb], env: .Some(environment()), ..std.sys.command("blood") }
+    let c = std.sys.Command { args: ["pkg", verb.clone()], env: .Some(environment()), ..std.sys.command("blood") }
     let _ = try { std.sys.Process.run(c)? } catch {
         std.sys.IoError { kind, .. } => fail no_blood(kind)
-        std.sys.Nonzero { output } => fail Stop { why: "${output.stdout}${output.stderr}", code: exit_code(output.status) }
+        std.sys.Nonzero { output } => fail Stop { why: "${output.stdout}${output.stderr}${if verb == "fetch" { "If you have changed package.blood, run `blood pkg lock` and try again." } else { "" }}", code: exit_code(output.status) }
     }
 }
 
@@ -31,9 +31,10 @@ fn no_blood(kind: std.sys.IoKind) -> Stop {
 fn exit_code(e: std.sys.Exit) -> u8 { if e is .Code { code } { code } else { 1 } }
 
 /// This program's environment. On Windows it also has `VCToolsInstallDir`: without it, Blood finds Visual Studio only
-/// in the default folder. `OXY_DEV` tells an app that starts now to open its window even if it is open already.
-fn environment() -> Vec<str> needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
-    let out: Vec<str> = ["OXY_DEV=1"]
+/// in the default folder. `OXY_DEV` tells an app that starts now to open its window even if it is open already. When it is
+/// `live`, the app also waits for changes, see `edit.c`.
+fn environment(dev: str = "1") -> Vec<str> needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let out: Vec<str> = ["OXY_DEV=$dev"]
     for (name, value) in std.sys.Env.vars() {
         if name.len() == 0 { continue } // Windows keeps each drive's folder in variables without a name
         out.push("$name=$value")

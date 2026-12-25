@@ -64,6 +64,11 @@ void oxy_webview_close_one(const uint8_t *id, size_t len) {
     if (w) DestroyWindow(w->window);
 }
 
+// Every window shows its page again, for `oxy dev`.
+void oxy_webview_reload(void) {
+    for (Window *w = app.first; w; w = w->next) if (w->window && w->view) ICoreWebView2_Reload(w->view);
+}
+
 bool oxy_webview_is_open(const uint8_t *id, size_t len) { return find_window(id, len); }
 
 bool oxy_webview_has_more(void) {

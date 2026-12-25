@@ -1,32 +1,33 @@
 namespace oxy.cli
 
-/// `oxy dev`: runs the app and returns when its window closes.
-fn dev() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os.Libc } fails { Stop } {
-    let app = Project.open()?
-    develop(app, ["run", app.entry.clone()])?
-}
-
 /// `oxy test`: runs the tests in the app's `*_tests.blood` files. `more` goes to `blood test`.
 fn run_tests(more: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os.Libc } fails { Stop } {
     let args: Vec<str> = ["test"]
     for word in more { args.push(word.clone()) }
     let app = Project.open()?
     // Tests save their settings here, and not where the installed app does. `oxy.desktop` reads OXY_TEST.
-    let here = full_path(".")?
-    let saved = if here.starts_with("/") { "$here/.blood/oxy-test" } else { "$here\\.blood\\oxy-test" }
+    make_work_folder("test")?
+    let saved = full_path("$WORK/test")?
     delete_folder(saved)?
     defer { delete_folder(saved) catch { Stop { why, .. } => say(why) } }
-    develop(app, args, ["OXY_TEST=$saved"])?
+    link(app)?
+    prepare(app)?
+    let server = serve(app)?
+    defer { if move server is .Some(s) { s.abort() } }
+    blood(args, ["OXY_TEST=$saved"])?
 }
 
-/// Links the app's page or style, and runs `blood` with `args`, while the app's dev server runs if it has one.
-fn develop(app: Project, args: Vec<str>, more: Vec<str> = []) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os.Libc } fails { Stop } {
+/// Puts the app's page or style where its code finds it.
+fn link(app: Project) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process } fails { Stop } {
     if app.web is .Some(web) { link_page(app, if web.devUrl.len() > 0 { web.devUrl.clone() } else { full_path(web.page)? })? } else { let _ = link_styles(app, full_path(".")?)? }
+}
+
+fn prepare(app: Project) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process } fails { Stop } {
     get_packages()?
     write_types(app)?
-    if app.web is .Some(web) && web.dev.len() > 0 {
-        let server = start_server(web.dev, web.devUrl, web_folder())?
-        defer { server.abort() }
-        blood(args, more)?
-    } else { blood(args, more)? }
+}
+
+/// The web tool's dev server, in an app that has one.
+fn serve(app: Project) -> Option<std.sys.IoChild> needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os.Libc } fails { Stop } {
+    if app.web is .Some(web) && web.dev.len() > 0 { .Some(start_server(web.dev, web.devUrl, web_folder())?) } else { .None }
 }

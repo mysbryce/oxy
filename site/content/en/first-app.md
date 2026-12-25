@@ -39,7 +39,15 @@ cd my-app
 oxy dev
 ```
 
-`oxy dev` opens the app and ends when you close the window. It builds only what changed since last time.
+`oxy dev` opens the app and ends when you close the window. Leave it open while you work, because it looks at your files and shows each change:
+
+| You change | What happens |
+|---|---|
+| a style file | the open window gets the new style |
+| the page | the page loads again. With a web tool such as Vite, that tool does it |
+| Blood code | Oxy builds the app and opens it again, with a new state |
+
+In the first two cases the app keeps its state. A mistake appears in the terminal, and the open window stays as it is until you have corrected it.
 
 ## Change it
 

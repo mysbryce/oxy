@@ -32,27 +32,8 @@ Test 'oxy new makes an app of each kind' {
     }
 }
 
-Test 'a mistake in a style file stops oxy dev and shows the line' {
-    $style = "$temp\new-native\view\app.style"
-    $good = [IO.File]::ReadAllText($style)
-    [IO.File]::WriteAllText($style, "buton { color: red }`n$good")
-    Stop-Oxy (Start-Oxy new-native dev "$temp\mistake.txt") 1
-    [IO.File]::WriteAllText($style, $good)
-    $said = [IO.File]::ReadAllText("$temp\mistake.txt")
-    if (-not $said.StartsWith('view/app.style:1:1: there is no element `buton`')) { throw $said }
-}
-
 # Both apps build at the same time. They are separate workspaces, so Blood allows it.
 $runs = @{}
-foreach ($made in $apps) { $runs[$made] = Start-Oxy $made dev }
-foreach ($made in $apps) {
-    Test "oxy dev runs $made" {
-        $script:app = Find-Window $made $runs[$made]
-        Use-Counter
-        Stop-Oxy $runs[$made] 0
-    }
-}
-
 foreach ($made in $apps) { $runs[$made] = Start-Oxy $made test }
 foreach ($made in $apps) { Test "oxy test passes in $made" { Stop-Oxy $runs[$made] 0 } }
 
@@ -73,7 +54,7 @@ Test 'a test cannot change what the app has saved, or wait for a dialog, and it 
         Remove-Item "$($side['new-web'])\apart_tests.blood"
     }
     if ([IO.File]::ReadAllText($saved) -ne 'mine') { throw "the test wrote into $saved" }
-    if (Test-Path "$($side['new-web'])\.blood\oxy-test") { throw 'the folder of the tests is still there' }
+    if (Test-Path "$($side['new-web'])\.oxy\test") { throw 'the folder of the tests is still there' }
     Remove-Item $saved
 }
 

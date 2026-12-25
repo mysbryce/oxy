@@ -62,7 +62,7 @@ def run():
         extra.write_text(APART)
         done = subprocess.run([oxy, "test"], cwd=APP, capture_output=True, text=True, timeout=90)
         page.write_text(good), extra.unlink()
-        if done.returncode or saved.read_text() != "mine" or (SIDE / ".blood/oxy-test").exists():
+        if done.returncode or saved.read_text() != "mine" or (SIDE / ".oxy/test").exists():
             raise Exception(f"exit code {done.returncode}, and the app has {saved.read_text()}: {(done.stdout + done.stderr)[-600:]}")
         saved.unlink()
 
