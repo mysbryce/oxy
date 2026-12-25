@@ -35,8 +35,42 @@ oxy.webview.run(WINDOW, first, update, PAGE)?
 
 Call `oxy.send` in `main`, before `run`, for what the app does when it starts. A clock sends itself the next `Tick` each time it gets one.
 
+## Work that takes long
+
+While `update` runs, the window cannot react. So a download, a connection or a long calculation needs a thread of its own. `fork` starts one, and `oxy.send` brings the results back, because any thread can call it:
+
+```blood main.blood
+pub fn main() fails { oxy.Error } {
+    provide { oxy.native.Host, oxy.desktop.DesktopSys, std.tasks.Tasks = std.tasks.PoolTasks } {
+        let orders = std.sync.Channel.unbounded<Order>()
+        let end = scope {
+            let work = fork { do_orders(orders) }
+            let end = try oxy.native.run(WINDOW, State {}, { mut s, move msg => update(mut s, move msg, orders) }, view, STYLE)
+            std.sync.Channel.close(orders)
+            std.tasks.Task.join_ok(move work)
+            end
+        }
+        std.sync.Channel.release(move orders)
+        end?
+    }
+}
+```
+
+`orders` is the way to the other thread, and `Order` is an enum of your own. `update` puts something into it with `orders.try_send(.Load("notes.txt"))`, and returns at once. The thread takes one after the other, and says what came out:
+
+```blood
+fn do_orders(orders: std.sync.Channel<Order>) needs { oxy.WindowSys } {
+    loop {
+        let order = orders.recv() catch { _ => return }
+        oxy.send(Msg.Loaded(result_of(order)))
+    }
+}
+```
+
+`recv` waits for the next order. After the window has closed, `main` closes the channel. Then `recv` fails, and the thread ends.
+
+The [chat in the showcase](showcase.md) keeps its connection in this way. Before 0.7.14, only code on the window's own thread could call `oxy.send`.
+
 ## One app, both front ends
 
 `oxy.native.run` and `oxy.webview.run` take the same window, state and `update`. Only the last part differs: a `view` and a style, or a page. So the same app can have both, as in [examples/counter](https://github.com/mysbryce/oxy/tree/main/examples/counter).
-
-While `update` runs, the window cannot react. Keep it short.

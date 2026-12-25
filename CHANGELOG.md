@@ -4,6 +4,19 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+### Added
+
+- Every thread can call `oxy.send`. So work that takes long, such as a download or a connection, runs in a `fork` and sends what it has, while the window stays quick. [The docs](https://oxy.bloodpkgs.org/messages#work-that-takes-long) show how.
+- `o.form(...)` with `onSubmit` in native apps: Enter in a text field sends the form, and so does a button without a message of its own.
+- A native list with `role: "log"` and `overflow: "auto"` stays at its end when something new comes, unless somebody has scrolled back.
+- `\n` at the end of a `.Type` step presses Enter, in both front ends.
+- The website has a [showcase](https://oxy.bloodpkgs.org/showcase). Its first app is [a chat](https://github.com/mysbryce/oxy-example-appchat) with a WebSocket server and SQLite.
+
+### Fixed
+
+- Two open copies of one app, which `one_window: false` allows, could spoil each other's settings and secrets when both saved at the same moment.
+- A style file could not name the element `form`.
+
 ## 0.7.13 - 2026-12-25
 
 ### Added

@@ -33,7 +33,7 @@ Los hijos van después del texto del propio botón. Para poner un símbolo prime
 | Nombre | Qué hace |
 |---|---|
 | `text` | las palabras que lleva, y el primer argumento |
-| `onClick` | el mensaje para `update`. Sin él, el botón no se puede pulsar |
+| `onClick` | el mensaje para `update`. Sin él, el botón no se puede pulsar, salvo en un [formulario](form.md) |
 | `variant` | `secondary`, `outline`, `ghost`, `danger` o `link` |
 | `size` | `small`, `large`, o `icon` para uno cuadrado |
 | `disabled` | `true` lo deja pálido, y no recibe clics ni teclas |

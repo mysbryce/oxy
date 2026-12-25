@@ -33,7 +33,7 @@ variant のないボタンがいちばん目立ちます。そのため、1 つ�
 | 名前 | 役割 |
 |---|---|
 | `text` | ボタンの文字。最初の引数です |
-| `onClick` | `update` に送るメッセージ。ないとボタンは押せません |
+| `onClick` | `update` に送るメッセージ。ないとボタンは押せません。ただし[フォーム](form.md)の中では押せます |
 | `variant` | `secondary`、`outline`、`ghost`、`danger`、`link` |
 | `size` | `small`、`large`、または正方形にする `icon` |
 | `disabled` | `true` にすると薄く表示され、クリックもキーも受け付けません |

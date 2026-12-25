@@ -5,16 +5,16 @@ export type Code = (typeof LANGUAGES)[number];
 
 /** The menu: a group, which is a name in `words.json`, and its pages. */
 export const MENU = [
-  { name: "group_start", pages: ["install", "first-app", "messages"] },
+  { name: "group_start", pages: ["install", "first-app", "messages", "showcase"] },
   { name: "group_native", pages: ["native", "style", "components"] },
   { name: "group_webview", pages: ["webview", "web-tools", "safety"] },
   { name: "group_both", pages: ["desktop", "windows", "testing", "plugins"] },
   { name: "group_give", pages: ["installers", "updates", "reference"] },
   // One page for each component of a native app. They are last, so that everything above them stays in sight.
   { name: "group_buttons", pages: inside("button button-group toggle toggle-group") },
-  { name: "group_forms", pages: inside("field input input-group number-input input-otp checkbox switch radio-group select combobox slider calendar date-picker") },
+  { name: "group_forms", pages: inside("form field input input-group number-input input-otp checkbox switch radio-group select combobox slider calendar date-picker") },
   { name: "group_pages", pages: inside("tabs sidebar breadcrumb pagination navigation-menu accordion carousel resizable") },
-  { name: "group_content", pages: inside("card item table data-table badge avatar chart image alert empty progress spinner skeleton separator kbd link symbol") },
+  { name: "group_content", pages: inside("card item log table data-table badge avatar chart image alert empty progress spinner skeleton separator kbd link symbol") },
   { name: "group_front", pages: inside("dialog alert-dialog drawer menu context-menu menubar popover hover-card tooltip toast command") },
 ];
 function inside(names: string): string[] { return names.split(" ").map((name) => `components/${name}`); }

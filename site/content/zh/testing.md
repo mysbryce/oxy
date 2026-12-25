@@ -21,6 +21,7 @@
 | `.Click("Add")` | 点击控件，复选框也一样 |
 | `.RightClick("notes.txt")` | 用鼠标右键点击 |
 | `.Type("Name", "Ann")` | 替换输入框里的文字，或在网页的 `<select>` 里选择一项 |
+| `.Type("Message", "Hi\n")` | 做同样的事，然后按 Enter |
 | `.See("Saved")` | 等到窗口里出现这些文字 |
 | `.Gone("Loading")` | 等到这些文字消失 |
 | `.Window("settings")` | 在另一个窗口里做后面的步骤 |

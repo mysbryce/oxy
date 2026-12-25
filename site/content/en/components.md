@@ -22,6 +22,7 @@ An element with an `onChange` gets the `value` of whatever somebody clicks in it
 
 ## Forms
 
+- [Form](components/form.md)
 - [Field](components/field.md)
 - [Input](components/input.md)
 - [Input group](components/input-group.md)
@@ -53,6 +54,7 @@ There is no text field with several lines yet. It has to come from Blood first (
 
 - [Card](components/card.md)
 - [Item](components/item.md)
+- [Log](components/log.md)
 - [Table](components/table.md)
 - [Data table](components/data-table.md)
 - [Badge](components/badge.md)

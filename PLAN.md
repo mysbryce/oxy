@@ -147,3 +147,7 @@ Work from top to bottom. Finish one task before starting the next.
 36. **Give every component its own page.**
     The website shows each component of a native app with pictures, examples, what it takes, its keys and its look. The `oxy` command also says when there is a newer Oxy.
     Done when every page is there in all five languages, and the pictures come from the examples on it.
+
+37. **Show a whole app that somebody can learn from.**
+    A chat with a native window, a WebSocket server and SQLite, in a repository of its own. What it needs and Oxy does not have yet, Oxy gets first.
+    Done when the app works with its server, and the website shows it on a page with such apps.

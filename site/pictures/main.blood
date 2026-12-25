@@ -19,6 +19,7 @@ pub struct State {
     volume: str = "40", light: str = "0.6", day: str = "2026-12-24", month: str = "2026-12"
     tab: str = "account", page: str = "inbox", current: u64 = 4, slide: u64 = 1, order: str = "name", messages: u64 = 0
     renames: bool = true, asks: bool = true, settings: bool = true, searches: bool = true, found: Vec<str> = []
+    said: Vec<str> = ["Compiling oxy", "Compiling app", "Linking app.exe", "Starting the tests", "ok: the title is right", "ok: Add counts up", "ok: Enter sends the form", "3 tests passed"]
 }
 
 

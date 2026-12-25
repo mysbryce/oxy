@@ -41,7 +41,7 @@ const AGENTS_WEBVIEW: str = r##"
 3. Say in `update` what it does: `.Rename(name) => s.name = name`. The compiler shows every message that you forget.
 4. In the page, send it: `oxy.send("Clear")` or `oxy.send({ Rename: "Ann" })`. A message with names, such as `Add { name: str, amount: str }`, is `oxy.send({ Add: { name: "Tea", amount: "3" } })`.
 5. In the page, show the state: `oxy.onState((state) => { ... })`. It runs at the start and after each message. Put text from the state in the page with `textContent`, never with `innerHTML`: a person could type HTML.
-6. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `.Click` also ticks a checkbox or picks a radio button, and `.Type` chooses in a `<select>`. A control's name is what a screen reader says: its words, its `label`, or its `aria-label`.
+6. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `\n` at the end of the text presses Enter. `.Click` also ticks a checkbox or picks a radio button, and `.Type` chooses in a `<select>`. A control's name is what a screen reader says: its words, its `label`, or its `aria-label`.
 
 A page can only send the messages in `Msg`. It reaches a website only when `WINDOW` lists it: `websites: ["https://api.example.com"]`.
 "##
@@ -92,7 +92,7 @@ const AGENTS_NATIVE: str = r##"
    `view` only reads the state, so text inside `.{ ... }` needs `.clone()`. The first text of an element does not: `o.span(s.name)`.
 
    A `div` puts its children below each other, and with `flexDirection: "row"` next to each other. The child with `flexGrow: 1.0` gets the space that is left, so for something that fills the window, every element around it needs that too.
-5. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `.Click` also ticks a checkbox, by the words of its label, and `.RightClick("name")` opens a context menu. Give buttons with the same words different names with `.ariaLabel("Remove Milk")`.
+5. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `\n` at the end of the text presses Enter. `.Click` also ticks a checkbox, by the words of its label, and `.RightClick("name")` opens a context menu. Give buttons with the same words different names with `.ariaLabel("Remove Milk")`.
 
 Props have React's names (`className`, `borderRadius`), and work in `.{ ... }` or as a call: `.className("quiet")`.
 
@@ -105,6 +105,7 @@ Text comes first, then the props `.{ ... }`, then the children `[...]`. Values h
 | Button | `o.button("Delete", .{ variant: "danger", size: "small" }).onClick(.Delete)`. Variants: `secondary`, `outline`, `ghost`, `danger`, `link`. With a symbol: `.child(o.i("trash.fill"))` |
 | Buttons in one piece | `o.button_group(.{}, [o.button("Save").onClick(.Save), o.button("Copy").onClick(.Copy)])`, with `orientation: "vertical"` for a column. To show one of them as chosen: `o.button_group(.{ value: s.view.clone() }, [o.button("Day", .{ value: "day" }), ...]).onChange(Msg.View)` |
 | Field with a name and help | `o.field("Name", o.input(.{ value: s.name.clone() }).onChange(Msg.Name), "help", "what is wrong")`. With `.{ orientation: "horizontal" }` at the end, the control is on the right |
+| Form, which Enter sends | `o.form(.{}, [o.input(...), o.button("Save")]).onSubmit(.Save)`. A button without its own `onClick` sends the form's message |
 | Field with an icon, a text or a button in it | `o.input_group(.{}, [o.i("magnifyingglass"), o.input(...), o.button("Go").onClick(.Go)])`. `o.addon(.{}, [o.span("https://")])` is a part with its own background, for one of the ends |
 | Select | `o.select(.{ value: s.size.clone() }, [o.option("Small", .{ value: "s" }), ...]).onChange(Msg.Size)`. With a search field: `o.combobox(s.size, s.query, [options], Msg.Query).onChange(Msg.Size)` |
 | Checkbox, switch, slider | `o.checkbox("Save on exit", .{ checked: s.save }, "help").onClick(.Save)`, `o.toggle_switch("Sync", .{ checked: s.on }).onClick(.On)`, `o.input(.{ type: "range", value: "40", max: 100.0 }).onChange(Msg.Volume)` |
@@ -122,6 +123,7 @@ Text comes first, then the props `.{ ... }`, then the children `[...]`. Values h
 | Drawer | `o.drawer(.{ open: s.settings, side: "right", ariaLabel: "Settings" }, [o.header(.{}, [o.h2("Settings")]), ..., o.footer(.{}, [buttons])]).onClose(.Close)`. `side` can also be `left`, `top` or `bottom` |
 | Menu, popover | `o.menu(o.button("File"), [o.button("Open", .{ value: "open" }), ...]).onChange(Msg.Menu)`, `o.popover(o.button("More"), [...])`. They open and close by themselves. `o.hover_card(o.a("@ann"), [...])` shows more while the mouse rests on something, but the keyboard does not reach it |
 | More menus | `o.context_menu(o.div(.{}, [...]), [lines])` opens with the right mouse button. The lines are buttons, as in `o.menu`. It does not choose what is under the mouse. `o.menubar([o.menu(o.button("File"), [lines]), ...])` is a row of menus for a window with its own title bar, and other windows have `oxy.desktop.set_menu`. A line has a `value` for the `onChange` of its menu, or its own `onClick` |
+| List that stays at its newest line | `o.div(.{ role: "log", overflow: "auto", flexGrow: 1.0 }, lines)` |
 | Short message | `o.toasts([o.toast("Saved", "text")])`, with `oxy.send_after(4000, Msg.Forget)` to take it away |
 | Tooltip | `title: "text"` on any element |
 | Shape | `.aspectRatio(16.0 / 9.0)`, or `aspect-ratio: 16 / 9` in a style file |
@@ -167,7 +169,7 @@ Call these from `update`. They need no setup, and work the same in a webview app
 
 Most of them can fail, so say what happens then: `oxy.desktop.write_clipboard(s.name) catch { e => oxy.desktop.log(WINDOW, "$e") }`.
 
-`oxy.send(Msg.Start)` sends a message to `update` from anywhere. In `main`, before `run`, it does what the app needs at its start, such as a shortcut. `oxy.send_after(1000, Msg.Tick)` sends it a second later. Load settings there too: `run(WINDOW, oxy.desktop.load_settings(WINDOW, State {}), ...)`, where `State` has `@derive(std.Json)`.
+`oxy.send(Msg.Start)` sends a message to `update` from anywhere, also from another thread. `update` must be quick, so a download or a connection runs in a `fork`, as in https://oxy.bloodpkgs.org/messages#work-that-takes-long. In `main`, before `run`, it does what the app needs at its start, such as a shortcut. `oxy.send_after(1000, Msg.Tick)` sends it a second later. Load settings there too: `run(WINDOW, oxy.desktop.load_settings(WINDOW, State {}), ...)`, where `State` has `@derive(std.Json)`.
 
 `oxy.open_window(SETTINGS)` opens one more window, and `oxy.close_window("settings")` closes it. `SETTINGS` is a `const` like `WINDOW`, with the `id` `settings`. It has the same state and the same `update`. To show something else in it, a native `view` checks `o.window == "settings"`, and a page checks `oxy.window === "settings"`. In a test, `.Window("settings")` does the next steps there, and `.Window(WINDOW.id)` goes back.
 
