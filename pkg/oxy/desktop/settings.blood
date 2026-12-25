@@ -1,11 +1,18 @@
 namespace oxy.desktop
 
 /// The settings that `save_settings` kept, or `defaults` when there are none. Call it before `run`, for the first state.
-/// `T` can get new fields in a later version of the app when they have a default value.
+/// `T` can get new fields in a later version of the app when they have a default value. A file that does not fit `T` becomes
+/// `settings.unreadable.json`, so that the next `save_settings` does not delete it, and the log says so.
 pub fn load_settings<T: std.Json>(w: oxy.Window, move defaults: T) -> T needs { DesktopSys } {
     let len = if oxy.valid_id(w.id) { DesktopSys.load(w.id) } else { -1 }
     if len < 0 { return move defaults }
-    try { std.json.decode_bytes<T>(taken(len))? } catch { std.json.Bad { .. } => move defaults }
+    try { std.json.decode_bytes<T>(taken(len))? } catch {
+        std.json.Bad { .. } => {
+            DesktopSys.put_aside(w.id)
+            log(w, "The settings could not be read. They are now in settings.unreadable.json.")
+            move defaults
+        }
+    }
 }
 
 /// Keeps `settings` in the app's data folder until the next time. Not for passwords, because the file is not encrypted: use `save_secret`.

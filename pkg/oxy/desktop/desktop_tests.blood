@@ -33,6 +33,9 @@ test "settings stay, also when a later version of the app has more of them" {
         assert load_settings(APP, New {}) == New { name: "Ann ö", volume: 7, dark: true }
         save_settings(APP, "not a struct")?
         assert load_settings(APP, Old {}) == Old {}
+        // The app can save again, and what nobody could read is still there.
+        save_settings(APP, Old { volume: 9 })?
+        assert load_settings(APP, Old {}).volume == 9
         assert load_settings(oxy.Window { id: "../oxy", title: "" }, Old {}) == Old {}
     }
 }

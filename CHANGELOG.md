@@ -26,6 +26,7 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 ### Fixed
 
 - Two open copies of one app, which `one_window: false` allows, could spoil each other's settings and secrets when both saved at the same moment.
+- When an app could not read its settings, the next `save_settings` deleted them. They now stay in the file `settings.unreadable.json`.
 - A style file could not name the element `form`.
 
 ## 0.7.13 - 2026-12-25
