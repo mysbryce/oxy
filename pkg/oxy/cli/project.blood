@@ -30,8 +30,11 @@ namespace oxy.cli
 const SIDE: str = "src-oxy"
 const PAGE_SIDE: str = "src-webview"
 
-/// Where the web tool's commands run: in the page's folder, or here in an app without one.
-fn web_folder() -> str needs { std.sys.Fs } { if is_there("../$PAGE_SIDE") { "../$PAGE_SIDE" } else { "" } }
+/// Where the web tool's commands run: in the page's folder, in the web project that `oxy init` has put `src-oxy` into, or
+/// here in an app without these two.
+fn web_folder() -> str needs { std.sys.Fs } {
+    if is_there("../$PAGE_SIDE") { "../$PAGE_SIDE" } else if is_there("../$SIDE/package.blood") && is_there("../package.json") { ".." } else { "" }
+}
 
 /// The app in the current folder. `scope` is the namespace of its `main`, and `web` is there in a webview app.
 struct Project { name: str, version: str, entry: str, scope: str, src: str, settings: Settings, web: Option<Settings> }

@@ -2,10 +2,13 @@ namespace oxy.cli
 
 /// The `AGENTS.md` of a new app: what an AI agent has to know before it changes the app. Keep it short and true.
 /// `where` says in which folder `blood` works.
-fn agents(front_end: str, where: str) -> str { "$AGENTS_START$front_end$AGENTS_END".replace("{{folders}}", AGENTS_FOLDERS).replace("{{where}}", where).replace("{{side}}", if where.len() > 0 { "$SIDE/" } else { "" }) }
+fn agents(front_end: str, where: str) -> str { "$AGENTS_START$front_end$AGENTS_END".replace("{{folders}}", AGENTS_FOLDERS).replace("{{sides}}", AGENTS_SIDES).replace("{{where}}", where).replace("{{side}}", if where.len() > 0 { "$SIDE/" } else { "" }) }
 
 /// Where new code goes, in both front ends.
 const AGENTS_FOLDERS: str = "Every Blood file starts with the same `namespace`, also in a folder, and sees what is in the others. Keep one topic in each file, and split a file that passes about 150 lines. What talks to a server, a file or another thread goes in a folder `services/`, such as `services/connection.blood`."
+
+/// Where the two sides of a new webview app are.
+const AGENTS_SIDES: str = "- `src-oxy/`: the Blood code. `src-webview/`: the page. Run `oxy` in the folder around them."
 
 /// Claude Code reads this file, and it points to the other one.
 const CLAUDE: str = "@AGENTS.md\n"
@@ -29,7 +32,7 @@ After each change, run `blood check`, and then `oxy test`. Do not use `oxy dev` 
 const AGENTS_WEBVIEW: str = r##"
 ## Files
 
-- `src-oxy/`: the Blood code. `src-webview/`: the page. Run `oxy` in the folder around them.
+{{sides}}
 - `src-oxy/main.blood`: opens the window.
 - `src-oxy/state/`: `state.blood` has the state, the messages, and `update`, which changes the state. Its test is next to it.
 - `src-oxy/tests/`: the tests that use the window.
@@ -68,6 +71,14 @@ const AGENTS_ANY_TOOL: str = r##"Any web tool works. Put its files in `src-webvi
 `oxy` writes the TypeScript types of `State` and `Msg` into the file that `types` names."##
 
 const AGENTS_VITE: str = r##"The page is made with {{framework}} and [Vite](https://vite.dev/), and starts in `{{app}}`. To get a package, run `{{manager}} add NAME` in `src-webview/`. `oxy dev` and `oxy test` start Vite's server, and `oxy build` runs `{{manager}} run build`, so do not start them yourself.{{types}}"##
+
+/// For a web project that was there before Oxy.
+fn agents_added(f: Found) -> str {
+    let commands = if f.dev.len() > 0 { " `oxy dev` and `oxy test` start its server with `${f.dev}`, so do not start it yourself." } else { "" }
+    let types = if f.types.len() > 0 { " `oxy` writes the types of `State` and `Msg` into `${f.types}` there. Do not change that file." } else { "" }
+    AGENTS_WEBVIEW.replace("{{sides}}", "- `src-oxy/`, the folder of this file: the Blood code. The page is the web project in the folder around it. Run `oxy` there, or here.")
+        .replace("{{page}}", "The page starts Oxy by itself: `oxy` is there in every script.$commands$types")
+}
 
 fn agents_vite(web: Web) -> str {
     let types = if web.typescript { " `oxy` writes the types of `State` and `Msg` into `src-webview/src/oxy.d.ts`. Do not change that file." } else { "" }

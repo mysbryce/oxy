@@ -8,6 +8,7 @@
 | `oxy create NAME --native` | makes a native app in the folder `NAME`, without questions |
 | `oxy create NAME --webview` | makes an app that shows a web page |
 | `oxy create NAME --vite TEMPLATE` | makes a web page with Vite, such as `react-ts` |
+| `oxy init` | puts Oxy into the [web project](web-tools.md#add-oxy-to-a-page-that-you-have) in this folder |
 | `oxy dev` | runs the app until its window closes, and shows each change in its files |
 | `oxy test` | runs the tests, and `oxy test -k NAME` only some of them |
 | `oxy build` | makes the release version and its installers |

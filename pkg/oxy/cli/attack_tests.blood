@@ -35,6 +35,34 @@ test "oxy new makes a whole app, or nothing that stands in the way of the next t
     }
 }
 
+/// Whether `src-oxy` in the web project here has every file, and each one is whole.
+fn is_added() -> bool needs { std.sys.Fs } {
+    let found = look_around("") ?? return false
+    for t in added_app(found) { if (read_file("$SIDE/${t.path}") ?? "") != filled(t.text, "my-page") { return false } }
+    (read_bytes("$SIDE/icon.png") ?? []) == first_icon()
+}
+
+test "oxy init puts everything into a web project, or nothing that stands in the way of the next try" {
+    provide { crip.Plot.Live } {
+        crip.assault("oxy init", .{}) {
+            provide { std.sys.MemFs, std.sys.Stdio.Capture, std.sys.Clock.Test } {
+                write_file("package.json", "{ \"name\": \"my-page\", \"devDependencies\": { \"vite\": \"8\" } }") ?? ()
+                let made = provide { Foe.Fs } {
+                    let made = (try init([])) is .Ok(_)
+                    crip.Plot.restart()
+                    made
+                }
+                let crashed = crip.Plot.crashed()
+                crip.Plot.truce()
+                if is_added() { return .None }
+                if made && !crashed { return .Some("it said that Oxy is there, but a file is missing") }
+                if (try init([])) is .Err(e) { return .Some("it can never put Oxy there again: ${e.why}") }
+                if is_added() { .None } else { .Some("the second try did not make every file") }
+            }
+        }.assert_survived()
+    }
+}
+
 test "the page of Vite becomes a whole starter, or oxy create stops" {
     let web = Web { framework: frameworks()[0].clone(), typescript: true, manager: "npm" }
     provide { crip.Plot.Live } {
