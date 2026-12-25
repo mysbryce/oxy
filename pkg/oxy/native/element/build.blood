@@ -47,6 +47,8 @@ pub fn Build.i<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> 
 /// Shows only its first child, a `summary`, until somebody clicks it.
 pub fn Build.details<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Details, "", move props, move children) }
 pub fn Build.summary<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.Summary, text, move props, []) }
+/// Fields and buttons that belong together. `onSubmit` is for the Enter key in a text field, and for a button without an `onClick`.
+pub fn Build.form<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Form, "", move props, move children) }
 /// Shows in front of the window while `open` is true. `onClose` is for a click next to it and the Escape key.
 pub fn Build.dialog<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Dialog, "", move props, move children) }
 /// A list to choose from. Its `value` is that of one `option`, and `onChange` gets the new one.

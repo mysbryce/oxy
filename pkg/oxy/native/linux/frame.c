@@ -13,11 +13,11 @@ void oxy_native_show(uint64_t window) { (void)window; }
 void oxy_native_pause(void) { nanosleep(&(struct timespec){.tv_nsec = 10000000}, NULL); }
 
 // The clipboard and shortcuts of `oxy.desktop` run on GLib's loop, but `pkg/ui` has a loop of its own.
-// GLib is there only in an app that uses `oxy.desktop`. False when it is not.
+// GLib is there only in an app that uses `oxy.desktop`. Another thread cannot wake the loop of `pkg/ui` on Linux, so this
+// always asks for a turn ten times a second, in which `run` also finds what `oxy.send` left.
 __attribute__((weak)) int g_main_context_iteration(void *context, int may_block);
 
 bool oxy_native_share_turn(void) {
-    if (!g_main_context_iteration) return false;
-    while (g_main_context_iteration(NULL, false)) {}
+    while (g_main_context_iteration && g_main_context_iteration(NULL, false)) {}
     return true;
 }

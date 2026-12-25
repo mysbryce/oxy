@@ -43,6 +43,21 @@ test "a message from outside the window changes it too" {
     }
 }
 
+fn note(s: Form, o: Build<Edit>) -> Element<Edit> {
+    o.div(.{}, [
+        o.p("name=${s.name} save=${s.save} likes=${s.likes}"),
+        o.form(.{}, [o.input(.{ value: s.name.clone(), ariaLabel: "Note" }).onChange(Edit.Name), o.button("Send"), o.button("Save").onClick(.Save), o.button("Nothing", .{ type: "button" })]).onSubmit(.Like),
+    ])
+}
+
+test "Enter in a text field sends the form around it, and so does a button without a message" {
+    provide { Host } {
+        check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, note, [
+            .Type("Note", "Milk\n"), .See("name=Milk save=false likes=1"), .Click("Send"), .See("likes=2"), .Click("Save"), .See("save=true likes=2")
+        ])?
+    }
+}
+
 test "check scrolls to a control outside the window, and back" {
     provide { Host } {
         check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 120.0 }, Form {}, edit, form, [

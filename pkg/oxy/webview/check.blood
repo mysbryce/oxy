@@ -140,11 +140,12 @@ const TESTER: str = r#"
       if (button) target.dispatchEvent(new MouseEvent("contextmenu", mouse));
       else target.click();
     },
-    type({ name, text }) {
+    type({ name, text: typed }) {
       const target = find(`${field}, select`, name);
       if (!target) return `there is no text field named "${name}"`;
       if (target.disabled || target.readOnly) return `"${name}" cannot be changed`;
       target.focus();
+      const enter = target.matches("input") && typed.endsWith("\n"), text = enter ? typed.slice(0, -1) : typed;
       if (target.matches("select")) {
         const option = [...target.options].find((one) => clean(one.label) === clean(text));
         if (!option || option.disabled) return `"${name}" has no "${text}" to choose`;
@@ -157,6 +158,9 @@ const TESTER: str = r#"
       document.execCommand(text ? "insertText" : "delete", false, text);
       const now = target.value ?? target.innerText;
       if (now !== text) return `"${name}" has "${now}" after typing "${text}"`;
+      const key = { key: "Enter", code: "Enter", keyCode: 13, bubbles: true, cancelable: true, composed: true };
+      if (enter && target.dispatchEvent(new KeyboardEvent("keydown", key))) target.form?.requestSubmit();
+      if (enter) target.dispatchEvent(new KeyboardEvent("keyup", key));
     },
     see: ({ text }) => shown().includes(clean(text)) ? undefined : `the window shows "${shown().slice(0, 300)}", and not "${text}"`,
     gone: ({ text }) => shown().includes(clean(text)) ? `the window still shows "${text}"` : undefined,

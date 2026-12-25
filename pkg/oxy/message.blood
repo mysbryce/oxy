@@ -6,6 +6,8 @@ const WINDOWS: u32 = 1
 
 /// Sends a message to `update`, as a click does. It arrives after the current one, or once the window is open: call this
 /// before `run` for what the app does when it starts. An app that is open already does not get it.
+///
+/// Any thread can call it. So work that takes long, such as a download, runs in a `fork` and sends what it has.
 pub fn send<Msg: std.Json>(msg: Msg) needs { WindowSys } { WindowSys.add(MESSAGES, std.json.encode(msg)) }
 
 /// Sends a message to `update` after this many milliseconds. For something that repeats, call it again when the message comes.
