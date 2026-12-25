@@ -32,6 +32,8 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 - Two open copies of one app, which `one_window: false` allows, could spoil each other's settings and secrets when both saved at the same moment.
 - When an app could not read its settings, the next `save_settings` deleted them. They now stay in the file `settings.unreadable.json`.
 - A style file could not name the element `form`.
+- In a test of a native app, `.Click` did not scroll a list that has something above it, such as a heading.
+- When a test finds nothing to click, it now says what the window shows, and whether the words are there but send no message.
 
 ## 0.7.13 - 2026-12-25
 

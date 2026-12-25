@@ -31,6 +31,7 @@ static wchar_t name[MAX_PATH]; // of the mutex that says the app is open, and of
 static wchar_t folder[MAX_PATH * 2];
 static HANDLE mine;
 static const wchar_t PLACED[] = L"oxy-placed"; // the mark on every window that `oxy_window_place` has seen
+static const wchar_t OWN[] = L"oxy-own"; // the mark on the app's own window, which its button in the taskbar belongs to. `oxy.desktop` looks for it
 static const wchar_t IN_TRAY[] = L"oxy-in-tray"; // the mark on a window that closing has only hidden. `tray.c` in `oxy.desktop` looks for it
 
 static void take_id(const uint8_t *id, size_t len) {
@@ -99,7 +100,7 @@ static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l
             SHCreateDirectoryExW(NULL, folder, NULL);
             WritePrivateProfileStructW(L"window", L"place", &now, sizeof now, memory->file);
         }
-        RemovePropW(window, name), RemovePropW(window, PLACED), RemovePropW(window, IN_TRAY);
+        RemovePropW(window, name), RemovePropW(window, PLACED), RemovePropW(window, OWN), RemovePropW(window, IN_TRAY);
     }
     if (message == WM_NCDESTROY) RemoveWindowSubclass(window, on_message, id), free(memory);
     return DefSubclassProc(window, message, w, l);
@@ -135,6 +136,7 @@ void oxy_window_place(const uint8_t *app, size_t app_len, const uint8_t *which, 
     Memory *memory = window ? calloc(1, sizeof *memory) : NULL;
     if (!memory) return;
     SetPropW(window, PLACED, window);
+    if (!which_len) SetPropW(window, OWN, window);
     use_icon(window);
     memory->width = width, memory->height = height, memory->to_tray = tray;
     Place old = {0};

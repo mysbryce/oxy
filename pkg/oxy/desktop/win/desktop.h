@@ -7,6 +7,7 @@
 
 // window.c
 HWND oxy_desktop_window(void);
+HWND oxy_desktop_own_window(void);
 HWND oxy_desktop_hidden_window(void);
 
 // text.c

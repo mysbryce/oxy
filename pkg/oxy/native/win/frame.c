@@ -48,7 +48,7 @@ static LRESULT part_at(const Frame *f, LPARAM l) {
     ScreenToClient(f->window, &p);
     GetClientRect(f->window, &r);
     const int edge = border(f->window);
-    if (!IsZoomed(f->window) && p.y < edge / 2) return p.x < edge ? HTTOPLEFT : p.x >= r.right - edge ? HTTOPRIGHT : HTTOP;
+    if (!IsZoomed(f->window) && GetWindowLongW(f->window, GWL_STYLE) & WS_THICKFRAME && p.y < edge / 2) return p.x < edge ? HTTOPLEFT : p.x >= r.right - edge ? HTTOPRIGHT : HTTOP;
     float scale = (float)GetDpiForWindow(f->window) / 96, x = (float)p.x / scale, y = (float)p.y / scale;
     LRESULT part = HTCLIENT;
     for (uint32_t i = 0; i < f->count; i++) {

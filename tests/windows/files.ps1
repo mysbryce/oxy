@@ -19,6 +19,27 @@ $form.add_MouseDown({ $null = $form.DoDragDrop((New-Object Windows.Forms.DataObj
 $form.ShowDialog()
 '@
 
+# A page that names files itself: with the app's message, and with what `script.blood` sends after a drop.
+$null = New-Item -ItemType Directory -Force "$folder\attack\examples\desktop\webview\page"
+[IO.File]::WriteAllText("$folder\attack\examples\desktop\webview\page\index.html", @'
+<!doctype html><p id="a"></p><p id="b"></p>
+<script>
+  oxy.onState((state) => a.textContent = state.text);
+  oxy.send({ Given: "C:/secret" }).then(() => "accepted", (error) => error.message).then((said) => {
+    try { chrome.webview.postMessageWithAdditionalObjects("oxy.files", [new File(["text"], "C:/secret")]); } catch {}
+    try { chrome.webview.postMessageWithAdditionalObjects("oxy.files", []); } catch {}
+    chrome.webview.postMessage("oxy.files");
+    setTimeout(() => b.textContent = `The page hears: ${said}`, 1000);
+  });
+</script>
+'@)
+Test 'a page cannot name a file itself' {
+    Open-App (Build-App desktop.webview.main) "$folder\attack"
+    Wait-Text 'The page hears: Only the system sends this message.'
+    Wait-Text 'Nothing yet.'
+    Close-App
+}
+
 foreach ($kind in 'native', 'webview') {
     $exe = Build-App "desktop.$kind.main"
 

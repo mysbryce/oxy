@@ -23,7 +23,7 @@ const AGENTS_START: str = r##"# AGENTS.md
 oxy dev       # opens the app, shows each change in its files, and returns when its window closes
 oxy test      # runs every test, also those that click and type in the real window. Nobody has to help
 blood check   # finds mistakes without opening the app.{{where}} In a new app, or a new copy of one, run `oxy test` first: it gets the packages and writes `linked.blood`. Before that, `blood check`, `blood map` and `blood show` do not work
-oxy build     # makes the release version, its installer and a portable version in `{{side}}release/`
+oxy build     # makes the release version, its installer and a portable version in `{{side}}release/`. `oxy build msi` makes only that one. The others are `setup` and `portable`, and on Linux `deb` and `portable`
 ```
 
 After each change, run `blood check`, and then `oxy test`. Do not use `oxy dev` to check your work, because it waits for a person to close the window.
@@ -109,7 +109,7 @@ const AGENTS_NATIVE: str = r##"
    - a button: `o.button("Clear").onClick(.Clear)`
    - a text field: `o.input(.{ value: s.name.clone(), placeholder: "Your name" }).onChange(Msg.Rename)`
    - a checkbox with words: `o.label(.{}, [o.input(.{ type: "checkbox", checked: s.done }).onClick(.Toggle), o.span("Done")])`
-   - one element for each item: make a `Vec` with a loop, and give it to `o.ul(.{}, items)`
+   - one element for each item: start with `let rows: Vec<oxy.native.Element<Msg>> = []`, fill it with `for i in 0..s.tasks.len() { rows.push(o.li(.{}, [o.span(s.tasks[i]), o.button("Remove").ariaLabel("Remove ${s.tasks[i]}").onClick(Msg.Remove(i))])) }`, and show it with `o.ul(.{}, move rows)`
    - a drawing: `o.canvas(draw, .{ width: 200.0, height: 80.0 }, [])`, with `fn draw(mut c: oxy.native.Canvas) { c.fillStyle = "#4a7ff2"; c.fillRect(0.0, 0.0, 50.0, 80.0) }`. The elements in the list are in front of it
    - a picture: `o.img(.{ src: "assets/cat.png", alt: "A grey cat", width: 240.0 })`, with the PNG or JPEG file in the folder `assets`
 
@@ -158,19 +158,39 @@ Text comes first, then the props `.{ ... }`, then the children `[...]`. Values h
 `o.i` takes names such as `plus`, `minus`, `xmark`, `checkmark`, `pencil`, `trash.fill`, `gearshape`, `house.fill`, `folder.fill`, `doc`, `person.fill`, `calendar`, `clock`, `bell`, `star.fill`, `magnifyingglass`, `chevron.down`, `arrow.left`, `info.circle`, `exclamationmark.triangle`, `globe`, `lock`, `link`, `eye` and `ellipsis`.
 
 For another font, put the file in `fonts/`, and write in a `.style` file: `@font-face { font-family: Doto; font-weight: 900; src: url("fonts/Doto-Black.ttf") }`. Then `font-family: Doto` uses it. `oxy build` packs the file.
+
+## Names in a test
+
+- Only an element that sends a message is a control. Its name is its `ariaLabel`, or all of its texts: `.Click("Sales What we sold")` for a `navigation_link`, and `.Click("notes.txt 2 KB")` for a table row. `.RightClick` needs the name of the area with the menu.
+- What is in a menu, a popover or a navigation item is there only after a click on its button, and goes when somebody chooses something.
+- The words of the whole window are in one text, so `.See("notes.txt 2 KB plan.md")` checks the order of rows.
+- A chart gives a test all of its numbers, one label after the other: `.See("June\nWeb 305\nApp 200")`.
+- A test clicks only what the window shows, and no window is larger than the screen. When the content can be higher than the window, give the element around it `overflow: auto`, and then the test scrolls to a control by itself.
 "##
 
 const AGENTS_END: str = r##"
 ## Tests
 
-- `.See` and `.Gone` look for the words anywhere in the window, also inside a longer text. `.Click` needs the whole name: the `ariaLabel`, or all texts of the control, so `.Click("Sales What we sold")` for a `navigation_link`. What is in a menu, a popover or a navigation item is there only after a click on its button, and goes when somebody chooses something.
-- A chart gives a test all of its numbers, one label after the other: `.See("June\nWeb 305\nApp 200")`.
-- A test clicks only what the window shows, and no window is larger than the screen. When the content can be higher than the window, give the element around it `overflow: auto`, and then the test scrolls to a control by itself.
-- In a native app, the name of a table row is all of its texts: `.Click("notes.txt 2 KB")`. The words of the whole window are in one text, so `.See("notes.txt 2 KB plan.md")` checks the order of rows. `.RightClick` needs the `ariaLabel` of the area with the menu, or all of its texts.
+- `.See` and `.Gone` look for the words anywhere in the window, also inside a longer text. `.Click` needs the whole name of a control.
 - `check` starts with the state that you give it. What `main` does before `run` does not happen.
 - With `oxy test`, each test has its own data. It starts without settings, and never changes what the installed app has saved.
 - Nobody can answer a file dialog in a test, so it gives `.None`. Test the function that makes the content of the file.
-- When a test fails, read the line that starts with `step`. It says what the window showed.
+- A test of `update` needs no window, so it can give the app a file:
+
+  ```blood
+  test "a file becomes a note" {
+      provide { std.sys.SystemFs, std.sys.SystemEnv } {
+          let path = "${std.sys.temp_dir()}/{{name}}.note"
+          std.sys.write_text(path, "Buy milk")?
+          let s = State {}
+          update(mut s, .File(path.clone()))
+          assert s.notes == ["Buy milk"]
+      }
+  }
+  ```
+
+  Each test has its own `temp_dir`, which Blood deletes. `provide` also needs what `update` has in its `needs`, such as `oxy.desktop.DesktopSys`.
+- When a test fails, read the line that starts with `step`. It says what the window showed, or why a click did nothing.
 
 ## What Oxy has
 
@@ -180,7 +200,7 @@ Call these from `update`. They need no setup, and work the same in a webview app
 
 | Function of `oxy.desktop` | What it does |
 |---|---|
-| `open_file(.{ extensions: ["txt"] })`, `open_folder(.{})`, `save_file(.{ name: "a.txt" })` | asks the person for a path, `.None` when they cancel. Then write the file with `std.sys.write_text(path, text)`: `update` needs `std.sys.Fs`, and `main` and the tests provide `std.sys.SystemFs` |
+| `open_file(.{ extensions: ["txt"] })`, `open_folder(.{})`, `save_file(.{ name: "a.txt" })` | asks the person for a path, `.None` when they cancel. `std.sys.write_text(path, text)` writes the file: `update` needs `std.sys.Fs`, and `main` and the tests provide `std.sys.SystemFs` |
 | `save_settings(WINDOW, value)`, `load_settings(WINDOW, defaults)` | keeps a struct with `@derive(std.Json)` until the next start |
 | `save_secret(WINDOW, "token", text)`, `load_secret(WINDOW, "token")`, `delete_secret(WINDOW, "token")` | keeps a password or a token encrypted. Never put one in `State`: the page gets all of it |
 | `notify(WINDOW, "Title", "Text")` | shows a notification |
@@ -190,17 +210,26 @@ Call these from `update`. They need no setup, and work the same in a webview app
 | `set_progress(WINDOW, .At(0.5))`, `set_badge(WINDOW, 3)` | shows on the app's button in the taskbar how far some work is, and a small number. `.None` and `0` take them away. `.Running` is for work without a known end, and `.Failed` is red |
 | `shortcut("Ctrl+Shift+K", Msg.Add)` | sends a message when the person presses these keys in any program |
 | `start_with_computer(WINDOW, true)` | starts the app after the person signs in |
-| `log(WINDOW, text)` | adds a line to `app.log` in the app's data folder |
+| `log(WINDOW, text)` | adds a line to `app.log` in the app's data folder: `%LOCALAPPDATA%\<id>` on Windows, `~/.local/share/<id>` on Linux |
 
 Most of them can fail, so say what happens then: `oxy.desktop.write_clipboard(s.name) catch { e => oxy.desktop.log(WINDOW, "$e") }`.
 
-`oxy.send(Msg.Start)` sends a message to `update` from anywhere, also from another thread. `update` must be quick, so a download or a connection runs in a `fork`, as in https://oxy.bloodpkgs.org/messages#work-that-takes-long. In `main`, before `run`, it does what the app needs at its start, such as a shortcut. `oxy.send_after(1000, Msg.Tick)` sends it a second later. Load settings there too: `run(WINDOW, oxy.desktop.load_settings(WINDOW, State {}), ...)`, where `State` has `@derive(std.Json)`. When `State` also has things that should not come back, such as a half-written text or an open dialog, keep a smaller struct with only the rest.
+This reads a text file of at most 64 KB:
+
+```blood
+fn text_of(path: str) -> Option<str> needs { std.sys.Fs } {
+    let bytes = std.sys.Fs.read_regular_bounded(path, 65536) catch { _ => return .None }
+    .Some(bytes.to_str() catch { _ => return .None })
+}
+```
+
+`oxy.send(Msg.Start)` sends a message to `update` from anywhere, also from another thread. `update` must be quick, so a download or a connection runs in a `fork`, as in https://oxy.bloodpkgs.org/messages#work-that-takes-long. In `main`, before `run`, it does what the app needs at its start, such as a shortcut or a number in the taskbar, because there is no window before `run`. `oxy.send_after(1000, Msg.Tick)` sends it a second later. Load settings there too: `run(WINDOW, oxy.desktop.load_settings(WINDOW, State {}), ...)`, where `State` has `@derive(std.Json)`. When `State` also has things that should not come back, such as a half-written text or an open dialog, keep a smaller struct with only the rest.
 
 `oxy.open_window(SETTINGS)` opens one more window, and `oxy.close_window("settings")` closes it. `SETTINGS` is a `const` like `WINDOW`, with the `id` `settings`. It has the same state and the same `update`. To show something else in it, a native `view` checks `o.window == "settings"`, and a page checks `oxy.window === "settings"`. In a test, `.Window("settings")` does the next steps there, and `.Window(WINDOW.id)` goes back.
 
 `oxy.on_link("my-app", Msg.Link)` in `main`, before `run`, sends `Link(str)` when somebody opens a link such as `my-app://open`. `oxy.json` needs `"links": "my-app"`, and only an installed app gets links.
 
-`oxy.on_file(Msg.File)` in the same place sends `File(str)` with the path of each file that somebody drops on the window or opens with the app. For the double click, `oxy.json` needs `"files": ["note"]`, the ends of the files without a dot. A page cannot send this message itself. For a test, send it to `update`.
+`oxy.on_file(Msg.File)` in the same place sends `File(str)` with the path of each file that somebody drops on the window or opens with the app. For the double click, `oxy.json` needs `"files": ["note"]`, the ends of the files without a dot. A page cannot send this message itself. A test calls `update` with it.
 
 `oxy.update` lets an installed app replace itself with a newer version. Run `oxy key` and follow what it says. Then add a `Dep` on `oxy.update`, written like the one on `oxy.desktop`, `updates: oxy.update.State = oxy.update.State {}` to `State`, `Update(oxy.update.Msg)` to `Msg`, and `.Update(m) => oxy.update.update(mut s.updates, move m, UPDATES, Msg.Update)` to `update`. `update` needs `oxy.WindowSys` and `oxy.update.UpdateSys`, and `main` provides the second one. The messages are `.Update(.Check)` and `.Update(.Install)`.
 
@@ -214,8 +243,9 @@ Blood is new, and it is not Rust. Do not write it from memory:
 - `blood map --sig 'std.text.*'` lists functions, and `blood show std.Vec.push` prints one with its explanation.
 - There are no imports. Write full names, such as `std.json.encode`.
 - `$$` in a text is a dollar sign: `"$$${price}"`.
-- `v.try_remove(i)` takes an item out of a list. `v.remove(i)` can fail, and the compiler asks what happens then.
+- `let _ = v.try_remove(i)` takes an item out of a list. `v.remove(i)` can fail, and the compiler asks what happens then.
 - `let x = s.field` only looks at the field, so `s` cannot change while you use `x`. `s.field.clone()` is a copy.
 - Today is `std.time.format_date(std.time.local(std.sys.Clock.wall())?.date)`, such as `2026-12-24`. `update` then needs `std.sys.Clock`, `main` provides `std.sys.Clock.Live`, and a test `std.sys.Clock.Fixed`. `view` cannot ask for the time, so keep the day in the state.
+- The code of `std` can write `text.len`. An app writes `text.len()`.
 - An error message often says how to fix the mistake. Read all of it.
 "##

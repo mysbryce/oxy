@@ -27,6 +27,13 @@ test "oxy init finds the web tool, its commands and its package manager" {
         assert s.page == "../build" && s.dev == "npm run dev" && s.build == "" && s.types == ""
     }
     provide { std.sys.MemFs } {
+        // One of several projects in a larger one, which has the lock file.
+        write_file("../../package.json", "{}")?
+        write_file("../../pnpm-lock.yaml", "")?
+        let (text, _) = added("{ \"scripts\": { \"dev\": \"vite\" } }", [])?
+        assert read_settings(text)?.dev == "pnpm run dev"
+    }
+    provide { std.sys.MemFs } {
         let (text, _) = added("{ \"name\": \"shop\", \"scripts\": { \"start\": \"ng serve\", \"build\": \"ng build\" }, \"dependencies\": { \"@angular/core\": \"22\" } }", ["yarn.lock"])?
         let s = read_settings(text)?
         assert s.page == "../dist/shop/browser" && s.dev == "yarn run start" && s.devUrl == "http://localhost:4200"

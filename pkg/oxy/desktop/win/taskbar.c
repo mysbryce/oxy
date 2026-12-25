@@ -75,7 +75,7 @@ static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l
 
 static void change(void) {
     if (!IsWindow(owner)) {
-        if (!(owner = oxy_desktop_window())) return;
+        if (!(owner = oxy_desktop_own_window())) return;
         SetWindowSubclass(owner, on_message, 1, 0);
     }
     show();

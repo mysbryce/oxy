@@ -27,7 +27,7 @@ RULES = [
     ("examples/components/*", "native"), ("examples/native/*", "native"), ("examples/webview/*", "webview window"),
     ("examples/desktop/*", "desktop files system menu"), ("examples/titlebar/*", "titlebar"),
     ("pkg/oxy/cli/create/create.blood", "cli create"), ("pkg/oxy/cli/create/*", "create"), ("pkg/oxy/cli/*", COMMAND), ("pkg/oxy/installer/*", "cli updates"), ("pkg/oxy/update/*", "updates"),
-    ("pkg/oxy/edit.*", "dev"), ("pkg/oxy/color.blood", "several desktop"), ("pkg/oxy/*/color.c", "several desktop"), ("tests/linux/portal.c", "desktop"), ("tests/linux/drag.c", "files"), ("pkg/oxy/*file.*", "files counter"), ("pkg/oxy/*drop.c", "files"),
+    ("pkg/oxy/edit.*", "dev"), ("pkg/oxy/color.blood", "several desktop"), ("pkg/oxy/*/color.c", "several desktop system"), ("tests/linux/portal.c", "desktop"), ("tests/linux/drag.c", "files"), ("pkg/oxy/*file.*", "files counter"), ("pkg/oxy/*drop.c", "files"),
     # `cli` tests that `oxy test` keeps away from what the app has saved.
     ("pkg/oxy/files/*", "bridge leaks"), ("pkg/oxy/desktop/*", "desktop system menu titlebar cli"),
     # New apps, and the React example, call these two, and `blood check` does not see them.

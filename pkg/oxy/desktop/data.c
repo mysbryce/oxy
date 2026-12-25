@@ -40,25 +40,37 @@ bool oxy_desktop_write_data(const char *id, const char *name, const void *data, 
     return good;
 }
 
-// The length of the settings, or -1 when there are none yet.
+static const char SETTINGS[] = "settings.json";
+static char *in_the_way; // the app whose settings nobody could read, and that the system did not let us put aside
+
+// The length of the settings, -1 when there are none yet, or -2 when the system does not let us read them.
 int64_t oxy_desktop_load(const uint8_t *id, size_t id_len) {
     size_t len = 0;
-    char *app = oxy_desktop_to_text(id, id_len), *text = app ? oxy_desktop_read_data(app, "settings.json", &len) : NULL;
+    char *app = oxy_desktop_to_text(id, id_len), *text = app ? oxy_desktop_read_data(app, SETTINGS, &len) : NULL;
+    bool there = app && !text && oxy_desktop_has_data(app, SETTINGS);
     free(app);
-    return text ? oxy_desktop_keep(text) : -1;
+    return text ? oxy_desktop_keep(text) : there ? -2 : -1;
 }
 
-// Keeps a file that nobody can read under another name, so that the next `oxy_desktop_save` does not delete what is in it.
-void oxy_desktop_put_aside(const uint8_t *id, size_t id_len) {
-    char *app = oxy_desktop_to_text(id, id_len);
-    if (app) oxy_desktop_replace_data(app, "settings.json", "settings.unreadable.json");
-    free(app);
+// Keeps settings that nobody can read under another name, so that the next `oxy_desktop_save` does not delete what is in
+// them. Returns the number of the file: 1 for `settings.unreadable.json`, 2 for `settings.unreadable-2.json`. 0 when the
+// system refuses.
+int32_t oxy_desktop_put_aside(const uint8_t *id, size_t id_len) {
+    char *app = oxy_desktop_to_text(id, id_len), name[40] = "settings.unreadable.json";
+    int32_t number = 1;
+    if (!app) return 0;
+    while (oxy_desktop_has_data(app, name)) snprintf(name, sizeof name, "settings.unreadable-%d.json", ++number);
+    bool good = oxy_desktop_replace_data(app, SETTINGS, name);
+    free(in_the_way), in_the_way = good ? NULL : app;
+    if (good) free(app);
+    return good ? number : 0;
 }
 
 // Returns 0, or 1 when the disk refuses.
 int32_t oxy_desktop_save(const uint8_t *id, size_t id_len, const uint8_t *json, size_t len) {
     char *app = oxy_desktop_to_text(id, id_len);
-    bool good = app && oxy_desktop_write_data(app, "settings.json", json, len);
+    bool kept = app && (!in_the_way || strcmp(app, in_the_way) || !oxy_desktop_has_data(app, SETTINGS) || oxy_desktop_put_aside(id, id_len));
+    bool good = kept && oxy_desktop_write_data(app, SETTINGS, json, len);
     free(app);
     return good ? 0 : 1;
 }

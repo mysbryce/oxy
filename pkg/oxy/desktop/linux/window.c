@@ -23,7 +23,7 @@ void oxy_desktop_toggle_maximize(void) {
     g_autoptr(GtkWindow) window = oxy_desktop_window();
     if (!window) return;
     if (gtk_window_is_maximized(window)) gtk_window_unmaximize(window);
-    else gtk_window_maximize(window);
+    else if (gtk_window_get_resizable(window)) gtk_window_maximize(window);
 }
 
 static gboolean close_now(gpointer window) {

@@ -16,6 +16,22 @@ def run():
     flags = shell("pkg-config", "--cflags", "--libs", "gtk4", check=True).split()
     shell("clang-19", ROOT / "tests/linux/drag.c", "-o", source, *flags, check=True)
 
+    # The app looks for its page in the current folder.
+    page = temp / "attack/examples/desktop/webview/page"
+    page.mkdir(parents=True)
+    (page / "index.html").write_text("""<!doctype html><body style="font: 20px sans-serif; background: #000; color: #fff"><p id="a"></p><p id="b"></p>
+<script>
+  oxy.onState((state) => a.textContent = state.text);
+  oxy.send({ Given: "/secret" }).then(() => "accepted", (error) => error.message).then((said) => setTimeout(() => b.textContent = `The page hears: ${said}`, 500));
+</script>""")
+
+    def named():
+        open_app(build("desktop.webview.main"), temp / "attack")
+        wait_text("Only the system sends this message"), wait_text("Nothing yet.")
+        close_app()
+
+    test("a page cannot name a file itself", named)
+
     for kind in "native", "webview":
         program = build(f"desktop.{kind}.main")
 

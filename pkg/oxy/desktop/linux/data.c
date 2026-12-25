@@ -21,6 +21,13 @@ FILE *oxy_desktop_open_data(const char *id, const char *name, const char *mode) 
     return f;
 }
 
+bool oxy_desktop_has_data(const char *id, const char *name) {
+    char *folder = folder_of(id), *path = g_build_filename(folder, name, NULL);
+    bool there = g_file_test(path, G_FILE_TEST_EXISTS);
+    g_free(folder), g_free(path);
+    return there;
+}
+
 int32_t oxy_desktop_delete_data(const char *id, const char *name) {
     char *folder = folder_of(id), *path = g_build_filename(folder, name, NULL);
     int code = g_remove(path) && errno != ENOENT ? errno : 0;

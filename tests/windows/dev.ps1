@@ -55,6 +55,20 @@ function Use-Code($title) {
     Wait-Said $title 'from before this mistake'
     Wait-Text 'Count: 1'
     Edit-File $state 'count: u64 = nothing' 'count: u64 = 7'
+    if ($title -eq 'live-native') {
+        # New code and a mistake in the style at the same time. The code comes when the style is right again.
+        Find-Live $title $old.Id
+        Wait-Text 'Count: 7'
+        $old = $app
+        Edit-File $state 'count: u64 = 7' 'count: u64 = 5'
+        [IO.File]::AppendAllText("$temp\live-native\view\app.style", "buttom { height: 10px }`n")
+        Wait-Said $title 'there is no element `buttom`'
+        Edit-File "$temp\live-native\view\app.style" "buttom { height: 10px }`n" ''
+        Find-Live $title $old.Id
+        Wait-Text 'Count: 5'
+        $old = $app
+        Edit-File $state 'count: u64 = 5' 'count: u64 = 7'
+    }
     Find-Live $title $old.Id
     if (-not $old.WaitForExit(10000)) { throw 'the old window is still open' }
     Wait-Text 'Count: 7'

@@ -70,6 +70,42 @@ test "check scrolls to a control outside the window, and back" {
     }
 }
 
+fn long_list(s: Form, o: Build<Edit>) -> Element<Edit> {
+    let rows: Vec<Element<Edit>> = []
+    for i in 0..30 { rows.push(if i == 28 { o.button("Row 28").onClick(.Like) } else { o.p("Line $i") }) }
+    o.div(.{}, [o.h1("likes=${s.likes}"), o.button("Top").onClick(.Like), o.div(.{ overflow: "auto", height: 200.0 }, move rows), o.button("Quiet")])
+}
+
+test "check scrolls a list that has something above it" {
+    provide { Host } {
+        check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, long_list, [
+            .Click("Row 28"), .See("likes=1"), .Click("Top"), .See("likes=2")
+        ])?
+        // The same in a window that scrolls too, because it is lower than the list.
+        check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 160.0 }, Form {}, edit, long_list, [
+            .Click("Row 28"), .See("likes=1"), .Click("Top"), .See("likes=2")
+        ])?
+    }
+}
+
+test "a step that finds nothing to press says why" {
+    provide { Host } {
+        let turns: u32 = 0
+        show_window(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, long_list, oxy.style.Sheet {}, true) { _id, number, notes, scene, window =>
+            NativeSys.pause()
+            turns = turns + 1
+            let hand = Hand {}
+            if turns == 5 {
+                assert (act(oxy.Step.Click("Quiet"), number, notes, scene, window, mut hand) ?? "") == "the window shows \"Quiet\", but a click on it sends no message"
+                let none = act(oxy.Step.Click("Send"), number, notes, scene, window, mut hand) ?? ""
+                assert none.starts_with("the window shows \"likes=0 Top Line 0") && none.ends_with("and no control with the name \"Send\"")
+            }
+            turns < 5
+        }?
+        assert turns == 5
+    }
+}
+
 test "a button of the type button leaves the form alone" {
     let o: Build<Edit> = Build {}
     let e = o.form(.{}, [o.button("Send"), o.button("Nothing", .{ type: "button" })]).onSubmit(.Like)

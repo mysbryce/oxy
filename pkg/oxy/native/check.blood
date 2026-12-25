@@ -50,10 +50,10 @@ fn act<Msg>(step: oxy.Step, number: u64, notes: Notes, scene: ui.Scene<Event<Msg
     match step {
         .See(text) => if shown(number, notes).contains(text) { .None } else { .Some("the window shows \"${shown(number, notes)}\", and not \"$text\"") }
         .Gone(text) => if shown(number, notes).contains(text) { .Some("the window still shows \"$text\"") } else { .None }
-        .Click(name) => press_at(place(number, notes, name, false, scene), name, 0, scene, window, mut hand)
-        .RightClick(name) => press_at(place(number, notes, name, false, scene), name, RIGHT, scene, window, mut hand)
+        .Click(name) => press_on(number, notes, name, false, 0, scene, window, mut hand)
+        .RightClick(name) => press_on(number, notes, name, false, RIGHT, scene, window, mut hand)
         .Type(name, text) => {
-            if press_at(place(number, notes, name, true, scene), name, 0, scene, window, mut hand) is .Some(why) { return .Some(why.clone()) }
+            if press_on(number, notes, name, true, 0, scene, window, mut hand) is .Some(why) { return .Some(why.clone()) }
             let _ = window.post_event(ui.engine.EV_KEY, COMMAND, 97, 0) // `a`, to select everything
             if text.len() == 0 { let _ = window.post_event(ui.engine.EV_KEY, 0, 127, 0) }
             for c in text.chars() { let _ = if c == '\n' { window.post_event(ui.engine.EV_KEY, 0, ENTER, 0) } else { window.post_event(ui.engine.EV_TEXT, 0, 0, c.to_i32()) } }
@@ -63,15 +63,18 @@ fn act<Msg>(step: oxy.Step, number: u64, notes: Notes, scene: ui.Scene<Event<Msg
     }
 }
 
-/// Moves the mouse there, and presses. When the control is above or below what the window shows, it turns the mouse wheel instead, and the next
-/// turn tries again. `ui` counts in sixteenths of a point.
-fn press_at<Msg>(at: Option<ui.Rect>, name: str, button: u32, scene: ui.Scene<Event<Msg>>, window: ui.Window, mut hand: Hand) -> Option<str> needs { ui.WindowHost } {
-    let .Some(r) = at else { return .Some("there is no control named \"$name\" in the window") }
+/// Moves the mouse to a control, and presses. When its scroll area does not show it, it turns the mouse wheel there instead, and the next turn
+/// tries again. `ui` counts in sixteenths of a point.
+fn press_on<Msg>(number: u64, notes: Notes, name: str, field: bool, button: u32, scene: ui.Scene<Event<Msg>>, window: ui.Window, mut hand: Hand) -> Option<str> needs { ui.WindowHost } {
+    let (.Some(id), .Some(r)) = (control(number, notes, name, field, scene), place(number, notes, name, field, scene)) else {
+        let all = shown(number, notes)
+        return .Some(if !field && all.contains(name) { "the window shows \"$name\", but a click on it sends no message" } else { "the window shows \"$all\", and no ${if field { "text field" } else { "control" }} with the name \"$name\"" })
+    }
     let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0)
-    if scene.scroll_range(x, 1.0) is .Some(area) && (y < 0.0 || y > area.height) {
-        hand = Hand { is_in: true, x, y: 1.0, aim: hand.aim }
-        post(window, ui.engine.EV_MOVE, 0, x, 1.0)
-        post(window, ui.engine.EV_SCROLL, 0, 0.0, if y < 0.0 { WHEEL } else { -WHEEL })
+    if hidden_by(id, y, scene) is .Some(area) {
+        hand = Hand { is_in: true, x, y: area.y + 1.0, aim: hand.aim }
+        post(window, ui.engine.EV_MOVE, 0, x, area.y + 1.0)
+        post(window, ui.engine.EV_SCROLL, 0, 0.0, if y < area.y { WHEEL } else { -WHEEL })
         return .Some("\"$name\" is outside the window, and scrolling does not reach it")
     }
     // `ui` scrolls smoothly, so a press now would miss a control that still moves.
@@ -103,9 +106,29 @@ fn shown(number: u64, notes: Notes) -> str {
     std.text.join(out, " ")
 }
 
-/// Where the control named `name` is. The last one wins, because a menu or a dialog comes after the window behind it.
-fn place<Msg>(number: u64, notes: Notes, name: str, field: bool, scene: ui.Scene<Event<Msg>>) -> Option<ui.Rect> {
-    let found: Option<ui.Rect> = .None
-    for c in notes.controls { if c.window == number && c.field == field && c.name == name && scene.rect_of(c.id) is .Some(at) { found = .Some(at) } }
+/// The control named `name`. The last one wins, because a menu or a dialog comes after the window behind it.
+fn control<Msg>(number: u64, notes: Notes, name: str, field: bool, scene: ui.Scene<Event<Msg>>) -> Option<ui.Id> {
+    let found: Option<ui.Id> = .None
+    for c in notes.controls { if c.window == number && c.field == field && c.name == name && scene.rect_of(c.id) is .Some(_) { found = .Some(c.id) } }
     found
+}
+
+/// Where that control is.
+fn place<Msg>(number: u64, notes: Notes, name: str, field: bool, scene: ui.Scene<Event<Msg>>) -> Option<ui.Rect> { scene.rect_of(control(number, notes, name, field, scene)?) }
+
+/// What shows of the scroll area that hides the height `y` of a control. The inner area comes first, unless nobody sees it either.
+fn hidden_by<Msg>(id: ui.Id, y: f32, scene: ui.Scene<Event<Msg>>) -> Option<ui.Rect> {
+    let decl = scene.slab.v.decl
+    let at = decl.parent[decl.find(id)?.to_u64()]
+    while at != ui.NO_NODE {
+        let i = at.to_u64()
+        at = decl.parent[i]
+        if decl.kind[i] != .Scroll || i >= scene.slab.shown.clip.len() { continue }
+        let .Some(area) = scene.rect_of(decl.id[i]) else { continue }
+        let clip = scene.slab.shown.clip[i]
+        // What lies in front of the window has no clip.
+        let (top, bottom) = if clip == ui.Rect.zero() { (area.y, area.bottom()) } else { (std.f32.max(area.y, clip.y), std.f32.min(area.bottom(), clip.bottom())) }
+        if bottom - top > 2.0 && (y < top || y > bottom) { return .Some(ui.Rect.new(area.x, top, area.w, bottom - top)) }
+    }
+    .None
 }

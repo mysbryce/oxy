@@ -5,14 +5,15 @@ namespace oxy.desktop
 /// `settings.unreadable.json`, so that the next `save_settings` does not delete it, and the log says so.
 pub fn load_settings<T: std.Json>(w: oxy.Window, move defaults: T) -> T needs { DesktopSys } {
     let len = if oxy.valid_id(w.id) { DesktopSys.load(w.id) } else { -1 }
-    if len < 0 { return move defaults }
-    try { std.json.decode_bytes<T>(taken(len))? } catch {
-        std.json.Bad { .. } => {
-            DesktopSys.put_aside(w.id)
-            log(w, "The settings could not be read. They are now in settings.unreadable.json.")
-            move defaults
-        }
+    if len == -1 { return move defaults }
+    if len >= 0 {
+        let read: Option<T> = try { .Some(std.json.decode_bytes<T>(taken(len))?) } catch { std.json.Bad { .. } => .None }
+        if move read is .Some(settings) { return move settings }
     }
+    let number = DesktopSys.put_aside(w.id)
+    let place = if number == 0 { "still in settings.json, and nothing can be saved" } else { "now in settings.unreadable${if number > 1 { "-$number" } else { "" }}.json" }
+    log(w, "The settings could not be read. They are $place.")
+    move defaults
 }
 
 /// Keeps `settings` in the app's data folder until the next time. Not for passwords, because the file is not encrypted: use `save_secret`.
