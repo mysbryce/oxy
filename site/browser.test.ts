@@ -113,14 +113,17 @@ check("the keyboard goes to the new page, and the menu shows where that is", asy
   }
 }, { viewport: { width: 1400, height: 650 } });
 
-check("after the network has failed, the reader can go back", async (page) => {
+check("after the network has failed, the reader can load the page again and go back", async (page) => {
   await page.goto("/");
   await page.check("#os [value=macos]", { force: true });
   await page.route("**/*.data", (route) => route.abort());
+  await page.route("**/first-app", (route) => route.fulfill({ path: "out/client/404.html", contentType: "text/html" }));
   await page.click(".pick .btn");
-  await page.getByText("This page did not load.").waitFor();
+  await page.locator("h1", { hasText: "This page did not load" }).waitFor();
   assert.equal(await page.getAttribute("html", "data-os"), "macos");
-  await page.unroute("**/*.data");
+  await page.unrouteAll();
+  await page.click(".lost .btn");
+  await heading(page, "Your first app");
   await page.goBack();
   await page.locator(".stage").getByText("Metal").waitFor();
   assert.ok(await page.isChecked("#os [value=macos]"));
@@ -193,10 +196,28 @@ check("addresses from the old website still work", async (page) => {
   }
 });
 
-check("a page that does not exist says so", async (page) => {
-  assert.equal((await page.goto("/nothing"))!.status(), 404);
-  await page.getByText("There is no such page.").waitFor();
+check("a page that does not exist says so in the reader's language, and leads back", async (page) => {
+  for (const [path, title, home] of [["/nothing", "There is no such page", "/"], ["/th/components/nothing", "ไม่มีหน้านี้", "/th/"]] as const) {
+    assert.equal((await page.goto(path))!.status(), 404);
+    await page.locator("h1", { hasText: title }).waitFor();
+    await page.locator("header code", { hasText: path }).waitFor();
+    assert.equal(await page.locator("html").getAttribute("lang"), path.startsWith("/th") ? "th" : "en");
+    await page.locator(".lost canvas").waitFor();
+    await page.locator(".lost .btn").first().click();
+    await page.waitForURL(home);
+    await page.locator(".hero h1").waitFor();
+  }
 });
+
+check("a page whose text does not come is loaded again as a whole", async (page) => {
+  for (const wrong of ["404", "offline"]) {
+    await page.goto("/install");
+    await page.route("**/showcase.data*", (route) => (wrong === "404" ? route.fulfill({ status: 404, body: "" }) : route.abort()));
+    await page.click('.menu a[href="/showcase"]');
+    await heading(page, "Showcase");
+    await page.unroute("**/showcase.data*");
+  }
+}, { mayFail: true });
 
 check("the reader's system stays, and shows its own parts", async (page) => {
   await page.goto("/install");

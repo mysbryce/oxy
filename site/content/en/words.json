@@ -54,5 +54,11 @@
   "all_testing": "Unit and end-to-end tests, with nothing to install",
   "all_installers": "An installer with a window, `.msi`, `.deb` and portable versions",
   "all_updates": "Signed updates, and links that open the app",
-  "agents": "For AI agents: all of these docs in one file"
+  "agents": "For AI agents: all of these docs in one file",
+  "lost_title": "There is no such page",
+  "lost_text": "The address may have a mistake in it, or the page has moved. The search below finds every page of the docs.",
+  "lost_home": "Go to the first page",
+  "broken_title": "This page did not load",
+  "broken_text": "Check your connection, and then try again.",
+  "broken_again": "Try again"
 }

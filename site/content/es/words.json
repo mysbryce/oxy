@@ -54,5 +54,11 @@
   "all_testing": "Pruebas unitarias y de extremo a extremo, sin instalar nada",
   "all_installers": "Un instalador con ventana, `.msi`, `.deb` y versiones portátiles",
   "all_updates": "Actualizaciones firmadas y enlaces que abren la app",
-  "agents": "Para agentes de IA: toda la documentación en un archivo (en inglés)"
+  "agents": "Para agentes de IA: toda la documentación en un archivo (en inglés)",
+  "lost_title": "Esta página no existe",
+  "lost_text": "Puede que la dirección tenga un error o que la página haya cambiado de sitio. El buscador de abajo encuentra todas las páginas de la documentación.",
+  "lost_home": "Ir a la primera página",
+  "broken_title": "La página no se ha cargado",
+  "broken_text": "Comprueba tu conexión e inténtalo de nuevo.",
+  "broken_again": "Intentar de nuevo"
 }

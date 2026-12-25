@@ -157,7 +157,7 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
 examples/            one folder for each example app
 site/                the docs website, with Vite and TypeScript
   content/           one folder for each language: its pages, and `words.json` for everything else
-  src/               `page.tsx` is the only route, with `home.tsx` and `docs.tsx`. `content.server.ts` reads the pages while the website is made, with `markdown.ts`, the part of Markdown that they use, and `code.ts`, which colors code. `search.tsx` is the search. `languages.ts` has the languages, the menu and the addresses. An icon in `icons.svg` has the name of its page
+  src/               `page.tsx` is the only route, with `home.tsx` and `docs.tsx`. `lost.tsx` is what people see at an address that does not exist, or when a page did not load. `content.server.ts` reads the pages while the website is made, with `markdown.ts`, the part of Markdown that they use, and `code.ts`, which colors code. `search.tsx` is the search. `languages.ts` has the languages, the menu and the addresses. An icon in `icons.svg` has the name of its page
   pictures/          the app that draws the pictures of the component pages. `make.ts` writes its `examples.blood`, and `crop.ts` cuts the pictures
   browser.test.ts    uses the finished website in a browser: `npm run build`, `npx playwright install chromium` once, then `npm run test:browser`
 tests/attacked/      the app that the `bridge` and `leaks` tests attack. It takes its page and websites as arguments
