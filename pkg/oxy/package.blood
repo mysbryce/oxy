@@ -8,7 +8,7 @@ Package {
         symbols: ["oxy_window_*"]
         linux: Link { c_sources: ["message.c", "edit.c", "link.c", "linux/window.c", "linux/link.c", "linux/color.c"], c_flags: ["-std=gnu23"] }
         windows: Link {
-            c_sources: ["message.c", "edit.c", "link.c", "win/window.c", "win/thread.c", "win/link.c", "win/color.c"]
+            c_sources: ["message.c", "edit.c", "link.c", "win/window.c", "win/thread.c", "win/link.c", "win/color.c", "win/limit.c"]
             c_flags: ["-std=c23", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE"]
             // The last one puts Visual C++'s own functions into the app. Windows does not have them, and people would get "VCRUNTIME140.dll was not found".
             libs: ["user32", "comctl32", "shell32", "ole32", "advapi32", "dwmapi", "libvcruntime"]

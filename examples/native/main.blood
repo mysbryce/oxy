@@ -1,7 +1,7 @@
 /// Every native component in one window. Run it with `blood run native.main`.
 namespace native
 
-const WINDOW: oxy.Window = oxy.Window { id: "oxy-native-example", title: "Oxy", width: 420.0, height: 460.0 }
+const WINDOW: oxy.Window = oxy.Window { id: "oxy-native-example", title: "Oxy", width: 420.0, height: 460.0, resizable: false }
 
 @derive(Eq, std.Json) pub enum Msg { Name(str), Save, Dark, Add, Clear }
 pub struct Settings { name: str = "", save: bool = true, dark: bool = false, saved: Vec<str> = [] }

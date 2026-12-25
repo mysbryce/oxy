@@ -29,7 +29,7 @@ void oxy_webview_place(Window *w) {
     GtkWindow *window = GTK_WINDOW(w->window);
     char *file = file_of(w);
     GKeyFile *saved = g_key_file_new();
-    if (g_key_file_load_from_file(saved, file, G_KEY_FILE_NONE, NULL) && g_key_file_get_integer(saved, "window", "asked_width", NULL) == w->width && g_key_file_get_integer(saved, "window", "asked_height", NULL) == w->height) {
+    if (gtk_window_get_resizable(window) && g_key_file_load_from_file(saved, file, G_KEY_FILE_NONE, NULL) && g_key_file_get_integer(saved, "window", "asked_width", NULL) == w->width && g_key_file_get_integer(saved, "window", "asked_height", NULL) == w->height) {
         int width = g_key_file_get_integer(saved, "window", "width", NULL), height = g_key_file_get_integer(saved, "window", "height", NULL);
         if (width > 0 && height > 0) gtk_window_set_default_size(window, width, height);
         if (g_key_file_get_boolean(saved, "window", "maximized", NULL)) gtk_window_maximize(window);

@@ -44,6 +44,9 @@
 | `id` | 必填 | 应用数据文件夹的名称，要和 `package.blood` 里的名称一致 |
 | `title` | 必填 | 标题栏上的文字 |
 | `width`, `height` | 800, 600 | 第一次启动时的大小，单位是点 |
+| `min_width`, `min_height` | 0, 0 | 窗口能缩到的最小尺寸 |
+| `resizable` | `true` | 设为 `false` 时，窗口保持 `width` 和 `height` 的大小。Linux 上的原生应用暂时会忽略它 |
+| `always_on_top` | `false` | 设为 `true` 时，窗口始终在最前面，仅限 Windows |
 | `title_bar` | `true` | 设为 `false` 会隐藏系统的标题栏 |
 | `transparent` | `false` | 露出窗口后面的内容 |
 | `color_scheme` | `.System` | 窗口不跟随[系统](style.md#light-and-dark)时，设为 `.Light` 或 `.Dark` |

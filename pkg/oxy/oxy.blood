@@ -7,6 +7,13 @@ namespace oxy
     title: str
     width: f32 = 800.0
     height: f32 = 600.0
+    /// The smallest size that a person can give the window. 0 is as small as the system allows.
+    min_width: f32 = 0.0
+    min_height: f32 = 0.0
+    /// `false` keeps the window at `width` and `height`. A native app on Linux ignores it for now.
+    resizable: bool = true
+    /// Keeps the window in front of all others, for a small tool such as a timer. Only on Windows, because Wayland does not allow it.
+    always_on_top: bool = false
     /// `false` hides the system's title bar, so that the app can draw its own. In a web page, `data-oxy-drag` marks the
     /// element that moves the window. In a native app, `app-region: drag` does. `oxy.desktop` has `minimize`, `toggle_maximize` and `close`.
     /// A native app on Linux keeps the system's title bar for now.

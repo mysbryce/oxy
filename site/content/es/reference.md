@@ -44,6 +44,9 @@ Los cinco últimos son solo para apps con webview.
 | `id` | obligatorio | da nombre a la carpeta de datos de la app. Usa el mismo nombre que en `package.blood` |
 | `title` | obligatorio | el texto de la barra de título |
 | `width`, `height` | 800, 600 | el tamaño la primera vez que se abre, en puntos |
+| `min_width`, `min_height` | 0, 0 | el tamaño más pequeño que se le puede dar a la ventana |
+| `resizable` | `true` | `false` deja la ventana en `width` y `height`. Por ahora, una app nativa en Linux no lo tiene en cuenta |
+| `always_on_top` | `false` | `true` mantiene la ventana delante de todas las demás, solo en Windows |
 | `title_bar` | `true` | `false` oculta la barra de título del sistema |
 | `transparent` | `false` | deja ver lo que hay detrás de la ventana |
 | `color_scheme` | `.System` | `.Light` o `.Dark` si la ventana no debe seguir [al sistema](style.md#light-and-dark) |

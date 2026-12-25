@@ -85,6 +85,7 @@ priv fn open(w: oxy.Window, page: str, testing: bool = false) needs { WebviewSys
     oxy.WindowSys.follow()
     use_colors(w.color_scheme)
     let .Some(sites) = site_list(w.websites) else { fail .BadWebsite }
+    oxy.limit(w)
     let opened = WebviewSys.open(w.id, w.title, page, script(w.id, testing), w.width, w.height, w.title_bar, w.transparent, sites, policy(sites), testing)
     if opened == 0 {
         oxy.WindowSys.place(w.id, "", w.width, w.height, true, !testing, w.close_to_tray)
@@ -113,6 +114,7 @@ priv fn next(w: oxy.Window, testing: bool = false) -> Option<Turn> needs { Webvi
                         let _ = WebviewSys.close()
                         fail .BadId
                     }
+                    oxy.limit(more)
                     let opened = WebviewSys.open_more(more.id, more.title, script(more.id, testing), more.width, more.height, more.title_bar, more.transparent)
                     if opened { oxy.WindowSys.place(w.id, more.id, more.width, more.height, true, !testing, false) }
                 }

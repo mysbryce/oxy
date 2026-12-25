@@ -44,6 +44,9 @@ The last five are only for webview apps.
 | `id` | needed | names the app's data folder. Keep it equal to the name in `package.blood` |
 | `title` | needed | the text in the title bar |
 | `width`, `height` | 800, 600 | the size at the first start, in points |
+| `min_width`, `min_height` | 0, 0 | the smallest size that a person can give the window |
+| `resizable` | `true` | `false` keeps the window at `width` and `height`. A native app on Linux ignores it for now |
+| `always_on_top` | `false` | `true` keeps the window in front of all others, only on Windows |
 | `title_bar` | `true` | `false` hides the system's title bar |
 | `transparent` | `false` | shows what is behind the window |
 | `color_scheme` | `.System` | `.Light` or `.Dark` when the window should not follow [the system](style.md#light-and-dark) |
