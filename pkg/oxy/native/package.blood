@@ -1,7 +1,7 @@
 /// `oxy.native`: a window drawn by Blood's `pkg/ui`, with no webview.
 Package {
     name: "oxy.native"
-    version: "0.7.12"
+    version: "0.7.13"
     caps: []
     test_caps: [.Fs]
     deps: [

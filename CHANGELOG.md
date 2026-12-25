@@ -4,6 +4,8 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.7.13 - 2026-12-25
+
 ### Added
 
 - `oxy create` and `oxy --version` say when there is a newer Oxy. They ask GitHub for its versions, wait at most three seconds, and say nothing without a network.
