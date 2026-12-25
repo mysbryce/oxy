@@ -6,6 +6,7 @@ import select
 import struct
 import subprocess
 import termios
+import time
 
 from command import from_copy, prepare, version
 from driver import temp, test, wait_for
@@ -58,6 +59,25 @@ def run():
             if left and f"npm install` in {name}/src-webview" not in said:
                 raise Exception(f"it does not say how to try again: {said[-300:]}")
 
+    def newer():
+        """A `git` that knows a newer Oxy, one that fails and one that hangs. A new app comes with each of them."""
+        tools = temp / "git-tools"
+        tools.mkdir()
+        env = {**os.environ, "PATH": f"{tools}:{os.environ['PATH']}"}
+        for name, script, news in [("told", "printf 'a1\\trefs/tags/v0.0.1\\na2\\trefs/tags/v99.0.0\\n'", True), ("failed", "echo no network >&2; exit 128", False), ("hung", "exec sleep 30", False)]:
+            (tools / "git").write_text(f"#!/bin/sh\n{script}\n")
+            (tools / "git").chmod(0o755)
+            began = time.monotonic()
+            done = subprocess.run([oxy, "create", name, "--native"], cwd=temp, env=env, capture_output=True, text=True, timeout=20)
+            took, said = time.monotonic() - began, done.stdout + done.stderr
+            if done.returncode or not (temp / name / "package.blood").exists() or ("Oxy 99.0.0 is out" in said) != news or "no network" in said or took > 6:
+                raise Exception(f"{name}: exit code {done.returncode} after {took:.1f} s: {said[-300:]}")
+            # A script reads this line, so it has nothing else in it, and nobody waits for the network.
+            began = time.monotonic()
+            asked = subprocess.run([oxy, "--version"], env=env, capture_output=True, text=True, timeout=20)
+            if (asked.stdout, asked.stderr) != (f"oxy {version()}\n", "") or time.monotonic() - began > 2:
+                raise Exception(f"{name}: oxy --version says {asked.stdout + asked.stderr}")
+
     def questions():
         up, enter = b"\x1b[A", b"\r"
         # The last framework is a page without tools. Ctrl+C is no letter of the name.
@@ -81,6 +101,7 @@ def run():
     test("oxy create makes an app with Vite, and its tests pass", vite)
     test("oxy create refuses what it cannot make, and leaves nothing behind", refused)
     test("oxy create says why Vite or the packages did not come", failing_tools)
+    test("oxy create says when there is a newer Oxy, and needs no network", newer)
     test("the questions in the terminal make an app, and Ctrl+C makes nothing", questions)
 
 
