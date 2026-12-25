@@ -20,9 +20,10 @@ fn show_button<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memor
     }
     if sends is .Some(_) { notes.control(spot, id, name, if chosen { .Chosen } else { .Press }) }
     v.stack(key, ui.Box { w: box.w, h: box.h }) { mut v =>
-        // `ui` reads out a button's text, so the name is that text, unseen, and the face goes over it.
+        // `ui` reads out a button's text, so the name is that text, unseen, and the face goes over it. It is tiny, because a long name must
+        // not make the button wide.
         let none: Option<ui.Color> = .Some(ui.Color.clear())
-        let unseen = v.style(ui.Style { color: none, hover_color: none, pressed_color: none, ..paint(l) })
+        let unseen = v.style(ui.Style { color: none, hover_color: none, pressed_color: none, font: ui.Font.sized(1.0, l.face), ..paint(l) })
         press_button("control", name, Look { color: Shades { normal: .Some(0) }, ..l }, ui.Box { style: unseen, w: .Fill, h: .Fill }, sends, neighbors(e, path, id, spot), mut v)
         if n.tag == .Summary && spot.unfolded { v.describe(ui.EXPANDED, "") }
         if chosen { v.describe(ui.SELECTABLE | ui.SELECTED, "") }

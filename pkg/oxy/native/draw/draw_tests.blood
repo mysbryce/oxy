@@ -80,12 +80,14 @@ fn thing(o: Build<Msg>, what: str) -> Element<Msg> {
     match what {
         "limits" => o.div(.{ width: 320.0 }, [o.div(.{ aspectRatio: 2.0, width: 300.0, maxWidth: 100.0 }), o.div(.{ aspectRatio: 2.0, width: 100.0, height: 30.0 }), o.img(.{ src: "a.png", aspectRatio: 1.0 }), o.img(.{ src: "a.png", aspectRatio: 1.0, height: 20.0 }), o.avatar("A", .{ size: "small" })])
         "shapes" => o.div(.{ width: 320.0 }, [o.div(.{ aspectRatio: 16.0 / 9.0 }), o.div(.{ aspectRatio: 2.0, height: 50.0 }), o.div(.{ aspectRatio: 0.5, width: 30.0 }), o.img(.{ src: "a.png", aspectRatio: 4.0, width: oxy.style.FULL })])
+        "cells" => o.tr(.{ width: 200.0 }, [o.td("", .{ width: 100.0, textAlign: "center" }).child(o.div(.{ width: 30.0, height: 10.0 }, [])), o.td("", .{ width: 100.0, textAlign: "right" }).child(o.div(.{ width: 30.0, height: 10.0 }, []))])
+        "named" => o.button("", .{ ariaLabel: "A long name that nobody sees" }).onClick(.Go).child(o.div(.{ width: 20.0, height: 10.0 }, []))
         "inside" => o.div(.{ width: 320.0, height: 50.0 }, [o.div(.{ aspectRatio: 2.0, height: oxy.style.FULL })])
         _ => o.avatar_group([o.avatar("A"), o.avatar("B"), o.avatar("+3")])
     }
 }
 
-test "elements keep their shape, and the avatars of a group lie over one another" {
+test "elements keep their shape, cells move what is in them, and the avatars of a group lie over one another" {
     let o: Build<Msg> = Build {}
     for t in [
         Laid { what: "shapes", path: ["0"], w: 320.0, h: 180.0 }
@@ -93,6 +95,9 @@ test "elements keep their shape, and the avatars of a group lie over one another
         Laid { what: "shapes", path: ["2"], w: 30.0, h: 60.0 }
         Laid { what: "shapes", path: ["3"], w: 320.0, h: 80.0 }
         Laid { what: "inside", path: ["0"], w: 100.0, h: 50.0 }
+        Laid { what: "cells", path: ["0", "0"], x: 35.0, w: 30.0, h: 10.0 }
+        Laid { what: "cells", path: ["1", "0"], x: 158.0, w: 30.0, h: 10.0 }
+        Laid { what: "named", path: [], w: 48.0, h: 26.0 }
         Laid { what: "limits", path: ["0"], w: 100.0, h: 50.0 }
         Laid { what: "limits", path: ["1"], w: 100.0, h: 30.0 }
         Laid { what: "limits", path: ["2"], w: 40.0, h: 40.0 }

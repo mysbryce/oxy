@@ -8,6 +8,11 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 - `oxy create` and `oxy --version` say when there is a newer Oxy. They ask GitHub for its versions, wait at most three seconds, and say nothing without a network.
 
+### Fixed
+
+- In a native app, a link had a background of its own, and an `ariaLabel` that is longer than the button made the button wide.
+- `text-align` in a `th` or `td` also moves a button, a badge or another element in the cell. So the title that sorts a column is over its numbers.
+
 ## 0.7.12 - 2026-12-25
 
 ### Added
