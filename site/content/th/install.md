@@ -44,6 +44,8 @@ Oxy ยังใช้บน macOS ไม่ได้ แต่อยู่ใ�
 
 ## ลองว่าใช้ได้
 
+`oxy doctor` จะตรวจของในรายการด้านบนให้ทั้งหมด แล้วบอกว่าส่วนที่ขาดต้องติดตั้งยังไง
+
 [code]
 
 จะมีหน้าต่างเล็ก ๆ ที่มีตัวนับเปิดขึ้นมา รอบแรกจะช้าหน่อย เพราะ Blood ต้อง build ทุกอย่างก่อนหนึ่งครั้ง
@@ -55,3 +57,4 @@ Oxy ยังใช้บน macOS ไม่ได้ แต่อยู่ใ�
 | `refused external package "ui"` | Visual Studio อยู่นอก `Program Files` ให้เปิดจาก Developer PowerShell ของ Visual Studio |
 | `There is no package.blood here` | เข้าไปที่โฟลเดอร์ของแอปก่อน |
 | แอปถามหา `libwebkitgtk` | ติดตั้งแพ็กเกจตามรายการด้านบน |
+| Blood หยุดเพราะ error เรื่อง `clang`, linker หรือ header | รัน `oxy doctor` จะบอกให้ว่าขาดอะไร |

@@ -1,0 +1,94 @@
+namespace oxy.cli
+
+/// The version of Blood that a new app asks for. `doctor_tests.blood` compares it with the manifests.
+const BLOOD: str = "0.0.23"
+
+/// One thing that an app needs on the developer's computer. `found` is empty when it is missing, and `only_for` says who needs
+/// it when not every app does.
+struct Need { name: str, found: str, get: str, only_for: str = "" }
+
+/// Looks for everything that Oxy and Blood need, and says how to get the rest. It changes nothing.
+fn doctor() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process } fails { Stop } {
+    let blood = version_in(said_by("blood", "--version"))
+    let parts: Vec<Need> = [Need {
+        name: "Blood $BLOOD", found: if blood == BLOOD { "found" } else { "" }
+        get: "${if blood.len() > 0 { "This is Blood $blood. " } else { "" }}Get it as in https://oxy.bloodpkgs.org/install"
+    }]
+    if on_windows() { add_windows(mut parts) } else { add_linux(mut parts) }
+    parts.push(Need { name: "Git", found: version_in(said_by("git", "--version")), get: if on_windows() { "winget install Git.Git" } else { "sudo apt install git" } })
+    parts.push(Need { name: "Node.js", found: version_in(said_by("node", "--version")), get: "https://nodejs.org", only_for: "pages made with Vite" })
+    for p in parts { say(p.line()) }
+    let missing = 0u64
+    for p in parts { if p.found.len() == 0 && p.only_for.len() == 0 { missing = missing + 1 } }
+    if missing > 0 { fail Stop { why: "\n$missing missing. Install what is missing, open a new terminal, and run `oxy doctor` again." } }
+    say("\nEverything is there.")
+}
+
+fn Need.line(p: Need) -> str {
+    let need = if p.only_for.len() > 0 { ", only for ${p.only_for}" } else { "" }
+    if p.found.len() == 0 { "missing  ${p.name}$need\n         ${p.get}" } else if p.found == "found" { "ok       ${p.name}" } else { "ok       ${p.name} ${p.found}" }
+}
+
+/// Blood looks for Clang in these places too.
+fn add_windows(mut parts: Vec<Need>) needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let programs = std.sys.Env.var_non_empty("ProgramFiles(x86)") ?? "C:\\Program Files (x86)"
+    let studio = studio_folder() ?? ""
+    let clang = ""
+    let linker = ""
+    for folder in ["", "C:\\Program Files\\LLVM\\bin\\", "$programs\\LLVM\\bin\\", "${std.sys.Env.var_non_empty("USERPROFILE") ?? ""}\\scoop\\apps\\llvm\\current\\bin\\", "$studio\\VC\\Tools\\Llvm\\x64\\bin\\"] {
+        if clang.len() == 0 { clang = at_least(16, version_in(said_by("${folder}clang.exe", "--version"))) }
+        if linker.len() == 0 { linker = version_in(said_by("${folder}lld-link.exe", "--version")) }
+    }
+    if std.sys.Env.var_non_empty("BLOOD_CC") is .Some(own) { clang = at_least(16, version_in(said_by(own, "--version"))) }
+    parts.push(Need { name: "Clang", found: move clang, get: "It has to be version 16 or newer: winget install LLVM.LLVM" })
+    parts.push(Need { name: "lld-link", found: move linker, get: "It comes with Clang: winget install LLVM.LLVM" })
+    let tools = std.sys.Env.var_non_empty("VCToolsInstallDir") is .Some(_) || msvc_folder() is .Some(_)
+    parts.push(Need {
+        name: "Visual Studio's C++ tools", found: if tools { "found" } else { "" }
+        get: "winget install Microsoft.VisualStudio.2022.BuildTools --override \"--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended\""
+    })
+    let kit = ""
+    let kits = "$programs\\Windows Kits\\10\\Lib"
+    for e in try { list(kits)? } catch { Stop { .. } => [] } { if is_there("$kits\\${e.name}\\um\\x64\\user32.lib") { kit = e.name.clone() } }
+    parts.push(Need { name: "Windows SDK", found: move kit, get: "It comes with Visual Studio's C++ tools, or on its own: winget install Microsoft.WindowsSDK.10.0.26100" })
+    let runtime = is_there("$programs\\Microsoft\\EdgeWebView\\Application") || is_there("${std.sys.Env.var_non_empty("LOCALAPPDATA") ?? ""}\\Microsoft\\EdgeWebView\\Application")
+    parts.push(Need { name: "WebView2", found: if runtime { "found" } else { "" }, get: "https://developer.microsoft.com/microsoft-edge/webview2", only_for: "webview apps" })
+}
+
+fn add_linux(mut parts: Vec<Need>) needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
+    let clang = ""
+    // Debian and Ubuntu also have packages with a version in the command's name.
+    for name in [std.sys.Env.var_non_empty("BLOOD_CC") ?? "clang", "clang", "clang-22", "clang-21", "clang-20", "clang-19", "clang-18"] {
+        if clang.len() == 0 { clang = at_least(18, version_in(said_by(name, "--version"))) }
+    }
+    parts.push(Need { name: "Clang", found: move clang, get: "It has to be version 18 or newer: sudo apt install clang" })
+    let page = is_there("/usr/include/webkitgtk-6.0/webkit/webkit.h")
+    parts.push(Need { name: "WebKitGTK 6.0", found: if page { "found" } else { "" }, get: "sudo apt install libwebkitgtk-6.0-dev" })
+}
+
+/// What a program says about itself, or an empty text without it.
+fn said_by(program: str, ask: str) -> str needs { std.sys.Env, std.sys.Process } {
+    // Not in the app's folder, where Blood would first look for the version that the app wants.
+    let folder = std.sys.Env.var_non_empty("SystemRoot") ?? "/"
+    let c = std.sys.Command { args: [ask.clone()], cwd: move folder, timeout_ns: 20_000_000_000, ..std.sys.command(program) }
+    try { std.sys.Process.run(c)?.stdout } catch { std.sys.IoError { .. } => "", std.sys.Nonzero { .. } => "" }
+}
+
+/// The first number with a dot in it, such as `20.1.8` in `clang version 20.1.8 (...)`.
+fn version_in(text: str) -> str {
+    for word in text.replace("\n", " ").split(" ") {
+        let from = if word.starts_with("v") { 1u64 } else { 0u64 }
+        let end = from
+        while is_digit(word, end) || (end > from && is_digit(word, end + 1) && word.byte(end) == '.') { end = end + 1 }
+        if word[from..end].contains(".") { return word[from..end].clone() }
+    }
+    ""
+}
+
+fn is_digit(text: str, at: u64) -> bool { at < text.len() && text.byte(at) >= '0' && text.byte(at) <= '9' }
+
+/// `version`, or an empty text when its first number is smaller than `least`.
+fn at_least(least: u64, version: str) -> str {
+    let first = version[0..version.find(".") ?? version.len()]
+    if (std.text.parse_u64(first) ?? 0) >= least { version.clone() } else { "" }
+}

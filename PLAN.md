@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: task 43.** Done: tasks 1 to 7, 10 to 33 and 35 to 42. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)). Task 34 also waits for Blood ([blood#2249](https://github.com/anomalyco/blood/issues/2249)).
+**Now: nothing.** Done: tasks 1 to 7, 10 to 33 and 35 to 43. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)). Task 34 also waits for Blood ([blood#2249](https://github.com/anomalyco/blood/issues/2249)).
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.

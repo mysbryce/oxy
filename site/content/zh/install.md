@@ -44,6 +44,8 @@ Oxy 还不能在 macOS 上运行。我们计划支持它：网页用 WKWebView�
 
 ## 检查能不能用
 
+`oxy doctor` 会检查上面列出的所有东西，并告诉你缺少的怎么安装。
+
 [code]
 
 屏幕上会打开一个带计数器的小窗口。第一次启动比较慢，因为 Blood 要把所有东西构建一遍。
@@ -55,3 +57,4 @@ Oxy 还不能在 macOS 上运行。我们计划支持它：网页用 WKWebView�
 | `refused external package "ui"` | Visual Studio 不在 `Program Files` 里。请使用它的 Developer PowerShell。 |
 | `There is no package.blood here` | 先进入应用所在的文件夹。 |
 | 应用提示需要 `libwebkitgtk` | 安装上面列出的软件包。 |
+| Blood 因为 `clang`、链接器或头文件的错误而停止 | 运行 `oxy doctor`，它会说明缺少什么。 |

@@ -58,6 +58,8 @@ blood build oxy.cli.main --release -o oxy.exe
 
 ## Check that it works
 
+`oxy doctor` looks for everything in the list above on your computer, and says how to get what is missing.
+
 ```sh
 oxy create hello --webview
 cd hello
@@ -73,3 +75,4 @@ A small window with a counter opens. The first start takes longer, because Blood
 | `refused external package "ui"` | Visual Studio is outside `Program Files`. Use its Developer PowerShell. |
 | `There is no package.blood here` | Go to the folder of your app first. |
 | The app needs `libwebkitgtk` | Install the package from the list above. |
+| Blood stops with an error about `clang`, a linker or a header | Run `oxy doctor`. It says what is missing. |
