@@ -1,0 +1,109 @@
+namespace oxy.cli
+
+/// A web tool that `oxy init` knows by its package: where it puts the finished page, and where its server shows the page.
+struct Tool { package: str, name: str, page: str = "dist", address: str, note: str = "" }
+
+/// Several of them use Vite too, so it is the last one.
+fn tools() -> Vec<Tool> {
+    [
+        Tool { package: "@sveltejs/kit", name: "SvelteKit", page: "build", address: "http://localhost:5173", note: "An app has no server, so SvelteKit needs `@sveltejs/adapter-static`." }
+        Tool { package: "next", name: "Next.js", page: "out", address: "http://localhost:3000", note: "An app has no server, so Next.js needs `output: \"export\"` in its settings." }
+        Tool { package: "nuxt", name: "Nuxt", page: ".output/public", address: "http://localhost:3000", note: "An app has no server, so Nuxt needs `nuxt generate` as `build`." }
+        Tool { package: "astro", name: "Astro", address: "http://localhost:4321" }
+        Tool { package: "@angular/core", name: "Angular", page: "dist/{{project}}/browser", address: "http://localhost:4200" }
+        Tool { package: "react-scripts", name: "Create React App", page: "build", address: "http://localhost:3000" }
+        Tool { package: "@vue/cli-service", name: "Vue CLI", address: "http://localhost:8080" }
+        Tool { package: "vite", name: "Vite", address: "http://localhost:5173" }
+    ]
+}
+
+/// What `oxy.json` gets for the web project in the current folder. An empty command is not there.
+struct Found { name: str, tool: Option<Tool>, page: str, dev: str, build: str, types: str }
+
+/// Reads `package.json`. `name` is what the person wants to call the app, or empty.
+fn look_around(name: str) -> Found needs { std.sys.Fs } fails { Stop } {
+    let manager = "npm"
+    for (file, its) in [("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn"), ("bun.lock", "bun"), ("bun.lockb", "bun")] { if is_there(file) { manager = its.clone() } }
+    let bytes = read_bytes("package.json")?
+    try {
+        let all = std.json.Cursor.new(bytes)
+        let project = all.opt_str("name")? ?? ""
+        let tool: Option<Tool> = .None
+        for t in tools() {
+            for group in ["dependencies", "devDependencies"] {
+                if tool is .None && all.opt_field(group)? is .Some(packages) && packages.opt_str(t.package)? is .Some(_) { tool = .Some(t.clone()) }
+            }
+        }
+        let (dev, build) = ("", "")
+        if all.opt_field("scripts")? is .Some(scripts) {
+            for script in ["dev", "start", "serve"] { if dev.len() == 0 && scripts.opt_str(script)? is .Some(_) { dev = "$manager run $script" } }
+            if scripts.opt_str("build")? is .Some(_) { build = "$manager run build" }
+        }
+        let page = if tool is .Some(t) { t.page.replace("{{project}}", leaf(project)) } else { "dist" }
+        let types = if is_there("tsconfig.json") && is_there("src") { "src/oxy.d.ts" } else { "" }
+        Found { name: if name.len() > 0 { name.clone() } else { app_name(leaf(project)) }, tool, page, dev, build, types }
+    } catch { std.json.Bad { .. } => fail Stop { why: "package.json has a mistake, so Oxy cannot read it" } }
+}
+
+/// The project's name with only what an app's name can have: `My_Page` becomes `my-page`.
+fn app_name(project: str) -> str {
+    let out = ""
+    for i in 0..project.len() {
+        let b = project.byte(i)
+        let small = if b >= 'A' && b <= 'Z' { b + 32 } else { b }
+        if (small >= 'a' && small <= 'z') || (small >= '0' && small <= '9' && out.len() > 0) { out.push_byte(small) }
+        else if out.len() > 0 && !out.ends_with("-") { out.push("-") }
+    }
+    if out.ends_with("-") { out[0..out.len() - 1].clone() } else { move out }
+}
+
+/// The files that go into `src-oxy`. The rest of the project stays as it is.
+fn added_app(f: Found) -> Vec<Template> {
+    let facts = "  \"page\": \"../${f.page}\",\n"
+    let address = if f.tool is .Some(t) { t.address.clone() } else { "http://localhost:3000" }
+    if f.dev.len() > 0 { facts.push("  \"dev\": \"${f.dev}\",\n  \"devUrl\": \"$address\",\n") }
+    if f.build.len() > 0 { facts.push("  \"build\": \"${f.build}\",\n") }
+    if f.types.len() > 0 { facts.push("  \"types\": \"../${f.types}\",\n") }
+    let out: Vec<Template> = []
+    for t in web_side(facts, agents_added(f)) {
+        let path = t.path.replace("$SIDE/", "")
+        out.push(Template { path: path.clone(), text: if path == "tests/window_tests.blood" { ADDED_TESTS.clone() } else { t.text.clone() } })
+    }
+    move out
+}
+
+const ADDED_TESTS: str = r##"namespace {{namespace}}
+
+// `oxy test` runs this. It opens the real window, and uses it as a person would. Between the last [ and ], write what
+// your page has: `.See("Welcome")`, `.Click("Save")` or `.Type("Name", "Ann")`.
+test "the page opens" {
+    provide { oxy.webview.Host, oxy.desktop.DesktopSys } {
+        oxy.webview.check(WINDOW, State {}, update, PAGE, [])?
+    }
+}
+"##
+
+/// `oxy init`: puts Oxy into the web project in this folder.
+fn init(args: [str]) needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio } fails { Stop } {
+    if args.len() > 1 || (args.len() == 1 && args[0].starts_with("-")) { fail Stop { why: USAGE, code: 2 } }
+    for file in ["package.blood", SIDE] { if is_there(file) { fail Stop { why: "This folder already has `$file` in it" } } }
+    if !is_there("package.json") {
+        fail Stop { why: "There is no package.json here. Run `oxy init` in the folder of a web project, or make a new app with `oxy create`. For a page without a web tool, run `oxy create NAME --webview`, and put the page into its folder `$PAGE_SIDE`." }
+    }
+    let found = look_around(if args.len() == 1 { args[0].clone() } else { "" })?
+    if !good_name(found.name) { fail Stop { why: "Give the app a name, such as `oxy init my-app`. It starts with a small letter, and has only small letters, digits and `-`" } }
+    let work = "$SIDE.part"
+    delete_folder(work)?
+    for t in added_app(found) { write_template(work, t, found.name)? }
+    write_bytes("$work/icon.png", first_icon())?
+    finish_patiently(work, SIDE)?
+    say_added(found)
+}
+
+fn say_added(f: Found) needs { std.sys.Stdio } {
+    let (what, address, note) = if f.tool is .Some(t) { (t.name.clone(), t.address.clone(), t.note.clone()) } else { ("web", "http://localhost:3000", "") }
+    say("\n  ${f.name} is ready: the $what project here now has the folder `$SIDE`.\n")
+    say("    The finished page   ${f.page}${if f.build.len() > 0 { ", made by `${f.build}`" } else { "" }}")
+    if f.dev.len() > 0 { say("    While you work      $address, from `${f.dev}`") }
+    say("\n  If one of them is wrong, correct it in $SIDE/oxy.json.${if note.len() > 0 { " $note" } else { "" }}\n\n    oxy dev\n")
+}

@@ -26,7 +26,19 @@ Los comandos de la herramienta están en `src-oxy/oxy.json`:
 
 Las rutas parten de `src-oxy/` y los comandos se ejecutan en `src-webview/`. Ahora `oxy dev` inicia Vite y muestra su página, que cambia cada vez que guardas. `oxy build` ejecuta `build` y empaqueta la carpeta que indica `page`.
 
-Para usar otra herramienta, o una página que ya tienes, ponla en `src-webview/` y cambia estos comandos.
+Para usar otra herramienta, pon sus archivos en `src-webview/` y cambia estos comandos.
+
+## Añade Oxy a una página que ya tienes
+
+En la carpeta de un proyecto web, `oxy init` añade una sola carpeta, `src-oxy/`, y no cambia nada más:
+
+[code]
+
+Lee `package.json` para encontrar la herramienta web, sus comandos y el gestor de paquetes, y los escribe en `src-oxy/oxy.json`. Conoce Vite, SvelteKit, Next.js, Nuxt, Astro, Angular, Create React App y Vue CLI. Mira lo que muestra, porque tu proyecto puede usar otro puerto u otra carpeta.
+
+La página tiene entonces el objeto `oxy`, como explica [Muestra una página web](webview.md). En un navegador normal no existe, así que compruébalo antes con `if (window.oxy)` si la página también debe funcionar allí.
+
+Una app no tiene servidor web. Una herramienta que también crea un servidor, como Next.js o SvelteKit, tiene que escribir sus páginas como archivos.
 
 ## Tipos a partir de Blood
 

@@ -1,0 +1,47 @@
+namespace oxy.cli
+
+/// The `oxy.json` and the guide for a project with this `package.json` and these other files.
+fn added(package: str, files: [str]) -> (str, str) needs { std.sys.Fs } fails { Stop } {
+    write_file("package.json", package)?
+    for file in files { create_folder(file)? }
+    let found = look_around("")?
+    let (settings, guide) = ("", "")
+    for t in added_app(found) {
+        if t.path == "oxy.json" { settings = filled(t.text, found.name) }
+        if t.path == "AGENTS.md" { guide = filled(t.text, found.name) }
+    }
+    (move settings, move guide)
+}
+
+test "oxy init finds the web tool, its commands and its package manager" {
+    provide { std.sys.MemFs } {
+        let (text, guide) = added("{ \"name\": \"@ann/My_Page\", \"scripts\": { \"dev\": \"vite\", \"build\": \"vite build\" }, \"devDependencies\": { \"vite\": \"^8.0.0\" } }", ["pnpm-lock.yaml", "tsconfig.json", "src"])?
+        let s = read_settings(text)?
+        assert s.title == "my-page" && s.page == "../dist" && s.dev == "pnpm run dev" && s.devUrl == "http://localhost:5173" && s.build == "pnpm run build" && s.types == "../src/oxy.d.ts"
+        assert guide.contains("`pnpm run dev`") && guide.contains("`src/oxy.d.ts`") && !guide.contains(PAGE_SIDE) && !guide.contains("{{")
+    }
+    provide { std.sys.MemFs } {
+        // It uses Vite too, and what counts is where SvelteKit puts the page.
+        let (text, _) = added("{ \"name\": \"kit\", \"scripts\": { \"dev\": \"vite dev\" }, \"devDependencies\": { \"vite\": \"8\", \"@sveltejs/kit\": \"2\" } }", [])?
+        let s = read_settings(text)?
+        assert s.page == "../build" && s.dev == "npm run dev" && s.build == "" && s.types == ""
+    }
+    provide { std.sys.MemFs } {
+        let (text, _) = added("{ \"name\": \"shop\", \"scripts\": { \"start\": \"ng serve\", \"build\": \"ng build\" }, \"dependencies\": { \"@angular/core\": \"22\" } }", ["yarn.lock"])?
+        let s = read_settings(text)?
+        assert s.page == "../dist/shop/browser" && s.dev == "yarn run start" && s.devUrl == "http://localhost:4200"
+    }
+}
+
+test "oxy init takes a project without scripts, and stops at a broken package.json" {
+    provide { std.sys.MemFs } {
+        let (text, _) = added("{}", [])?
+        assert read_settings(text)?.page == "../dist"
+        assert (try added("{ \"name\": ", [])) is .Err(_)
+        assert (try added("{ \"scripts\": [] }", [])) is .Err(_)
+    }
+}
+
+test "a project's name becomes the name of an app" {
+    for (project, want) in [("My_Page", "my-page"), ("my-page", "my-page"), ("2048 game!", "game"), ("--a--b--", "a-b"), ("ภาษา", ""), ("", "")] { assert app_name(project) == want }
+}

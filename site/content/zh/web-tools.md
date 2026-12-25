@@ -26,7 +26,19 @@ Oxy 只加载最终结果，所以能配合任何 Web 工具。这个工具有�
 
 路径从 `src-oxy/` 算起，命令在 `src-webview/` 里运行。现在 `oxy dev` 会启动 Vite 并显示网页，保存文件后网页随之更新。`oxy build` 会运行 `build` 里的命令，再把 `page` 指定的文件夹打包。
 
-如果用别的工具，或者已经有网页，把它放进 `src-webview/`，再修改这些命令。
+如果用别的工具，把它的文件放进 `src-webview/`，再修改这些命令。
+
+## 把 Oxy 加到现有的页面
+
+在网页项目的文件夹里运行 `oxy init`，它只会添加一个文件夹 `src-oxy/`，不改动其他文件：
+
+[code]
+
+它读取 `package.json`，找出网页工具、相关命令和包管理器，并写入 `src-oxy/oxy.json`。它认识 Vite、SvelteKit、Next.js、Nuxt、Astro、Angular、Create React App 和 Vue CLI。你的项目可能使用别的端口或文件夹，所以请核对它显示的内容。
+
+之后页面里就有 `oxy` 对象，用法见[显示网页](webview.md)。普通浏览器里没有它，如果页面也要在浏览器里运行，先用 `if (window.oxy)` 判断。
+
+应用里没有网页服务器。Next.js 或 SvelteKit 这类还会生成服务器的工具，必须设置成把页面写成文件。
 
 ## 从 Blood 得到类型
 

@@ -8,6 +8,7 @@
 | `oxy create NAME --native` | สร้างแอป native ในโฟลเดอร์ `NAME` โดยไม่ถาม |
 | `oxy create NAME --webview` | สร้างแอปที่แสดงหน้าเว็บ |
 | `oxy create NAME --vite TEMPLATE` | สร้างหน้าเว็บด้วย Vite เช่น `react-ts` |
+| `oxy init` | ใส่ Oxy เข้าไปใน[เว็บที่อยู่ในโฟลเดอร์นี้](web-tools.md#add-oxy-to-a-page-that-you-have) |
 | `oxy dev` | เปิดแอป แสดงทุกอย่างที่แก้ในไฟล์ให้เห็นทันที และทำงานไปจนกว่าหน้าต่างจะปิด |
 | `oxy test` | รัน test ทั้งหมด ถ้าใช้ `oxy test -k NAME` จะรันแค่บางตัว |
 | `oxy build` | ทำเวอร์ชันสำหรับปล่อยจริงพร้อมตัวติดตั้ง |

@@ -3,6 +3,7 @@ import fcntl
 import os
 import pty
 import select
+import shutil
 import struct
 import subprocess
 import termios
@@ -28,6 +29,20 @@ def run():
         if not list((app / "src-oxy/release/new-vite").rglob("index.html")):
             raise Exception("oxy build did not put the page of Vite next to the program")
 
+    def existing():
+        """The page of the app above, as a web project that nobody made with Oxy."""
+        project = temp / "web"
+        shutil.copytree(temp / "new-vite/src-webview", project, symlinks=True)
+        before = sorted(project.iterdir())
+        said = subprocess.run([oxy, "init", "my-web"], cwd=project, check=True, capture_output=True, text=True, timeout=20).stderr
+        if "the Vite project" not in said or sorted(project.iterdir()) != sorted([*before, project / "src-oxy"]):
+            raise Exception(f"oxy init left {sorted(project.iterdir())}, and said {said}")
+        from_copy(project / "src-oxy/package.blood")
+        subprocess.run([oxy, "test"], cwd=project, check=True, capture_output=True, timeout=120)
+        subprocess.run([oxy, "build", "portable"], cwd=project, check=True, capture_output=True, timeout=120)
+        if not list((project / "src-oxy/release/my-web").rglob("index.html")):
+            raise Exception("oxy build did not put the page next to the program")
+
     def refused():
         (temp / "full").mkdir()
         (temp / "full/file").touch()
@@ -36,6 +51,7 @@ def run():
             (["--version"], 0, f"oxy {version()}", None), (["create"], 2, "needs a terminal", None), (["new", "asked"], 2, "needs a terminal", None),
             (["create", "asked", "--vue"], 2, "oxy create", None), (["create", "asked", "--vite"], 2, "oxy create", None), (["create", "--native"], 2, "oxy create", None),
             (["create", "asked", "--vite", "angular"], 1, "no template `angular`", None), (["create", "asked", "--vite", "vue"], 1, "needs Node.js", nothing),
+            (["init"], 1, "no package.json here", None), (["init", "--vue"], 2, "oxy init", None),
             (["create", "Asked", "--webview"], 1, "starts with a small letter", None), (["create", "full", "--webview"], 1, "already has files in it", None),
         ]:
             done = subprocess.run([oxy, *words], cwd=temp, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=20)
@@ -99,6 +115,7 @@ def run():
                 raise Exception(f"{name}: exit code {os.waitstatus_to_exitcode(status)}, made: {made}: {seen[-400:]}")
 
     test("oxy create makes an app with Vite, and its tests pass", vite)
+    test("oxy init puts Oxy into a web project, and its tests pass", existing)
     test("oxy create refuses what it cannot make, and leaves nothing behind", refused)
     test("oxy create says why Vite or the packages did not come", failing_tools)
     test("oxy create says when there is a newer Oxy, and needs no network", newer)

@@ -8,6 +8,7 @@
 | `oxy create NAME --native` | 質問なしで、`NAME` フォルダーにネイティブアプリを作ります |
 | `oxy create NAME --webview` | Web ページを表示するアプリを作ります |
 | `oxy create NAME --vite TEMPLATE` | `react-ts` などのテンプレートを使い、Vite でページを作ります |
+| `oxy init` | このフォルダーの[Web プロジェクト](web-tools.md#add-oxy-to-a-page-that-you-have)に Oxy を加えます |
 | `oxy dev` | ウィンドウが閉じるまでアプリを動かし、ファイルの変更をすぐに表示します |
 | `oxy test` | テストを実行します。`oxy test -k NAME` で一部だけ実行できます |
 | `oxy build` | リリース版とインストーラーを作ります |
