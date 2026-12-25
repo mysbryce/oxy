@@ -42,6 +42,9 @@ foreach ($name in $lanes.Keys) {
     if ($LASTEXITCODE -ge 8) { throw "cannot copy the repository for $name" }
 }
 Wait-Lanes @(foreach ($name in $lanes.Keys) { Start-Lane $name $lanes[$name] })
+# Somebody can have looked in with a remote desktop since the start. After that, the session has no screen, no mouse and no keyboard.
+$id = (Get-Process -Id $PID).SessionId
+if ($env:CI -and (query session) -match "\s$id\s+Disc") { tscon $id /dest:console; Start-Sleep 3 }
 if ($lanes.Contains('screen')) { Wait-Lanes @(Start-Lane screen $last) }
 if ($failed) { Write-Host "failed: $($failed -join ', ')"; exit 1 }
 Write-Host 'all lanes passed'
