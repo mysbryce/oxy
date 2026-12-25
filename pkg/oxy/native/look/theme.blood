@@ -32,7 +32,7 @@ button[size=small] { padding: 5px 10px; font-size: 12px }
 button[size=large] { padding: 11px 20px; font-size: 15px }
 button[size=icon] { width: 34px; height: 34px; padding: 0 }
 button:disabled, input:disabled, select:disabled, option:disabled { opacity: 0.5 }
-a { color: #4A7FF2 }
+a { background: transparent; color: #4A7FF2 }
 a:hover { color: #A9C1F5 }
 
 label { flex-direction: row; align-items: center; gap: 10px }

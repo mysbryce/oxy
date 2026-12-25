@@ -128,6 +128,7 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
     let grows = l.flexGrow > 0.0
     if l.rtl && !notes.turned.contains(spot.window) { notes.turned.push(spot.window) }
     l.turn(l.direction == .Row || tag == .Button || tag == .A || tag == .Summary || tag == .Option)
+    if tag == .Th || tag == .Td { l.align = match l.textAlign { .Right => .End, .Center => .Center, .Left => l.align } } // also moves what is not a text, as on the web
     if tag == .Hr && spot.in_row && p.orientation != "horizontal" { // between things in a row, the line goes down
         let thick = l.height
         l.height = .Some(l.width ?? 20.0)

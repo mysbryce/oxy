@@ -90,7 +90,8 @@ static LRESULT CALLBACK on_message(HWND w, UINT message, WPARAM wide, LPARAM l, 
 // Changes the newest window. Without a title bar, what was below it keeps its size. Returns 0, or a Windows error.
 int32_t oxy_native_change_frame(uint64_t number, bool title_bar, bool transparent) {
     HWND window = oxy_window_newest();
-    if (!window) return ERROR_INVALID_WINDOW_HANDLE;
+    // With this argument, `ui` draws into a file and opens no window. The pictures of the website are made so.
+    if (!window) return wcsstr(GetCommandLineW(), L"--headless-render ") ? 0 : ERROR_INVALID_WINDOW_HANDLE;
     Frame *f = calloc(1, sizeof *f);
     if (!f) return ERROR_NOT_ENOUGH_MEMORY;
     f->next = frames, f->number = number, f->window = window, f->title_bar = title_bar, f->clicked = -1;
