@@ -54,5 +54,11 @@
   "all_testing": "单元测试和端到端测试，不需要另外安装",
   "all_installers": "带窗口的安装程序、`.msi`、`.deb` 和便携版",
   "all_updates": "带签名的更新，以及能打开应用的链接",
-  "agents": "给 AI 智能体：全部文档合成一个文件（英文）"
+  "agents": "给 AI 智能体：全部文档合成一个文件（英文）",
+  "lost_title": "没有这个页面",
+  "lost_text": "地址可能有误，或者页面已经移动。用下方的搜索可以找到文档的所有页面。",
+  "lost_home": "回到首页",
+  "broken_title": "页面没有加载成功",
+  "broken_text": "请检查网络连接，然后重试。",
+  "broken_again": "重试"
 }

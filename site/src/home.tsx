@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { Air } from "./air.tsx";
+import { air, Dots } from "./air.tsx";
 import { Colored } from "./article.tsx";
 import { colored } from "./code.ts";
 import type { Language, Words } from "./content.server.ts";
@@ -42,7 +42,7 @@ export function Home({ language: { code, words, titles } }: { language: Language
   return (
     <main>
       <section className="hero">
-        <Air />
+        <Dots light={air} />
         <div className="wrap">
           <div id="text">
             <h1>{say("home_title")}</h1>
