@@ -1,7 +1,7 @@
 /// `oxy.cli`: the `oxy` command, which makes, runs and builds apps.
 Package {
     name: "oxy.cli"
-    version: "0.7.13"
+    version: "0.7.14"
     entry: "oxy.cli.main"
     ffi: Ffi {
         symbols: ["oxy_cli_*"]
@@ -14,5 +14,5 @@ Package {
     }
     deps: [Dep { name: "oxy", allow_ffi: true }, Dep { name: "oxy.style" }, Dep { name: "tui", source: .Blood, caps: [.Env], allow_ffi: true }]
     // By drj613. It makes every call to the disk go wrong, one at a time. Only tests get it, so nobody who uses Oxy does.
-    test_deps: [Dep { name: "crip", source: .Git { url: "https://github.com/drj613/crip", rev: "ef666030ebbe4524acfe01cb148c046081204cb0" }, caps: [.Fs] }]
+    test_deps: [Dep { name: "crip", source: .Git { url: "https://github.com/drj613/crip", rev: "6229600355a13311dd50e619bf30e9d9867ef7ae" }, caps: [.Fs] }]
 }

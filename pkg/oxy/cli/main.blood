@@ -1,7 +1,7 @@
 namespace oxy.cli
 
 /// A new app gets the packages of this version, from the Git tag with its name. `new_tests.blood` compares it with every `package.blood`.
-const VERSION: str = "0.7.13"
+const VERSION: str = "0.7.14"
 
 const USAGE: str = r#"usage:
   oxy create              ask what to make, and make a new app. `oxy new` is the same command

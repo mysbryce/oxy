@@ -36,9 +36,9 @@ Lock {
     LockedDep {
       name: "crip"
       url: "https://github.com/drj613/crip"
-      version: "0.6.0"
-      commit: "ef666030ebbe4524acfe01cb148c046081204cb0"
-      hash: "blake3:4f85e557137a8f1efeb8002269872fea682b914144da6ea4406873095fa184fe"
+      version: "0.7.0"
+      commit: "6229600355a13311dd50e619bf30e9d9867ef7ae"
+      hash: "blake3:e93d02cf79b0eddb2a5473c1f3166fb597aa6c46d0481bb16abdebff2232cfd8"
       test_only: true
       caps: [.Fs]
     }
