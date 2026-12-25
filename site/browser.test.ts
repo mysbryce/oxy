@@ -124,6 +124,7 @@ check("after the network has failed, the reader can load the page again and go b
   await page.unrouteAll();
   await page.click(".lost .btn");
   await heading(page, "Your first app");
+  await page.waitForFunction(() => "__reactRouterDataRouter" in window); // before that, nobody listens to the button of the browser
   await page.goBack();
   await page.locator(".stage").getByText("Metal").waitFor();
   assert.ok(await page.isChecked("#os [value=macos]"));
