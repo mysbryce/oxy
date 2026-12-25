@@ -121,6 +121,13 @@ const TESTER: str = r#"
     element.title,
   ].map(clean);
   const find = (selector, name) => [...document.querySelectorAll(selector)].find((element) => seen(element) && names(element).includes(clean(name)));
+  // What a browser does with Enter: it clicks the first button that sends, and nothing when that one is disabled. Without a button, it sends a form with one text field.
+  const oneLine = ["text", "search", "tel", "url", "email", "password", "number", "date", "month", "week", "time", "datetime-local"];
+  const enterIn = (form) => {
+    const button = [...form.elements].find((element) => element.type === "submit");
+    if (button) button.click();
+    else if ([...form.elements].filter((element) => oneLine.includes(element.type)).length === 1) form.requestSubmit();
+  };
   const act = {
     click({ name, text }) {
       const button = text === "right" ? 2 : 0;
@@ -159,7 +166,7 @@ const TESTER: str = r#"
       const now = target.value ?? target.innerText;
       if (now !== text) return `"${name}" has "${now}" after typing "${text}"`;
       const key = { key: "Enter", code: "Enter", keyCode: 13, bubbles: true, cancelable: true, composed: true };
-      if (enter && target.dispatchEvent(new KeyboardEvent("keydown", key))) target.form?.requestSubmit();
+      if (enter && target.dispatchEvent(new KeyboardEvent("keydown", key)) && target.form) enterIn(target.form);
       if (enter) target.dispatchEvent(new KeyboardEvent("keyup", key));
     },
     see: ({ text }) => shown().includes(clean(text)) ? undefined : `the window shows "${shown().slice(0, 300)}", and not "${text}"`,

@@ -96,6 +96,20 @@ fn event<Msg: std.Clone>(e: Element<Msg>, ix: u64, id: ui.Id, spot: Spot) -> Opt
 /// The message of the `form` around something.
 fn submit<Msg: std.Clone>(e: Element<Msg>, spot: Spot) -> Option<Msg> { if spot.form is .Some(f) && e.nodes[f].msg is .Some(m) { .Some(e.msgs[m].clone()) } else { .None } }
 
+/// What Enter in a text field sends. Nothing when every button that sends the form is disabled, as on the web.
+fn enter<Msg: std.Clone>(e: Element<Msg>, spot: Spot) -> Option<Msg> {
+    let .Some(f) = spot.form else { return .None }
+    let off = false
+    for i in f + 1..f + e.nodes[f].size {
+        let n = e.nodes[i]
+        // One with a message or a value does something else than sending the form.
+        if n.tag != .Button || n.props.type == "button" || n.msg is .Some(_) || n.props.value.len() > 0 { continue }
+        if !n.props.disabled { return submit(e, spot) }
+        off = true
+    }
+    if off { .None } else { submit(e, spot) }
+}
+
 fn change<Msg>(e: Element<Msg>, c: u64, value: str) -> Msg {
     let f = e.changes[c]
     f(value.clone())

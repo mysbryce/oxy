@@ -21,7 +21,7 @@ COMMAND = "cli create updates react"  # the topics that build new apps with the 
 RULES = [
     ("*.md", ""), ("tests/select/*", ""), ("site/*", ""), ("brand/*", ""), ("LICENSE*", ""), ("*.gitignore", ""), ("examples/plugin/*", ""),
     (".avrea/*", "counter " + COMMAND), (".github/workflows/*", "counter " + COMMAND), (".github/*", ""), ("tests/*/lanes.*", "counter"), ("tests/windows.ps1", "counter"), ("tests/linux.py", "counter"), ("tests/affected.py", "counter"),
-    ("tests/leaks/*", "leaks"), ("tests/updates/*", "updates"), ("tests/attacked/*", "window bridge leaks"),
+    ("tests/leaks/*", "leaks"), ("tests/updates/*", "updates"), ("tests/attacked/*", "window bridge leaks"), ("tests/threads/*", "native"),
     ("tests/*/command.*", COMMAND),
     ("examples/react/*", "react"), ("examples/counter/*", "counter window"), ("examples/windows/*", "several"),
     ("examples/components/*", "native"), ("examples/native/*", "native"), ("examples/webview/*", "webview window"),

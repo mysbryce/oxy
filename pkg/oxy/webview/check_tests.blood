@@ -2,6 +2,9 @@ namespace oxy.webview
 
 test "typing into a select chooses, Enter sends a form, and the right mouse button opens a menu, as a person does" {
     provide { Host } {
-        check_serve(oxy.Window { id: "oxy-select-test", title: "Select" }, "tests/select", [.Type("Size", "Large"), .See("It is l"), .RightClick("notes.txt"), .See("Menu of notes.txt"), .Type("Note", "Milk\n"), .See("Sent Milk")], { call => call.not_allowed() })?
+        check_serve(oxy.Window { id: "oxy-select-test", title: "Select" }, "tests/select", [
+            .Type("Size", "Large"), .See("It is l"), .RightClick("notes.txt"), .See("Menu of notes.txt"), .Type("Note", "Milk\n"), .See("Sent Milk")
+            .Type("Locked", "a\n"), .Type("First", "a\n"), .See("Sent Milk"), .Type("Mail", "me\n"), .See("Clicked with me"), .Gone("Wrong")
+        ], { call => call.not_allowed() })?
     }
 }

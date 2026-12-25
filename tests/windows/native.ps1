@@ -14,6 +14,13 @@ Test 'every native component works' {
     Close-App
 }
 
+Test 'messages from a thread wake a window that nobody touches' {
+    Open-App (Build-App threads.main)
+    Start-Sleep 6 # looking at the window would wake it too
+    Wait-Text 'All in time'
+    Close-App
+}
+
 $gallery = Build-App components.main
 Add-Type -Namespace Native -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr window, uint message, IntPtr key, IntPtr more);'
 

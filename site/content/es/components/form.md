@@ -32,7 +32,7 @@ Para vaciar el campo después, pon su texto a `""` en `update`.
 
 | Tecla | Qué hace |
 |---|---|
-| Enter en un campo de texto | envía el formulario |
+| Enter en un campo de texto | envía el formulario, salvo si el botón que lo envía está desactivado |
 | Enter o Space en un botón | pulsa el botón |
 
 ## Su aspecto

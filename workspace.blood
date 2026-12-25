@@ -1,5 +1,5 @@
 Workspace {
-    members: ["pkg/oxy", "pkg/oxy/style", "pkg/oxy/native", "pkg/oxy/webview", "pkg/oxy/desktop", "pkg/oxy/installer", "pkg/oxy/update", "pkg/oxy/files", "pkg/oxy/cli", "examples/native", "examples/components", "tests/attacked", "examples/webview", "examples/plugin", "examples/counter/*", "examples/desktop/*", "examples/titlebar/*", "examples/windows/*", "brand", "site/pictures"]
+    members: ["pkg/oxy", "pkg/oxy/style", "pkg/oxy/native", "pkg/oxy/webview", "pkg/oxy/desktop", "pkg/oxy/installer", "pkg/oxy/update", "pkg/oxy/files", "pkg/oxy/cli", "examples/native", "examples/components", "tests/attacked", "tests/threads", "examples/webview", "examples/plugin", "examples/counter/*", "examples/desktop/*", "examples/titlebar/*", "examples/windows/*", "brand", "site/pictures"]
     // For the questions of `oxy create`, which are drawn in the terminal.
     grants: [Grant { via: ["tui", "terminal"], caps: [.Env], allow_ffi: true }]
     toolchain: "0.0.22"

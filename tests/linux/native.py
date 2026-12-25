@@ -23,6 +23,14 @@ def run():
         click("Clear"), wait_text("is empty")
         close_app()
 
+    threads = build("threads.main")
+
+    def idle():
+        open_app(threads)
+        time.sleep(6)  # taking a picture of the window would wake it too
+        wait_text("All in time")
+        close_app()
+
     gallery = build("components.main")
 
     def keys():
@@ -92,6 +100,7 @@ def run():
         close_app()
 
     test("the native components work", components)
+    test("messages from a thread wake a window that nobody touches", idle)
     test("the arrow keys move in a menu, Escape closes it, and its button has the keyboard again", keys)
     test("the line between two parts moves with the mouse and the arrow keys", panels)
     test("the keys and the mouse work from right to left", right_to_left)

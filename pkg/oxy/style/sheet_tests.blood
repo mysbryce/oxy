@@ -37,7 +37,7 @@ test "a shape is one number, or two with a line between them" {
 }
 
 test "good style files have no mistake" {
-    for good in ["", "  \n", "/* only a comment */", "h1 {}", "dialog[side=left], button[variant=outline][size=small]:disabled { width: 100%; box-shadow: none }", "*, .a.b > #c[type=\"checkbox\"]:checked:hover { color: red; }\r\n", "/* no end"] { assert mistake(good) == "none" }
+    for good in ["", "  \n", "/* only a comment */", "h1 {}", "form > input { gap: 4px }", "dialog[side=left], button[variant=outline][size=small]:disabled { width: 100%; box-shadow: none }", "*, .a.b > #c[type=\"checkbox\"]:checked:hover { color: red; }\r\n", "/* no end"] { assert mistake(good) == "none" }
 }
 
 test "font files are read" {
