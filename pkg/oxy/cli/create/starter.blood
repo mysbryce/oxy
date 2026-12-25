@@ -5,7 +5,7 @@ const VUE: str = r##"<script setup⟦ lang="ts"⟧>
 import { onUnmounted, ref } from 'vue'
 ⟦import type { State } from './oxy'
 ⟧
-// The app's state, which lives in `src-oxy/main.blood`. It is undefined until the first answer.
+// The app's state, which lives in `src-oxy/state/state.blood`. It is undefined until the first answer.
 const state = ref⟦<State>⟧()
 onUnmounted(oxy.onState((now) => (state.value = now)))
 const send = oxy.send
@@ -17,7 +17,7 @@ const send = oxy.send
     <p>Count: <output>{{ state.count }}</output></p>
     <button class="primary" @click="send('Add')">Add</button>
     <button @click="send('Reset')">Reset</button>
-    <small>Change <code>{{app}}</code> and <code>src-oxy/main.blood</code></small>
+    <small>Change <code>{{app}}</code> and <code>src-oxy/state/state.blood</code></small>
   </main>
 </template>
 "##
@@ -25,7 +25,7 @@ const send = oxy.send
 const SVELTE: str = r##"<script⟦ lang="ts"⟧>
 ⟦  import type { State } from './oxy'
 
-⟧  // The app's state, which lives in `src-oxy/main.blood`. It is undefined until the first answer.
+⟧  // The app's state, which lives in `src-oxy/state/state.blood`. It is undefined until the first answer.
   let app⟦: State | undefined⟧ = $state()
   $effect(() => oxy.onState((now) => (app = now)))
 </script>
@@ -36,7 +36,7 @@ const SVELTE: str = r##"<script⟦ lang="ts"⟧>
     <p>Count: <output>{app.count}</output></p>
     <button class="primary" onclick={() => oxy.send('Add')}>Add</button>
     <button onclick={() => oxy.send('Reset')}>Reset</button>
-    <small>Change <code>{{app}}</code> and <code>src-oxy/main.blood</code></small>
+    <small>Change <code>{{app}}</code> and <code>src-oxy/state/state.blood</code></small>
   </main>
 {/if}
 "##
@@ -50,7 +50,7 @@ class MyElement extends LitElement {
 ⟧
   constructor() {
     super()
-    // The app's state, which lives in `src-oxy/main.blood`. It is undefined until the first answer.
+    // The app's state, which lives in `src-oxy/state/state.blood`. It is undefined until the first answer.
     oxy.onState((now) => (this.app = now))
   }
 
@@ -67,7 +67,7 @@ class MyElement extends LitElement {
         <p>Count: <output>${this.app.count}</output></p>
         <button class="primary" @click=${() => oxy.send('Add')}>Add</button>
         <button @click=${() => oxy.send('Reset')}>Reset</button>
-        <small>Change <code>{{app}}</code> and <code>src-oxy/main.blood</code></small>
+        <small>Change <code>{{app}}</code> and <code>src-oxy/state/state.blood</code></small>
       </main>
     `
   }
@@ -84,7 +84,7 @@ document.querySelector('#app')⟦!⟧.innerHTML = `
     <p>Count: <output></output></p>
     <button class="primary">Add</button>
     <button>Reset</button>
-    <small>Change <code>{{app}}</code> and <code>src-oxy/main.blood</code></small>
+    <small>Change <code>{{app}}</code> and <code>src-oxy/state/state.blood</code></small>
   </main>
 `
 
@@ -92,7 +92,7 @@ const [add, reset] = document.querySelectorAll('button')
 add.addEventListener('click', () => oxy.send('Add'))
 reset.addEventListener('click', () => oxy.send('Reset'))
 
-// The app's state lives in `src-oxy/main.blood`. This runs now, and after every change.
+// The app's state lives in `src-oxy/state/state.blood`. This runs now, and after every change.
 oxy.onState((state) => {
   document.querySelector('output')⟦!⟧.textContent = String(state.count)
 })
@@ -133,10 +133,10 @@ button.primary:hover { background: #1740c4 }
 button.primary:active { background: #0e2775 }
 "##
 
-/// What `oxy` would write for the state and messages in `WEBVIEW_MAIN`, so that the page can be opened in an editor at once.
+/// What `oxy` would write for the state and messages in `WEBVIEW_STATE`, so that the page can be opened in an editor at once.
 fn starter_types() -> str {
     let types: Vec<str> = []
-    for line in WEBVIEW_MAIN.lines() {
+    for line in WEBVIEW_STATE.lines() {
         let sent = line.contains(" enum Msg ")
         if !sent && !line.contains(" struct State ") { continue }
         let t = Typing { text: "namespace app;\n$line", scope: "app", app: "app", sent }

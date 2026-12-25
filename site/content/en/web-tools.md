@@ -6,6 +6,7 @@ Oxy works with any web tool, because it only loads the result. The tool has a fo
 my-app/
   src-oxy/          the desktop side, in Blood
     main.blood
+    state/
     oxy.json
   src-webview/      the page, a normal Vite project
     package.json

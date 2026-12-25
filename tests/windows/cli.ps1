@@ -33,13 +33,13 @@ Test 'oxy new makes an app of each kind' {
 }
 
 Test 'a mistake in a style file stops oxy dev and shows the line' {
-    $style = "$temp\new-native\app.style"
+    $style = "$temp\new-native\view\app.style"
     $good = [IO.File]::ReadAllText($style)
     [IO.File]::WriteAllText($style, "buton { color: red }`n$good")
     Stop-Oxy (Start-Oxy new-native dev "$temp\mistake.txt") 1
     [IO.File]::WriteAllText($style, $good)
     $said = [IO.File]::ReadAllText("$temp\mistake.txt")
-    if (-not $said.StartsWith('app.style:1:1: there is no element `buton`')) { throw $said }
+    if (-not $said.StartsWith('view/app.style:1:1: there is no element `buton`')) { throw $said }
 }
 
 # Both apps build at the same time. They are separate workspaces, so Blood allows it.
@@ -78,7 +78,7 @@ Test 'a test cannot change what the app has saved, or wait for a dialog, and it 
 }
 
 foreach ($made in $apps) {
-    $code = "$($side[$made])\main.blood"
+    $code = "$($side[$made])\state\state.blood"
     $good = [IO.File]::ReadAllText($code)
     [IO.File]::WriteAllText($code, $good.Replace('s.count + 1', 's.count + 2'))
     $runs[$made] = Start-Oxy $made test "$temp\$made.txt"
@@ -89,13 +89,13 @@ foreach ($made in $apps) {
         $said = [IO.File]::ReadAllText("$temp\$made.txt") + [IO.File]::ReadAllText("$temp\$made.txt.out")
         if ($said -notmatch 'step 3: the window shows "(new-web )?Count: 2') { throw $said }
     }
-    $code = "$($side[$made])\main.blood"
+    $code = "$($side[$made])\state\state.blood"
     [IO.File]::WriteAllText($code, [IO.File]::ReadAllText($code).Replace('s.count + 2', 's.count + 1'))
 }
 
 New-Item -ItemType Directory "$temp\new-native\assets" -Force | Out-Null
 Copy-Item "$temp\new-native\icon.png" "$temp\new-native\assets"
-$code = "$temp\new-native\main.blood"
+$code = "$temp\new-native\view\view.blood"
 $buttons = 'o.div(.{ className: "buttons" }, ['
 [IO.File]::WriteAllText($code, [IO.File]::ReadAllText($code).Replace($buttons, "o.img(.{ src: `"assets/icon.png`", alt: `"Its icon`", height: 60.0 }),`n        $buttons"))
 foreach ($made in $apps) { $runs[$made] = Start-Oxy $made build }

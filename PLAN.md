@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: nothing.** Done: tasks 1 to 7, 10 to 33 and 35 to 37. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)). Task 34 also waits for Blood ([blood#2249](https://github.com/anomalyco/blood/issues/2249)).
+**Now: nothing.** Done: tasks 1 to 7, 10 to 33 and 35 to 38. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)). Task 34 also waits for Blood ([blood#2249](https://github.com/anomalyco/blood/issues/2249)).
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.
@@ -151,3 +151,7 @@ Work from top to bottom. Finish one task before starting the next.
 37. **Show a whole app that somebody can learn from.**
     A chat with a native window, a WebSocket server and SQLite, in a repository of its own. What it needs and Oxy does not have yet, Oxy gets first.
     Done when the app works with its server, and the website shows it on a page with such apps.
+
+38. **Give every app the same folders.**
+    One folder for each job, in new apps, in the chat and on a page of the website.
+    Done when somebody who knows one app finds everything in the next one.

@@ -12,6 +12,10 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 - `\n` at the end of a `.Type` step presses Enter, in both front ends.
 - The website has a [showcase](https://oxy.bloodpkgs.org/showcase). Its first app is [a chat](https://github.com/mysbryce/oxy-example-appchat) with a WebSocket server and SQLite.
 
+### Changed
+
+- `oxy create` gives a new app a folder for each job: `state/`, `view/` and `tests/`, next to `main.blood`. Your own app can stay as it is. [The docs](https://oxy.bloodpkgs.org/structure) say what goes where, also when an app grows.
+
 ### Fixed
 
 - Two open copies of one app, which `one_window: false` allows, could spoil each other's settings and secrets when both saved at the same moment.

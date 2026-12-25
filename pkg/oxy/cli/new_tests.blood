@@ -8,6 +8,15 @@ test "an app's name works as a folder, a package and a namespace" {
 
 test "the style file of a new app has no mistake" { assert explain("app.style", NATIVE_STYLE) is .None }
 
+test "every file of a new app that the guide names is there" {
+    for (files, side) in [(native_app(), ""), (webview_app(), "src-oxy/")] {
+        let guide = ""
+        for t in files { if t.path == "AGENTS.md" { guide = t.text.clone() } }
+        for path in ["main.blood", "state/", "tests/"] { assert guide.contains("- `$side$path`") && files.any { t => t.path.starts_with("$side$path") } }
+        assert !guide.contains("{{folders}}")
+    }
+}
+
 test "a new app gets Oxy with the tag of its version" {
     for manifest in [NATIVE_MANIFEST, WEBVIEW_MANIFEST] {
         let text = filled(manifest, "my-app")

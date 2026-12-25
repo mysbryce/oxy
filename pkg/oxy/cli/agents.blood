@@ -2,7 +2,10 @@ namespace oxy.cli
 
 /// The `AGENTS.md` of a new app: what an AI agent has to know before it changes the app. Keep it short and true.
 /// `where` says in which folder `blood` works.
-fn agents(front_end: str, where: str) -> str { "$AGENTS_START$front_end$AGENTS_END".replace("{{where}}", where).replace("{{side}}", if where.len() > 0 { "$SIDE/" } else { "" }) }
+fn agents(front_end: str, where: str) -> str { "$AGENTS_START$front_end$AGENTS_END".replace("{{folders}}", AGENTS_FOLDERS).replace("{{where}}", where).replace("{{side}}", if where.len() > 0 { "$SIDE/" } else { "" }) }
+
+/// Where new code goes, in both front ends.
+const AGENTS_FOLDERS: str = "Every Blood file starts with the same `namespace`, also in a folder, and sees what is in the others. Keep one topic in each file, and split a file that passes about 150 lines. What talks to a server, a file or another thread goes in a folder `services/`, such as `services/connection.blood`."
 
 /// Claude Code reads this file, and it points to the other one.
 const CLAUDE: str = "@AGENTS.md\n"
@@ -16,7 +19,7 @@ const AGENTS_START: str = r##"# AGENTS.md
 ```sh
 oxy dev       # opens the app, and returns when its window closes
 oxy test      # runs every test, also those that click and type in the real window. Nobody has to help
-blood check   # finds mistakes without opening the app.{{where}} In a new copy of the project, run `oxy test` first: it writes `linked.blood`
+blood check   # finds mistakes without opening the app.{{where}} In a new app, or a new copy of one, run `oxy test` first: it gets the packages and writes `linked.blood`. Before that, `blood check`, `blood map` and `blood show` do not work
 oxy build     # makes the release version, its installer and a portable version in `{{side}}release/`
 ```
 
@@ -27,10 +30,13 @@ const AGENTS_WEBVIEW: str = r##"
 ## Files
 
 - `src-oxy/`: the Blood code. `src-webview/`: the page. Run `oxy` in the folder around them.
-- `src-oxy/main.blood`: the window, the state, the messages, and `update`, which changes the state.
-- `src-oxy/main_tests.blood`: the tests.
+- `src-oxy/main.blood`: opens the window.
+- `src-oxy/state/`: `state.blood` has the state, the messages, and `update`, which changes the state. Its test is next to it.
+- `src-oxy/tests/`: the tests that use the window.
 - `src-oxy/oxy.json`: `page` names the folder with the finished page. It also has the `title`, `publisher` and `description` that people see when they install the app. The picture is `src-oxy/icon.png`, 256 x 256 pixels, and the version is in `src-oxy/package.blood`.
-- `src-oxy/linked.blood`: `oxy` writes it. Do not change it.
+- `src-oxy/linked.blood` and `src-oxy/package.lock`: `oxy` writes them. Do not change them. The second one belongs in Git.
+
+{{folders}}
 
 {{page}}
 
@@ -70,11 +76,15 @@ fn agents_vite(web: Web) -> str {
 const AGENTS_NATIVE: str = r##"
 ## Files
 
-- `main.blood`: the window, the state, the messages, `update`, which changes the state, and `view`, which shows it.
+- `main.blood`: opens the window.
+- `state/`: `state.blood` has the state, the messages, and `update`, which changes the state. Its test is next to it.
+- `view/`: `view.blood` has `view`, which shows the state, and `app.style` how that looks.
+- `tests/`: the tests that use the window.
 - `oxy.json`: the `title`, `publisher` and `description` that people see when they install the app. The picture is `icon.png`, 256 x 256 pixels, and the version is in `package.blood`.
-- `app.style`: how it looks. It has the names of CSS, but only a part of it. Selectors: tags, `*`, `.class`, `#id`, `[variant=name]`, the same with `size`, `side`, `orientation`, `type` and `role`, `:hover`, `:active`, `:checked`, `:disabled`, `:first-child`, `:last-child`, spaces, `>` and commas. Names: `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `padding-left` and the other sides, `overflow`, `width`, `height` and their `min-` and `max-`, `background`, `color`, `border-color`, `border-width`, `border-radius`, `box-shadow`, `opacity`, `font-family`, `font-size`, `font-weight` and `text-align`. `:hover` and `:active` change only colors and `opacity`. `oxy test` and `oxy build` find a mistake in this file, and `blood check` does not. `blood show oxy.native.COMPONENTS` prints Oxy's own rules for the components, and `oxy.native.ELEMENTS` those for the tags.
-- `main_tests.blood`: the tests.
-- `linked.blood`: `oxy` writes it. Do not change it.
+- A `.style` file has the names of CSS, but only a part of it. Selectors: tags, `*`, `.class`, `#id`, `[variant=name]`, the same with `size`, `side`, `orientation`, `type` and `role`, `:hover`, `:active`, `:checked`, `:disabled`, `:first-child`, `:last-child`, spaces, `>` and commas. Names: `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `padding-left` and the other sides, `overflow`, `width`, `height` and their `min-` and `max-`, `background`, `color`, `border-color`, `border-width`, `border-radius`, `box-shadow`, `opacity`, `font-family`, `font-size`, `font-weight` and `text-align`. `:hover` and `:active` change only colors and `opacity`. `oxy test` and `oxy build` find a mistake in this file, and `blood check` does not. `blood show oxy.native.COMPONENTS` prints Oxy's own rules for the components, and `oxy.native.ELEMENTS` those for the tags.
+- `linked.blood` and `package.lock`: `oxy` writes them. Do not change them. The second one belongs in Git.
+
+{{folders}} A part of the window, such as its settings, gets its own `view/settings.blood` and `view/settings.style`. `oxy` joins all style files.
 
 ## Add something to the app
 
@@ -92,7 +102,7 @@ const AGENTS_NATIVE: str = r##"
    `view` only reads the state, so text inside `.{ ... }` needs `.clone()`. The first text of an element does not: `o.span(s.name)`.
 
    A `div` puts its children below each other, and with `flexDirection: "row"` next to each other. The child with `flexGrow: 1.0` gets the space that is left, so for something that fills the window, every element around it needs that too.
-5. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `\n` at the end of the text presses Enter. `.Click` also ticks a checkbox, by the words of its label, and `.RightClick("name")` opens a context menu. Give buttons with the same words different names with `.ariaLabel("Remove Milk")`.
+5. Add a test with the steps `.Click("name of the button")`, `.Type("name of the field", "text")`, `.See("text")` and `.Gone("text")`. `\n` at the end of the text presses Enter. `.Click` also ticks a checkbox, by the words of its label without the help below them, and `.RightClick("name")` opens a context menu. Give buttons with the same words different names with `.ariaLabel("Remove Milk")`.
 
 Props have React's names (`className`, `borderRadius`), and work in `.{ ... }` or as a call: `.className("quiet")`.
 
@@ -169,7 +179,7 @@ Call these from `update`. They need no setup, and work the same in a webview app
 
 Most of them can fail, so say what happens then: `oxy.desktop.write_clipboard(s.name) catch { e => oxy.desktop.log(WINDOW, "$e") }`.
 
-`oxy.send(Msg.Start)` sends a message to `update` from anywhere, also from another thread. `update` must be quick, so a download or a connection runs in a `fork`, as in https://oxy.bloodpkgs.org/messages#work-that-takes-long. In `main`, before `run`, it does what the app needs at its start, such as a shortcut. `oxy.send_after(1000, Msg.Tick)` sends it a second later. Load settings there too: `run(WINDOW, oxy.desktop.load_settings(WINDOW, State {}), ...)`, where `State` has `@derive(std.Json)`.
+`oxy.send(Msg.Start)` sends a message to `update` from anywhere, also from another thread. `update` must be quick, so a download or a connection runs in a `fork`, as in https://oxy.bloodpkgs.org/messages#work-that-takes-long. In `main`, before `run`, it does what the app needs at its start, such as a shortcut. `oxy.send_after(1000, Msg.Tick)` sends it a second later. Load settings there too: `run(WINDOW, oxy.desktop.load_settings(WINDOW, State {}), ...)`, where `State` has `@derive(std.Json)`. When `State` also has things that should not come back, such as a half-written text or an open dialog, keep a smaller struct with only the rest.
 
 `oxy.open_window(SETTINGS)` opens one more window, and `oxy.close_window("settings")` closes it. `SETTINGS` is a `const` like `WINDOW`, with the `id` `settings`. It has the same state and the same `update`. To show something else in it, a native `view` checks `o.window == "settings"`, and a page checks `oxy.window === "settings"`. In a test, `.Window("settings")` does the next steps there, and `.Window(WINDOW.id)` goes back.
 

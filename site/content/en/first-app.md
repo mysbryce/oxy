@@ -23,20 +23,14 @@ oxy create my-app --webview          # a web page without other tools
 oxy create my-app --vite react-ts    # with Vite, React and TypeScript
 ```
 
-`oxy new` is the same command. A native app has all its files in one folder. A webview app keeps the Blood code and the page apart:
+`oxy new` is the same command. These are the files that you change most. [Folders of an app](structure.md) has all of them.
 
-```text
-my-app/                     my-app/
-  main.blood                  src-oxy/
-  main_tests.blood              main.blood
-  app.style                     main_tests.blood
-  oxy.json                      oxy.json
-  package.blood                 package.blood
-  icon.png                      icon.png
-                              src-webview/
-                                index.html
-                                style.css
-```
+| | Native | Webview |
+|---|---|---|
+| The state and the messages | `state/state.blood` | `src-oxy/state/state.blood` |
+| What the window shows | `view/view.blood` | `src-webview/index.html` |
+| How it looks | `view/app.style` | `src-webview/style.css` |
+| The tests of the window | `tests/window_tests.blood` | `src-oxy/tests/window_tests.blood` |
 
 ## Run it
 
@@ -49,9 +43,9 @@ oxy dev
 
 ## Change it
 
-Every app has a state, messages, and an `update` that changes the state. Add a button that takes one away. In `main.blood`, add a message and say what it does:
+Every app has a state, messages, and an `update` that changes the state. Add a button that takes one away. In `state/state.blood`, add a message and say what it does:
 
-```blood
+```blood state/state.blood
 @derive(Copy, std.Json) pub enum Msg { Add, Less, Reset }
 
 fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys, oxy.desktop.DesktopSys } {
@@ -63,9 +57,9 @@ fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys, oxy.desktop.Deskto
 }
 ```
 
-Then send the message from the window. In a native app, add a line to `view` in `main.blood`:
+Then send the message from the window. In a native app, add a line to `view/view.blood`:
 
-```blood
+```blood view/view.blood
 o.button("Less").onClick(.Less),
 ```
 
@@ -77,9 +71,9 @@ In a webview app, add this to `src-webview/index.html`:
 
 ## Test it
 
-A test opens the real window and uses it as a person would. Add this to `main_tests.blood`, and run `oxy test`. This one is for a native app. In a webview app, copy the test that is there already and change its steps.
+A test opens the real window and uses it as a person would. Add this to `tests/window_tests.blood`, and run `oxy test`. This one is for a native app. In a webview app, copy the test that is there already and change its steps.
 
-```blood main_tests.blood
+```blood tests/window_tests.blood
 test "Less takes one away" {
     provide { oxy.native.Host, oxy.desktop.DesktopSys } {
         oxy.native.check(WINDOW, State {}, update, view, [

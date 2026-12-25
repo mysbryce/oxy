@@ -5,7 +5,7 @@ export type Code = (typeof LANGUAGES)[number];
 
 /** The menu: a group, which is a name in `words.json`, and its pages. */
 export const MENU = [
-  { name: "group_start", pages: ["install", "first-app", "messages", "showcase"] },
+  { name: "group_start", pages: ["install", "first-app", "structure", "messages", "showcase"] },
   { name: "group_native", pages: ["native", "style", "components"] },
   { name: "group_webview", pages: ["webview", "web-tools", "safety"] },
   { name: "group_both", pages: ["desktop", "windows", "testing", "plugins"] },

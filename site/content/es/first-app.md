@@ -17,9 +17,14 @@ Pregunta el nombre y cómo se hace la ventana. Para una página web pregunta tam
 
 [code]
 
-`oxy new` es el mismo comando. Una app nativa tiene todos sus archivos en una carpeta. Una app con webview separa el código Blood de la página:
+`oxy new` es el mismo comando. Estos son los archivos que más vas a cambiar. En [Carpetas de una app](structure.md) están todos.
 
-[code]
+| | Nativa | Webview |
+|---|---|---|
+| El estado y los mensajes | `state/state.blood` | `src-oxy/state/state.blood` |
+| Lo que muestra la ventana | `view/view.blood` | `src-webview/index.html` |
+| Su aspecto | `view/app.style` | `src-webview/style.css` |
+| Las pruebas de la ventana | `tests/window_tests.blood` | `src-oxy/tests/window_tests.blood` |
 
 ## Ejecútala
 
@@ -29,11 +34,11 @@ Pregunta el nombre y cómo se hace la ventana. Para una página web pregunta tam
 
 ## Cámbiala
 
-Toda app tiene un estado, mensajes y un `update` que cambia el estado. Añade un botón que reste uno. En `main.blood`, añade un mensaje e indica qué hace:
+Toda app tiene un estado, mensajes y un `update` que cambia el estado. Añade un botón que reste uno. En `state/state.blood`, añade un mensaje e indica qué hace:
 
 [code]
 
-Después envía el mensaje desde la ventana. En una app nativa, añade una línea a `view` en `main.blood`:
+Después envía el mensaje desde la ventana. En una app nativa, añade una línea a `view/view.blood`:
 
 [code]
 
@@ -43,7 +48,7 @@ En una app con webview, añade esto a `src-webview/index.html`:
 
 ## Pruébala
 
-Una prueba abre la ventana real y la usa como lo haría una persona. Añade esto a `main_tests.blood` y ejecuta `oxy test`. Este ejemplo es para una app nativa. En una app con webview, copia la prueba que ya existe y cambia sus pasos.
+Una prueba abre la ventana real y la usa como lo haría una persona. Añade esto a `tests/window_tests.blood` y ejecuta `oxy test`. Este ejemplo es para una app nativa. En una app con webview, copia la prueba que ya existe y cambia sus pasos.
 
 [code]
 

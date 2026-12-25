@@ -17,9 +17,14 @@
 
 [code]
 
-`oxy new` 是同一个命令。原生应用的文件都在一个文件夹里。webview 应用把 Blood 代码和网页分开存放：
+`oxy new` 是同一个命令。下面是最常修改的文件，全部文件见[应用的文件夹](structure.md)。
 
-[code]
+| | 原生 | webview |
+|---|---|---|
+| 状态和消息 | `state/state.blood` | `src-oxy/state/state.blood` |
+| 窗口显示的内容 | `view/view.blood` | `src-webview/index.html` |
+| 外观 | `view/app.style` | `src-webview/style.css` |
+| 窗口的测试 | `tests/window_tests.blood` | `src-oxy/tests/window_tests.blood` |
 
 ## 运行
 
@@ -29,11 +34,11 @@
 
 ## 修改
 
-每个应用都有状态、消息，以及改变状态的 `update`。来加一个减一的按钮。在 `main.blood` 里添加一条消息，并写明它做什么：
+每个应用都有状态、消息，以及改变状态的 `update`。来加一个减一的按钮。在 `state/state.blood` 里添加一条消息，并写明它做什么：
 
 [code]
 
-然后从窗口发送这条消息。原生应用在 `main.blood` 的 `view` 里加一行：
+然后从窗口发送这条消息。原生应用在 `view/view.blood` 里加一行：
 
 [code]
 
@@ -43,7 +48,7 @@ webview 应用在 `src-webview/index.html` 里加上：
 
 ## 测试
 
-测试会打开真实的窗口，像人一样操作它。把下面的代码加到 `main_tests.blood`，然后运行 `oxy test`。这段代码适用于原生应用。如果是 webview 应用，请复制已有的测试，再修改其中的步骤。
+测试会打开真实的窗口，像人一样操作它。把下面的代码加到 `tests/window_tests.blood`，然后运行 `oxy test`。这段代码适用于原生应用。如果是 webview 应用，请复制已有的测试，再修改其中的步骤。
 
 [code]
 

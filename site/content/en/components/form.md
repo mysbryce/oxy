@@ -17,7 +17,7 @@ o.form(.{}, [
 
 `Save` has no message of its own, so it sends the one of the form. `Cancel` has one, so it sends that. The words that somebody wrote are already in your state, because each `onChange` has put them there. So `Save` carries nothing, and `update` decides what happens:
 
-```blood main.blood
+```blood state/state.blood
 .Save => if s.name.trim() == "" { s.problem = "Please write a name." } else { save(s) }
 ```
 
