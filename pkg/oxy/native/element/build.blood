@@ -51,7 +51,9 @@ pub fn Build.summary<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {
 pub fn Build.dialog<Msg>(_o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> { element(.Dialog, "", move props, move children) }
 /// A list to choose from. Its `value` is that of one `option`, and `onChange` gets the new one.
 pub fn Build.select<Msg>(_o: Build<Msg>, move props: Props = Props {}, move options: Vec<Element<Msg>> = []) -> Element<Msg> {
-    element(.Select, "", move props, [element(.Div, "", Props { className: "oxy-menu" }, move options)])
+    let value = props.value.clone()
+    let e: Element<Msg> = element(.Select, "", move props, [element(.Div, "", Props { className: "oxy-menu" }, move options)])
+    e.choose(value)
 }
 pub fn Build.option<Msg>(_o: Build<Msg>, text: str, move props: Props = Props {}) -> Element<Msg> { element(.Option, text, move props, []) }
 /// How far something is. `value` is a number from `min` to `max`, as text.

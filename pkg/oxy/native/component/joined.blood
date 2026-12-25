@@ -4,9 +4,13 @@ namespace oxy.native
 /// With a `value`, the button that has it is the chosen one. `orientation: "vertical"` puts them below each other. Its lines are those of the first button's `variant`.
 pub fn Build.button_group<Msg>(o: Build<Msg>, move props: Props = Props {}, move children: Vec<Element<Msg>> = []) -> Element<Msg> {
     if props.orientation.len() == 0 { props.orientation = "horizontal" }
+    let first = props.variant.len() == 0
     for kid in children {
         let n = kid.nodes[kid.control()]
-        if props.variant.len() == 0 && n.tag == .Button { props.variant = n.props.variant.clone() }
+        if first && n.tag == .Button {
+            props.variant = n.props.variant.clone()
+            first = false
+        }
         // A text field takes the space that is there, so a group with one cannot be as narrow as its words.
         if props.width == UNSET && n.tag == .Input { props.width = oxy.style.FULL }
     }

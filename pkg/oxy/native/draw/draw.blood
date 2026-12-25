@@ -128,7 +128,9 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
     let grows = l.flexGrow > 0.0
     if l.rtl && !notes.turned.contains(spot.window) { notes.turned.push(spot.window) }
     l.turn(l.direction == .Row || tag == .Button || tag == .A || tag == .Summary || tag == .Option)
-    if tag == .Th || tag == .Td { l.align = match l.textAlign { .Right => .End, .Center => .Center, .Left => l.align } } // also moves what is not a text, as on the web
+    if tag == .Th || tag == .Td { // also moves what is not a text, as on the web, and leaves `align-items` alone when the text starts where it always does
+        l.align = match l.textAlign { .Center => .Center, .Right => if l.rtl { l.align } else { .End }, .Left => if l.rtl { .Start } else { l.align } }
+    }
     if tag == .Hr && spot.in_row && p.orientation != "horizontal" { // between things in a row, the line goes down
         let thick = l.height
         l.height = .Some(l.width ?? 20.0)
@@ -227,7 +229,7 @@ fn show_at<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, m
     }
     else if l.overflow == .Auto { v.scroll(key, box) { mut v => show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
     else if l.direction == .Row { v.row(key, box) { mut v => drawing(e, ix, l, mut v); clickable(e, ix, id, spot, mut notes, mut v); show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
-    else { v.col(key, box) { mut v => if tag == .Dialog && p.role != "status" { v.describe_dialog() }; drawing(e, ix, l, mut v); clickable(e, ix, id, spot, mut notes, mut v); show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
+    else { v.col(key, box) { mut v => if tag == .Dialog && p.role != "status" { v.describe_dialog(); if p.ariaLabel.len() > 0 { v.describe(0, p.ariaLabel) } }; drawing(e, ix, l, mut v); clickable(e, ix, id, spot, mut notes, mut v); show_kids(e, sheet, m, mut path, l, below, mut notes, mut fronts, mut v) } }
 }
 
 /// Makes the missing size out of the other one. A width that only the layout knows comes from the drawing before.

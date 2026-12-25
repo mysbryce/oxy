@@ -8,6 +8,7 @@ test "a group of buttons takes its lines from the first one, and grows only for 
     assert plain.nodes[0].props.variant == "outline" && plain.nodes[0].props.orientation == "horizontal" && plain.nodes[0].props.width == UNSET
     let split = o.button_group(.{ orientation: "vertical" }, [o.menu(o.button("More", .{ variant: "outline" }), []), o.input()])
     assert split.nodes[0].props.variant == "outline" && split.nodes[0].props.orientation == "vertical" && split.nodes[0].props.width == oxy.style.FULL
+    assert o.button_group(.{}, [o.button("One"), o.button("Two", .{ variant: "outline" })]).nodes[0].props.variant == ""
     assert o.button_group(.{ variant: "mine", width: 90.0 }, [o.button("One", .{ variant: "outline" }), o.input()]).nodes[0].props.variant == "mine"
 }
 
