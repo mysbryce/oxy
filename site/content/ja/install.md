@@ -3,20 +3,20 @@
 Oxy は `oxy` というコマンド 1 つと、アプリが自動でダウンロードするいくつかの Blood パッケージからできています。Blood と C コンパイラーが必要です。
 
 > [!WARNING]
-> Blood はプレアルファの初期段階で、頻繁に変わります。Oxy が動くのはバージョン 0.0.22 です。必ずこのバージョンを使ってください。
+> Blood はプレアルファの初期段階で、頻繁に変わります。Oxy が動くのはバージョン 0.0.23 です。必ずこのバージョンを使ってください。
 
 ## 必要なもの
 
 ::: windows
 - Windows 10 または 11 (64 ビット)
-- Blood 0.0.22。[Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md) の手順でインストールします
+- Blood 0.0.23。[Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md) の手順でインストールします
 - Clang 16 以降と、C++ ワークロードおよび Windows SDK を含む Visual Studio Build Tools
 
 webview アプリが使う WebView2 は、Windows に最初から入っています。
 :::
 ::: linux
 - Ubuntu 24.04 か、それに近いシステム
-- Blood 0.0.22。[Blood の README](https://github.com/anomalyco/blood#readme) の手順でインストールします
+- Blood 0.0.23。[Blood の README](https://github.com/anomalyco/blood#readme) の手順でインストールします
 - Clang と、webview の開発用ファイル:
 
 [code]

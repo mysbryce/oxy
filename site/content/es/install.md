@@ -3,20 +3,20 @@
 Oxy es un solo comando, `oxy`, y unos pocos paquetes de Blood que tu app descarga por su cuenta. Necesitas Blood y un compilador de C.
 
 > [!WARNING]
-> Blood está en una fase pre-alpha temprana y cambia a menudo. Oxy funciona con la versión 0.0.22. Usa exactamente esa.
+> Blood está en una fase pre-alpha temprana y cambia a menudo. Oxy funciona con la versión 0.0.23. Usa exactamente esa.
 
 ## Qué necesitas
 
 ::: windows
 - Windows 10 u 11 de 64 bits
-- Blood 0.0.22, instalado como explica [Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md)
+- Blood 0.0.23, instalado como explica [Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md)
 - Clang 16 o posterior, y Visual Studio Build Tools con la carga de trabajo de C++ y un SDK de Windows
 
 Windows ya incluye WebView2, que es lo que usan las apps con webview.
 :::
 ::: linux
 - Ubuntu 24.04 o un sistema parecido
-- Blood 0.0.22, instalado como explica el [README de Blood](https://github.com/anomalyco/blood#readme)
+- Blood 0.0.23, instalado como explica el [README de Blood](https://github.com/anomalyco/blood#readme)
 - Clang y los archivos de desarrollo del webview:
 
 [code]

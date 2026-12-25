@@ -3,20 +3,20 @@
 Oxy 由一个 `oxy` 命令和几个 Blood 包组成，应用会自己下载这些包。你需要先装好 Blood 和 C 编译器。
 
 > [!WARNING]
-> Blood 还处在 pre-alpha 早期，经常变动。Oxy 适用的版本是 0.0.22，请务必使用这个版本。
+> Blood 还处在 pre-alpha 早期，经常变动。Oxy 适用的版本是 0.0.23，请务必使用这个版本。
 
 ## 需要准备什么
 
 ::: windows
 - 64 位的 Windows 10 或 11
-- Blood 0.0.22，按照 [Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md) 安装
+- Blood 0.0.23，按照 [Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md) 安装
 - Clang 16 或更新版本，以及 Visual Studio Build Tools，其中要有 C++ 工作负载和 Windows SDK
 
 webview 应用用到的 WebView2，Windows 已经自带。
 :::
 ::: linux
 - Ubuntu 24.04 或类似的系统
-- Blood 0.0.22，按照 [Blood 的 README](https://github.com/anomalyco/blood#readme) 安装
+- Blood 0.0.23，按照 [Blood 的 README](https://github.com/anomalyco/blood#readme) 安装
 - Clang 和 webview 的开发文件：
 
 [code]

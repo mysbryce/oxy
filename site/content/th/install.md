@@ -3,20 +3,20 @@
 Oxy มีคำสั่งเดียวคือ `oxy` กับแพ็กเกจ Blood อีกไม่กี่ตัวที่แอปจะดาวน์โหลดเอง ก่อนเริ่ม เครื่องของคุณต้องมี Blood และคอมไพเลอร์ภาษา C
 
 > [!WARNING]
-> Blood ยังอยู่ในช่วง pre-alpha และเปลี่ยนบ่อย Oxy ใช้กับเวอร์ชัน 0.0.22 ต้องลงเวอร์ชันนี้ให้ตรง
+> Blood ยังอยู่ในช่วง pre-alpha และเปลี่ยนบ่อย Oxy ใช้กับเวอร์ชัน 0.0.23 ต้องลงเวอร์ชันนี้ให้ตรง
 
 ## สิ่งที่ต้องมี
 
 ::: windows
 - Windows 10 หรือ 11 แบบ 64 บิต
-- Blood 0.0.22 ติดตั้งตามหน้า [Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md)
+- Blood 0.0.23 ติดตั้งตามหน้า [Blood on Windows](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md)
 - Clang 16 ขึ้นไป และ Visual Studio Build Tools ที่ลงชุด C++ กับ Windows SDK ไว้
 
 ส่วน WebView2 ที่แอป webview ใช้ มีมากับ Windows แล้ว
 :::
 ::: linux
 - Ubuntu 24.04 หรือระบบที่ใกล้เคียง
-- Blood 0.0.22 ติดตั้งตาม [README ของ Blood](https://github.com/anomalyco/blood#readme)
+- Blood 0.0.23 ติดตั้งตาม [README ของ Blood](https://github.com/anomalyco/blood#readme)
 - Clang และไฟล์สำหรับพัฒนาของ webview:
 
 [code]
