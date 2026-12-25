@@ -1,0 +1,32 @@
+namespace oxy.cli
+
+/// What to tell somebody whose `oxy` is not the newest one, or an empty text. Oxy's versions are its Git tags. Without Git or a
+/// network there is nothing to say, and a slow network gets three seconds.
+fn news() -> str needs { std.sys.Env, std.sys.Process } {
+    // Git must not ask for a password, because nobody would see the question.
+    let env: Vec<str> = ["GIT_TERMINAL_PROMPT=0"]
+    for (name, value) in std.sys.Env.vars() { if name.len() > 0 { env.push("$name=$value") } }
+    let ask = std.sys.Command { args: ["ls-remote", "--refs", "--tags", "https://github.com/mysbryce/oxy", "v*"], env: .Some(move env), timeout_ns: 3_000_000_000, ..std.sys.command("git") }
+    let tags = try { std.sys.Process.run(ask)?.stdout } catch { std.sys.IoError { .. } => return "", std.sys.Nonzero { .. } => return "" }
+    let newest = newest(tags, VERSION)
+    if newest == VERSION { "" } else { "Oxy $newest is out, and this is $VERSION. Get it from https://oxy.bloodpkgs.org/install" }
+}
+
+/// The newest version in what `git ls-remote` says, or `ours` when none is newer. Other tags, such as `v1.0.0-rc.1`, do not count.
+fn newest(tags: str, ours: str) -> str {
+    let best = ours.clone()
+    for line in tags.split("\n") {
+        let at = line.find("refs/tags/v") ?? line.len()
+        if at == line.len() { continue }
+        let version = line[at + 11..line.len()].trim()
+        if is_version(version) && place_of(version) > place_of(best) { best = version.clone() }
+    }
+    move best
+}
+
+/// A number that is larger for a newer version. Each part of a version fits in 16 bits.
+fn place_of(version: str) -> u64 {
+    let place: u64 = 0
+    for part in version.split(".") { place = place * 65536 + (std.text.parse_u64(part) ?? 0) }
+    place
+}

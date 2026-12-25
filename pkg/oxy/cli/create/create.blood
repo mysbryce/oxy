@@ -19,14 +19,16 @@ fn create(words: [str]) needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.
     if path.starts_with("-") { fail Stop { why: USAGE, code: 2 } }
     if path.len() > 0 { check_folder(path)? }
     if words.len() > 1 {
-        make_app(Plan { path: move path, front: wanted(words[1..])? })?
+        let front = wanted(words[1..])?
+        say_news()
+        make_app(Plan { path: move path, front: move front })?
         return
     }
     if !std.sys.Stdio.is_tty(0) || !std.sys.Stdio.is_tty(1) { fail Stop { why: "This asks questions, so it needs a terminal. In a script, say what to make, such as `oxy create my-app --native`.\n\n$USAGE", code: 2 } }
     let taken: Vec<str> = []
     for e in list(".")? { taken.push(e.name.clone()) }
     let first: Step = if path.len() > 0 { .Front } else { .Name }
-    let w = Wizard { name: move path, first, step: first, taken: move taken, managers: managers(), linux: std.sys.Env.var_non_empty("ComSpec") is .None }
+    let w = Wizard { name: move path, first, step: first, taken: move taken, managers: managers(), linux: std.sys.Env.var_non_empty("ComSpec") is .None, news: news() }
     if ask(mut w) != 0 { fail Stop { why: "The terminal has closed." } }
     if !w.done { fail Stop { why: "Nothing was made." } }
     make_app(w.plan())?

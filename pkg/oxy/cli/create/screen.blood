@@ -18,6 +18,7 @@ fn draw(w: Wizard, mut v: tui.View<u64>) {
     let (wide, high) = (v.width(), v.height())
     v.col(.{ background: tui.Color.hex(PAGE_COLOR), width: .Fill, height: .Fill }) { mut v =>
         if high >= 24 && wide >= 60 { art(mut v, "Create an app  v$VERSION") }
+        if w.news.len() > 0 { v.row(.{ width: .Fill, padding: .x(3) }) { mut v => v.text(w.news, .{ foreground: tui.Color.hex(WARNING), wrap: true, width: .Fill }) } }
         v.row(.{ width: .Fill, height: .Fill, padding: tui.Insets { top: 1, left: 3, right: 3 }, gap: 3 }) { mut v =>
             if wide >= 96 { rail(w, mut v) }
             v.col(.{ width: .Fill, height: .Fill }) { mut v => question(w, mut v) }

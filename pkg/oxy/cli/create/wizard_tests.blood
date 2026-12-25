@@ -57,12 +57,12 @@ test "a wrong name, or a computer without Node.js, stops at the question" {
 }
 
 test "a click chooses, and every question fits in a small terminal" {
-    let w = wizard(["npm", "pnpm"], "app")
+    let w = Wizard { news: "Oxy 9.9.9 is out, and this is 0.7.12. Get it from https://oxy.bloodpkgs.org/install", ..wizard(["npm", "pnpm"], "app") }
     for choice in [0u64, 8, 1, 1, 0] {
         for (wide, high) in [(100u16, 30u16), (80, 24), (50, 16)] {
             let app = tui.TestApp.new<u64>(wide, high)
             app.draw { mut v => draw(w, mut v) }
-            assert app.contains("Ctrl+C") && tui.audit_frame(app.rt.view.decl, app.rt.laid, app.rt.grid).len() == 0
+            assert app.contains("Ctrl+C") && app.contains("Oxy 9.9.9 is out") && tui.audit_frame(app.rt.view.decl, app.rt.laid, app.rt.grid).len() == 0
         }
         w.click(choice)
     }

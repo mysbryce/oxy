@@ -17,6 +17,8 @@ struct Wizard {
     managers: Vec<str>
     /// Blood cannot build a native app on Linux yet: https://github.com/anomalyco/blood/issues/229
     linux: bool
+    /// Says that there is a newer Oxy, or nothing.
+    news: str = ""
     /// The number of the answer to each step. An answer stays when the person goes back.
     picks: [u64; 6] = [0, 0, 0, 0, 0, 0]
     /// True when the person has said yes to everything.
