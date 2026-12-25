@@ -8,6 +8,9 @@ pub shareable extern service WindowSys {
     /// False when the app is open already. Then this has shown that window.
     @target(os = "linux", os = "windows")
     fn first(id: [u8]) -> bool = "oxy_window_first"
+    /// What the person may do with the next window, before a front end opens it and calls `place`. See `limit`.
+    @target(os = "linux", os = "windows")
+    priv fn limit(width: f32, height: f32, resizable: bool, on_top: bool) = "oxy_window_limit"
     /// Puts the newest window where it was when it last closed. `app` is the `id` of the app's own window, and `name` that of
     /// another one, or empty. `show` also makes it visible, `remember` is false in a test, and `tray` is `close_to_tray`.
     @target(os = "linux", os = "windows")
@@ -33,3 +36,6 @@ pub shareable extern service WindowSys {
     @target(os = "linux", os = "windows")
     fn take(kind: u32, mut out: [u8]) = "oxy_window_take"
 }
+
+/// For a front end, before it opens a window: its smallest size, `resizable` and `always_on_top`.
+pub fn limit(w: Window) needs { WindowSys } { WindowSys.limit(w.min_width, w.min_height, w.resizable, w.always_on_top) }

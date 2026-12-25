@@ -23,6 +23,7 @@ typedef struct Memory {
 
 void oxy_window_color_frames(void); // in `color.c`
 void oxy_window_wake(void);
+void oxy_window_use_limit(HWND window); // in `limit.c`
 
 static wchar_t name[MAX_PATH]; // of the mutex that says the app is open, and of the mark on its window
 static wchar_t folder[MAX_PATH * 2];
@@ -143,9 +144,18 @@ void oxy_window_place(const uint8_t *app, size_t app_len, const uint8_t *which, 
     }
     SetWindowSubclass(window, on_message, 1, (DWORD_PTR)memory);
     oxy_window_color_frames();
+    oxy_window_use_limit(window);
     if (old.at.length == sizeof old.at) {
         bool large = old.at.showCmd == SW_SHOWMAXIMIZED || (old.at.showCmd == SW_SHOWMINIMIZED && old.at.flags & WPF_RESTORETOMAXIMIZED);
         old.at.flags = 0;
+        if (!(GetWindowLongW(window, GWL_STYLE) & WS_THICKFRAME)) {
+            // The old size can be from a version of the app that let people change it, and now they could not change it back.
+            WINDOWPLACEMENT now = {.length = sizeof now};
+            GetWindowPlacement(window, &now);
+            old.at.rcNormalPosition.right = old.at.rcNormalPosition.left + now.rcNormalPosition.right - now.rcNormalPosition.left;
+            old.at.rcNormalPosition.bottom = old.at.rcNormalPosition.top + now.rcNormalPosition.bottom - now.rcNormalPosition.top;
+            large = false;
+        }
         old.at.showCmd = large ? SW_SHOWMAXIMIZED : show ? SW_SHOWNORMAL : SW_HIDE;
         SetWindowPlacement(window, &old.at);
     } else if (show) {

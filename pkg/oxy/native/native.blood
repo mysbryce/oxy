@@ -71,7 +71,7 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
     while windows.next(mut s,
         { _s, mut sh =>
             for o in open {
-                sh.window_with(o.number, o.window.title, ui.app.WindowSpec { kind: .Standard { initial_size: ui.app.Size { w: o.window.width, h: o.window.height }, visible: o.ready } })
+                sh.window_with(o.number, o.window.title, ui.app.WindowSpec { kind: .Standard { initial_size: ui.app.Size { w: o.window.width, h: o.window.height }, min: if o.window.min_width > 0.0 || o.window.min_height > 0.0 { .Some(ui.app.Size { w: o.window.min_width, h: o.window.min_height }) } else { .None }, visible: o.ready } })
                 if testing || !o.ready { sh.frame() }
                 if !o.ready { break } // one at a time, so that C can tell which one is new
             }
@@ -93,6 +93,7 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
             let number = open[i].number
             let code = if windows.is_open(number) { NativeSys.change_frame(number, new.title_bar, new.transparent) } else { 2 }
             if code == 0 {
+                oxy.limit(new)
                 oxy.WindowSys.place(w.id, if number == 0 { "" } else { new.id }, new.width, new.height, false, !testing, number == 0 && new.close_to_tray)
                 open[i].ready = true
                 if windows.find_slot(number) is .Some(place) && windows.take_slot(place) is .Some(slot) {

@@ -4,6 +4,13 @@ using System; using System.Text; using System.Runtime.InteropServices;
 public static class Place {
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect r);
+    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr window, out Rect r);
+    [DllImport("user32.dll")] static extern int GetDpiForWindow(IntPtr window);
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] static extern int GetWindowLong(IntPtr window, int which);
+    // The size of its inside, in points.
+    public static string Inside(IntPtr window) { Rect r; GetClientRect(window, out r); float dots = GetDpiForWindow(window) / 96f; return Math.Round(r.Right / dots) + " " + Math.Round(r.Bottom / dots); }
+    public static bool CanResize(IntPtr window) { return (GetWindowLong(window, -16) & 0x50000) != 0; } // WS_THICKFRAME or WS_MAXIMIZEBOX
+    public static bool IsOnTop(IntPtr window) { return (GetWindowLong(window, -20) & 8) != 0; }
     [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr window, int x, int y, int width, int height, bool paint);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
     [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
@@ -43,6 +50,24 @@ foreach ($exe in (Build-App counter.native.main), (Build-App counter.webview.mai
         $null = Wait-For 'the open window to come back' { -not [Place]::IsIconic($app.MainWindowHandle) }
         Wait-Text 'Count: 1'
         Close-App
+    }
+
+    Test "a window has the smallest size, the fixed size and the place in front that its app asks for ($kind)" {
+        foreach ($example in 'desktop', $kind, 'titlebar') {
+            Open-App (Build-App $(if ($example -eq $kind) { "$kind.main" } else { "$example.$kind.main" }))
+            $window = $app.MainWindowHandle
+            if ($example -eq 'desktop') {
+                $null = [Place]::MoveWindow($window, 60, 60, 100, 100, $true)
+                if ([Place]::Inside($window) -ne '420 300') { throw "the smallest size is $([Place]::Inside($window))" }
+            }
+            if ($example -eq $kind) {
+                $want = if ($kind -eq 'native') { '420 460' } else { '480 320' }
+                if ([Place]::Inside($window) -ne $want) { throw "the fixed size is $([Place]::Inside($window))" }
+            }
+            if ([Place]::CanResize($window) -ne ($example -ne $kind)) { throw "$example can change its size: $([Place]::CanResize($window))" }
+            if ([Place]::IsOnTop($window) -ne ($example -eq 'titlebar')) { throw "$example is in front of all others: $([Place]::IsOnTop($window))" }
+            Close-App
+        }
     }
 
     Test "the window comes back where it was ($kind)" {

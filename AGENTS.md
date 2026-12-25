@@ -125,7 +125,7 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 
 ```
 pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error`, `Step`)
-  window.blood       what every window does without setup, with its C code in `win/window.c`. `linux/window.c` does nothing. `win/thread.c` wakes the window for a message from another thread, and takes links
+  window.blood       what every window does without setup, with its C code in `win/window.c`, and `win/limit.c` for the smallest size, a fixed size and a place in front. `linux/window.c` only keeps these sizes for the webview. `win/thread.c` wakes the window for a message from another thread, and takes links
   message.blood      `send`, `open_window` and `close_window`, and what waits in `message.c`
   color.blood        light or dark: `color_scheme` and `set_color_scheme`, with `win/color.c` (also the title bars) and `linux/color.c`
   edit.blood         what `oxy dev` tells the open app, with `edit.c`

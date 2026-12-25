@@ -13,7 +13,7 @@ fn answer(call: oxy.webview.Call) -> oxy.webview.Answer {
     }
 }
 
-const WINDOW: oxy.Window = oxy.Window { id: "oxy-webview-example", title: "Oxy", width: 480.0, height: 320.0 }
+const WINDOW: oxy.Window = oxy.Window { id: "oxy-webview-example", title: "Oxy", width: 480.0, height: 320.0, resizable: false }
 const PAGE: str = "examples/webview/page"
 
 pub fn main() fails { oxy.Error } {

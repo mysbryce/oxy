@@ -47,6 +47,19 @@ def run():
         open_app(program), wait_text("Count: 0"), close_app()
         saved.unlink()
 
+    def limits():
+        for kind in "webview", "native":
+            open_app(build(f"desktop.{kind}.main")), wait_text("Nothing yet.")
+            shell("xdotool", "windowsize", windows()[-1], "200", "150")
+            wait_for(f"the smallest size of {kind}, and it is {size()}", lambda: size() == (420, 300), 5)
+            close_app()
+        open_app(build("webview.main")), wait_text("Greet")
+        hints = shell("xprop", "-id", windows()[-1], "WM_NORMAL_HINTS")
+        if size() != (480, 320) or hints.count("480 by 320") != 2:
+            raise Exception(f"the fixed size is {size()}: {hints}")
+        close_app()
+
+    test("a window has the smallest size and the fixed size that its app asks for", limits)
     test("an app opened again shows the window that is open", again)
     test("the window comes back as large as it was", place)
 

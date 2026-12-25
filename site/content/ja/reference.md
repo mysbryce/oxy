@@ -44,6 +44,9 @@
 | `id` | 必須 | アプリのデータフォルダーの名前。`package.blood` の名前と同じにします |
 | `title` | 必須 | タイトルバーの文字 |
 | `width`, `height` | 800, 600 | 最初に起動したときの大きさ (ポイント) |
+| `min_width`, `min_height` | 0, 0 | ウィンドウを縮められる最小の大きさ |
+| `resizable` | `true` | `false` にすると、ウィンドウは `width` と `height` の大きさのままです。Linux のネイティブアプリはまだ対応していません |
+| `always_on_top` | `false` | `true` にすると、ウィンドウがいつも一番手前にあります。Windows だけです |
 | `title_bar` | `true` | `false` で OS のタイトルバーを隠します |
 | `transparent` | `false` | ウィンドウの後ろが見えるようにします |
 | `color_scheme` | `.System` | [システム](style.md#light-and-dark)に合わせないときは `.Light` か `.Dark` |

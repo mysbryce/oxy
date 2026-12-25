@@ -3,6 +3,7 @@
 
 // From the package `oxy`.
 bool oxy_window_closes_to_tray(void);
+bool oxy_window_limits(int *width, int *height);
 
 // With `close_to_tray`, the app's own window only hides while its icon is in the tray. `tray.c` in `oxy.desktop` leaves the mark.
 static gboolean hide_instead(GtkWindow *window, gpointer data) {
@@ -35,6 +36,11 @@ Window *oxy_webview_create_window(const char *id, const char *title, const char 
     g_signal_connect(w->window, "destroy", G_CALLBACK(window_closed), w);
     gtk_window_set_title(GTK_WINDOW(w->window), title);
     gtk_window_set_default_size(GTK_WINDOW(w->window), width, height);
+    int least_width, least_height;
+    bool resizable = oxy_window_limits(&least_width, &least_height);
+    if (!resizable) least_width = width, least_height = height; // GTK then makes the window as small as its content
+    gtk_widget_set_size_request(GTK_WIDGET(w->view), least_width > 0 ? least_width : -1, least_height > 0 ? least_height : -1);
+    gtk_window_set_resizable(GTK_WINDOW(w->window), resizable);
     if (!app.testing) oxy_webview_place(w);
     g_signal_connect(w->window, "close-request", G_CALLBACK(hide_instead), w); // after the size is saved
     // `oxy.desktop` puts the menu bar above the page.
