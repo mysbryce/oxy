@@ -37,6 +37,17 @@ test "settings stay, also when a later version of the app has more of them" {
     }
 }
 
+// Blood runs these two at the same time, each in its own process, like an app that is open twice.
+fn save_again_and_again() needs { DesktopSys } fails { oxy.Error } {
+    let w = oxy.Window { id: "oxy-open-twice-test", title: "Settings" }
+    for i in 0..200 {
+        save_settings(w, Old { name: "Ann", volume: i })?
+        assert load_settings(w, Old {}).name == "Ann"
+    }
+}
+test "an app that is open twice never loses its settings, first copy" { provide { DesktopSys } { save_again_and_again()? } }
+test "an app that is open twice never loses its settings, second copy" { provide { DesktopSys } { save_again_and_again()? } }
+
 test "the system never gets a bad link, path or shortcut" {
     provide { DesktopSys } {
         assert (try { open_link("file:///etc/passwd")?; "allowed" } catch { e => "$e" }) == "Error.BadLink"

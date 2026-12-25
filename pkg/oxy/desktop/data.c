@@ -4,6 +4,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#ifdef _WIN32
+#include <process.h>
+#define getpid _getpid
+#else
+#include <unistd.h>
+#endif
 
 char *oxy_desktop_to_text(const uint8_t *text, size_t len) {
     char *out = calloc(len + 1, 1);
@@ -23,10 +29,15 @@ char *oxy_desktop_read_data(const char *id, const char *name, size_t *len) {
 }
 
 bool oxy_desktop_write_data(const char *id, const char *name, const void *data, size_t len) {
-    FILE *f = oxy_desktop_open_data(id, "data.new", "wb");
+    // An app can be open twice, so each process has a name of its own for the file that is not complete yet.
+    char draft[32];
+    snprintf(draft, sizeof draft, "data-%d.new", (int)getpid());
+    FILE *f = oxy_desktop_open_data(id, draft, "wb");
     bool good = f && fwrite(data, 1, len, f) == len;
     if (f && fclose(f)) good = false;
-    return good && oxy_desktop_replace_data(id, "data.new", name);
+    good = good && oxy_desktop_replace_data(id, draft, name);
+    if (!good && f) oxy_desktop_delete_data(id, draft);
+    return good;
 }
 
 // The length of the settings, or -1 when there are none yet.
