@@ -67,7 +67,8 @@ select { height: 34px; padding: 7px 10px; background: #16191E; border-width: 1px
 select:hover { background: #1B1E24 }
 option { width: 100%; padding: 7px 10px; background: transparent; border-radius: 5px; text-align: left; justify-content: space-between }
 option:hover { background: #23272E }
-option:active, option:checked { background: #12329A }
+option:checked { background: #23272E; color: #A9C1F5 }
+option:active { background: #12329A; color: #E6E8EC }
 
 dialog { width: 420px; padding: 20px; gap: 12px; background: #16191E; border-width: 1px; border-color: #23272E; border-radius: 10px; box-shadow: 0 16px 48px #000000A6 }
 dialog[side=left], dialog[side=right], dialog[side=top], dialog[side=bottom] { border-radius: 0 }

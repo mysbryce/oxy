@@ -15,7 +15,8 @@ const COMPONENTS: str = r##"
 .oxy-menu { width: 200px; padding: 4px; gap: 1px }
 .oxy-menu button { width: 100%; padding: 7px 10px; background: transparent; border-radius: 5px; text-align: left; justify-content: space-between }
 .oxy-menu button:hover { background: #23272E }
-.oxy-menu button:active { background: #12329A }
+.oxy-menu button:checked { background: #23272E; color: #A9C1F5 }
+.oxy-menu button:active { background: #12329A; color: #E6E8EC }
 .oxy-menu > span { padding: 6px 10px; color: #8F96A3; font-size: 12px }
 .oxy-menubar { flex-direction: row; gap: 2px; width: fit-content }
 .oxy-menubar > button { padding: 5px 10px; background: transparent; border-radius: 5px }

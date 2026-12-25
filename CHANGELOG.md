@@ -14,7 +14,11 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 ### Fixed
 
 - In a native app, a link had a background of its own, and an `ariaLabel` that is longer than the button made the button wide.
-- `text-align` in a `th` or `td` also moves a button, a badge or another element in the cell. So the title that sorts a column is over its numbers.
+- `text-align` in a `th` or `td` also moves a button, a badge or another element in the cell. So the title that sorts a column is over its numbers. This also works from right to left.
+- The chosen option of a `select` and a `checked` line of a menu looked like all the others.
+- A `combobox` with a chosen option gave the keyboard to that option, so nobody could type into its search.
+- A screen reader did not say the `ariaLabel` of a `dialog` or a `drawer`.
+- A `button_group` took its lines from a later button when the first one had no `variant`.
 
 ## 0.7.12 - 2026-12-25
 

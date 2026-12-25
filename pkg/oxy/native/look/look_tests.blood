@@ -89,3 +89,13 @@ test "from right to left, the theme changes its sides, and an app's own sides st
     assert look_at(e, [0, 6, 7]).textAlign == .Left
     assert look_at(e, [0, 8]).borderRadius.top_left == 5.0 && look_at(e, [0, 8]).borderRadius.top_right == 0.0
 }
+
+test "what is chosen in a list looks different from the rest, and a link has no background" {
+    let o: Build<Msg> = Build {}
+    let list = o.select(.{ value: "b" }, [o.option("Athens", .{ value: "a" }), o.option("Berlin", .{ value: "b" })])
+    let menu = o.menu(o.button("View"), [o.button("Small"), o.button("Large", .{ checked: true })])
+    assert list.nodes[3].text == "Berlin" && menu.nodes[4].text == "Large"
+    assert look_at(list, [0, 1, 2]).background.normal != look_at(list, [0, 1, 3]).background.normal
+    assert look_at(menu, [0, 2, 3]).background.normal != look_at(menu, [0, 2, 4]).background.normal
+    assert look_at(o.a("Text"), [0]).background.normal == .Some(0)
+}

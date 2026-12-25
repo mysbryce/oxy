@@ -123,3 +123,20 @@ test "elements keep their shape, cells move what is in them, and the avatars of 
         }
     }
 }
+
+fn cities(o: Build<Msg>) -> Element<Msg> { o.combobox("b", "", [o.option("Athens", .{ value: "a" }), o.option("Berlin", .{ value: "b" })], text) }
+
+test "a list with a search field lets people type at once, also when an option is chosen" {
+    let (_, closed) = settled(cities, Memory {})
+    let (_w, notes) = settled(cities, Memory { open: [closed.controls[0].id] })
+    let field = Option<ui.Id>.None
+    for c in notes.controls { if c.field { field = .Some(c.id) } }
+    assert field is .Some(_) && notes.fronts[0].first == field
+}
+
+fn asked(o: Build<Msg>) -> Element<Msg> { o.dialog(.{ open: true, ariaLabel: "Rename the file" }, [o.p("Text")]) }
+
+test "a screen reader hears the name of a dialog" {
+    let (w, notes) = settled(asked, Memory {})
+    assert w.a11y.speak(notes.wants[0].id) == "dialog, Rename the file"
+}

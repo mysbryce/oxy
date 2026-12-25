@@ -184,3 +184,19 @@ test "a window that goes from left to right again forgets the other direction" {
         assert notes.stops.len() == 0
     }
 }
+
+/// Cells of 100 points, each with a box of 30 in it.
+fn cells(o: Build<Msg>) -> Element<Msg> {
+    o.div(.{ dir: "rtl", width: 320.0 }, [o.tr(.{ width: 300.0 }, [
+        o.td("", .{ width: 100.0 }).child(o.div(.{ width: 30.0, height: 10.0 }, [])),
+        o.td("", .{ width: 100.0, textAlign: "left" }).child(o.div(.{ width: 30.0, height: 10.0 }, [])),
+        o.td("", .{ width: 100.0, alignItems: "center" }).child(o.div(.{ width: 30.0, height: 10.0 }, [])),
+    ])])
+}
+
+test "from right to left, a cell starts at the right, unless it says something else" {
+    let (w, _notes) = settled(cells, Memory {})
+    assert left_and_width(w, ["0", "0", "0"]) == (278.0, 30.0)
+    assert left_and_width(w, ["0", "1", "0"]) == (132.0, 30.0)
+    assert left_and_width(w, ["0", "2", "0"]) == (55.0, 30.0)
+}
