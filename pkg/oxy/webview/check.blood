@@ -132,7 +132,7 @@ const TESTER: str = r#"
     click({ name, text }) {
       const button = text === "right" ? 2 : 0;
       const target = find("a, button, input, select, summary, textarea, [role], [tabindex], [onclick]", name) ?? find("label, li, td, span, div", name);
-      if (!target) return `there is no control named "${name}"`;
+      if (!target) return `the page shows "${shown()}", and no control with the name "${name}"`;
       if (target.disabled) return `"${name}" is disabled`;
       target.scrollIntoView({ block: "center", inline: "center" });
       const { x, y, width, height } = target.getBoundingClientRect();
@@ -149,7 +149,7 @@ const TESTER: str = r#"
     },
     type({ name, text: typed }) {
       const target = find(`${field}, select`, name);
-      if (!target) return `there is no text field named "${name}"`;
+      if (!target) return `the page shows "${shown()}", and no text field with the name "${name}"`;
       if (target.disabled || target.readOnly) return `"${name}" cannot be changed`;
       target.focus();
       const enter = target.matches("input") && typed.endsWith("\n"), text = enter ? typed.slice(0, -1) : typed;

@@ -52,6 +52,13 @@ FILE *oxy_desktop_open_data(const char *id, const char *name, const char *mode) 
     return f;
 }
 
+bool oxy_desktop_has_data(const char *id, const char *name) {
+    wchar_t *path = path_of(id, name, false);
+    bool there = path && GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES;
+    free(path);
+    return there;
+}
+
 int32_t oxy_desktop_delete_data(const char *id, const char *name) {
     wchar_t *path = path_of(id, name, false);
     DWORD code = !path ? ERROR_NOT_ENOUGH_MEMORY : DeleteFileW(path) ? 0 : GetLastError();

@@ -31,12 +31,35 @@ test "settings stay, also when a later version of the app has more of them" {
         save_settings(APP, Old { name: "Ann ö", volume: 7 })?
         assert load_settings(APP, Old {}) == Old { name: "Ann ö", volume: 7 }
         assert load_settings(APP, New {}) == New { name: "Ann ö", volume: 7, dark: true }
-        save_settings(APP, "not a struct")?
-        assert load_settings(APP, Old {}) == Old {}
-        // The app can save again, and what nobody could read is still there.
-        save_settings(APP, Old { volume: 9 })?
-        assert load_settings(APP, Old {}).volume == 9
         assert load_settings(oxy.Window { id: "../oxy", title: "" }, Old {}) == Old {}
+    }
+}
+
+/// The folder where the app `id` keeps its data.
+fn data_folder(id: str) -> str needs { std.sys.Env } {
+    if std.sys.Env.var_non_empty("LOCALAPPDATA") is .Some(folder) { return "$folder/$id" }
+    "${std.sys.Env.var_non_empty("XDG_DATA_HOME") ?? "${std.sys.Env.var_non_empty("HOME") ?? ""}/.local/share"}/$id"
+}
+
+test "settings that nobody can read are kept, and the app can save again" {
+    provide { DesktopSys, std.sys.SystemFs, std.sys.SystemEnv } {
+        let w = oxy.Window { id: "oxy-unreadable-test", title: "Settings" }
+        let folder = data_folder(w.id)
+        if std.sys.Fs.exists(folder)? { std.sys.Fs.remove_tree(folder)? }
+        for (turn, file) in [(1u64, "settings.unreadable.json"), (2, "settings.unreadable-2.json")] {
+            save_settings(w, "not a struct $turn")?
+            assert load_settings(w, Old {}) == Old {}
+            save_settings(w, Old { volume: 9 })?
+            assert load_settings(w, Old {}).volume == 9
+            assert std.sys.Fs.read_text("$folder/$file")? == "\"not a struct $turn\""
+        }
+        // The system does not let anybody read a folder as a file.
+        std.sys.Fs.remove("$folder/settings.json")?
+        std.sys.Fs.make_dir_all("$folder/settings.json")?
+        assert load_settings(w, Old {}) == Old {}
+        save_settings(w, Old { volume: 3 })?
+        assert load_settings(w, Old {}).volume == 3 && std.sys.Fs.exists("$folder/settings.unreadable-3.json")?
+        std.sys.Fs.remove_tree(folder)?
     }
 }
 

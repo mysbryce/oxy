@@ -6,6 +6,7 @@
 
 // In `win/data.c` and `linux/data.c`. NULL when the file cannot open. Writing also makes the folder.
 FILE *oxy_desktop_open_data(const char *id, const char *name, const char *mode);
+bool oxy_desktop_has_data(const char *id, const char *name);
 // Puts the file `from` in the place of `to`, in one step.
 bool oxy_desktop_replace_data(const char *id, const char *from, const char *to);
 // Returns 0, also when there is no such file, or an error code.

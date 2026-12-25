@@ -22,8 +22,7 @@ struct Found { name: str, tool: Option<Tool>, page: str, dev: str, build: str, t
 
 /// Reads `package.json`. `name` is what the person wants to call the app, or empty.
 fn look_around(name: str) -> Found needs { std.sys.Fs } fails { Stop } {
-    let manager = "npm"
-    for (file, its) in [("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn"), ("bun.lock", "bun"), ("bun.lockb", "bun")] { if is_there(file) { manager = its.clone() } }
+    let manager = package_manager()
     let bytes = read_bytes("package.json")?
     try {
         let all = std.json.Cursor.new(bytes)
@@ -43,6 +42,18 @@ fn look_around(name: str) -> Found needs { std.sys.Fs } fails { Stop } {
         let types = if is_there("tsconfig.json") && is_there("src") { "src/oxy.d.ts" } else { "" }
         Found { name: if name.len() > 0 { name.clone() } else { app_name(leaf(project)) }, tool, page, dev, build, types }
     } catch { std.json.Bad { .. } => fail Stop { why: "package.json has a mistake, so Oxy cannot read it" } }
+}
+
+/// The one whose lock file is here. A project that is part of a larger one has it in a folder above.
+fn package_manager() -> str needs { std.sys.Fs } {
+    let above = ""
+    for _ in 0..5 {
+        for (file, its) in [("package-lock.json", "npm"), ("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn"), ("bun.lock", "bun"), ("bun.lockb", "bun")] {
+            if is_there("${above}package.json") && is_there("$above$file") { return its.clone() }
+        }
+        above.push("../")
+    }
+    "npm"
 }
 
 /// The project's name with only what an app's name can have: `My_Page` becomes `my-page`.

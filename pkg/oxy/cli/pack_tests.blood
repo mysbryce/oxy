@@ -78,5 +78,5 @@ test "Linux hears which files and links the app opens" {
     assert own_kinds(app) == "" // Linux knows this kind
     app.settings.files.push("note")
     assert desktop_file(app, false).contains("my-app %U\nMimeType=x-scheme-handler/my-app;text/markdown;application/x-my-app-note;\n")
-    assert own_kinds(app).contains("<mime-type type=\"application/x-my-app-note\"><comment>Ann &amp; Co</comment><glob pattern=\"*.note\"/>") && !own_kinds(app).contains("*.md")
+    assert own_kinds(app).contains("<mime-type type=\"application/x-my-app-note\"><comment>Ann &amp; Co</comment><glob weight=\"40\" pattern=\"*.note\"/>") && !own_kinds(app).contains("*.md")
 }

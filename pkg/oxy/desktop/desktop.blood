@@ -17,7 +17,7 @@ pub extern service DesktopSys {
     @target(os = "linux", os = "windows")
     priv fn load(id: [u8]) -> i64 = "oxy_desktop_load"
     @target(os = "linux", os = "windows")
-    priv fn put_aside(id: [u8]) = "oxy_desktop_put_aside"
+    priv fn put_aside(id: [u8]) -> i32 = "oxy_desktop_put_aside"
     @target(os = "linux", os = "windows")
     priv fn save(id: [u8], json: [u8]) -> i32 = "oxy_desktop_save"
     @target(os = "linux", os = "windows")

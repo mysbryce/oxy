@@ -5,6 +5,7 @@ shortcut: no native app, because Blood 0.0.23 cannot build a downloaded `ui` on 
 import os
 import signal
 import subprocess
+import time
 
 import driver
 from command import from_copy, prepare
@@ -73,6 +74,11 @@ def run():
             wait_text("Count: 0"), click("Add"), wait_text("Count: 1")
             change(APP / "src-webview/index.html", "</main>", "<p>A new line</p></main>")
             wait_text("A new line"), wait_text("Count: 1")
+            # A web tool deletes the page's folder before it makes it again.
+            page = APP / "src-webview"
+            page.rename(APP / "away"), time.sleep(1.5), (APP / "away").rename(page)
+            change(page / "index.html", "A new line", "Another line")
+            wait_text("Another line"), wait_text("Count: 1")
             # The app stays while the code has a mistake.
             change(STATE, "count: u64 = 0", "count: u64 = nothing")
             wait_for("oxy to say what happens", lambda: "from before this mistake" in LOG.read_text(), 60)

@@ -1,5 +1,6 @@
 // Installs the app on a thread of its own, and tells the window how far it is.
 #include "installer.h"
+#include <shlobj.h>
 
 void oxy_window_send(const char *json); // in the package `oxy`
 

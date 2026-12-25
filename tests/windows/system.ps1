@@ -3,7 +3,7 @@
 if (-not $env:CI) { Write-Host 'skip  the clipboard, links, shortcuts and settings: they need a computer that nobody uses'; return }
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-Add-Type -Namespace Keys -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window); [DllImport("user32.dll")] public static extern IntPtr GetShellWindow(); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
+Add-Type -Namespace Keys -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window); [DllImport("user32.dll")] public static extern IntPtr GetShellWindow(); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr window, uint message, UIntPtr w, string l, uint how, uint wait, out UIntPtr answer);'
 
 # Ctrl, Shift and F9, while the desktop is in front and not the app.
 function Push-Shortcut {
@@ -12,6 +12,14 @@ function Push-Shortcut {
     if ([Keys.Api]::GetForegroundWindow() -eq $app.MainWindowHandle) { throw 'the app is still in front' }
     foreach ($key in 0x11, 0x10, 0x78) { [Keys.Api]::keybd_event($key, 0, 0, [UIntPtr]::Zero) }
     foreach ($key in 0x78, 0x10, 0x11) { [Keys.Api]::keybd_event($key, 0, 2, [UIntPtr]::Zero) }
+}
+
+# Makes the programs of this computer light (1) or dark (0), as its settings do.
+$theme = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+function Set-Theme($light) {
+    Set-ItemProperty $theme AppsUseLightTheme $light -Type DWord
+    $answer = [UIntPtr]::Zero
+    $null = [Keys.Api]::SendMessageTimeout([IntPtr]0xffff, 0x1a, [UIntPtr]::Zero, 'ImmersiveColorSet', 2, 1000, [ref]$answer) # WM_SETTINGCHANGE to every window
 }
 
 # How many dots in the taskbar are red, as the circle with a number, or green, as the progress.
@@ -64,6 +72,21 @@ foreach ($exe in (Build-App desktop.native.main), (Build-App desktop.webview.mai
         foreach ($done in 4, 0) { Push-Button Work; Wait-Text "Work: $done of 4" }
         $null = Wait-For 'an empty button' { $now = Get-Colors; $now.Red -le $before.Red + 10 -and $now.Green -le $before.Green + 10 } 10
         Close-App
+    }
+
+    Test "an open window becomes light and dark with the computer ($kind)" {
+        $before = (Get-ItemProperty $theme -ErrorAction SilentlyContinue).AppsUseLightTheme
+        try {
+            Set-Theme 0
+            Open-App $exe; Wait-Text 'Nothing yet.'
+            foreach ($light in 0, 1, 0) {
+                Set-Theme $light
+                $null = Wait-For "a window with the theme $light" { ((Get-Brightness $app.MainWindowHandle) -gt 0.5) -eq [bool]$light } 10
+            }
+            Close-App
+        } finally {
+            if ($null -eq $before) { Remove-ItemProperty $theme AppsUseLightTheme } else { Set-Theme $before }
+        }
     }
 
     Test "text goes to the clipboard and comes back ($kind)" {

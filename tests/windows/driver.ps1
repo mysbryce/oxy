@@ -1,7 +1,7 @@
 # Builds, opens and uses the example apps through UI Automation. `tests/windows.ps1` loads this file.
 # The mouse and keyboard stay free: nothing here moves the pointer or types for real.
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr window, int[] point);'
+Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll", EntryPoint = "PostMessageW")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr window, int[] point);'
 
 function Build-App($entry) {
     $exe = Join-Path $temp "$entry.exe"
@@ -91,4 +91,18 @@ function Test($name, $body, $alone) {
         if ($app -and -not $app.HasExited) { $app.Kill() }
         if ($alone) { $lock.ReleaseMutex() }
     }
+}
+
+Add-Type -AssemblyName System.Drawing
+Add-Type -Namespace Look -Name Api -MemberDefinition '[StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; } [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr window, out Rect r); [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr to, uint how);'
+
+# How bright the lower left corner inside a window is, from 0 to 1, also when another window is over it.
+function Get-Brightness($window) {
+    $r = New-Object Look.Api+Rect
+    $null = [Look.Api]::GetClientRect($window, [ref]$r)
+    $picture = New-Object Drawing.Bitmap $r.Right, $r.Bottom
+    $draw = [Drawing.Graphics]::FromImage($picture); $target = $draw.GetHdc()
+    $null = [Look.Api]::PrintWindow($window, $target, 3)
+    $draw.ReleaseHdc($target)
+    $picture.GetPixel(6, ($r.Bottom - 6)).GetBrightness()
 }

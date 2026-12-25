@@ -33,7 +33,8 @@ static LRESULT CALLBACK on_edge(HWND window, UINT message, WPARAM w, LPARAM l) {
 }
 
 void oxy_webview_fit_edge(Window *w, int width) {
-    if (w->edge) SetWindowPos(w->edge, HWND_TOP, 0, 0, width, border(w->window) / 2, SWP_NOACTIVATE | (IsZoomed(w->window) ? SWP_HIDEWINDOW : SWP_SHOWWINDOW));
+    bool resizes = !IsZoomed(w->window) && GetWindowLongW(w->window, GWL_STYLE) & WS_THICKFRAME;
+    if (w->edge) SetWindowPos(w->edge, HWND_TOP, 0, 0, width, border(w->window) / 2, SWP_NOACTIVATE | (resizes ? SWP_SHOWWINDOW : SWP_HIDEWINDOW));
 }
 
 HRESULT oxy_webview_start_frame(Window *w) {

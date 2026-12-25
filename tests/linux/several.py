@@ -1,5 +1,6 @@
 """An app with more than one window, in both front ends. The tests next to `examples/windows` do what a person does in them."""
 import os
+import time
 from pathlib import Path
 
 import driver
@@ -23,8 +24,12 @@ def run():
             click("Settings")
             settings = wait_for("the settings window", lambda: find("Settings"))
             wait_text("Done")
+            shell("xdotool", "windowsize", settings, "200", "150"), shell("xdotool", "windowsize", find("Windows"), "250", "200")
+            wait_for("the smallest size of the settings", lambda: size(settings) == (300, 240), 5)
+            wait_for("a small first window, which has no smallest size", lambda: size(find("Windows"))[0] < 300, 5)
             shell("xdotool", "windowsize", settings, "430", "340")
             wait_for("the new size", lambda: size(settings) == (430, 340))
+            time.sleep(0.5)  # X11 knows the new size a moment before GTK does
             shell("wmctrl", "-i", "-c", settings)
             wait_for("the settings window to close", lambda: not find("Settings"))
             wait_text("Hello, Ann!")

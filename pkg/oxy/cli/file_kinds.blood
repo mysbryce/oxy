@@ -16,11 +16,13 @@ fn known(ending: str) -> Option<str> {
 fn kind_name(app: Project, ending: str) -> str { known(ending) ?? "application/x-${app.name}-$ending" }
 
 /// Tells Linux about the kinds of files that only this app has. Empty when there are none.
+/// When Linux knows a kind that is not in `KNOWN`, its own name counts, because ours has a lower weight than the usual 50.
+/// shortcut: such a file, for example `.py`, then does not open with the app, add its kind to `KNOWN` when somebody needs it
 fn own_kinds(app: Project) -> str {
     let all = ""
     let title = app.settings.title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     for ending in app.settings.files {
-        if known(ending) is .None { all.push("  <mime-type type=\"${kind_name(app, ending)}\"><comment>$title</comment><glob pattern=\"*.$ending\"/></mime-type>\n") }
+        if known(ending) is .None { all.push("  <mime-type type=\"${kind_name(app, ending)}\"><comment>$title</comment><glob weight=\"40\" pattern=\"*.$ending\"/></mime-type>\n") }
     }
     if all.len() == 0 { return "" }
     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n$all</mime-info>\n"

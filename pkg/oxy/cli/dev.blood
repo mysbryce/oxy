@@ -27,22 +27,27 @@ fn dev() needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process, std.os
 /// Shows changes in the open app until it ends, and returns its exit code. `None` when the program for the `next` turn is
 /// ready, and the open one has closed for it.
 fn watch(app: Project, mut open: std.sys.IoChild, mut seen: Seen, next: u64) -> Option<u8> needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Process } fails { Stop } {
+    let waiting = false // whether there is new code that has not been built, because of a mistake
     loop {
         if ended(mut open, 300)? is .Some(code) { return .Some(code) }
-        let now = Seen.look(app)?
+        // A web tool can delete the page's folder before it makes it again.
+        let now = try { Seen.look(app)? } catch { Stop { .. } => continue }
         if now == seen { continue }
         // Editors and Git write several files, one after the other.
         loop {
             if ended(mut open, 100)? is .Some(code) { return .Some(code) }
-            let later = Seen.look(app)?
+            let later = try { Seen.look(app)? } catch { Stop { .. } => continue }
             if later == now { break }
             now = later
         }
-        let (code, style) = (now.code != seen.code, now.style != seen.style)
+        let (code, style) = (waiting || now.code != seen.code, now.style != seen.style)
+        waiting = code
         seen = now
         try {
             if code {
                 build_turn(app, next)?
+                // Somebody can close the window during the build, and then it stays closed.
+                if ended(mut open, 0)? is .Some(done) { return .Some(done) }
                 tell(mut open, .End)
                 let _ = ended(mut open, 3000)?
                 return .None
