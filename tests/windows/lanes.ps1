@@ -13,7 +13,7 @@ foreach ($topics in 'counter', 'several', 'native', 'webview', 'bridge leaks', '
 $lanes.unit = '$env:BLOOD_DB = "$PWD\.blood\store"; blood pkg fetch; blood check; if ($LASTEXITCODE) { exit 1 }; blood test; if ($LASTEXITCODE -eq 2) { Remove-Item -Recurse -Force $env:BLOOD_DB; $env:BLOOD_OBJ_CACHE = 0; blood test }; exit $LASTEXITCODE'
 # These use the real mouse and keyboard, so they run when no other lane opens windows. Their programs are built before that.
 $lanes.screen = 'blood pkg fetch; foreach ($entry in "counter.native", "counter.webview", "attacked", "desktop.native", "desktop.webview", "titlebar.native", "titlebar.webview") { blood build "$entry.main" -o "$env:TEMP\$entry.exe"; if ($LASTEXITCODE) { exit 1 } }'
-$last = 'tests\windows.ps1 window system menu titlebar; exit $LASTEXITCODE'
+$last = 'tests\windows.ps1 window files system menu titlebar; exit $LASTEXITCODE'
 if ($Only) { foreach ($name in @($lanes.Keys)) { if ($name -notin $Only) { $lanes.Remove($name) } } }
 
 function Start-Lane($name, $command) {

@@ -68,3 +68,18 @@ test "a message the app does not have changes nothing" {
     assert ask(mut s, "greet", "null") == r#"{"id":"a","error":"The app does not allow \"greet\"."}"#
     assert s.count == 3
 }
+
+@derive(std.Json) enum FileMsg { File(str) }
+fn try_file(args: str) -> bool needs { oxy.WindowSys } {
+    let .Some(r) = Request.read("{\"id\":\"a\",\"name\":\"oxy.send\",\"args\":$args}") else { return false }
+    r.call.names_a_file()
+}
+
+test "a page cannot send the message that has the path of a file" {
+    provide { oxy.WindowSys } {
+        assert !try_file(r#"{"File":"C:/secret"}"#)
+        oxy.on_file(FileMsg.File)
+        for args in [r#"{"File":"C:/secret"}"#, r#"{ "File" : {"0":"C:/secret"} }"#, r#"{"\u0046ile":"C:/secret"}"#, r#"{"Add":1,"File":"C:/secret"}"#] { assert try_file(args) }
+        for args in [r#""File""#, r#"{"Jump":9}"#, "null"] { assert !try_file(args) }
+    }
+}

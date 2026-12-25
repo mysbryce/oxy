@@ -1,15 +1,16 @@
-// The link that started the app.
+// The arguments of the program: a link, or files.
 #include "../link.h"
 #include <stdio.h>
-#include <string.h>
 
-bool oxy_window_argument(char *out, size_t room) {
+bool oxy_window_argument(int which, char *out, size_t room) {
     FILE *file = fopen("/proc/self/cmdline", "rb");
-    size_t n = file ? fread(out, 1, room - 1, file) : 0;
+    int c = file ? 0 : EOF;
+    size_t n = 0;
+    for (int i = 0; i < which && c != EOF; i++) do c = getc(file); while (c > 0); // every argument ends with a zero
+    if (c != EOF) c = getc(file);
+    bool there = c != EOF;
+    for (; c > 0 && n < room; c = getc(file)) out[n++] = (char)c;
     if (file) fclose(file);
-    out[n] = 0;
-    size_t program = strlen(out) + 1; // every argument ends with a zero
-    if (program >= n) return false;
-    memmove(out, out + program, n - program + 1);
-    return true;
+    if (!there || n == room) return out[0] = 0, false;
+    return out[n] = 0, true;
 }

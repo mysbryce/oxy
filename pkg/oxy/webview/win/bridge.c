@@ -29,7 +29,9 @@ static HRESULT STDMETHODCALLTYPE message_received(ICoreWebView2WebMessageReceive
     // Another website shown in this window must not reach the app's functions.
     if (SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_get_Source(args, &source)) && oxy_webview_is_own_site(source)
         && SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_TryGetWebMessageAsString(args, &text))) {
-        int n = WideCharToMultiByte(CP_UTF8, 0, text, (int)wcslen(text), NULL, 0, NULL, NULL);
+        bool files = !wcscmp(text, L"oxy.files"); // see `script.blood`
+        if (files) oxy_webview_take_files(args);
+        int n = files ? 0 : WideCharToMultiByte(CP_UTF8, 0, text, (int)wcslen(text), NULL, 0, NULL, NULL);
         char *room = n > 0 ? oxy_webview_add_call(OWNER(self, on_call), (size_t)n) : NULL;
         if (room) WideCharToMultiByte(CP_UTF8, 0, text, (int)wcslen(text), room, n, NULL, NULL);
     }

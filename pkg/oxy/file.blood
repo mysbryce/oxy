@@ -1,0 +1,19 @@
+namespace oxy
+
+/// Sends `update` a message for each file or folder that somebody gives the app: one that they drop on a window, or open with
+/// the app. Call it in `main` before `run`: `oxy.on_file(Msg.Open)` for a message `Open(str)`, which gets the whole path.
+///
+/// `files` in `oxy.json` names the kinds of files that a double click opens with the installed app. An app that is open
+/// already gets the file, and no second one starts. A page cannot send this message itself, so its path is always one that
+/// a person chose.
+pub fn on_file<Msg: std.Json>(message: fn(move str) -> Msg) needs { WindowSys } {
+    let (before, after) = around(std.json.encode(message(GAP.clone())))
+    WindowSys.take_files(name_of(before), before, after)
+}
+
+/// The message's name in the start of its JSON, such as `Open` in `{"Open":`.
+fn name_of(before: str) -> str {
+    let start = (before.find("\"") ?? before.len()) + 1
+    let end = before.find_from("\"", start) ?? before.len()
+    if end > start { before[start..end].clone() } else { "" }
+}

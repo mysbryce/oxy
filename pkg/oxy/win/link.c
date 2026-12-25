@@ -1,29 +1,41 @@
-// The link that started the app, and how it gets to the app that is open already.
+// The link or the files that started the app, and how they get to the app that is open already.
+#include "../file.h"
 #include "../link.h"
 #include <windows.h>
 #include <shellapi.h>
+#include <stdlib.h>
 #include <string.h>
 
-bool oxy_window_argument(char *out, size_t room) {
+bool oxy_window_argument(int which, char *out, size_t room) {
     int n = 0;
     LPWSTR *all = CommandLineToArgvW(GetCommandLineW(), &n);
-    bool good = all && n > 1 && WideCharToMultiByte(CP_UTF8, 0, all[1], -1, out, (int)room, NULL, NULL) > 0;
+    bool good = all && n > which && WideCharToMultiByte(CP_UTF8, 0, all[which], -1, out, (int)room, NULL, NULL) > 0;
     LocalFree(all);
     return good;
 }
 
-// The mailbox of the other app has the name of its links as its title.
-void oxy_window_forward_link(void) {
+// `kind` is 1 for a file, see `thread.c`.
+static void give(HWND mailbox, ULONG_PTR kind, const char *text) {
+    COPYDATASTRUCT data = {.dwData = kind, .cbData = (DWORD)strlen(text) + 1, .lpData = (void *)text};
+    SendMessageTimeoutW(mailbox, WM_COPYDATA, 0, (LPARAM)&data, SMTO_ABORTIFHUNG, 5000, NULL);
+}
+
+// `open` is a window of the other app.
+void oxy_window_forward(HWND open) {
+    DWORD wanted = 0, process = 0;
+    HWND mailbox = NULL;
+    GetWindowThreadProcessId(open, &wanted);
+    do {
+        mailbox = FindWindowExW(HWND_MESSAGE, mailbox, L"OxyMailbox", NULL);
+        if (mailbox) GetWindowThreadProcessId(mailbox, &process);
+    } while (mailbox && process != wanted);
     char link[4096];
-    wchar_t title[128];
-    if (!oxy_window_scheme() || !oxy_window_argument(link, sizeof link) || !oxy_window_is_link(link)) return;
-    MultiByteToWideChar(CP_UTF8, 0, oxy_window_scheme(), -1, title, ARRAYSIZE(title));
-    HWND other = NULL;
-    DWORD process = 0;
-    do { // this program has one too
-        other = FindWindowExW(HWND_MESSAGE, other, L"OxyMailbox", title);
-        if (other) GetWindowThreadProcessId(other, &process);
-    } while (other && process == GetCurrentProcessId());
-    COPYDATASTRUCT data = {.cbData = (DWORD)strlen(link) + 1, .lpData = link};
-    if (other) SendMessageTimeoutW(other, WM_COPYDATA, 0, (LPARAM)&data, SMTO_ABORTIFHUNG, 5000, NULL);
+    if (!mailbox) return;
+    if (oxy_window_argument(1, link, sizeof link) && oxy_window_is_link(link)) give(mailbox, 0, link);
+    bool more = oxy_window_has_files();
+    for (int i = 1; more; i++) {
+        char *path = oxy_window_file_argument(i, &more);
+        if (path) give(mailbox, 1, path);
+        free(path);
+    }
 }

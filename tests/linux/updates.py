@@ -58,7 +58,7 @@ def run():
         shutil.copy(ROOT / "tests/updates/page.html", APP.parent / "src-webview/index.html")
         for folder in ["state", "tests"]:
             shutil.rmtree(APP / folder)
-        (APP / "oxy.json").write_text(f'{{ "page": "../src-webview", "links": "new-updates", "updates": "http://localhost:5181", "key": "{key[0]}" }}')
+        (APP / "oxy.json").write_text(f'{{ "page": "../src-webview", "links": "new-updates", "files": ["newnote"], "updates": "http://localhost:5181", "key": "{key[0]}" }}')
         manifest = APP / "package.blood"
         from_copy(manifest)
         text = manifest.read_text().replace('"oxy.desktop"', '"oxy.update"').replace("pkg/oxy/desktop", "pkg/oxy/update")
@@ -79,12 +79,22 @@ def run():
     def links():
         shell("sudo", "dpkg", "-i", next(APP.glob("release/new-updates_0.1.0_*.deb")))
         entry = Path("/usr/share/applications/new-updates.desktop").read_text()
-        if "MimeType=x-scheme-handler/new-updates;" not in entry or "Exec=/usr/bin/new-updates %u" not in entry:
+        if "MimeType=x-scheme-handler/new-updates;application/x-new-updates-newnote;" not in entry or "Exec=/usr/bin/new-updates %U" not in entry:
             raise Exception(entry)
         start("new-updates://open?id=5")
         wait_text("open?id=5")
         subprocess.run(["/usr/bin/new-updates", "new-updates://second"], check=True, timeout=20)
         wait_text("second")
+
+    def files():
+        note = temp / "my list.newnote"
+        note.write_text("text")
+        kind = shell("gio", "info", "-a", "standard::content-type", note)
+        if "application/x-new-updates-newnote" not in kind:
+            raise Exception(kind)
+        start()
+        subprocess.run(["gio", "launch", "/usr/share/applications/new-updates.desktop", note], check=True, timeout=20)
+        wait_text("my list.newnote")
 
     def changed():
         start()
@@ -114,6 +124,7 @@ def run():
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 5181), functools.partial(Quiet, directory=APP / "release"))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     test("a link starts the installed app, and an open one gets the next link", links)
+    test("a file of the app opens with it", files)
     test("a new version that somebody has changed is refused", changed)
     test("the app replaces itself with the new version, and opens again", replace)
     server.shutdown()

@@ -24,6 +24,8 @@ typedef struct Memory {
 void oxy_window_color_frames(void); // in `color.c`
 void oxy_window_wake(void);
 void oxy_window_use_limit(HWND window); // in `limit.c`
+void oxy_window_use_drops(HWND window); // in `file.c`
+void oxy_window_forward(HWND open); // in `link.c`
 
 static wchar_t name[MAX_PATH]; // of the mutex that says the app is open, and of the mark on its window
 static wchar_t folder[MAX_PATH * 2];
@@ -70,7 +72,7 @@ bool oxy_window_first(const uint8_t *id, size_t len) {
         HWND open = NULL;
         EnumWindows(is_marked, (LPARAM)&open);
         if (open) {
-            oxy_window_forward_link();
+            oxy_window_forward(open);
             oxy_window_show(open);
             return false;
         }
@@ -145,6 +147,7 @@ void oxy_window_place(const uint8_t *app, size_t app_len, const uint8_t *which, 
     SetWindowSubclass(window, on_message, 1, (DWORD_PTR)memory);
     oxy_window_color_frames();
     oxy_window_use_limit(window);
+    oxy_window_use_drops(window);
     if (old.at.length == sizeof old.at) {
         bool large = old.at.showCmd == SW_SHOWMAXIMIZED || (old.at.showCmd == SW_SHOWMINIMIZED && old.at.flags & WPF_RESTORETOMAXIMIZED);
         old.at.flags = 0;

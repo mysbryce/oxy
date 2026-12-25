@@ -3,11 +3,11 @@ namespace new_updates
 const WINDOW: oxy.Window = oxy.Window { id: "new-updates", title: "new-updates", width: 700.0, height: 300.0 }
 
 @derive(std.Json) pub struct State { version: str, link: str = "none", updates: oxy.update.State = oxy.update.State {} }
-@derive(std.Json) pub enum Msg { Link(str), Update(oxy.update.Msg) }
+@derive(std.Json) pub enum Msg { Link(str), File(str), Update(oxy.update.Msg) }
 
 fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys, oxy.update.UpdateSys } {
     match msg {
-        .Link(link) => s.link = link
+        .Link(link) | .File(link) => s.link = link
         .Update(m) => oxy.update.update(mut s.updates, move m, UPDATES, Msg.Update)
     }
 }
@@ -15,6 +15,7 @@ fn update(mut s: State, move msg: Msg) needs { oxy.WindowSys, oxy.update.UpdateS
 pub fn main() fails { oxy.Error } {
     provide { oxy.webview.Host, oxy.update.UpdateSys } {
         oxy.on_link("new-updates", Msg.Link)
+        oxy.on_file(Msg.File)
         oxy.webview.run(WINDOW, State { version: UPDATES.version.clone() }, update, PAGE)?
     }
 }

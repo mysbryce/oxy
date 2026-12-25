@@ -10,7 +10,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, __file__.removesuffix(".py"))
 import driver
 
-TOPICS = ["counter", "window", "several", "native", "webview", "bridge", "leaks", "desktop", "system", "menu", "titlebar", "dev", "cli", "create", "updates", "react"]
+TOPICS = ["counter", "window", "several", "native", "webview", "bridge", "leaks", "desktop", "files", "system", "menu", "titlebar", "dev", "cli", "create", "updates", "react"]
 
 with driver.screen():
     for topic in sys.argv[1:] or TOPICS:

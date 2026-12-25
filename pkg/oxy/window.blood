@@ -29,6 +29,13 @@ pub shareable extern service WindowSys {
     /// The name before `:` in the app's links, and the message around each one.
     @target(os = "linux", os = "windows")
     fn take_links(scheme: [u8], before: [u8], after: [u8]) = "oxy_window_take_links"
+    /// The name of the message for a file, and what is around the path in it. A page may not send a message with that name.
+    @target(os = "linux", os = "windows")
+    fn take_files(name: [u8], before: [u8], after: [u8]) = "oxy_window_take_files"
+    @target(os = "linux", os = "windows")
+    fn has_files() -> bool = "oxy_window_has_files"
+    @target(os = "linux", os = "windows")
+    fn is_file_message(name: [u8]) -> bool = "oxy_window_is_file_message"
     @target(os = "linux", os = "windows")
     fn add(kind: u32, json: [u8]) = "oxy_window_add"
     @target(os = "linux", os = "windows")

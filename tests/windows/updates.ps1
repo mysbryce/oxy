@@ -21,7 +21,7 @@ Test 'oxy key makes a key once, and oxy build signs with it' {
     Copy-Item tests\updates\app.txt "$folder\main.blood"
     Copy-Item tests\updates\page.html "$temp\new-updates\src-webview\index.html"
     Remove-Item "$folder\state", "$folder\tests" -Recurse
-    [IO.File]::WriteAllText("$folder\oxy.json", "{ `"page`": `"../src-webview`", `"links`": `"new-updates`", `"updates`": `"http://localhost:5181`", `"key`": `"$key`" }")
+    [IO.File]::WriteAllText("$folder\oxy.json", "{ `"page`": `"../src-webview`", `"links`": `"new-updates`", `"files`": [`"newnote`"], `"updates`": `"http://localhost:5181`", `"key`": `"$key`" }")
     Use-Copy "$folder\package.blood"
     $manifest = [IO.File]::ReadAllText("$folder\package.blood").Replace('"oxy.desktop"', '"oxy.update"').Replace('pkg/oxy/desktop', 'pkg/oxy/update')
     foreach ($version in '0.1.0', '0.2.0') {
@@ -55,6 +55,13 @@ try {
         Wait-Text 'Link: new-updates://second'
         $null = Wait-For 'the one that brought the link to end' { @(Get-Process new-updates).Count -eq 1 }
     } installer
+    Test 'a double click on a file of the app opens it with the app' {
+        Set-Content "$temp\my list.newnote" 'text'
+        Start-Process "$temp\my list.newnote"
+        $script:app = Find-Updated
+        $null = $app.Handle
+        Wait-Text "Link: $((Get-Item "$temp\my list.newnote").FullName)"
+    } installer
     Test 'a new version that somebody has changed is refused' {
         Open-App $home1
         $good = [IO.File]::ReadAllBytes($newer)
@@ -78,5 +85,6 @@ try {
         $null = Wait-For 'the end of the installer' { -not (Get-Item "$env:TEMP\oxy-setup-*" -ErrorAction SilentlyContinue) }
         Install "/x `"$folder\release\new-updates-0.2.0.msi`"" 0
         if (Test-Path HKCU:\Software\Classes\new-updates) { throw 'Windows still knows the links' }
+        if ((Test-Path HKCU:\Software\Classes\.newnote) -or (Test-Path HKCU:\Software\Classes\new-updates.newnote)) { throw 'Windows still knows the files' }
     } installer
 } finally { Stop-Process $server -ErrorAction SilentlyContinue }

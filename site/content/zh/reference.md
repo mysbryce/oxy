@@ -27,6 +27,7 @@
 | `publisher` | 开发者 |
 | `description` | 用一行说明应用的用途 |
 | `links` | 打开应用的链接的开头部分，例如 `my-app` |
+| `files` | 用应用打开的文件的扩展名，例如 `["note"]` |
 | `updates` | 新版本的地址，由 `oxy key` 给出 |
 | `key` | 公钥，由 `oxy key` 给出 |
 | `page` | 存放最终网页的文件夹 |

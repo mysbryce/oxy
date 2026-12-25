@@ -131,7 +131,17 @@ fn msi_steps(app: Project, all: [Part], program: str, work: str, product: str, i
     if app.settings.links.len() > 0 {
         let key = "Software\\Classes\\${app.settings.links}"
         let lines = [("Link1", key.clone(), "", "URL:${app.settings.title}"), ("Link2", key.clone(), "URL Protocol", ""), ("Link3", "$key\\shell\\open\\command", "", "\"[#F0]\" \"%1\"")]
-        for (id, path, name, value) in lines { row(mut s, "Registry", "Registry, Root, Key, Name, Value, Component_", [.Text(id.clone()), .Number(1), .Text(path.clone()), .Text(name.clone()), .Text(value.clone()), .Text("C0")]) }
+        for (id, path, name, value) in lines { registry(mut s, id, path, name, value) }
+    }
+    for i in 0..app.settings.files.len() {
+        // The app is one of the programs for these files. It takes none from a program that the person has chosen.
+        let ending = app.settings.files[i]
+        let kind = "${app.name}.$ending"
+        let key = "Software\\Classes\\$kind"
+        registry(mut s, "File${i}a", "Software\\Classes\\.$ending\\OpenWithProgids", kind, "")
+        registry(mut s, "File${i}b", key, "", app.settings.title)
+        registry(mut s, "File${i}c", "$key\\DefaultIcon", "", "\"[#F0]\",0")
+        registry(mut s, "File${i}d", "$key\\shell\\open\\command", "", "\"[#F0]\" \"%1\"")
     }
 
     row(mut s, "Upgrade", "UpgradeCode, VersionMin, VersionMax, Attributes, ActionProperty", [.Text(family.clone()), .Text("0.0.0"), .Text(app.version.clone()), .Number(0x300), .Text("OLDER")])
@@ -157,6 +167,11 @@ fn add_folders(mut s: str, mut known: Vec<str>, folder: str) -> str {
     known.push(folder.clone())
     row(mut s, "Directory", "Directory, Directory_Parent, DefaultDir", [.Text(key.clone()), .Text(move parent), .Text("$key|${leaf(folder)}")])
     move key
+}
+
+/// One text in the person's part of the registry, which goes when the app goes.
+fn registry(mut s: str, id: str, key: str, name: str, value: str) {
+    row(mut s, "Registry", "Registry, Root, Key, Name, Value, Component_", [.Text(id.clone()), .Number(1), .Text(key.clone()), .Text(name.clone()), .Text(value.clone()), .Text("C0")])
 }
 
 fn row(mut s: str, table: str, columns: str, cells: [Cell]) {

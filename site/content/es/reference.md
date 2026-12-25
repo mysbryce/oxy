@@ -27,6 +27,7 @@ Las rutas parten de la carpeta de este archivo.
 | `publisher` | quién la ha hecho |
 | `description` | qué hace, en una línea |
 | `links` | el comienzo de los enlaces que abren la app, como `my-app` |
+| `files` | cómo terminan los archivos que se abren con la app, como `["note"]` |
 | `updates` | la dirección de las versiones nuevas, que da `oxy key` |
 | `key` | la parte pública de tu clave, que da `oxy key` |
 | `page` | la carpeta con la página terminada |

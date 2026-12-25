@@ -200,6 +200,8 @@ Most of them can fail, so say what happens then: `oxy.desktop.write_clipboard(s.
 
 `oxy.on_link("my-app", Msg.Link)` in `main`, before `run`, sends `Link(str)` when somebody opens a link such as `my-app://open`. `oxy.json` needs `"links": "my-app"`, and only an installed app gets links.
 
+`oxy.on_file(Msg.File)` in the same place sends `File(str)` with the path of each file that somebody drops on the window or opens with the app. For the double click, `oxy.json` needs `"files": ["note"]`, the ends of the files without a dot. A page cannot send this message itself. For a test, send it to `update`.
+
 `oxy.update` lets an installed app replace itself with a newer version. Run `oxy key` and follow what it says. Then add a `Dep` on `oxy.update`, written like the one on `oxy.desktop`, `updates: oxy.update.State = oxy.update.State {}` to `State`, `Update(oxy.update.Msg)` to `Msg`, and `.Update(m) => oxy.update.update(mut s.updates, move m, UPDATES, Msg.Update)` to `update`. `update` needs `oxy.WindowSys` and `oxy.update.UpdateSys`, and `main` provides the second one. The messages are `.Update(.Check)` and `.Update(.Install)`.
 
 To read a file whose name a page sends, use `oxy.files`, which keeps the name inside one folder. It needs a `Dep` like the one on `oxy.desktop`, with `caps: [.Fs]` in place of `allow_ffi: true`.

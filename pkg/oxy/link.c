@@ -17,8 +17,6 @@ static char *copy(const uint8_t *text, size_t len) {
 
 static char small(char c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; }
 
-const char *oxy_window_scheme(void) { return scheme; }
-
 // Any program can send one, so it has to start with the app's own name, and has no control characters.
 bool oxy_window_is_link(const char *text) {
     size_t n = scheme ? strlen(scheme) : 0, i = 0;
@@ -55,5 +53,5 @@ void oxy_window_take_links(const uint8_t *name, size_t name_len, const uint8_t *
     for (char *c = scheme; *c; c++) *c = small(*c);
     oxy_window_listen();
     char link[LONGEST * 3];
-    if (oxy_window_argument(link, sizeof link)) oxy_window_add_link(link);
+    if (oxy_window_argument(1, link, sizeof link)) oxy_window_add_link(link);
 }

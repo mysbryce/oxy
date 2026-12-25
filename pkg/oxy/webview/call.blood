@@ -73,8 +73,20 @@ fn react<S: std.Json, Msg: std.Json>(call: Call, mut state: S, update: |mut S, m
     }
 }
 
+/// Whether a page tries to send the message of `oxy.on_file`. It could name any file in it, so only the system may send that.
+fn Call.names_a_file(c: Call) -> bool needs { oxy.WindowSys } {
+    if c.name == "oxy.send" && c.args is .Object { keys, .. } {
+        for i in 0..keys.len() { if oxy.WindowSys.is_file_message(keys[i]) { return true } }
+    }
+    false
+}
+
 /// Answers a page, and gives the other windows the new state.
-fn respond<S: std.Json, Msg: std.Json>(r: Request, mut state: S, update: |mut S, move Msg| -> ()) needs { WebviewSys } {
+fn respond<S: std.Json, Msg: std.Json>(r: Request, mut state: S, update: |mut S, move Msg| -> ()) needs { WebviewSys, oxy.WindowSys } {
+    if r.call.names_a_file() {
+        WebviewSys.reply(r.reply(r.call.fail("Only the system sends this message.")))
+        return
+    }
     WebviewSys.reply(r.reply(react(r.call, mut state, update)))
     if r.call.name == "oxy.send" && WebviewSys.has_more() { WebviewSys.tell("{\"state\":${std.json.encode(state)}}", false) }
 }

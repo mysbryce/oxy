@@ -1,0 +1,36 @@
+namespace oxy.cli
+
+/// Linux has a name for each kind of file, and finds the programs for a file with it. These kinds have one already.
+const KNOWN: [(str, str); 16] = [
+    ("txt", "text/plain"), ("md", "text/markdown"), ("csv", "text/csv"), ("html", "text/html"), ("json", "application/json"), ("xml", "application/xml")
+    ("pdf", "application/pdf"), ("zip", "application/zip"), ("png", "image/png"), ("jpg", "image/jpeg"), ("jpeg", "image/jpeg"), ("gif", "image/gif")
+    ("svg", "image/svg+xml"), ("webp", "image/webp"), ("mp3", "audio/mpeg"), ("mp4", "video/mp4")
+]
+
+fn known(ending: str) -> Option<str> {
+    for (own, name) in KNOWN { if own == ending { return .Some(name.clone()) } }
+    .None
+}
+
+/// The name of a kind of file on Linux. A kind that only this app has gets the app's name.
+fn kind_name(app: Project, ending: str) -> str { known(ending) ?? "application/x-${app.name}-$ending" }
+
+/// Tells Linux about the kinds of files that only this app has. Empty when there are none.
+fn own_kinds(app: Project) -> str {
+    let all = ""
+    let title = app.settings.title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    for ending in app.settings.files {
+        if known(ending) is .None { all.push("  <mime-type type=\"${kind_name(app, ending)}\"><comment>$title</comment><glob pattern=\"*.$ending\"/></mime-type>\n") }
+    }
+    if all.len() == 0 { return "" }
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n$all</mime-info>\n"
+}
+
+/// The end of a file's name, without the dot.
+fn is_ending(text: str) -> bool {
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        if !((b >= 'a' && b <= 'z') || (b >= '0' && b <= '9')) { return false }
+    }
+    text.len() > 0 && text.len() <= 20
+}

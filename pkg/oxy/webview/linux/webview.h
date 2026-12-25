@@ -52,3 +52,5 @@ void oxy_webview_place(Window *w);
 
 // rules.c
 void oxy_webview_start_rules(Window *w);
+// drop.c
+void oxy_webview_start_drops(Window *w);
