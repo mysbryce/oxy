@@ -3,8 +3,8 @@ namespace oxy.native
 test "a log stays at its end when something new comes, unless somebody has scrolled back" {
     let (notes, memory, shell) = (Notes {}, Memory {}, ui.FakeShell {})
     let w = ui.Scene.open<Event<Msg>>(64, 400.0, 600.0)
-    // How many lines there are, how far somebody scrolls before the last one comes, and whether the end of the log shows.
-    let turns: Vec<(u64, f32, bool)> = [(3, 0.0, true), (20, 0.0, true), (21, 0.0, true), (22, -200.0, false), (23, 0.0, false), (24, 4000.0, true), (9, 0.0, true), (30, 0.0, true)]
+    // How many lines there are, with 0 for a window without the log, how far somebody scrolls before the last one comes, and whether the end of the log shows.
+    let turns: Vec<(u64, f32, bool)> = [(3, 0.0, true), (20, 0.0, true), (21, 0.0, true), (22, -200.0, false), (23, 0.0, false), (24, 4000.0, true), (9, 0.0, true), (30, 0.0, true), (31, -200.0, false), (0, 0.0, true), (31, 0.0, true)]
     for (lines, back, at_end) in turns {
         if back != 0.0 { let _ = w.eph.scroll_by(notes.logs[0].id, back, memory.ends[0].to, w.now_ns) }
         w.invalidate()
@@ -12,9 +12,10 @@ test "a log stays at its end when something new comes, unless somebody has scrol
             let o: Build<Msg> = Build {}
             let all: Vec<Element<Msg>> = []
             for i in 0..lines { all.push(o.p("Message $i")) }
-            show(o.div(.{ role: "log", overflow: "auto", height: 200.0 }, move all), SHEET, 0, memory, mut notes, mut v)
+            show(if lines == 0 { o.p("Elsewhere") } else { o.div(.{ role: "log", overflow: "auto", height: 200.0 }, move all) }, SHEET, 0, memory, mut notes, mut v)
         })
         let _ = memory.follow(0, notes.logs, mut w)
+        if lines == 0 { continue }
         std.test.assert_eq("$lines lines, ${memory.ends[0].to}, whether they are longer than the log", memory.ends[0].to > 0.0, lines > 8)
         let end = memory.ends[0].to
         std.test.assert_eq("$lines lines, $end", if w.scroll_of(notes.logs[0].id) == end { "at its end" } else { "before it" }, if at_end { "at its end" } else { "before it" })

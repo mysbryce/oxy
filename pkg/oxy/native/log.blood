@@ -6,6 +6,8 @@ const LOG: str = "log"
 /// Keeps each `log` at its end when something new comes, unless somebody has scrolled back to read. Says whether one has moved.
 fn Memory.follow<Msg>(mut m: Memory, window: u64, logs: Vec<Want>, mut scene: ui.Scene<Msg>) -> bool {
     let moved = false
+    // One that comes back later starts at its end again.
+    m.ends.retain { e => logs.find_index({ log => log.id == e.id }) is .Some(_) }
     for log in logs {
         if log.window != window { continue }
         let .Some(ix) = scene.slab.v.decl.find(log.id) else { continue }
