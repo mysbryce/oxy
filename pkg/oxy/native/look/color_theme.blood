@@ -1,0 +1,53 @@
+namespace oxy.native
+
+/// The colors of Oxy's theme. An app can use them, and change one for everything that uses it, in its own `body { ... }`.
+const COLORS: str = r##"
+body {
+  --surface: #0F1114; --raised: #16191E; --divider: #23272E; --control-border: #666E7C;
+  --text: #E6E8EC; --text-muted: #8F96A3;
+  --primary: #12329A; --primary-hover: #1740C4; --primary-pressed: #0E2775; --on-primary: #E6E8EC;
+  --selection: #12329A; --secondary: #23272E; --secondary-hover: #2D323B; --hover: #1B1E24;
+  --accent: #4A7FF2; --accent-soft: #A9C1F5;
+  --danger: #8F1D2C; --danger-hover: #AD2438; --danger-pressed: #6E1622; --danger-text: #F08A98;
+  --shadow: #00000080;
+  --chart-1: #4A7FF2; --chart-2: #E76624; --chart-3: #00A888; --chart-4: #D28E05;
+  --chart-5: #E24D8B; --chart-6: #0AAC23; --chart-7: #9887EF; --chart-8: #EB6263;
+}
+@media (prefers-color-scheme: light) {
+  body {
+    --surface: #F6F7F9; --raised: #FFFFFF; --divider: #DCE0E7; --control-border: #7A8291;
+    --text: #16191E; --text-muted: #5A6270;
+    --primary: #1740C4; --primary-hover: #12329A; --primary-pressed: #0E2775; --on-primary: #FFFFFF;
+    --selection: #D3DFFC; --secondary: #E4E8EE; --secondary-hover: #D6DBE4; --hover: #ECEFF3;
+    --accent: #1A4BD8; --accent-soft: #12329A;
+    --danger: #B3263A; --danger-hover: #971C2E; --danger-pressed: #7A1424; --danger-text: #B3263A;
+    --shadow: #1B243529;
+    --chart-1: #1A4BD8; --chart-2: #E0590F; --chart-3: #00907A; --chart-4: #B87A00;
+    --chart-5: #D63A7C; --chart-6: #0A8F1E; --chart-7: #7C64E0; --chart-8: #D9484A;
+  }
+}
+"##
+
+/// The sheet that a window draws with: Oxy's rules and the app's, with the colors for a light or a dark window. A
+/// transparent window loses only the theme's background, so that the app's own style can still set one.
+fn finished(sheet: oxy.style.Sheet, light: bool, clear: bool = false) -> oxy.style.Sheet {
+    let colors: Vec<oxy.style.Variable> = []
+    for own in THEME.colors { if own.only.fits(light) { colors.push(own) } }
+    for own in sheet.colors { if own.only.fits(light) { colors.push(own) } }
+    let theme = colored(THEME.rules, colors, light)
+    if clear { for rule in colored(CLEAR.rules, colors, light) { theme.push(rule.clone()) } }
+    oxy.style.Sheet { rules: colored(sheet.rules, colors, light), fonts: sheet.fonts.clone(), folder: sheet.folder.clone(), colors, theme }
+}
+const CLEAR: oxy.style.Sheet = oxy.style.sheet("body { background: transparent }")
+
+fn colored(rules: Vec<oxy.style.Rule>, colors: Vec<oxy.style.Variable>, light: bool) -> Vec<oxy.style.Rule> {
+    let out: Vec<oxy.style.Rule> = []
+    for rule in rules {
+        if !rule.only.fits(light) { continue }
+        let own = rule.clone()
+        own.decls = []
+        for d in rule.decls { if d.with(colors) is .Some(finished) { own.decls.push(finished) } }
+        out.push(move own)
+    }
+    move out
+}

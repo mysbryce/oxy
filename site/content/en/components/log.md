@@ -7,7 +7,7 @@ A list that grows at its end, such as the messages of a chat or the output of a 
 ```blood
 let lines: Vec<oxy.native.Element<Msg>> = []
 for text in s.said { lines.push(o.p(text)) }
-let box = oxy.native.Props { role: "log", ariaLabel: "Output", overflow: "auto", height: 170.0, gap: 4.0, padding: 14.0, background: "#16191E" }
+let box = oxy.native.Props { role: "log", ariaLabel: "Output", overflow: "auto", height: 170.0, gap: 4.0, padding: 14.0, background: "var(--raised)" }
 o.div(move box, move lines)
 ```
 

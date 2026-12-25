@@ -34,7 +34,9 @@ def test(name, body):
 def screen():
     """A virtual screen with a window manager, so that nothing opens in front of the person who runs this."""
     number = next(n for n in range(90, 200) if not Path(f"/tmp/.X11-unix/X{n}").exists())
-    os.environ |= {"DISPLAY": f":{number}", "XDG_DATA_HOME": str(temp / "data"), "XDG_CACHE_HOME": str(temp / "cache")}
+    os.environ |= {"DISPLAY": f":{number}", "XDG_DATA_HOME": str(temp / "data"), "XDG_CACHE_HOME": str(temp / "cache"), "XDG_CONFIG_HOME": str(temp / "settings")}
+    (temp / "settings/gtk-4.0").mkdir(parents=True)  # a page is dark like a native window, because tesseract reads that better
+    (temp / "settings/gtk-4.0/settings.ini").write_text("[Settings]\ngtk-application-prefer-dark-theme=1\n")
     os.environ.pop("WAYLAND_DISPLAY", None)
     quiet = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
     server = subprocess.Popen(["Xvfb", os.environ["DISPLAY"], "-screen", "0", "1200x900x24"], **quiet)
@@ -100,7 +102,14 @@ def close_app():
         raise Exception(f"the app ended with exit code {app.returncode}")
 
 
-def words(window=None, light_text=True):
+def brightness(window=None):
+    """How bright the window is on average, from 0 to 1."""
+    picture = temp / "brightness.png"
+    run("import", "-window", window or app_window(), picture, check=True)
+    return float(run("convert", picture, "-colorspace", "gray", "-format", "%[fx:mean]", "info:", check=True))
+
+
+def words(window=None, light_text=None):
     """Every word in the window, with the middle of its place."""
     found = []
     target = window or next(reversed(windows()), None)
@@ -110,7 +119,13 @@ def words(window=None, light_text=True):
         # A window that comes and goes has no picture for a moment.
         if not target or subprocess.run(["import", "-window", target, picture], capture_output=True).returncode != 0:
             return []
-        run("mogrify", "-colorspace", "gray", *contrast, *(["-negate"] if light_text else []), "-resize", "300%", picture, check=True)
+        light_words = light_text
+        if light_text is None:
+            is_light = float(run("convert", picture, "-colorspace", "gray", "-format", "%[fx:mean]", "info:")) > 0.5
+            light_words = not is_light or contrast[0] == "-level"
+            if is_light and light_words:  # a light window becomes as dark as its buttons
+                contrast = ["-fuzz", "8%", "-fill", "black", "-draw", "color 3,3 floodfill", *contrast]
+        run("mogrify", "-colorspace", "gray", *contrast, *(["-negate"] if light_words else []), "-resize", "300%", picture, check=True)
         rows = csv.DictReader(io.StringIO(run("tesseract", picture, "-", "--psm", "11", "tsv", check=True)), delimiter="\t", quoting=csv.QUOTE_NONE)
         found += [
             (row["text"], (int(row["left"]) + int(row["width"]) // 2) // 3, (int(row["top"]) + int(row["height"]) // 2) // 3)

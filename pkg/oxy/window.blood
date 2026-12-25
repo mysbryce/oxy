@@ -18,6 +18,11 @@ pub shareable extern service WindowSys {
     /// Under `oxy dev`, waits for the changes in the app's files, see `edit.blood`.
     @target(os = "linux", os = "windows")
     fn follow() = "oxy_window_follow"
+    /// Light or dark: `use_colors` gets the number of a `ColorScheme`, and `colors` says 1 for light, 2 for dark, and 0 when nobody knows.
+    @target(os = "linux", os = "windows")
+    fn use_colors(scheme: u32) = "oxy_window_use_colors"
+    @target(os = "linux", os = "windows")
+    fn colors() -> u32 = "oxy_window_colors"
     /// The name before `:` in the app's links, and the message around each one.
     @target(os = "linux", os = "windows")
     fn take_links(scheme: [u8], before: [u8], after: [u8]) = "oxy_window_take_links"

@@ -1,5 +1,6 @@
 # An app with more than one window, in both front ends. The tests next to `examples/windows` do what a person does in them.
-Add-Type -Namespace Several -Name Api -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(IntPtr kind, string title); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how); [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr window, int x, int y, int width, int height, bool paint); [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect r);'
+Add-Type -Namespace Several -Name Api -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(IntPtr kind, string title); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how); [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr window, int x, int y, int width, int height, bool paint); [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; } [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect r); [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr window, out Rect r); [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr to, uint how);'
+Add-Type -AssemblyName System.Drawing
 
 function Open-Settings {
     Push-Button Settings
@@ -9,6 +10,17 @@ function Get-Place($window) {
     $r = New-Object Several.Api+Rect
     $null = [Several.Api]::GetWindowRect($window, [ref]$r)
     "$($r.Left) $($r.Top) $($r.Right) $($r.Bottom)"
+}
+
+# How bright the lower left corner inside a window is, from 0 to 1, also when another window is over it.
+function Get-Brightness($window) {
+    $r = New-Object Several.Api+Rect
+    $null = [Several.Api]::GetClientRect($window, [ref]$r)
+    $picture = New-Object Drawing.Bitmap $r.Right, $r.Bottom
+    $draw = [Drawing.Graphics]::FromImage($picture); $target = $draw.GetHdc()
+    $null = [Several.Api]::PrintWindow($window, $target, 3)
+    $draw.ReleaseHdc($target)
+    $picture.GetPixel(6, ($r.Bottom - 6)).GetBrightness()
 }
 
 foreach ($exe in (Build-App windows.native.main), (Build-App windows.webview.main)) {
@@ -32,5 +44,19 @@ foreach ($exe in (Build-App windows.native.main), (Build-App windows.webview.mai
         Push-Button Settings
         $null = Wait-For 'the same window to come back' { -not [Several.Api]::IsIconic($settings) }
         Close-App
+    }
+
+    Test "an app is light or dark, as somebody chooses in its settings ($kind)" {
+        Open-App $exe; Wait-Text 'Hello, Ann!'
+        $main = $app.MainWindowHandle; $settings = Open-Settings
+        foreach ($choice in 'Light', 'Dark', 'Light') {
+            $name = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $choice
+            $button = Wait-For "the button '$choice'" { [Windows.Automation.AutomationElement]::FromHandle($settings).FindFirst('Descendants', $name) }
+            Start-Sleep -Milliseconds 500
+            $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            foreach ($window in $main, $settings) {
+                $null = Wait-For "a window that is $choice, and it is $(Get-Brightness $window)" { ((Get-Brightness $window) -gt 0.5) -eq ($choice -eq 'Light') } 10
+            }
+        }
     }
 }

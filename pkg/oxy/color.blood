@@ -1,0 +1,14 @@
+namespace oxy
+
+/// Whether windows are light or dark. `System` is what the person has chosen for all apps.
+///
+/// A native app gets the colors of Oxy's theme for it, and `@media (prefers-color-scheme: light)` in a style file has the
+/// app's own. A web page gets the same `prefers-color-scheme` in its CSS. The title bar follows too.
+@derive(Copy, Eq, Show, std.Json) pub enum ColorScheme { System, Light, Dark }
+
+/// Changes `color_scheme` while the app runs, for all its windows. For a setting in the app: save what the person has
+/// chosen, and give it to `Window.color_scheme` at the next start.
+pub fn set_color_scheme(scheme: ColorScheme) needs { WindowSys } { WindowSys.add(WINDOWS, std.json.encode(Change.Colors(scheme))) }
+
+/// For a front end: the number that C has for it. Keep it in step with `win/color.c` and `linux/color.c`.
+pub fn ColorScheme.number(s: ColorScheme) -> u32 { match s { .System => 0, .Light => 1, .Dark => 2 } }

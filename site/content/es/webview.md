@@ -26,6 +26,14 @@ Algunas páginas guardan su propio estado y solo necesitan respuestas. En ese ca
 
 Para una función que puede fallar, usa `attempt` en lugar de `handle`. La promesa de la página fallará con el motivo.
 
+## Claro y oscuro
+
+La página recibe la elección del sistema como `prefers-color-scheme`, igual que cualquier sitio web, y la barra de título también la sigue. En CSS, `light-dark()` tiene un color para cada caso:
+
+[code]
+
+Si tu página solo es oscura, pon `color_scheme: .Dark` en `oxy.Window` para que la barra de título también lo sea. `oxy.set_color_scheme`, en `update`, cambia las dos cosas mientras la aplicación está abierta.
+
 ## Qué funciona
 
 El webview es WebView2 en Windows y WebKitGTK en Linux, así que las funciones web más nuevas pueden variar un poco. Lo que la página guarda en `localStorage` sigue ahí la próxima vez. F12 abre las herramientas de desarrollo mientras creas la app, y nunca en la app que genera `oxy build`.

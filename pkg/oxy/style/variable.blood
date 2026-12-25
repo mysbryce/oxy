@@ -1,0 +1,62 @@
+namespace oxy.style
+
+/// Which windows something in a style file is for: all of them, or only light or dark ones, with `@media (prefers-color-scheme: light)`.
+@derive(Copy, Eq) pub enum Only { All, Light, Dark }
+pub fn Only.fits(o: Only, light: bool) -> bool { o == .All || (o == .Light) == light }
+
+/// A color with a name of its own, such as `--primary: #12329A` in `body { ... }`. `name` is a number from `family_of`.
+@derive(Copy, Eq) pub struct Variable { pub name: u32, pub color: u32, pub only: Only }
+
+/// The colors of Oxy's theme, which every app can use and change.
+pub const COLORS: str = " surface raised divider control-border text text-muted primary primary-hover primary-pressed on-primary selection secondary secondary-hover hover accent accent-soft danger danger-hover danger-pressed danger-text shadow chart-1 chart-2 chart-3 chart-4 chart-5 chart-6 chart-7 chart-8 "
+
+/// What a `Decl` with a named color sets.
+@derive(Copy, Eq) pub enum Use { Background, Color, BorderColor, BoxShadow { y: f32, blur: f32 } }
+
+/// The name in `var(--name)`, without the lines before it.
+fn variable(value: str) -> Option<str> {
+    if !value.starts_with("var(--") || !value.ends_with(")") { return .None }
+    let name = value[6..value.len() - 1].trim()
+    if is_variable(name) { .Some(name.clone()) } else { .None }
+}
+fn is_variable(name: str) -> bool {
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        if !((b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '-' || b == '_') { return false }
+    }
+    name.len() > 0
+}
+
+/// The names of the colors that a style file defines, each with a space before and after it.
+pub fn color_names(source: str) -> str {
+    let out = " "
+    let text = blank_comments(source)
+    let at: u64 = 0
+    loop {
+        let start = text.find_from("--", at) ?? break
+        let colon = text.find_from(":", start) ?? text.len()
+        let name = text[start + 2..colon].trim()
+        if is_variable(name) { out.push("$name ") }
+        at = start + 2
+    }
+    move out
+}
+
+/// A color as in a style file, also `var(--name)`.
+pub fn color_of(value: str, colors: Vec<Variable>) -> Option<u32> {
+    if variable(value) is .None { return parse_color(value) }
+    if decl("color", value) is .Some(d) && d.with(colors) is .Some(.Color(c)) { .Some(c) } else { .None }
+}
+
+/// `d` with the color that its name stands for. The last one with this name counts, and `None` means that there is none.
+pub fn Decl.with(d: Decl, colors: Vec<Variable>) -> Option<Decl> {
+    let .Var { to, name } = d else { return .Some(d) }
+    let i = colors.len()
+    while i > 0 {
+        i = i - 1
+        if colors[i].name != name { continue }
+        let color = colors[i].color
+        return .Some(match to { .Background => .Background(color), .Color => .Color(color), .BorderColor => .BorderColor(color), .BoxShadow { y, blur } => .BoxShadow(Shadow { y, blur, color }) })
+    }
+    .None
+}

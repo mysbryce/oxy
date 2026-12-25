@@ -99,10 +99,14 @@ oxy.onState((state) => {
 "##
 
 const STARTER_STYLE: str = r##":root {
-  color-scheme: dark;
+  /* `light-dark()` has a color for each. The person's system decides, or `color_scheme` in `oxy.Window`. */
+  color-scheme: light dark;
+  --page: light-dark(#f6f7f9, #090a0c);
+  --text: light-dark(#16191e, #e6e8ec);
+  --muted: light-dark(#5a6270, #8f96a3);
   font: 15px/1.5 system-ui, sans-serif;
-  color: #e6e8ec;
-  background: #090a0c;
+  color: var(--text);
+  background: var(--page);
 }
 
 body { margin: 0; min-height: 100vh; display: grid; place-items: center }
@@ -116,19 +120,19 @@ main::before {
   height: 64px;
   margin: 0 auto 16px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, #090a0c 56%, transparent 58%), conic-gradient(#a9c1f5, #4a7ff2, #12329a 40% 70%, #4a7ff2, #a9c1f5);
+  background: radial-gradient(closest-side, var(--page) 56%, transparent 58%), conic-gradient(#a9c1f5, #4a7ff2, #12329a 40% 70%, #4a7ff2, #a9c1f5);
 }
 
 h1 { margin: 0; font-size: 26px; font-weight: 600 }
-p { margin: 4px 0 20px; color: #8f96a3 }
-output { color: #e6e8ec }
-small { display: block; margin-top: 24px; color: #8f96a3 }
-code { font: 12px ui-monospace, Consolas, monospace; color: #a9c1f5 }
+p { margin: 4px 0 20px; color: var(--muted) }
+output { color: var(--text) }
+small { display: block; margin-top: 24px; color: var(--muted) }
+code { font: 12px ui-monospace, Consolas, monospace; color: light-dark(#12329a, #a9c1f5) }
 
-button { font: inherit; margin: 0 4px; padding: 7px 18px; color: inherit; background: #16191e; border: 1px solid #666e7c; border-radius: 6px }
-button:hover { background: #23272e }
+button { font: inherit; margin: 0 4px; padding: 7px 18px; color: inherit; background: light-dark(#ffffff, #16191e); border: 1px solid light-dark(#7a8291, #666e7c); border-radius: 6px }
+button:hover { background: light-dark(#e4e8ee, #23272e) }
 button:focus-visible { outline: 2px solid #4a7ff2; outline-offset: 2px }
-button.primary { background: #12329a; border-color: #12329a }
+button.primary { color: #ffffff; background: #12329a; border-color: #12329a }
 button.primary:hover { background: #1740c4 }
 button.primary:active { background: #0e2775 }
 "##

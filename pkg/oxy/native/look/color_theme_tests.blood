@@ -1,0 +1,56 @@
+namespace oxy.native
+
+const OWN: oxy.style.Sheet = oxy.style.sheet(r##"
+body { --brand: #010203; --primary: #040506 }
+.card { background: var(--brand); box-shadow: 0 2px 4px var(--shadow) }
+@media (prefers-color-scheme: light) {
+  :root { --brand: #0A0B0C }
+  .card { color: #111213 }
+}
+@media (prefers-color-scheme: dark) { .card { color: #141516 } }
+"##)
+
+test "a light window has its own colors, and an app can change each one" {
+    let o: Build<Msg> = Build {}
+    let e = o.div(.{ className: "card" }, [o.button("Add"), o.p("Text").color("var(--accent)"), o.p("Text").color("var(--nothing)")])
+    for (light, brand, text, accent) in [(false, 0x010203FFu32, 0x141516FFu32, 0x4A7FF2FFu32), (true, 0x0A0B0CFFu32, 0x111213FFu32, 0x1A4BD8FFu32)] {
+        let sheet = finished(OWN, light)
+        let card = look(e, sheet, [0], Look {})
+        assert card.background.normal == .Some(brand) && card.color.normal == .Some(text) && card.boxShadow.y == 2.0
+        assert look(e, sheet, [0, 1], card).background.normal == .Some(0x040506FF)
+        assert look(e, sheet, [0, 2], card).color.normal == .Some(accent)
+        assert look(e, sheet, [0, 3], card).color.normal == look(e, sheet, [0, 3], Look {}).color.normal
+        assert oxy.style.color_of("var(--brand)", sheet.colors) == .Some(brand) && oxy.style.color_of("red", sheet.colors) == .Some(0xFF0000FF)
+    }
+}
+
+test "the theme has every color twice, and text on it can be read" {
+    for name in oxy.style.COLORS.trim().split(" ") {
+        for light in [false, true] {
+            let mine: u64 = 0
+            for c in THEME.colors { if c.name == oxy.style.family_of(name) && c.only == (if light { .Light } else { .All }) { mine = mine + 1 } }
+            assert mine == 1
+        }
+    }
+    for light in [false, true] {
+        let sheet = finished(oxy.style.Sheet {}, light)
+        for (text, below) in [("text", "surface"), ("text", "raised"), ("text", "secondary"), ("text", "hover"), ("text", "selection"), ("text-muted", "surface"), ("text-muted", "raised"), ("accent", "surface"), ("accent", "raised"), ("accent-soft", "raised"), ("on-primary", "primary"), ("on-primary", "primary-hover"), ("on-primary", "danger"), ("on-primary", "danger-hover"), ("danger-text", "surface"), ("danger-text", "raised")] {
+            assert contrast(sheet, text, below) >= 4.5
+        }
+        assert contrast(sheet, "control-border", "raised") >= 3.0 && contrast(sheet, "control-border", "surface") >= 3.0
+    }
+}
+
+/// As WCAG measures it: https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio
+fn contrast(sheet: oxy.style.Sheet, one: str, other: str) -> f64 {
+    let (a, b) = (brightness(sheet, one), brightness(sheet, other))
+    (std.f64.max(a, b) + 0.05) / (std.f64.min(a, b) + 0.05)
+}
+fn brightness(sheet: oxy.style.Sheet, name: str) -> f64 {
+    let c = oxy.style.color_of("var(--$name)", sheet.colors) ?? 0
+    0.2126 * linear(c / 0x1000000) + 0.7152 * linear(c / 0x10000 % 256) + 0.0722 * linear(c / 256 % 256)
+}
+fn linear(byte: u32) -> f64 {
+    let v = byte.to_f64() / 255.0
+    if v <= 0.04045 { v / 12.92 } else { std.f64.pow((v + 0.055) / 1.055, 2.4) }
+}

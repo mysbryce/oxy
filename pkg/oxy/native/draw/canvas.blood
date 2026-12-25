@@ -4,25 +4,26 @@ namespace oxy.native
 pub struct Canvas {
     pub width: f32
     pub height: f32
-    /// The color of the next shapes, as in a style file. A shape whose color has a mistake is not drawn.
+    /// The color of the next shapes, as in a style file, also `var(--accent)`. A shape whose color has a mistake is not drawn.
     pub fillStyle: str = "#000000"
     priv parsed: str = ""
     priv color: Option<u32> = Option.None
     priv shapes: Vec<ui.PaintRect> = []
+    priv colors: Vec<oxy.style.Variable> = []
 }
 
 /// Fills a rectangle. `x` and `y` are its top left corner.
 pub fn Canvas.fillRect(mut c: Canvas, x: f32, y: f32, width: f32, height: f32) {
     if c.parsed != c.fillStyle {
-        c.color = oxy.style.parse_color(c.fillStyle)
+        c.color = oxy.style.color_of(c.fillStyle, c.colors)
         c.parsed = c.fillStyle.clone()
     }
     if color(c.color) is .Some(fill) { c.shapes.push(ui.PaintRect { at: ui.Rect.new(x, y, width, height), fill }) }
 }
 
-fn drawing<Msg>(e: Element<Msg>, ix: u64, l: Look, mut v: ui.View<Event<Msg>>) {
+fn drawing<Msg>(e: Element<Msg>, sheet: oxy.style.Sheet, ix: u64, l: Look, mut v: ui.View<Event<Msg>>) {
     let .Some(draw) = e.nodes[ix].draw else { return }
-    let c = Canvas { width: l.width ?? 0.0, height: l.height ?? 0.0 }
+    let c = Canvas { width: l.width ?? 0.0, height: l.height ?? 0.0, colors: sheet.colors.clone() }
     draw(mut c)
     for shape in c.shapes { let _ = v.paint_rect(shape) }
 }

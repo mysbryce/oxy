@@ -8,7 +8,7 @@ A menu that opens where somebody clicks with the right mouse button.
 let area = o.div(.{
     height: 120.0,
     borderWidth: 1.0,
-    borderColor: "#23272E",
+    borderColor: "var(--divider)",
     borderRadius: 8.0,
     justifyContent: "center",
     textAlign: "center",

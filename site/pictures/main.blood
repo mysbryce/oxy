@@ -24,13 +24,15 @@ pub struct State {
 
 
 const STYLE: oxy.style.Sheet = oxy.style.sheet(r##"
-body { padding: 0; background: #090A0C }
+/* The page of the website that shows the pictures. */
+body { --page: #090A0C; padding: 0; background: var(--page) }
+@media (prefers-color-scheme: light) { body { --page: #F6F7F9 } }
 .stage { gap: 0; padding: 40px }
 .center { flex-grow: 1; align-items: center; justify-content: center }
 .shot { gap: 14px }
 .row > .shot { flex-direction: row; align-items: center; width: fit-content }
 .behind { padding: 24px; gap: 16px }
-.decoy { width: 1px; height: 1px; padding: 0; background: #090A0C }
+.decoy { width: 1px; height: 1px; padding: 0; background: var(--page) }
 .mouse { padding: 0 0 0 150px }
 .home { flex-direction: row; gap: 16px }
 .home > div { flex-grow: 1 }
@@ -90,5 +92,7 @@ pub fn main() needs { std.sys.Fs, std.sys.Env } fails { oxy.Error, std.sys.IoErr
     let (picture, layout) = (args[0].clone(), args[1].clone())
     let (width, height): (f32, f32) = if layout == "window" { (720.0, 380.0) } else { (1000.0, 1500.0) }
     let s = State { picture: move picture, layout: move layout, width: (std.text.parse_u64(args[2]) ?? 360).to_f32() }
-    provide { oxy.native.Host } { oxy.native.run(oxy.Window { id: "oxy-pictures", title: "Oxy", width, height, one_window: false }, move s, { mut _s, move _msg => }, view, oxy.style.Sheet { folder: "$here/", ..STYLE })? }
+    // Dark on every computer, except for the pictures of a light window.
+    let color_scheme: oxy.ColorScheme = if std.sys.Env.var("OXY_PICTURES") == .Some("light") { .Light } else { .Dark }
+    provide { oxy.native.Host } { oxy.native.run(oxy.Window { id: "oxy-pictures", title: "Oxy", width, height, one_window: false, color_scheme }, move s, { mut _s, move _msg => }, view, oxy.style.Sheet { folder: "$here/", ..STYLE })? }
 }

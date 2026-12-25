@@ -36,7 +36,7 @@ test "style files know every element" {
     for t in [Tag.Body, Tag.Div, Tag.Header, Tag.Footer, Tag.H1, Tag.H2, Tag.H3, Tag.P, Tag.Span, Tag.Label, Tag.Button, Tag.Input, Tag.Ul, Tag.Li, Tag.Canvas, Tag.Hr, Tag.Kbd, Tag.Code, Tag.A, Tag.I, Tag.Details, Tag.Summary, Tag.Dialog, Tag.Select, Tag.Option, Tag.Progress, Tag.Table, Tag.Tr, Tag.Th, Tag.Td] { assert oxy.style.is_tag(t.name()) }
 }
 
-const ENDS: oxy.style.Sheet = oxy.style.sheet("div > button { gap: 1px } div > button:first-child { border-radius: 9px 0 0 9px } div > button:last-child { border-radius: 0 9px 9px 0 } [orientation=vertical] > button { gap: 3px }")
+const ENDS: oxy.style.Sheet = finished(oxy.style.sheet("div > button { gap: 1px } div > button:first-child { border-radius: 9px 0 0 9px } div > button:last-child { border-radius: 0 9px 9px 0 } [orientation=vertical] > button { gap: 3px }"), false)
 
 test "a style file finds the ends of a row, also through the popover around a button" {
     let o: Build<Msg> = Build {}

@@ -27,7 +27,7 @@ RULES = [
     ("examples/components/*", "native"), ("examples/native/*", "native"), ("examples/webview/*", "webview window"),
     ("examples/desktop/*", "desktop system menu"), ("examples/titlebar/*", "titlebar"),
     ("pkg/oxy/cli/create/create.blood", "cli create"), ("pkg/oxy/cli/create/*", "create"), ("pkg/oxy/cli/*", COMMAND), ("pkg/oxy/installer/*", "cli updates"), ("pkg/oxy/update/*", "updates"),
-    ("pkg/oxy/edit.*", "dev"),
+    ("pkg/oxy/edit.*", "dev"), ("pkg/oxy/color.blood", "several desktop"), ("pkg/oxy/*/color.c", "several desktop"), ("tests/linux/portal.c", "desktop"),
     # `cli` tests that `oxy test` keeps away from what the app has saved.
     ("pkg/oxy/files/*", "bridge leaks"), ("pkg/oxy/desktop/*", "desktop system menu titlebar cli"),
     # New apps, and the React example, call these two, and `blood check` does not see them.
@@ -90,6 +90,7 @@ def check():
     assert topics("pkg/oxy/webview/win/rules.c", "linux") == set() != topics("pkg/oxy/webview/win/rules.c", "windows")
     assert jobs(["site/pictures/examples.blood"]) == {"blood": True, "website": True} and jobs(["site/src/page.tsx", "site/content/en/style.md"]) == {"blood": False, "website": True}
     assert topics("pkg/oxy/window.blood", "linux") == topics("a new file", "windows") == topics("tests/linux/driver.py", "linux") == set(ALL)
+    assert topics("pkg/oxy/webview/linux/color.c", "linux") == {"several", "desktop"}
     assert "system" in topics("pkg/oxy/desktop/link.blood", "linux") and topics("tests/linux/cli.py", "windows") == {"cli"}
     assert is_small('-    version: "0.7.9"') and is_small('+const VERSION: str = "0.7.9"') and is_small('+    members: ["a"]')
     assert not is_small('+    toolchain: "0.0.23"') and not is_small('+    deps: [Dep { name: "x", version: "1.0.0" }]')

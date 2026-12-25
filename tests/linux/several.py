@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 import driver
-from driver import build, click, open_app, run as shell, test, wait_for, wait_text, windows
+from driver import brightness, build, click, open_app, run as shell, test, wait_for, wait_text, windows
 
 
 def run():
@@ -36,4 +36,14 @@ def run():
             if driver.app.wait(10) != 0:
                 raise Exception(f"the app ended with exit code {driver.app.returncode}")
 
+        def colors():
+            open_app(program), wait_text("Hello, Ann!")
+            click("Settings")
+            settings = wait_for("the settings window", lambda: find("Settings"))
+            for choice in "Light", "Dark", "Light":
+                click(choice)
+                for window in find("Windows"), settings:
+                    wait_for(f"a window that is {choice}", lambda: (brightness(window) > 0.5) == (choice == "Light"), 10)
+
+        test(f"an app is light or dark, as somebody chooses in its settings ({kind})", colors)
         test(f"a second window closes alone, comes back, and ends with the app ({kind})", second)

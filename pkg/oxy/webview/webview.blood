@@ -17,6 +17,9 @@ pub extern service WebviewSys {
     priv fn open_more(id: [u8], title: [u8], script: [u8], width: f32, height: f32, title_bar: bool, transparent: bool) -> bool = "oxy_webview_open_more"
     @target(os = "linux", os = "windows")
     priv fn close_one(id: [u8]) = "oxy_webview_close_one"
+    /// Light or dark pages, as `oxy.WindowSys.use_colors`.
+    @target(os = "linux", os = "windows")
+    priv fn use_colors(scheme: u32) = "oxy_webview_use_colors"
     @target(os = "linux", os = "windows")
     priv fn reload() = "oxy_webview_reload"
     @target(os = "linux", os = "windows")
@@ -71,10 +74,16 @@ pub fn serve(w: oxy.Window, page: str, on_call: |Call| -> Answer) needs { Webvie
     close()?
 }
 
+fn use_colors(scheme: oxy.ColorScheme) needs { WebviewSys, oxy.WindowSys } {
+    oxy.WindowSys.use_colors(scheme.number())
+    WebviewSys.use_colors(scheme.number())
+}
+
 priv fn open(w: oxy.Window, page: str, testing: bool = false) needs { WebviewSys, oxy.WindowSys } fails { oxy.Error } {
     if !oxy.valid_id(w.id) { fail .BadId }
     oxy.WindowSys.listen()
     oxy.WindowSys.follow()
+    use_colors(w.color_scheme)
     let .Some(sites) = site_list(w.websites) else { fail .BadWebsite }
     let opened = WebviewSys.open(w.id, w.title, page, script(w.id, testing), w.width, w.height, w.title_bar, w.transparent, sites, policy(sites), testing)
     if opened == 0 {
@@ -109,6 +118,7 @@ priv fn next(w: oxy.Window, testing: bool = false) -> Option<Turn> needs { Webvi
                 }
                 .Close(id) => WebviewSys.close_one(id)
                 .After { ms, msg } => WebviewSys.send_later(ms, msg)
+                .Colors(scheme) => use_colors(scheme)
             }
         }
         while oxy.next_edit() is .Some(edit) {

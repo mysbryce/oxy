@@ -45,6 +45,7 @@
 | `width`, `height` | 800, 600 | 第一次启动时的大小，单位是点 |
 | `title_bar` | `true` | 设为 `false` 会隐藏系统的标题栏 |
 | `transparent` | `false` | 露出窗口后面的内容 |
+| `color_scheme` | `.System` | 窗口不跟随[系统](style.md#light-and-dark)时，设为 `.Light` 或 `.Dark` |
 | `one_window` | `true` | 设为 `false` 时，再次启动应用会打开另一个窗口 |
 | `close_to_tray` | `false` | 设为 `true` 时，关闭窗口后应用会[留在托盘里](desktop.md#stay-in-the-tray) |
 | `websites` | 无 | 网页可以访问的网站 |

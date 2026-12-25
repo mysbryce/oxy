@@ -20,6 +20,8 @@ namespace oxy
     /// an icon the app ends, so that nobody loses it. `oxy.open_window` with the same window shows it again, and
     /// `oxy.close_window` ends the app, so the icon's menu needs a line for each. A native app on Linux always ends for now.
     close_to_tray: bool = false
+    /// Light or dark windows. `System` follows the system, also while the app runs. `oxy.set_color_scheme` changes it later.
+    color_scheme: ColorScheme = .System
     /// Webview only: the websites that the page may load from, send to and go to, such as `https://api.example.com`.
     /// Each is `https://` or `wss://` and a name, with a port when it needs one. This computer also works with `http://` and
     /// `ws://`. Everything that is not listed is refused. The app's own page is always allowed.

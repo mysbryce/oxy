@@ -36,7 +36,7 @@ With an `onClick`, the whole card is a button.
 ![A card with a border in another color](pictures/card-click.png)
 
 ```blood
-o.card(.{ className: "plan", borderColor: "#4A7FF2" }, [
+o.card(.{ className: "plan", borderColor: "var(--accent)" }, [
     o.h3("Team"),
     o.p("For up to ten people."),
 ]).onClick(.Open)
@@ -48,5 +48,5 @@ The keyboard does not reach such a card, so put a [button](button.md) into it to
 
 ```css
 .oxy-card { background: #1b1430; border-radius: 0; padding: 24px }
-.plan:hover { background: #23272E }
+.plan:hover { background: var(--secondary) }
 ```

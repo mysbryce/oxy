@@ -51,6 +51,17 @@ const text = await oxy.call("greet", { name: "Ann" });
 
 For a function that can fail, use `attempt` instead of `handle`. The promise in the page then fails with its reason.
 
+## Light and dark
+
+The page gets the system's setting as `prefers-color-scheme`, like any website, and the title bar follows it too. `light-dark()` in CSS has a color for each:
+
+```css
+:root { color-scheme: light dark }
+body { background: light-dark(#F6F7F9, #0F1114); color: light-dark(#16191E, #E6E8EC) }
+```
+
+When your page is only dark, set `color_scheme: .Dark` in `oxy.Window`, so that the title bar is dark as well. `oxy.set_color_scheme` in `update` changes both while the app runs.
+
 ## What works
 
 The webview is WebView2 on Windows and WebKitGTK on Linux, so new web features can differ a little. What the page saves in `localStorage` is there at the next start. F12 opens the developer tools while you make the app, and never in the app that `oxy build` made.

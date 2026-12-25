@@ -1,8 +1,8 @@
 import { deflateSync, inflateSync, crc32 } from "node:zlib";
 
 /** Cuts away what is empty around a picture, and packs it better. `edge` is how many dots at the top and the left never count, or 0 to
- * keep the whole picture. It reads only what `ui` writes: eight bits for red, green, blue and alpha. */
-export function cropped(png: Buffer, edge: number): Buffer {
+ * keep the whole picture. `border` is how many empty dots stay around it. It reads only what `ui` writes: eight bits for red, green, blue and alpha. */
+export function cropped(png: Buffer, edge: number, border = 0): Buffer {
   const [width, height] = [png.readUInt32BE(16), png.readUInt32BE(20)];
   if (png.readUInt32BE(24) !== 0x08060000) throw new Error("another kind of PNG");
   const packed: Buffer[] = [];
@@ -23,6 +23,7 @@ export function cropped(png: Buffer, edge: number): Buffer {
     left = Math.min(left, x), top = Math.min(top, y), right = Math.max(right, x + 1), bottom = Math.max(bottom, y + 1);
   }
   if (right <= left) throw new Error("the picture is empty");
+  left = Math.max(0, left - border), top = Math.max(0, top - border), right = Math.min(width, right + border), bottom = Math.min(height, bottom + border);
   // Two dots are one point, so both sizes are even. At the end of the picture, the missing dot comes from the other side.
   if ((right - left) % 2) right < width ? right++ : left--;
   if ((bottom - top) % 2) bottom < height ? bottom++ : top--;

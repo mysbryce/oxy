@@ -28,13 +28,15 @@ fn join_styles() -> Styles needs { std.sys.Fs, std.sys.Stdio } fails { Stop } {
     find_files(".", ".style", mut paths)?
     let all = "\n"
     let mistakes: u64 = 0
+    let known = ""
+    for path in paths { known.push(oxy.style.color_names(read_file(path)?)) }
     for path in paths {
         let text = read_file(path)?.replace("\r\n", "\n")
-        if explain(path, text) is .Some(why) {
+        if explain(path, text, known) is .Some(why) {
             say(why)
             mistakes = mistakes + 1
         }
-        if oxy.style.read(text) is .Ok(sheet) {
+        if oxy.style.read(text, "", known) is .Ok(sheet) {
             for font in sheet.fonts {
                 if !is_there(font.file) { fail Stop { why: "$path uses `${font.file}`, but the app has no such file" } }
                 if !fonts.contains(font.file) { fonts.push(font.file.clone()) }
@@ -56,11 +58,11 @@ fn find_files(folder: str, end: str, mut into: Vec<str>) needs { std.sys.Fs } fa
 }
 
 /// Where a style file's first mistake is and what is wrong, in the form editors can open.
-fn explain(path: str, text: str) -> Option<str> {
+fn explain(path: str, text: str, known: str = "") -> Option<str> {
     // The style goes into a Blood string that ends with these three characters.
     let end = text.find("\"##") ?? text.len()
     let m = if end < text.len() { oxy.style.Mistake { at: end, why: "`\"##` is not allowed" } } else {
-        match oxy.style.read(text) { .Ok(_) => return .None, .Err(m) => m }
+        match oxy.style.read(text, "", known) { .Ok(_) => return .None, .Err(m) => m }
     }
     let line: u64 = 1
     let start: u64 = 0

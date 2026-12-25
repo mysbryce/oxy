@@ -9,6 +9,11 @@ fn view(s: windows.State, o: oxy.native.Build<windows.Msg>) -> oxy.native.Elemen
     if o.window == "settings" {
         o.div(.{}, [
             o.input(.{ ariaLabel: "Name", value: s.name.clone() }).onChange(windows.Msg.Name),
+            o.div(.{ flexDirection: "row", gap: 8.0 }, [
+                o.button("Light").onClick(.Colors(.Light)),
+                o.button("Dark").onClick(.Colors(.Dark)),
+                o.button("System").onClick(.Colors(.System)),
+            ]),
             o.button("Done").onClick(.Done),
         ])
     } else {

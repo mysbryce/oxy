@@ -37,6 +37,25 @@ static ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandlerVtbl on_s
     script_ready,
 };
 
+// What the page gets for `prefers-color-scheme`. 0 follows Windows. WebView2 has the same numbers as `color.blood`, and
+// can keep the last one in the app's data, so that every start says it again.
+static uint32_t scheme;
+static void color_page(Window *w) {
+    ICoreWebView2_13 *view = NULL;
+    ICoreWebView2Profile *profile = NULL;
+    if (!w->view || FAILED(ICoreWebView2_QueryInterface(w->view, &IID_ICoreWebView2_13, (void **)&view))) return;
+    if (SUCCEEDED(ICoreWebView2_13_get_Profile(view, &profile))) {
+        ICoreWebView2Profile_put_PreferredColorScheme(profile, (COREWEBVIEW2_PREFERRED_COLOR_SCHEME)scheme);
+        ICoreWebView2Profile_Release(profile);
+    }
+    ICoreWebView2_13_Release(view);
+}
+
+void oxy_webview_use_colors(uint32_t asked) {
+    scheme = asked;
+    for (Window *w = app.first; w; w = w->next) color_page(w);
+}
+
 // Gives the page its rules and its script, and then loads it.
 static HRESULT open_page(Window *w) {
     HRESULT hr = ICoreWebView2Controller_get_CoreWebView2(w->controller, &w->view);
@@ -54,6 +73,7 @@ static HRESULT open_page(Window *w) {
         ICoreWebView2_get_BrowserProcessId(w->view, &process);
         app.test_browser = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, process);
     }
+    color_page(w);
     if (SUCCEEDED(hr)) hr = oxy_webview_choose_tools(w->view);
     if (SUCCEEDED(hr)) hr = oxy_webview_start_frame(w);
     if (SUCCEEDED(hr)) hr = oxy_webview_listen(w);
