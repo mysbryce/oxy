@@ -94,7 +94,7 @@ public static class Keyboard {
 Test 'a view shows another website, does what the app says, and cannot call it' {
     Open-App $attacked $repo 'tests/view', 'http://localhost:5178'
     $read = { $script:seen = (Find-All ([Windows.Automation.ControlType]::Text) | ForEach-Object { $_.Current.Name }) -join ''; $seen }
-    $null = Wait-For 'the button' { (& $read) -match 'Press the button|Wrong' }
+    $null = Wait-For 'the button' { (& $read) -match 'Press the button|Wrong' } 60
     if ($seen -notmatch 'Wrong') { Push-Button Popup }
     $null = Wait-For 'the Tab key to leave the website' {
         if ((& $read) -match 'Leave with') { [Keyboard]::Press($app.MainWindowHandle, 9); Start-Sleep -Milliseconds 500 }

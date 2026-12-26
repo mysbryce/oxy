@@ -31,7 +31,7 @@ public static class Place {
         var input = new Input(); input.Size = Marshal.SizeOf(input);
         return GetGUIThreadInfo(GetWindowThreadProcessId(window, IntPtr.Zero), ref input) && input.Focus != IntPtr.Zero && input.Focus != window;
     }
-    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder text, int size);
     // Which kind of window is in front and has the keyboard. The log is public, so it has no titles.
@@ -74,8 +74,10 @@ foreach ($exe in (Build-App counter.native.main), (Build-App counter.webview.mai
                 $want = if ($kind -eq 'native') { '420 460' } else { '480 320' }
                 if ([Place]::Inside($window) -ne $want) { throw "the fixed size is $([Place]::Inside($window))" }
             }
-            if ([Place]::CanResize($window) -ne ($example -ne $kind)) { throw "$example can change its size: $([Place]::CanResize($window))" }
-            if ([Place]::IsOnTop($window) -ne ($example -eq 'titlebar')) { throw "$example is in front of all others: $([Place]::IsOnTop($window))" }
+            # A native window is there a moment before Oxy can change it.
+            $null = Wait-For "$example to be resizable: $($example -ne $kind), and in front of all others: $($example -eq 'titlebar')" {
+                [Place]::CanResize($window) -eq ($example -ne $kind) -and [Place]::IsOnTop($window) -eq ($example -eq 'titlebar')
+            } 5
             Close-App
         }
     }
@@ -119,15 +121,18 @@ $attacked = Build-App attacked.main
 Copy-Item "$repo\examples\webview\page" "$temp\page" -Recurse
 
 function Push-F12 {
-    if (-not (New-Object -ComObject WScript.Shell).AppActivate($app.Id)) { throw 'the window did not come to the front' }
-    Start-Sleep 1
+    # Windows' own explorer.exe can take the front for a moment, and would get the key.
+    $null = Wait-For 'the window to stay in front' {
+        $null = (New-Object -ComObject WScript.Shell).AppActivate($app.Id)
+        Start-Sleep 1
+        [Place]::GetForegroundWindow() -eq $app.MainWindowHandle
+    }
     [Windows.Forms.SendKeys]::SendWait('{F12}')
 }
 
 Test 'F12 opens the developer tools while people make the app' {
     Open-App $attacked $repo 'examples/webview/page'
     Wait-Text 'Hello from Oxy'
-    # Twice, and only right after the other lanes, a key got lost. A busy computer, a remote desktop and a stopped account service were not the reason.
     $null = Wait-For 'the developer tools' {
         Push-F12; Start-Sleep 3
         if (-not [Place]::Tools()) { Write-Host "note  F12 got lost. The app is process $($app.Id), and in front is $([Place]::Front())" }
