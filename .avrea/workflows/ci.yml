@@ -187,7 +187,7 @@ jobs:
         run: bash tests/linux/own_ui.sh
 
       - name: Test
-        run: xvfb-run -a -s "-screen 0 1200x900x24" blood test
+        run: xvfb-run -a -s "-screen 0 1200x900x24" bash -c "openbox & blood test"
 
       - name: Test the windows
         if: needs.pick.outputs.linux != ''
