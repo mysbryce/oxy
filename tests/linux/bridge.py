@@ -1,5 +1,6 @@
 """Attacks the bridge: another website, a foreign frame and the page itself try to get more than they may."""
 import threading
+import time
 from urllib.parse import unquote
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -110,9 +111,15 @@ def run():
         open_app(program, arguments=[ROOT / "tests/view", "http://localhost:5178"])
         shown = lambda: " ".join(word[0] for word in words())
         wait_for("the button", lambda: "Press" in shown() or "Wrong" in shown())
-        if "Wrong" not in shown():
+
+        def pressed():
             click_at(95, 285)  # the website's button, which the picture reader does not find
-        wait_for("the last step", lambda: "Everything" in shown() or "Wrong" in shown(), 60)
+            time.sleep(0.3)
+            return any("pressed" in line for line in said)
+
+        wait_for("the website to feel the click", pressed)
+        # No pictures meanwhile: a window that closes while one is taken can stop the whole screen.
+        wait_for("the last step", lambda: any("Everything" in line or "Wrong" in line for line in said), 60)
         if "Everything" not in shown():
             raise Exception(f"the window shows {shown()[:200]}, and the website said {[line for line in said if line != 'is here'][-4:]}")
         close_app()

@@ -19,3 +19,4 @@ Set-Location $repo
 Remove-Item -Recurse -Force $temp -ErrorAction SilentlyContinue
 if ($failed) { Write-Host "$failed failed"; exit 1 }
 Write-Host 'all window tests passed'
+exit 0 # or else the last command of a test can decide
