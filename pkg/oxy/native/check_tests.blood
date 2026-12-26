@@ -169,7 +169,7 @@ test "a hover card comes with the mouse, stays while the mouse is on it, and goe
     }
 }
 
-test "the real mouse does not close a hover card of a test, also on a slow computer" {
+test "the real mouse and other windows do not close a hover card of a test, also on a slow computer" {
     provide { Host } {
         let hand = Hand {}
         let clicked = false
@@ -181,12 +181,13 @@ test "the real mouse does not close a hover card of a test, also on a slow compu
             assert turns == 0 || is_open
             if is_open {
                 if turns == 0 { post(window, ui.engine.EV_MOVE, 0, 400.0, 400.0) }
+                if turns == 20 { let _ = window.post_event(ui.engine.EV_BLUR, 0, 0, 0) }
                 turns = turns + 1
             }
             hold(hand, scene, window)
-            turns < 20
+            turns < 40
         }?
-        assert turns == 20
+        assert turns == 40
     }
 }
 

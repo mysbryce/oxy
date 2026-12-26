@@ -95,10 +95,11 @@ fn click(window: ui.Window, button: u32, x: f32, y: f32) needs { ui.WindowHost }
     post(window, ui.engine.EV_UP, button, x, y)
 }
 
-/// Puts the test's mouse back at once when the real one of this computer has moved over the window. Later, a hover card would have closed.
+/// Puts the test's mouse back at once when the real one of this computer has moved over the window, or when another window has taken the
+/// keyboard, because `ui` then forgets the mouse. Later, a hover card would have closed.
 fn hold<Msg>(hand: Hand, scene: ui.Scene<Event<Msg>>, window: ui.Window) needs { ui.WindowHost } {
     let (x, y) = (scene.eph.pointer_x - hand.x, scene.eph.pointer_y - hand.y)
-    if hand.is_in && (x.abs() > 0.1 || y.abs() > 0.1) { post(window, ui.engine.EV_MOVE, 0, hand.x, hand.y) }
+    if hand.is_in && (x.abs() > 0.1 || y.abs() > 0.1 || !(scene.eph.pointer is .Hovers)) { post(window, ui.engine.EV_MOVE, 0, hand.x, hand.y) }
 }
 
 /// The smallest step of the mouse wheel, in points.
