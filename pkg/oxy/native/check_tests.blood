@@ -169,6 +169,27 @@ test "a hover card comes with the mouse, stays while the mouse is on it, and goe
     }
 }
 
+test "the real mouse does not close a hover card of a test, also on a slow computer" {
+    provide { Host } {
+        let hand = Hand {}
+        let clicked = false
+        let turns: u32 = 0
+        show_window(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, profile, oxy.style.Sheet {}, true) { _id, number, notes, scene, window =>
+            for _ in 0..5 { NativeSys.pause() }
+            if !clicked { clicked = act(oxy.Step.Click("Ann"), number, notes, scene, window, mut hand) is .None }
+            let is_open = shown(number, notes).contains("Ann Lee")
+            assert turns == 0 || is_open
+            if is_open {
+                if turns == 0 { post(window, ui.engine.EV_MOVE, 0, 400.0, 400.0) }
+                turns = turns + 1
+            }
+            hold(hand, scene, window)
+            turns < 20
+        }?
+        assert turns == 20
+    }
+}
+
 fn tips(s: Form, o: Build<Edit>) -> Element<Edit> {
     o.div(.{}, [
         if s.save { o.p("Saved").title("It is on your disk") } else { o.button("Save").title("Ctrl+S").onClick(.Save) },
