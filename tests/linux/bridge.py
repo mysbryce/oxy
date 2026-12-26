@@ -4,7 +4,7 @@ import time
 from urllib.parse import unquote
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from driver import ROOT, build, click_at, close_app, open_app, temp, test, wait_for, wait_text, words
+from driver import ROOT, build, click_at, close_app, open_app, run as shell, temp, test, wait_for, wait_text, words
 
 WIKI = (ROOT / "tests/view/wiki.html").read_text()
 
@@ -118,6 +118,19 @@ def run():
             return any("pressed" in line for line in said)
 
         wait_for("the website to feel the click", pressed)
+        heard = lambda text: any(text in line for line in said)
+        asked = []
+
+        def left():
+            if heard("Leave with"):
+                asked.append(True)
+                if not heard("gave the keyboard back"):
+                    shell("xdotool", "key", "Tab")
+                    time.sleep(0.5)
+                return False
+            return asked or heard("Wrong")  # the page has begun its next step, so it has forgotten this one
+
+        wait_for("the Tab key to leave the website", left, 40)
         # No pictures meanwhile: a window that closes while one is taken can stop the whole screen.
         wait_for("the last step", lambda: any("Everything" in line or "Wrong" in line for line in said), 60)
         if last := next((line for line in said if "Wrong" in line), None):

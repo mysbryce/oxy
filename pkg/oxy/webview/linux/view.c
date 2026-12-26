@@ -100,6 +100,7 @@ static View *make(const uint8_t *name, size_t len) {
     g_signal_connect(v->view, "load-changed", G_CALLBACK(loaded), v);
     g_signal_connect(v->view, "destroy", G_CALLBACK(gone), v);
     oxy_webview_start_rules(v->view, false);
+    oxy_webview_keep_keyboard(v->view);
     v->next = views, views = v;
     gtk_overlay_add_overlay(in->over, GTK_WIDGET(v->view));
     gtk_overlay_set_clip_overlay(in->over, GTK_WIDGET(v->view), true);

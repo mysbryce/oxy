@@ -6,6 +6,7 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ### Fixed
 
+- On Linux, the Tab key goes back to the page after the last link of an `oxy.webview.View`. Before, the keyboard was in neither of them.
 - In a test of a native app, the real mouse of the computer no longer closes a hover card or a tooltip that a step waits for, also when the computer is slow.
 
 ## 0.7.15 - 2026-12-26
