@@ -40,7 +40,11 @@ webview 应用在系统自带的 webview 里显示网页，所以应用体积很
 
 [code]
 
-`navigate` 前往另一个地址，`scroll` 滚动到网站中的某个位置。如果网页的菜单需要显示在前面，先调用 `hide`，之后再调用 `show`。`close` 会关闭视图，网页重新加载时视图也会关闭。
+如果网页可以滚动，或者元素因为别的原因移动，也要调用 `place`。
+
+使用 `run` 时，网页不调用函数，而是发送消息，例如 `Website(oxy.webview.Place)`，再由 `update` 打开视图。`update` 的 `needs` 中要有 `oxy.webview.WebviewSys`。网页重新加载后，状态还在，视图却没有了，所以让网页每次启动时都发送这条消息。
+
+`navigate` 前往另一个地址，`scroll` 滚动到网站中的某个位置。如果网页的菜单需要显示在前面，先调用 `hide`，之后再调用 `show`。`close` 会关闭视图，网页重新加载时视图也会关闭。要求打开新窗口的链接，例如带有 `target="_blank"` 的链接，在视图和你的网页中都不起作用。要在用户的浏览器中打开，请使用 `oxy.desktop.open_link`。
 
 ## 浅色和深色
 

@@ -54,7 +54,7 @@ const AGENTS_WEBVIEW: str = r##"
 
 The page is light or dark, as the person's system is. In CSS, `light-dark(#F6F7F9, #0F1114)` has a color for each. `color_scheme: .Dark` in `WINDOW` keeps the page and the title bar dark, and `oxy.set_color_scheme(.Light)` in `update` changes them while the app runs.
 
-A page can only send the messages in `Msg`. It reaches a website only when `WINDOW` lists it: `websites: ["https://api.example.com"]`. With `own_scripts_only: true` there, only scripts that are files of the app run, so no `<script>` with code in it, no `onclick` in a tag and no `eval`. `oxy.webview.View` shows another website in a part of the window, for one that refuses to be in an `iframe`.
+A page can only send the messages in `Msg`. It reaches a website only when `WINDOW` lists it: `websites: ["https://api.example.com"]`. With `own_scripts_only: true` there, only scripts that are files of the app run, so no `<script>` with code in it, no `onclick` in a tag and no `eval`. `oxy.webview.View` shows another website in a part of the window, for one that refuses to be in an `iframe`. The example is on https://oxy.bloodpkgs.org/webview#another-website-beside-your-page. A link with `target="_blank"` does nothing, so use `oxy.desktop.open_link`.
 "##
 
 /// For a page without tools.
@@ -172,7 +172,8 @@ const AGENTS_END: str = r##"
 ## Tests
 
 - `.See` and `.Gone` look for the words anywhere in the window, also inside a longer text. `.Click` needs the whole name of a control.
-- `check` starts with the state that you give it. What `main` does before `run` does not happen.
+- `check` starts with the state that you give it. What `main` does before `run`, such as `oxy.on_maximize`, happens only when the test does it too.
+- Blood stops a test after 30 seconds. `@timeout(ms: 120000)` in the line above a long `test` gives it more time.
 - With `oxy test`, each test has its own data. It starts without settings, and never changes what the installed app has saved.
 - Nobody can answer a file dialog in a test, so it gives `.None`. Test the function that makes the content of the file.
 - A test of `update` needs no window, so it can give the app a file:
@@ -204,7 +205,7 @@ Call these from `update`. They need no setup, and work the same in a webview app
 | `save_settings(WINDOW, value)`, `load_settings(WINDOW, defaults)` | keeps a struct with `@derive(std.Json)` until the next start |
 | `save_secret(WINDOW, "token", text)`, `load_secret(WINDOW, "token")`, `delete_secret(WINDOW, "token")` | keeps a password or a token encrypted. Never put one in `State`: the page gets all of it |
 | `notify(WINDOW, "Title", "Text")` | shows a notification |
-| `open_link("https://...")`, `open_path(path)`, `reveal(path)` | opens it in the person's own program, or shows the file in its folder |
+| `open_link("https://...")`, `open_path(path)`, `reveal(path)` | opens it in the person's own program, or shows the file in its folder. Give the whole path |
 | `write_clipboard(text)`, `read_clipboard()` | text on the clipboard |
 | `set_menu([submenu("File", [item("Save", Msg.Save)])])`, `show_menu([item("Save", Msg.Save)])`, `set_tray(WINDOW, [item("Save", Msg.Save)])` | shows a menu at the top of the window, at the mouse, or on an icon in the tray. `separator()`, `.checked(on)` and `.disabled(on)` also work. After a change to a check mark, call it again. With `close_to_tray: true` in `WINDOW` and a tray icon, closing the window only hides it: `oxy.open_window(WINDOW)` shows it again, and `oxy.close_window(WINDOW.id)` ends the app |
 | `set_progress(WINDOW, .At(0.5))`, `set_badge(WINDOW, 3)` | shows on the app's button in the taskbar how far some work is, and a small number. `.None` and `0` take them away. `.Running` is for work without a known end, and `.Failed` is red |

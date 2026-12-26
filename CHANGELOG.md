@@ -4,6 +4,8 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.7.15 - 2026-12-26
+
 ### Added
 
 - `oxy.set_zoom` and `zoom` in `oxy.Window` make everything in the windows larger or smaller. In a page it is the browser's own zoom.
@@ -12,6 +14,12 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 - `oxy.desktop.reveal` shows a file in the file manager, selected.
 - `own_scripts_only` in `oxy.Window` lets a page run only the scripts that are files of the app.
 - `content-visibility: auto` on the rows of a long list in a native app: Oxy draws only the rows near what the window shows.
+
+### Fixed
+
+- On Windows, a link with `target="_blank"` and `window.open` could open a window that did not follow the rules for `websites`. Now they open nothing, as on Linux. `oxy.desktop.open_link` opens a link in the person's browser.
+- In a test, a page that loads again did not do the next step, and the test could pass without it.
+- In a native test, `.Click` reaches every row of a long list, and gets there sooner.
 
 ## 0.7.14 - 2026-12-26
 

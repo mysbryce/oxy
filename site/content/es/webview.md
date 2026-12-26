@@ -40,7 +40,11 @@ La vista no se mueve con la página. Deja un elemento vacío en su sitio y avisa
 
 [code]
 
-`navigate` va a otra dirección, y `scroll` a un punto del sitio web. Si un menú de tu página tiene que quedar delante, usa `hide`, y después `show`. `close` cierra la vista, y también se cierra cuando la página se vuelve a cargar.
+Si la página se puede desplazar, o mueve el elemento de otra forma, llama también entonces a `place`.
+
+Con `run`, la página envía un mensaje en lugar de llamar a una función, por ejemplo `Website(oxy.webview.Place)`, y `update` abre la vista. Para eso necesita `oxy.webview.WebviewSys`. Cuando la página se vuelve a cargar, el estado sigue ahí y la vista no, así que haz que la página envíe este mensaje cada vez que empieza.
+
+`navigate` va a otra dirección, y `scroll` a un punto del sitio web. Si un menú de tu página tiene que quedar delante, usa `hide`, y después `show`. `close` cierra la vista, y también se cierra cuando la página se vuelve a cargar. Un enlace que pide una ventana propia, como los que llevan `target="_blank"`, no hace nada, ni en la vista ni en tu página. Para el navegador de la persona está `oxy.desktop.open_link`.
 
 ## Claro y oscuro
 

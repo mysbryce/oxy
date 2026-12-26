@@ -55,3 +55,6 @@ step 3: the window shows "Count: 2 Add Reset", and not "Count: 1"
 - Nobody can answer a file dialog in a test, so the dialog gives `.None`, as if the person had cancelled.
 - Tests need a screen. On a Linux server, use `xvfb-run oxy test`.
 - A window is never larger than the screen. A test says so when a control does not fit.
+- What `main` does before `run`, such as `oxy.on_maximize`, happens in a test only when the test does it too.
+- Blood stops a test after 30 seconds. `@timeout(ms: 120000)` in the line above a long `test` gives it more time.
+- `.See` reads your page, and never the website in an `oxy.webview.View`.

@@ -19,7 +19,8 @@ pub struct View { name: str }
 /// Opens the website in the window whose page has asked for it, or else in the app's own window. A view with this name that is
 /// open already goes to the address and to the place, and shows itself.
 ///
-/// It stays where it is. So the page has to call `place` when the element below it moves, such as after a `resize` event.
+/// It stays where it is. So the page has to call `place` when the element below it gets another size or moves, such as after a `resize`
+/// event. A link that asks for a window of its own does nothing.
 pub fn View.open(v: View, address: str, at: Place) needs { WebviewSys } fails { oxy.Error } {
     if !WebviewSys.view_open(v.name, address, at.x, at.y, at.width, at.height) { fail .BadWebsite }
 }
@@ -27,6 +28,7 @@ pub fn View.open(v: View, address: str, at: Place) needs { WebviewSys } fails { 
 /// Goes to another address of one of the `websites`.
 pub fn View.navigate(v: View, address: str) needs { WebviewSys } fails { oxy.Error } { if !WebviewSys.view_navigate(v.name, address) { fail .BadWebsite } }
 
+/// Puts it in another place. Like the functions below, it does nothing while no view with this name is open.
 pub fn View.place(v: View, at: Place) needs { WebviewSys } { WebviewSys.view_place(v.name, at.x, at.y, at.width, at.height) }
 
 /// Scrolls the website to this place in it, in its own pixels. While it still loads, it scrolls once it is there.
@@ -41,4 +43,5 @@ pub fn View.hide(v: View) needs { WebviewSys } { WebviewSys.view_show(v.name, fa
 /// Gives it the keyboard, as a click does. The Tab key goes back to the page after the last link.
 pub fn View.focus(v: View) needs { WebviewSys } { WebviewSys.view_focus(v.name) }
 
+/// Ends it, with everything that the website has not saved.
 pub fn View.close(v: View) needs { WebviewSys } { WebviewSys.view_close(v.name) }
