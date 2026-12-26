@@ -2,7 +2,7 @@
 
 Work from top to bottom. Finish one task before starting the next.
 
-**Now: nothing.** Done: tasks 1 to 7, 10 to 33 and 35 to 43. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)). Task 34 also waits for Blood ([blood#2249](https://github.com/anomalyco/blood/issues/2249)).
+**Now: nothing.** Done: tasks 1 to 7, 10 to 33 and 35 to 47. Task 8 waits until we have a Mac. Task 9 is done for the webview, and its native half waits for a fix in Blood ([blood#229](https://github.com/anomalyco/blood/issues/229)). Task 34 also waits for Blood ([blood#2249](https://github.com/anomalyco/blood/issues/2249)).
 
 1. **Install Blood on Windows.**
    Done when `blood new`, `blood test` and `blood run` work on a small test project.
@@ -175,3 +175,19 @@ Work from top to bottom. Finish one task before starting the next.
 43. **Say what is missing on a computer.**
     `oxy doctor` looks for everything that Oxy and Blood need, and says how to get it.
     Done when a new developer never has to guess why a build fails.
+
+44. **What the first apps asked for** ([#15](https://github.com/mysbryce/oxy/issues/15)).
+    Zoom, `is_maximized`, `reveal`, and pages that run only their own scripts.
+    Done when each works on both systems and has a test there.
+
+45. **Another website in the window.**
+    `oxy.webview.View` shows one of the listed websites in a part of the window.
+    Done when the website can reach neither the app nor its page, and the attack tests check that.
+
+46. **Long lists in a native app.**
+    Oxy draws only the rows near what the window shows.
+    Done when a list of 1000 rows takes less than half the time.
+
+47. **Quicker tests on Windows.**
+    The longest topic becomes two that run at the same time.
+    Done when a whole run ends sooner.

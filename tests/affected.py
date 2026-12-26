@@ -113,7 +113,7 @@ for system, names in need.items():
 if "GITHUB_OUTPUT" in os.environ:
     # The tests of the `oxy` command take as long as all the others together, so they get a machine of their own.
     parts = {"apps": [t for t in need["windows"] if t not in COMMAND.split()], "command": [t for t in need["windows"] if t in COMMAND.split()]}
-    machines = [{"part": part, "topics": " ".join(names)} for part, names in parts.items() if names]
+    machines = [{"part": part, "topics": " ".join(names + ["pack"] * ("cli" in names))} for part, names in parts.items() if names]
     if machines:
         machines[0]["first"] = True  # it also runs Blood's own tests
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:

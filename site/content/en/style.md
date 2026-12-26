@@ -27,13 +27,13 @@ A mistake stops `oxy dev` and `oxy build`, and they say in which line it is.
 
 | For | Names |
 |---|---|
-| Place | `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `overflow` |
+| Place | `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `overflow`, `content-visibility` |
 | Size | `width`, `height`, `min-width`, `max-width`, `min-height`, `max-height`, `aspect-ratio` |
 | Look | `background`, `color`, `border-color`, `border-width`, `border-radius`, `box-shadow`, `opacity` |
 | Text | `font-family`, `font-size`, `font-weight`, `text-align` |
 | Window | `app-region: drag` for a part that moves the window |
 
-Sizes are in `px`. For `width` and `height`, `100%` is all the space there is, and `fit-content` is as much as the content needs. `padding` and `border-radius` take one to four sizes, and each side and corner has a name too, such as `padding-left` and `border-top-left-radius`. `aspect-ratio: 16 / 9` makes the height from the width, or the width from the height if only that has a size. In Blood it is a number: `.aspectRatio(16.0 / 9.0)`. A picture is stretched to that shape. `overflow` is `auto` to scroll, or `hidden` to cut off what does not fit. Colors are written in any way that CSS has: hex, `rgb()`, `hsl()`, `oklch()` or a name.
+Sizes are in `px`. For `width` and `height`, `100%` is all the space there is, and `fit-content` is as much as the content needs. `padding` and `border-radius` take one to four sizes, and each side and corner has a name too, such as `padding-left` and `border-top-left-radius`. `aspect-ratio: 16 / 9` makes the height from the width, or the width from the height if only that has a size. In Blood it is a number: `.aspectRatio(16.0 / 9.0)`. A picture is stretched to that shape. `overflow` is `auto` to scroll, or `hidden` to cut off what does not fit. `content-visibility: auto` is for the rows of a [long list](native.md#lists). Colors are written in any way that CSS has: hex, `rgb()`, `hsl()`, `oklch()` or a name.
 
 ## Which rule wins
 

@@ -23,13 +23,13 @@
 
 | 用途 | 名前 |
 |---|---|
-| 配置 | `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `overflow` |
+| 配置 | `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `overflow`, `content-visibility` |
 | 大きさ | `width`, `height`, `min-width`, `max-width`, `min-height`, `max-height`, `aspect-ratio` |
 | 見た目 | `background`, `color`, `border-color`, `border-width`, `border-radius`, `box-shadow`, `opacity` |
 | テキスト | `font-family`, `font-size`, `font-weight`, `text-align` |
 | ウィンドウ | `app-region: drag` (ドラッグでウィンドウを動かせる部分) |
 
-大きさの単位は `px` です。`width` と `height` では、`100%` は空いている幅や高さのすべて、`fit-content` は内容に必要な分だけになります。`padding` と `border-radius` には 1 つから 4 つの値を書けます。`padding-left` や `border-top-left-radius` のように、辺や角ごとの名前もあります。`aspect-ratio: 16 / 9` は、幅から高さを決めます。高さだけに大きさがあるときは、高さから幅を決めます。Blood のコードでは `.aspectRatio(16.0 / 9.0)` のように数値で書きます。画像はその比率に引き伸ばされます。`overflow` は、`auto` でスクロールし、`hidden` で収まらない部分を切り取ります。色は、16 進数、`rgb()`、`hsl()`、`oklch()`、色名など、CSS にあるどの書き方でもかまいません。
+大きさの単位は `px` です。`width` と `height` では、`100%` は空いている幅や高さのすべて、`fit-content` は内容に必要な分だけになります。`padding` と `border-radius` には 1 つから 4 つの値を書けます。`padding-left` や `border-top-left-radius` のように、辺や角ごとの名前もあります。`aspect-ratio: 16 / 9` は、幅から高さを決めます。高さだけに大きさがあるときは、高さから幅を決めます。Blood のコードでは `.aspectRatio(16.0 / 9.0)` のように数値で書きます。画像はその比率に引き伸ばされます。`overflow` は、`auto` でスクロールし、`hidden` で収まらない部分を切り取ります。`content-visibility: auto` は[長いリスト](native.md#lists)の行に使います。色は、16 進数、`rgb()`、`hsl()`、`oklch()`、色名など、CSS にあるどの書き方でもかまいません。
 
 ## 優先順位
 

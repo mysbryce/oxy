@@ -33,6 +33,19 @@ All windows show the same state, and a change in one shows in the others at once
 
 A page can also go to another file: `location.replace("settings.html")`. The app ends when its first window closes.
 
+## Make everything larger
+
+`zoom` in `oxy.Window` is how large everything in the window is, and `oxy.set_zoom` in `update` changes it while the app runs:
+
+```blood
+.Zoom(size) => {
+    s.zoom = size
+    oxy.set_zoom(size)   // 1.25 is a quarter larger
+}
+```
+
+It is for all windows of the app, and Oxy does not keep it for the next start, so save it with your settings. In a page this is the real zoom of the browser: `resize` events, `clientX` and `position: fixed` stay right, as they do not with `zoom` in CSS. A page can have 0.25 to 5, and a native window 0.75 to 1.6.
+
 ## Your own title bar
 
 `title_bar: false` hides the system's bar. The window can still be moved, resized and snapped to a side. Mark what moves it, and call `oxy.desktop.minimize`, `toggle_maximize` and `close` from your buttons:
@@ -42,6 +55,17 @@ A page can also go to another file: `location.replace("settings.html")`. The app
 ```
 
 In a native app, `app-region: drag` in a `.style` file does the same.
+
+The button that makes the window large needs another picture while the window fills the screen. `oxy.on_maximize` sends a message at every change, also when somebody drags the window to the top of the screen:
+
+```blood
+provide { oxy.webview.Host, oxy.desktop.DesktopSys } {
+    oxy.on_maximize(Msg.Maximized)   // Maximized(bool)
+    oxy.webview.run(WINDOW, State {}, change, PAGE)?
+}
+```
+
+With `serve` there are no messages. Then ask `oxy.desktop.is_maximized()` in a function of the page, after each `resize` event.
 
 ## A transparent window
 

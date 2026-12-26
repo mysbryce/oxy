@@ -4,6 +4,15 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+### Added
+
+- `oxy.set_zoom` and `zoom` in `oxy.Window` make everything in the windows larger or smaller. In a page it is the browser's own zoom.
+- `oxy.webview.View` shows another website in a part of the window, also one that refuses to be in an `iframe`. It can only be one of `websites`.
+- `oxy.on_maximize` sends a message when the window starts or stops to fill the screen, and `oxy.desktop.is_maximized` says it at any time.
+- `oxy.desktop.reveal` shows a file in the file manager, selected.
+- `own_scripts_only` in `oxy.Window` lets a page run only the scripts that are files of the app.
+- `content-visibility: auto` on the rows of a long list in a native app: Oxy draws only the rows near what the window shows.
+
 ## 0.7.14 - 2026-12-26
 
 ### Added

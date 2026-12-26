@@ -51,6 +51,42 @@ const text = await oxy.call("greet", { name: "Ann" });
 
 For a function that can fail, use `attempt` instead of `handle`. The promise in the page then fails with its reason.
 
+## Another website beside your page
+
+Many websites refuse to be in an `iframe`. `oxy.webview.View` shows one in a part of the window, in front of the page. Only the [websites](safety.md#websites) that you list can be in it, also when somebody clicks a link there. The website cannot reach your page or your functions:
+
+```blood
+const SIDE: oxy.webview.View = oxy.webview.View { name: "side" }
+
+@derive(std.Json) struct Shown { address: str, at: oxy.webview.Place }
+
+fn open(s: Shown) -> bool needs { oxy.webview.WebviewSys } fails { oxy.Error } {
+    SIDE.open(s.address, s.at)?
+    true
+}
+fn place(at: oxy.webview.Place) -> bool needs { oxy.webview.WebviewSys } {
+    SIDE.place(at)
+    true
+}
+```
+
+In the `match`, a function that can fail stands in a closure with `try`. The function around the `match` also says `needs { oxy.webview.WebviewSys }`:
+
+```blood
+"open" => call.attempt { s: Shown => try open(s) }
+"place" => call.handle(place)
+```
+
+The view does not move with the page. So keep an empty element where it belongs, and tell Blood when that element moves:
+
+```js
+const side = document.querySelector("#side");
+await oxy.call("open", { address: "https://en.wikipedia.org", at: side.getBoundingClientRect() });
+new ResizeObserver(() => oxy.call("place", side.getBoundingClientRect())).observe(side);
+```
+
+`navigate` goes to another address and `scroll` to a place in it. A menu of your page that has to be in front needs `hide`, and `show` afterwards. `close` ends the view, and so does a page that loads again.
+
 ## Light and dark
 
 The page gets the system's setting as `prefers-color-scheme`, like any website, and the title bar follows it too. `light-dark()` in CSS has a color for each:

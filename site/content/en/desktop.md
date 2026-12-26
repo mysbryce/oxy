@@ -20,13 +20,13 @@ Most of them can fail, so say what happens then, as `catch` does here.
 | Keep settings until the next start | `save_settings`, `load_settings` |
 | Keep a password or a token, encrypted | `save_secret`, `load_secret`, `delete_secret` |
 | Clipboard | `write_clipboard`, `read_clipboard` |
-| Open something in another program | `open_link`, `open_path` |
+| Open something in another program, or show where a file is | `open_link`, `open_path`, `reveal` |
 | A shortcut that works in every program | `shortcut`, `remove_shortcut` |
 | Menus and the tray | `set_menu`, `show_menu`, `set_tray` |
 | Progress and a number in the taskbar | `set_progress`, `set_badge` |
 | Start when the person signs in | `start_with_computer`, `starts_with_computer` |
 | Notifications and a log file | `notify`, `log` |
-| Buttons of your own title bar | `minimize`, `toggle_maximize`, `close` |
+| Buttons of your own title bar | `minimize`, `toggle_maximize`, `is_maximized`, `close` |
 
 `blood show oxy.desktop.open_file` explains one of them.
 
@@ -114,4 +114,5 @@ The app's button in the taskbar can show how far some work is, so that people se
 - GNOME shows tray icons only with its AppIndicator extension. Ubuntu has it.
 - A native app does not get files that somebody drops on its window, and each double click opens another window.
 - A native app ends when its window closes, also with `close_to_tray`.
+- `reveal` selects the file only when the file manager can do that, as those of GNOME and KDE can. Otherwise it opens the folder.
 - Progress and the number appear only in a dock that knows them, such as the ones of Ubuntu and KDE, and only for an app that was installed from its `.deb`.

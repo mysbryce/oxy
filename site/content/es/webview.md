@@ -26,6 +26,22 @@ Algunas páginas guardan su propio estado y solo necesitan respuestas. En ese ca
 
 Para una función que puede fallar, usa `attempt` en lugar de `handle`. La promesa de la página fallará con el motivo.
 
+## Otro sitio web junto a tu página
+
+Muchos sitios web se niegan a estar en un `iframe`. `oxy.webview.View` muestra uno en una parte de la ventana, delante de la página. Solo puede contener los [sitios web](safety.md#websites) de tu lista, también cuando alguien pulsa un enlace. El sitio no puede llegar a tu página ni a tus funciones:
+
+[code]
+
+En el `match`, una función que puede fallar va en un cierre con `try`. La función que contiene el `match` también lleva `needs { oxy.webview.WebviewSys }`:
+
+[code]
+
+La vista no se mueve con la página. Deja un elemento vacío en su sitio y avisa a Blood cuando ese elemento se mueva:
+
+[code]
+
+`navigate` va a otra dirección, y `scroll` a un punto del sitio web. Si un menú de tu página tiene que quedar delante, usa `hide`, y después `show`. `close` cierra la vista, y también se cierra cuando la página se vuelve a cargar.
+
 ## Claro y oscuro
 
 La página recibe la elección del sistema como `prefers-color-scheme`, igual que cualquier sitio web, y la barra de título también la sigue. En CSS, `light-dark()` tiene un color para cada caso:

@@ -14,13 +14,13 @@ La mayoría puede fallar, así que indica qué pasa en ese caso, como hace `catc
 | Guardar ajustes hasta la próxima vez | `save_settings`, `load_settings` |
 | Guardar una contraseña o un token cifrados | `save_secret`, `load_secret`, `delete_secret` |
 | Portapapeles | `write_clipboard`, `read_clipboard` |
-| Abrir algo en otro programa | `open_link`, `open_path` |
+| Abrir algo en otro programa, o mostrar dónde está un archivo | `open_link`, `open_path`, `reveal` |
 | Un atajo que funciona en cualquier programa | `shortcut`, `remove_shortcut` |
 | Menús y bandeja | `set_menu`, `show_menu`, `set_tray` |
 | Progreso y un número en la barra de tareas | `set_progress`, `set_badge` |
 | Arrancar al iniciar sesión | `start_with_computer`, `starts_with_computer` |
 | Notificaciones y un archivo de registro | `notify`, `log` |
-| Botones de tu propia barra de título | `minimize`, `toggle_maximize`, `close` |
+| Botones de tu propia barra de título | `minimize`, `toggle_maximize`, `is_maximized`, `close` |
 
 `blood show oxy.desktop.open_file` explica una de ellas.
 
@@ -71,4 +71,5 @@ El botón de la app en la barra de tareas puede mostrar cuánto falta de un trab
 - GNOME solo muestra iconos en la bandeja con su extensión AppIndicator. Ubuntu ya la incluye.
 - Una app nativa no recibe los archivos que se sueltan en su ventana, y cada doble clic abre otra ventana.
 - Una app nativa termina al cerrar su ventana, también con `close_to_tray`.
+- `reveal` selecciona el archivo solo si el gestor de archivos sabe hacerlo, como los de GNOME y KDE. Si no, abre la carpeta.
 - El progreso y el número solo aparecen en un dock que los conozca, como los de Ubuntu y KDE, y solo si la app se instaló desde su `.deb`.

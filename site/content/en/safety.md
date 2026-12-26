@@ -19,6 +19,12 @@ A WebSocket needs a line of its own, such as `wss://live.example.com`. WebRTC is
 > [!WARNING]
 > When you list a website, two small gaps stay open on Windows, because Chromium has no rule for them. A script in the page can load an address on any website ahead of time, and a worker made from the app's own files has no limits. Do not put code in the page that you do not trust.
 
+## Only your own scripts
+
+`own_scripts_only: true` in `oxy.Window` lets the page run only the scripts that are files of the app. A script inside the HTML, an `onclick` in a tag and `eval` then do nothing. So when somebody gets HTML of theirs into the page, no script in it runs. WebAssembly still works.
+
+It is for frames in the page too, and also a listed website cannot add a script. While a web tool serves the page during `oxy dev`, the usual rules hold, because its reload needs a script of its own. So try the app that `oxy build` made before you release it.
+
 ## Files
 
 When a page sends the name of a file, ask `oxy.files` for its path. The name can never lead out of the folder, not with `..`, a full path, a link or a special name of Windows. It needs a `Dep` on `oxy.files` with `caps: [.Fs]` in `package.blood`:

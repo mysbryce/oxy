@@ -54,7 +54,7 @@ const AGENTS_WEBVIEW: str = r##"
 
 The page is light or dark, as the person's system is. In CSS, `light-dark(#F6F7F9, #0F1114)` has a color for each. `color_scheme: .Dark` in `WINDOW` keeps the page and the title bar dark, and `oxy.set_color_scheme(.Light)` in `update` changes them while the app runs.
 
-A page can only send the messages in `Msg`. It reaches a website only when `WINDOW` lists it: `websites: ["https://api.example.com"]`.
+A page can only send the messages in `Msg`. It reaches a website only when `WINDOW` lists it: `websites: ["https://api.example.com"]`. With `own_scripts_only: true` there, only scripts that are files of the app run, so no `<script>` with code in it, no `onclick` in a tag and no `eval`. `oxy.webview.View` shows another website in a part of the window, for one that refuses to be in an `iframe`.
 "##
 
 /// For a page without tools.
@@ -109,7 +109,7 @@ const AGENTS_NATIVE: str = r##"
    - a button: `o.button("Clear").onClick(.Clear)`
    - a text field: `o.input(.{ value: s.name.clone(), placeholder: "Your name" }).onChange(Msg.Rename)`
    - a checkbox with words: `o.label(.{}, [o.input(.{ type: "checkbox", checked: s.done }).onClick(.Toggle), o.span("Done")])`
-   - one element for each item: start with `let rows: Vec<oxy.native.Element<Msg>> = []`, fill it with `for i in 0..s.tasks.len() { rows.push(o.li(.{}, [o.span(s.tasks[i]), o.button("Remove").ariaLabel("Remove ${s.tasks[i]}").onClick(Msg.Remove(i))])) }`, and show it with `o.ul(.{}, move rows)`
+   - one element for each item: start with `let rows: Vec<oxy.native.Element<Msg>> = []`, fill it with `for i in 0..s.tasks.len() { rows.push(o.li(.{}, [o.span(s.tasks[i]), o.button("Remove").ariaLabel("Remove ${s.tasks[i]}").onClick(Msg.Remove(i))])) }`, and show it with `o.ul(.{}, move rows)`. When there can be hundreds, give each row `height: 36px; content-visibility: auto` in the style file, and Oxy draws only those that show
    - a drawing: `o.canvas(draw, .{ width: 200.0, height: 80.0 }, [])`, with `fn draw(mut c: oxy.native.Canvas) { c.fillStyle = "#4a7ff2"; c.fillRect(0.0, 0.0, 50.0, 80.0) }`. The elements in the list are in front of it
    - a picture: `o.img(.{ src: "assets/cat.png", alt: "A grey cat", width: 240.0 })`, with the PNG or JPEG file in the folder `assets`
 
@@ -204,7 +204,7 @@ Call these from `update`. They need no setup, and work the same in a webview app
 | `save_settings(WINDOW, value)`, `load_settings(WINDOW, defaults)` | keeps a struct with `@derive(std.Json)` until the next start |
 | `save_secret(WINDOW, "token", text)`, `load_secret(WINDOW, "token")`, `delete_secret(WINDOW, "token")` | keeps a password or a token encrypted. Never put one in `State`: the page gets all of it |
 | `notify(WINDOW, "Title", "Text")` | shows a notification |
-| `open_link("https://...")`, `open_path(path)` | opens it in the person's own program |
+| `open_link("https://...")`, `open_path(path)`, `reveal(path)` | opens it in the person's own program, or shows the file in its folder |
 | `write_clipboard(text)`, `read_clipboard()` | text on the clipboard |
 | `set_menu([submenu("File", [item("Save", Msg.Save)])])`, `show_menu([item("Save", Msg.Save)])`, `set_tray(WINDOW, [item("Save", Msg.Save)])` | shows a menu at the top of the window, at the mouse, or on an icon in the tray. `separator()`, `.checked(on)` and `.disabled(on)` also work. After a change to a check mark, call it again. With `close_to_tray: true` in `WINDOW` and a tray icon, closing the window only hides it: `oxy.open_window(WINDOW)` shows it again, and `oxy.close_window(WINDOW.id)` ends the app |
 | `set_progress(WINDOW, .At(0.5))`, `set_badge(WINDOW, 3)` | shows on the app's button in the taskbar how far some work is, and a small number. `.None` and `0` take them away. `.Running` is for work without a known end, and `.Failed` is red |
@@ -224,6 +224,8 @@ fn text_of(path: str) -> Option<str> needs { std.sys.Fs } {
 ```
 
 `oxy.send(Msg.Start)` sends a message to `update` from anywhere, also from another thread. `update` must be quick, so a download or a connection runs in a `fork`, as in https://oxy.bloodpkgs.org/messages#work-that-takes-long. In `main`, before `run`, it does what the app needs at its start, such as a shortcut or a number in the taskbar, because there is no window before `run`. `oxy.send_after(1000, Msg.Tick)` sends it a second later. Load settings there too: `run(WINDOW, oxy.desktop.load_settings(WINDOW, State {}), ...)`, where `State` has `@derive(std.Json)`. When `State` also has things that should not come back, such as a half-written text or an open dialog, keep a smaller struct with only the rest.
+
+`oxy.set_zoom(1.25)` in `update` makes everything in the windows larger, and `zoom` in `WINDOW` is how they start. `oxy.on_maximize(Msg.Large)` in `main`, before `run`, sends `Large(true)` when the window starts to fill the screen, for the button of your own title bar.
 
 `oxy.open_window(SETTINGS)` opens one more window, and `oxy.close_window("settings")` closes it. `SETTINGS` is a `const` like `WINDOW`, with the `id` `settings`. It has the same state and the same `update`. To show something else in it, a native `view` checks `o.window == "settings"`, and a page checks `oxy.window === "settings"`. In a test, `.Window("settings")` does the next steps there, and `.Window(WINDOW.id)` goes back.
 

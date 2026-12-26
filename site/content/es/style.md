@@ -23,13 +23,13 @@ Un error detiene `oxy dev` y `oxy build`, que indican en qué línea está.
 
 | Para | Nombres |
 |---|---|
-| Posición | `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `overflow` |
+| Posición | `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `overflow`, `content-visibility` |
 | Tamaño | `width`, `height`, `min-width`, `max-width`, `min-height`, `max-height`, `aspect-ratio` |
 | Aspecto | `background`, `color`, `border-color`, `border-width`, `border-radius`, `box-shadow`, `opacity` |
 | Texto | `font-family`, `font-size`, `font-weight`, `text-align` |
 | Ventana | `app-region: drag` para la parte que mueve la ventana |
 
-Los tamaños van en `px`. En `width` y `height`, `100%` es todo el espacio que hay, y `fit-content` es lo que necesita el contenido. `padding` y `border-radius` admiten de uno a cuatro tamaños, y cada lado y cada esquina tiene también su nombre, como `padding-left` y `border-top-left-radius`. `aspect-ratio: 16 / 9` calcula la altura a partir de la anchura, o la anchura a partir de la altura si solo esta tiene un tamaño. En Blood es un número: `.aspectRatio(16.0 / 9.0)`. Una imagen se estira hasta tener esa forma. `overflow` es `auto` para poder desplazarse, o `hidden` para cortar lo que no cabe. Los colores se escriben de cualquier forma que admita CSS: hexadecimal, `rgb()`, `hsl()`, `oklch()` o un nombre.
+Los tamaños van en `px`. En `width` y `height`, `100%` es todo el espacio que hay, y `fit-content` es lo que necesita el contenido. `padding` y `border-radius` admiten de uno a cuatro tamaños, y cada lado y cada esquina tiene también su nombre, como `padding-left` y `border-top-left-radius`. `aspect-ratio: 16 / 9` calcula la altura a partir de la anchura, o la anchura a partir de la altura si solo esta tiene un tamaño. En Blood es un número: `.aspectRatio(16.0 / 9.0)`. Una imagen se estira hasta tener esa forma. `overflow` es `auto` para poder desplazarse, o `hidden` para cortar lo que no cabe. `content-visibility: auto` es para las filas de una [lista larga](native.md#lists). Los colores se escriben de cualquier forma que admita CSS: hexadecimal, `rgb()`, `hsl()`, `oklch()` o un nombre.
 
 ## Qué regla gana
 

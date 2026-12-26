@@ -17,6 +17,12 @@ Un WebSocket necesita su propia línea, por ejemplo `wss://live.example.com`. We
 > [!WARNING]
 > Cuando pones un sitio en la lista, en Windows quedan abiertos dos pequeños huecos, porque Chromium no tiene una regla para ellos. Un script de la página puede cargar por adelantado una dirección de cualquier sitio, y un worker creado con los archivos de la app no tiene límites. No pongas en la página código en el que no confíes.
 
+## Solo tus propios scripts
+
+Con `own_scripts_only: true` en `oxy.Window`, la página solo ejecuta los scripts que son archivos de la app. Un script dentro del HTML, un `onclick` en una etiqueta y `eval` no hacen nada. Así, si alguien consigue meter su HTML en la página, ningún script de ahí se ejecuta. WebAssembly sigue funcionando.
+
+También vale para los marcos de la página, y un sitio web de la lista tampoco puede añadir un script. Mientras una herramienta web sirve la página con `oxy dev`, valen las reglas de siempre, porque su recarga necesita un script propio. Por eso, prueba la app que hizo `oxy build` antes de publicarla.
+
 ## Archivos
 
 Cuando una página envíe el nombre de un archivo, pide su ruta a `oxy.files`. El nombre nunca puede salir de la carpeta, ni con `..`, ni con una ruta completa, un enlace o un nombre especial de Windows. Necesita un `Dep` de `oxy.files` con `caps: [.Fs]` en `package.blood`:
