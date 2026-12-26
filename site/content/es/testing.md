@@ -37,3 +37,6 @@ El nombre de un control es lo que dice un lector de pantalla: su texto, su etiqu
 - En una prueba nadie puede responder a un diálogo de archivos, así que devuelve `.None`, como si la persona hubiera cancelado.
 - Las pruebas necesitan una pantalla. En un servidor Linux, usa `xvfb-run oxy test`.
 - Una ventana nunca es mayor que la pantalla. Si un control no cabe, la prueba lo dice.
+- Lo que `main` hace antes de `run`, como `oxy.on_maximize`, solo ocurre en una prueba si la prueba también lo hace.
+- Blood detiene una prueba a los 30 segundos. `@timeout(ms: 120000)` en la línea anterior a un `test` largo le da más tiempo.
+- `.See` lee tu página, y nunca el sitio web de un `oxy.webview.View`.

@@ -21,7 +21,7 @@ A WebSocket needs a line of its own, such as `wss://live.example.com`. WebRTC is
 
 ## Only your own scripts
 
-`own_scripts_only: true` in `oxy.Window` lets the page run only the scripts that are files of the app. A script inside the HTML, an `onclick` in a tag and `eval` then do nothing. So when somebody gets HTML of theirs into the page, no script in it runs. WebAssembly still works.
+`own_scripts_only: true` in `oxy.Window` lets the page run only the scripts that are files of the app. A script inside the HTML, an `onclick` in a tag and `eval` then do nothing. So when somebody gets HTML of theirs into the page, no script in it runs. WebAssembly still works. Move such code of your own to a file first, also the script in the page of a new app without a web tool.
 
 It is for frames in the page too, and also a listed website cannot add a script. While a web tool serves the page during `oxy dev`, the usual rules hold, because its reload needs a script of its own. So try the app that `oxy build` made before you release it.
 

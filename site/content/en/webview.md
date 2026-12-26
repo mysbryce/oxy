@@ -81,11 +81,17 @@ The view does not move with the page. So keep an empty element where it belongs,
 
 ```js
 const side = document.querySelector("#side");
+const place = () => oxy.call("place", side.getBoundingClientRect());
 await oxy.call("open", { address: "https://en.wikipedia.org", at: side.getBoundingClientRect() });
-new ResizeObserver(() => oxy.call("place", side.getBoundingClientRect())).observe(side);
+new ResizeObserver(place).observe(side);   // another size
+addEventListener("resize", place);         // another place in the window
 ```
 
-`navigate` goes to another address and `scroll` to a place in it. A menu of your page that has to be in front needs `hide`, and `show` afterwards. `close` ends the view, and so does a page that loads again.
+When the page can scroll, or moves the element in another way, call `place` then too.
+
+With `run`, the page sends a message in place of the call, such as `Website(oxy.webview.Place)`, and `update` opens the view. It needs `oxy.webview.WebviewSys` for that. The state stays when the page loads again and the view does not, so let the page send this message at each start.
+
+`navigate` goes to another address and `scroll` to a place in it. A menu of your page that has to be in front needs `hide`, and `show` afterwards. `close` ends the view, and so does a page that loads again. A link that asks for a window of its own, such as one with `target="_blank"`, does nothing, in the view and in your page. For the person's browser, there is `oxy.desktop.open_link`.
 
 ## Light and dark
 

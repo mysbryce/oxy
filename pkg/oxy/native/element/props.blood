@@ -114,6 +114,7 @@ pub fn Element.flexDirection<Msg>(move e: Element<Msg>, value: str) -> Element<M
 pub fn Element.justifyContent<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.justifyContent = value.clone(); move e }
 pub fn Element.alignItems<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.alignItems = value.clone(); move e }
 pub fn Element.overflow<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.overflow = value.clone(); move e }
+/// `"auto"` for each row of a long list, which also needs a `height`. Then only the rows near what the window shows are drawn.
 pub fn Element.contentVisibility<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.contentVisibility = value.clone(); move e }
 pub fn Element.appRegion<Msg>(move e: Element<Msg>, value: str) -> Element<Msg> { let i = e.box(); e.nodes[i].props.appRegion = value.clone(); move e }
 pub fn Element.checked<Msg>(move e: Element<Msg>, value: bool) -> Element<Msg> { let i = e.control(); e.nodes[0].props.checked = value; e.nodes[i].props.checked = value; move e }

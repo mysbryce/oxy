@@ -19,7 +19,7 @@ Un WebSocket necesita su propia línea, por ejemplo `wss://live.example.com`. We
 
 ## Solo tus propios scripts
 
-Con `own_scripts_only: true` en `oxy.Window`, la página solo ejecuta los scripts que son archivos de la app. Un script dentro del HTML, un `onclick` en una etiqueta y `eval` no hacen nada. Así, si alguien consigue meter su HTML en la página, ningún script de ahí se ejecuta. WebAssembly sigue funcionando.
+Con `own_scripts_only: true` en `oxy.Window`, la página solo ejecuta los scripts que son archivos de la app. Un script dentro del HTML, un `onclick` en una etiqueta y `eval` no hacen nada. Así, si alguien consigue meter su HTML en la página, ningún script de ahí se ejecuta. WebAssembly sigue funcionando. Antes pasa a un archivo el código tuyo de este tipo, también el script de la página de una app nueva sin herramienta web.
 
 También vale para los marcos de la página, y un sitio web de la lista tampoco puede añadir un script. Mientras una herramienta web sirve la página con `oxy dev`, valen las reglas de siempre, porque su recarga necesita un script propio. Por eso, prueba la app que hizo `oxy build` antes de publicarla.
 

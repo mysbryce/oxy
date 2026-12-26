@@ -99,6 +99,7 @@ pub fn open_path(path: str) needs { DesktopSys } fails { oxy.Error } {
 
 /// Shows a file or folder in the system's file manager and selects it there, such as one that the app has just saved. Nothing
 /// opens or runs, so it takes any kind of file. A desktop on Linux without a file manager that can select shows only the folder.
+/// Give the whole path, as a file dialog does. Another one starts at the folder where the person has started the app.
 pub fn reveal(path: str) needs { DesktopSys } fails { oxy.Error } {
     let code = DesktopSys.reveal(path)
     if code < 0 { fail .BadPath }

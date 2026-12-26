@@ -19,7 +19,7 @@ WebSocket 需要单独写一行，例如 `wss://live.example.com`。WebRTC 始�
 
 ## 只运行自己的脚本
 
-在 `oxy.Window` 中写上 `own_scripts_only: true`，网页就只能运行属于应用文件的脚本。写在 HTML 里的脚本、标签中的 `onclick` 和 `eval` 都不起作用。所以即使有人把自己的 HTML 放进了网页，里面的脚本也不会运行。WebAssembly 仍然可用。
+在 `oxy.Window` 中写上 `own_scripts_only: true`，网页就只能运行属于应用文件的脚本。写在 HTML 里的脚本、标签中的 `onclick` 和 `eval` 都不起作用。所以即使有人把自己的 HTML 放进了网页，里面的脚本也不会运行。WebAssembly 仍然可用。请先把你自己的这类代码移到文件里，不使用网页工具的新应用，其网页中的脚本也一样。
 
 这条规则对网页中的框架同样有效，列出的网站也不能添加脚本。在 `oxy dev` 期间，如果网页由 Web 工具提供，则使用平时的规则，因为工具的重新加载需要它自己的脚本。所以发布之前，请试一试 `oxy build` 生成的应用。
 
