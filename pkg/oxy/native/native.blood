@@ -59,6 +59,7 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
     // A test sees the same colors on every computer.
     oxy.WindowSys.use_colors(if testing && w.color_scheme == .System { oxy.ColorScheme.Dark.number() } else { w.color_scheme.number() })
     let light = oxy.WindowSys.colors() == LIGHT
+    let zoom = oxy.zoom_between(w.zoom, 0.75, 1.6)
     let own = sheet.clone()
     let dressed = true
     let look = finished(own, light)
@@ -97,7 +98,7 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
                 oxy.WindowSys.place(w.id, if number == 0 { "" } else { new.id }, new.width, new.height, false, !testing, number == 0 && new.close_to_tray)
                 open[i].ready = true
                 if windows.find_slot(number) is .Some(place) && windows.take_slot(place) is .Some(slot) {
-                    dress(look.fonts, light, mut slot.sh)
+                    dress(look.fonts, light, zoom, mut slot.sh)
                     windows.restore_slot(place, move slot)
                 }
             } else if number == 0 { fail .Failed { code } }
@@ -122,6 +123,10 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
                     open.retain { o => o.window.id != id }
                 }
                 .Colors(scheme) => oxy.WindowSys.use_colors(scheme.number())
+                .Zoom(to) => {
+                    zoom = oxy.zoom_between(to, 0.75, 1.6)
+                    dressed = false
+                }
                 .After { ms, msg } => if oxy.read_message<Msg>(msg) is .Some(later) {
                     let _ = windows.send(mut s, 0, Event.After { ms, msg: move later }) { mut s, move msg, mut cmds => take(mut s, move msg, mut cmds, update) }
                 }
@@ -147,7 +152,7 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
             clear = finished(own, light, true)
             for o in open {
                 if windows.find_slot(o.number) is .Some(place) && windows.take_slot(place) is .Some(slot) {
-                    dress(look.fonts, light, mut slot.sh)
+                    dress(look.fonts, light, zoom, mut slot.sh)
                     windows.restore_slot(place, move slot)
                 }
             }
@@ -165,7 +170,7 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
         for o in open {
             let more = true
             if windows.find_slot(o.number) is .Some(place) && windows.take_slot(place) is .Some(slot) {
-                if !o.window.title_bar { show_grips(o.number, notes.grips, slot.session.scene) }
+                if !o.window.title_bar { show_grips(o.number, notes.grips, slot.sh.ui_scale(), slot.session.scene) }
                 for want in notes.wants { if want.window == o.number && slot.session.scene.rect_of(want.id) is .Some(at) { places.push(Place { id: want.id, at }) } }
                 if notes.turned.contains(o.number) {
                     for id in tabs(o.number, notes.stops, slot.session.scene) { s.memory.tabs.push(Want { window: o.number, id }) }
@@ -176,7 +181,8 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
                 if s.memory.follow(o.number, notes.logs, mut slot.session.scene) { again = true }
                 let clicked = NativeSys.right_click(o.number)
                 if clicked >= 0 {
-                    click(slot.sh, RIGHT, (clicked / 65536).to_f32(), (clicked % 65536).to_f32())
+                    let zoomed = slot.sh.ui_scale()
+                    click(slot.sh, RIGHT, (clicked / 65536).to_f32() / zoomed, (clicked % 65536).to_f32() / zoomed)
                     again = true
                 } else if clicked == AT_MOUSE {
                     click(slot.sh, RIGHT, slot.session.scene.eph.pointer_x, slot.session.scene.eph.pointer_y)
@@ -213,8 +219,9 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
     }
 }
 
-/// Gives a window its fonts, and the colors of what `ui` draws by itself.
-fn dress(fonts: Vec<oxy.style.FontFace>, light: bool, mut window: ui.Window) needs { ui.WindowHost, NativeSys } {
+/// Gives a window its fonts, its zoom, and the colors of what `ui` draws by itself.
+fn dress(fonts: Vec<oxy.style.FontFace>, light: bool, zoom: f32, mut window: ui.Window) needs { ui.WindowHost, NativeSys } {
+    let _ = window.set_ui_scale((zoom * 1000.0 + 0.5).to_u64())
     give_fonts(fonts, mut window)
     let _ = window.set_theme(if light { .Light } else { .Dark })
 }
@@ -293,11 +300,11 @@ fn under_mouse<Msg>(window: u64, tips: Vec<Tip>, scene: ui.Scene<Msg>) -> Option
 fn within(r: ui.Rect, x: f32, y: f32) -> bool { x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h }
 
 /// Tells a window where its own title bar is, after the layout of this turn.
-fn show_grips<Msg>(window: u64, grips: Vec<Grip>, scene: ui.Scene<Msg>) needs { NativeSys } {
+fn show_grips<Msg>(window: u64, grips: Vec<Grip>, zoom: f32, scene: ui.Scene<Msg>) needs { NativeSys } {
     let n: u32 = 0
     for g in grips {
         if g.window == window && scene.rect_of(g.id) is .Some(r) {
-            NativeSys.set_area(window, n, r.x, r.y, r.w, r.h, g.moves)
+            NativeSys.set_area(window, n, r.x * zoom, r.y * zoom, r.w * zoom, r.h * zoom, g.moves)
             n = n + 1
         }
     }

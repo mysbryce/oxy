@@ -138,6 +138,10 @@ foreach ($exe in (Build-App desktop.native.main), (Build-App desktop.webview.mai
         (Wait-For 'the folder' { $shell.Windows() | Where-Object { $_.LocationURL -like '*/examples' } }) | ForEach-Object { $_.Quit() }
         Remove-Item "$repo\examples.bat"
         if (Test-Path "$temp\ran.txt") { throw 'it ran examples.bat instead' }
+        Push-Button Reveal; Wait-Text 'The file is selected.'
+        $folder = Wait-For 'the folder of the file' { $shell.Windows() | Where-Object { $_.LocationURL -like '*/desktop/webview/page' } }
+        $null = Wait-For 'the file to be selected' { @($folder.Document.SelectedItems() | ForEach-Object Name) -like 'index*' }
+        $folder | ForEach-Object { $_.Quit() }
         Close-App
     }
 }

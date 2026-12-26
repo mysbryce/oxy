@@ -14,6 +14,10 @@ fn view(s: windows.State, o: oxy.native.Build<windows.Msg>) -> oxy.native.Elemen
                 o.button("Dark").onClick(.Colors(.Dark)),
                 o.button("System").onClick(.Colors(.System)),
             ]),
+            o.div(.{ flexDirection: "row", gap: 8.0 }, [
+                o.button("100%").onClick(.Zoom(1.0)),
+                o.button("125%").onClick(.Zoom(1.25)),
+            ]),
             o.button("Done").onClick(.Done),
         ])
     } else {

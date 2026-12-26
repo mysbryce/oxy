@@ -8,3 +8,29 @@ test "typing into a select chooses, Enter sends a form, and the right mouse butt
         ], { call => call.not_allowed() })?
     }
 }
+
+fn options(call: Call) -> Answer needs { oxy.WindowSys } {
+    if call.name != "larger" { return call.not_allowed() }
+    oxy.set_zoom(2.0)
+    call.answer(true)
+}
+
+test "with own_scripts_only, a page runs its files and nothing else" {
+    provide { Host } {
+        check_serve(oxy.Window { id: "oxy-options-test", title: "Options", own_scripts_only: true }, "tests/options", [
+            .See("eval refused, data refused"), .Click("Attribute"), .Gone("An attribute ran"), .Gone("An inline script ran")
+        ], options)?
+        check_serve(oxy.Window { id: "oxy-options-test", title: "Options" }, "tests/options", [
+            .See("eval ran, and so did data"), .See("An inline script ran"), .Click("Attribute"), .See("An attribute ran")
+        ], options)?
+    }
+}
+
+test "zoom makes a page larger from the start, and while it runs" {
+    provide { Host } {
+        // Too small for any screen to change it, and with a fixed size.
+        check_serve(oxy.Window { id: "oxy-zoom-test", title: "Zoom", width: 600.0, height: 300.0, resizable: false, zoom: 1.5 }, "tests/options", [
+            .See("400 wide"), .Click("Larger"), .See("300 wide")
+        ], options)?
+    }
+}

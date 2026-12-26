@@ -1,0 +1,23 @@
+namespace titlebar.webview
+
+test "the button of an own title bar knows whether the window fills the screen (webview)" {
+    provide { oxy.webview.Host, oxy.desktop.DesktopSys } {
+        oxy.on_maximize(titlebar.Msg.Maximized)
+        oxy.webview.check(titlebar.WINDOW, titlebar.State {}, titlebar.update, "examples/titlebar/webview/page", [.Click("Maximize"), .Click("Restore"), .Click("Maximize"), .Click("Close")])?
+    }
+}
+
+test "a page without `update` hears about it from its resize event" {
+    provide { oxy.webview.Host, oxy.desktop.DesktopSys } {
+        oxy.webview.check_serve(titlebar.WINDOW, "tests/options", [.See("Normal window"), .Click("Maximize"), .See("Large window"), .Click("Maximize"), .See("Normal window")]) { call =>
+            match call.name {
+                "is_maximized" => call.answer(oxy.desktop.is_maximized())
+                "maximize" => {
+                    oxy.desktop.toggle_maximize()
+                    call.answer(true)
+                }
+                _ => call.not_allowed()
+            }
+        }?
+    }
+}

@@ -22,3 +22,12 @@ test "the page's policy has the listed websites and no others" {
     assert policy(" ").contains("data: blob:; form-action 'self'; base-uri")
     assert policy(site_list(["https://a.com", "wss://b.com"]) ?? "").contains("blob: https://a.com wss://b.com; form-action 'self' https://a.com wss://b.com;")
 }
+
+test "own_scripts_only leaves the page only its files, and a dev server is an address" {
+    assert !policy(" ").contains("script-src")
+    let strict = policy(site_list(["https://a.com"]) ?? "", true)
+    assert strict.contains("; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'")
+    assert strict.starts_with(policy(site_list(["https://a.com"]) ?? ""))
+    assert is_address("http://localhost:5173") && is_address("https://example.com")
+    assert !is_address("app:web") && !is_address("web") && !is_address("httpd")
+}

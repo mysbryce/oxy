@@ -2,8 +2,8 @@
 /// Run `titlebar.native.main` or `titlebar.webview.main` from the repository folder.
 namespace titlebar
 
-@derive(Copy, std.Json) pub struct State { presses: u64 = 0 }
-@derive(Copy, Eq, std.Json) pub enum Msg { Minimize, Maximize, Close, Press }
+@derive(Copy, std.Json) pub struct State { presses: u64 = 0, large: bool = false }
+@derive(Copy, Eq, std.Json) pub enum Msg { Minimize, Maximize, Maximized(bool), Close, Press }
 
 pub const WINDOW: oxy.Window = oxy.Window { id: "oxy-titlebar-example", title: "Title bar", width: 480.0, height: 260.0, title_bar: false, transparent: true, always_on_top: true }
 
@@ -11,6 +11,7 @@ pub fn update(mut s: State, move msg: Msg) needs { oxy.desktop.DesktopSys } {
     match msg {
         .Minimize => oxy.desktop.minimize()
         .Maximize => oxy.desktop.toggle_maximize()
+        .Maximized(large) => s.large = large
         .Close => oxy.desktop.close()
         .Press => s.presses = s.presses + 1
     }

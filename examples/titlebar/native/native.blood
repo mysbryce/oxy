@@ -12,15 +12,18 @@ body { padding: 0; gap: 0 }
 "##)
 
 pub fn main() fails { oxy.Error } {
-    provide { oxy.native.Host, oxy.desktop.DesktopSys } { oxy.native.run(titlebar.WINDOW, titlebar.State {}, titlebar.update, view, STYLE)? }
+    provide { oxy.native.Host, oxy.desktop.DesktopSys } {
+        oxy.on_maximize(titlebar.Msg.Maximized)
+        oxy.native.run(titlebar.WINDOW, titlebar.State {}, titlebar.update, view, STYLE)?
+    }
 }
 
-fn view(_s: titlebar.State, o: oxy.native.Build<titlebar.Msg>) -> oxy.native.Element<titlebar.Msg> {
+fn view(s: titlebar.State, o: oxy.native.Build<titlebar.Msg>) -> oxy.native.Element<titlebar.Msg> {
     o.div(.{ flexGrow: 1.0, gap: 0.0 }, [
         o.div(.{ className: "header" }, [
             o.span("Title bar"),
             o.button("\u{2013}", .{ ariaLabel: "Minimize" }).onClick(.Minimize),
-            o.button("\u{25A1}", .{ ariaLabel: "Maximize" }).onClick(.Maximize),
+            o.button(if s.large { "\u{2750}" } else { "\u{25A1}" }, .{ ariaLabel: if s.large { "Restore" } else { "Maximize" } }).onClick(.Maximize),
             o.button("\u{2715}", .{ ariaLabel: "Close" }).onClick(.Close),
         ]),
         o.div(.{ className: "main" }, [o.p("Oxy draws this title bar. The strip below shows what is behind the window.")]),

@@ -26,6 +26,9 @@ pub shareable extern service WindowSys {
     fn use_colors(scheme: u32) = "oxy_window_use_colors"
     @target(os = "linux", os = "windows")
     fn colors() -> u32 = "oxy_window_colors"
+    /// The message for a window that fills the screen, and the one for a window that no longer does.
+    @target(os = "linux", os = "windows")
+    fn take_maximize(yes: [u8], no: [u8]) = "oxy_window_take_maximize"
     /// The name before `:` in the app's links, and the message around each one.
     @target(os = "linux", os = "windows")
     fn take_links(scheme: [u8], before: [u8], after: [u8]) = "oxy_window_take_links"
@@ -46,3 +49,13 @@ pub shareable extern service WindowSys {
 
 /// For a front end, before it opens a window: its smallest size, `resizable` and `always_on_top`.
 pub fn limit(w: Window) needs { WindowSys } { WindowSys.limit(w.min_width, w.min_height, w.resizable, w.always_on_top) }
+
+/// Sends `update` a message when the app's own window starts to fill the screen, and when it stops, whoever did it: a button of
+/// the app, a double click on the title bar, a drag to the edge or a shortcut of the system. Call it in `main` before `run`:
+/// `oxy.on_maximize(Msg.Maximized)` for a message `Maximized(bool)`. An app that draws its own title bar shows the right
+/// button with it. A native app on Linux never sends it for now.
+///
+/// With `oxy.webview.serve` there is no `update`. There the page calls `oxy.desktop.is_maximized` after its `resize` event.
+pub fn on_maximize<Msg: std.Json>(message: fn(bool) -> Msg) needs { WindowSys } {
+    WindowSys.take_maximize(std.json.encode(message(true)), std.json.encode(message(false)))
+}

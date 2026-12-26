@@ -13,6 +13,8 @@ pub extern service DesktopSys {
     @target(os = "linux", os = "windows")
     priv fn toggle_maximize() = "oxy_desktop_toggle_maximize"
     @target(os = "linux", os = "windows")
+    priv fn is_maximized() -> bool = "oxy_desktop_is_maximized"
+    @target(os = "linux", os = "windows")
     priv fn close() = "oxy_desktop_close"
     @target(os = "linux", os = "windows")
     priv fn load(id: [u8]) -> i64 = "oxy_desktop_load"
@@ -32,6 +34,8 @@ pub extern service DesktopSys {
     priv fn open_link(link: [u8]) -> i32 = "oxy_desktop_open_link"
     @target(os = "linux", os = "windows")
     priv fn open_path(path: [u8]) -> i32 = "oxy_desktop_open_path"
+    @target(os = "linux", os = "windows")
+    priv fn reveal(path: [u8]) -> i32 = "oxy_desktop_reveal"
     @target(os = "linux", os = "windows")
     priv fn write_clipboard(text: [u8]) -> i32 = "oxy_desktop_write_clipboard"
     @target(os = "linux", os = "windows")
@@ -66,12 +70,16 @@ pub fn notify(w: oxy.Window, title: str, body: str) needs { DesktopSys } fails {
     if code != 0 { fail .Failed { code } }
 }
 
-/// Hides the window in the taskbar. These three are for an app that draws its own title bar (`title_bar: false`).
+/// Hides the window in the taskbar. These four are for an app that draws its own title bar (`title_bar: false`).
 /// They do nothing in a native app on Linux.
 pub fn minimize() needs { DesktopSys } { DesktopSys.minimize() }
 
 /// Fills the screen with the window, or gives it its old size back.
 pub fn toggle_maximize() needs { DesktopSys } { DesktopSys.toggle_maximize() }
+
+/// Whether the window fills the screen now. `toggle_maximize` takes effect only after `update` has returned, so use
+/// `oxy.on_maximize` to hear about a change. A page that `oxy.webview.serve` shows asks for this after its `resize` event.
+pub fn is_maximized() -> bool needs { DesktopSys } { DesktopSys.is_maximized() }
 
 /// Closes the window, after `update` has returned.
 pub fn close() needs { DesktopSys } { DesktopSys.close() }
@@ -85,6 +93,14 @@ pub fn open_link(link: str) needs { DesktopSys } fails { oxy.Error } {
 /// Opens a file in the program that the person uses for it, or shows a folder. It does not run programs.
 pub fn open_path(path: str) needs { DesktopSys } fails { oxy.Error } {
     let code = DesktopSys.open_path(path)
+    if code < 0 { fail .BadPath }
+    done(code)?
+}
+
+/// Shows a file or folder in the system's file manager and selects it there, such as one that the app has just saved. Nothing
+/// opens or runs, so it takes any kind of file. A desktop on Linux without a file manager that can select shows only the folder.
+pub fn reveal(path: str) needs { DesktopSys } fails { oxy.Error } {
+    let code = DesktopSys.reveal(path)
     if code < 0 { fail .BadPath }
     done(code)?
 }

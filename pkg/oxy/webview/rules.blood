@@ -33,7 +33,13 @@ fn site(website: str) -> Option<str> {
 }
 
 /// What the page may load, where it may send something, and what its frames may show, as a Content Security Policy.
-/// The app's own code may be inline or made by a web tool, so scripts from the page itself have no limits.
-fn policy(sites: str) -> str {
-    "default-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' data: blob:${sites.trim_end()}; form-action 'self'${sites.trim_end()}; base-uri 'self'"
+/// The app's own code may be inline or made by a web tool, so scripts from the page itself have no limits, unless the app
+/// wants `own_scripts`: only files. WebAssembly may stay then, because only a script can start it. The browser has one policy
+/// for the whole window, so it holds for frames too, with the frame's own site in place of the app's.
+fn policy(sites: str, own_scripts: bool = false) -> str {
+    let scripts = if own_scripts { "; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'" } else { "" }
+    "default-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' data: blob:${sites.trim_end()}; form-action 'self'${sites.trim_end()}; base-uri 'self'$scripts"
 }
+
+/// A dev server or another web address, and not a folder of files.
+fn is_address(page: str) -> bool { page.starts_with("http://") || page.starts_with("https://") }

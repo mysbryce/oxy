@@ -47,6 +47,8 @@ void oxy_desktop_toggle_maximize(void) {
     PostMessageW(window, WM_SYSCOMMAND, IsZoomed(window) ? SC_RESTORE : SC_MAXIMIZE, 0);
 }
 
+bool oxy_desktop_is_maximized(void) { return IsZoomed(oxy_desktop_window()); }
+
 void oxy_desktop_close(void) {
     PostMessageW(oxy_desktop_window(), WM_CLOSE, 0, 0);
 }

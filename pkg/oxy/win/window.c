@@ -26,6 +26,7 @@ void oxy_window_wake(void);
 void oxy_window_use_limit(HWND window); // in `limit.c`
 void oxy_window_use_drops(HWND window); // in `file.c`
 void oxy_window_forward(HWND open); // in `link.c`
+void oxy_window_maximized(bool now); // in `maximize.c`
 
 static wchar_t name[MAX_PATH]; // of the mutex that says the app is open, and of the mark on its window
 static wchar_t folder[MAX_PATH * 2];
@@ -89,6 +90,7 @@ static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l
     if (message == WM_ENDSESSION && w) memory->to_tray = false; // Windows, or an installer, ends the app
     if (message == WM_SETTINGCHANGE && l && !wcscmp((const wchar_t *)l, L"ImmersiveColorSet")) oxy_window_color_frames(), oxy_window_wake();
     if (message == WM_SHOWWINDOW && w) RemovePropW(window, IN_TRAY);
+    if (message == WM_SIZE && (w == SIZE_MAXIMIZED || w == SIZE_RESTORED) && GetPropW(window, OWN)) oxy_window_maximized(w == SIZE_MAXIMIZED);
     if (message == WM_CLOSE && memory->to_tray) {
         bool icon = false;
         EnumThreadWindows(GetCurrentThreadId(), has_icon, (LPARAM)&icon);

@@ -64,7 +64,7 @@ foreach ($kind in 'native', 'webview') {
             if ($part -ne $edge[3]) { throw "the $($edge[0]) edge does not resize the window: $part" }
         }
         Push-Button 'Maximize'; $null = Wait-For 'the window to fill the screen' { [Frame]::IsZoomed($window) }
-        Push-Button 'Maximize'; $null = Wait-For 'the old size' { -not [Frame]::IsZoomed($window) }
+        Push-Button 'Restore'; $null = Wait-For 'the old size' { -not [Frame]::IsZoomed($window) }
         Push-Button 'Minimize'; $null = Wait-For 'the window to hide' { [Frame]::IsIconic($window) }
         $null = [Frame]::ShowWindow($window, 4)
         Push-Button 'Close'

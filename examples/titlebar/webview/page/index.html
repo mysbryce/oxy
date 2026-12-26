@@ -15,12 +15,16 @@
 <header data-oxy-drag>
   <span>Title bar</span>
   <button aria-label="Minimize">&#x2013;</button>
-  <button aria-label="Maximize">&#x25A1;</button>
+  <button aria-label="Maximize" id="size">&#x25A1;</button>
   <button aria-label="Close">&#x2715;</button>
 </header>
 <main><p>The page draws this title bar. The strip below shows what is behind the window.</p></main>
 <footer></footer>
 <script>
-  for (const button of document.querySelectorAll("button")) button.addEventListener("click", () => oxy.send(button.ariaLabel));
+  for (const button of document.querySelectorAll("button")) button.addEventListener("click", () => oxy.send(button === size ? "Maximize" : button.ariaLabel));
+  oxy.onState(({ large }) => {
+    size.ariaLabel = large ? "Restore" : "Maximize";
+    size.textContent = large ? "\u2750" : "\u25A1";
+  });
 </script>
 </html>

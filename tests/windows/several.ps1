@@ -11,6 +11,11 @@ function Get-Place($window) {
     "$($r.Left) $($r.Top) $($r.Right) $($r.Bottom)"
 }
 
+function Find-In($window, $text) {
+    $name = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $text
+    Wait-For "the button '$text'" { [Windows.Automation.AutomationElement]::FromHandle($window).FindFirst('Descendants', $name) }
+}
+
 foreach ($exe in (Build-App windows.native.main), (Build-App windows.webview.main)) {
     $kind = (Split-Path -Leaf $exe).Split('.')[1]
 
@@ -48,13 +53,29 @@ foreach ($exe in (Build-App windows.native.main), (Build-App windows.webview.mai
         Open-App $exe; Wait-Text 'Hello, Ann!'
         $main = $app.MainWindowHandle; $settings = Open-Settings
         foreach ($choice in 'Light', 'Dark', 'Light') {
-            $name = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty), $choice
-            $button = Wait-For "the button '$choice'" { [Windows.Automation.AutomationElement]::FromHandle($settings).FindFirst('Descendants', $name) }
+            $button = Find-In $settings $choice
             Start-Sleep -Milliseconds 500
             $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
             foreach ($window in $main, $settings) {
                 $null = Wait-For "a window that is $choice, and it is $(Get-Brightness $window)" { ((Get-Brightness $window) -gt 0.5) -eq ($choice -eq 'Light') } 10
             }
         }
+    }
+
+    Test "everything in both windows gets larger, and small again ($kind)" {
+        Open-App $exe; Wait-Text 'Hello, Ann!'
+        $main = $app.MainWindowHandle; $settings = Open-Settings
+        $before = @{}
+        foreach ($window in $main, $settings) { $before[$window] = (Find-In $window $(if ($window -eq $main) { 'Settings' } else { 'Done' })).Current.BoundingRectangle.Width }
+        foreach ($choice in @('125%', 1.25), @('100%', 1.0)) {
+            $button = Find-In $settings $choice[0]
+            Start-Sleep -Milliseconds 500
+            $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            foreach ($window in $main, $settings) {
+                $text = if ($window -eq $main) { 'Settings' } else { 'Done' }
+                $null = Wait-For "a button that is $($choice[1]) times as wide" { [Math]::Abs((Find-In $window $text).Current.BoundingRectangle.Width / $before[$window] - $choice[1]) -lt 0.06 } 10
+            }
+        }
+        Close-App
     }
 }

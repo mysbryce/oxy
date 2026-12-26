@@ -7,7 +7,7 @@
   body { margin: 20px; font: 14px system-ui; color-scheme: light dark; background: light-dark(#F6F7F9, #090A0C); color: light-dark(#16191E, #E6E8EC) }
   button, input { font: inherit; padding: 8px 14px; color: #FFFFFF; background: #12329A; border: 0; border-radius: 6px }
   input { color: inherit; background: light-dark(#FFFFFF, #16191E); border: 1px solid light-dark(#7A8291, #666E7C) }
-  button[value] { color: inherit; background: light-dark(#E4E8EE, #23272E) }
+  button[type] { color: inherit; background: light-dark(#E4E8EE, #23272E) }
 </style>
 <main hidden>
   <h1></h1>
@@ -19,6 +19,10 @@
     <button type="button" value="Light">Light</button>
     <button type="button" value="Dark">Dark</button>
     <button type="button" value="System">System</button>
+  </p>
+  <p>
+    <button type="button" data-zoom="1">100%</button>
+    <button type="button" data-zoom="1.25">125%</button>
   </p>
   <button>Done</button>
 </form>
@@ -34,6 +38,7 @@
   document.querySelector("#settings").addEventListener("click", () => oxy.send("Settings"));
   name.addEventListener("input", () => oxy.send({ Name: name.value }));
   for (const button of form.querySelectorAll("[value]")) button.addEventListener("click", () => oxy.send({ Colors: button.value }));
+  for (const button of form.querySelectorAll("[data-zoom]")) button.addEventListener("click", () => oxy.send({ Zoom: Number(button.dataset.zoom) }));
   form.addEventListener("submit", (event) => { event.preventDefault(); oxy.send("Done"); });
 </script>
 </html>

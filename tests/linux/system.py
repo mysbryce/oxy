@@ -100,6 +100,18 @@ def run():
             wait_for("the link", lambda: opened.read_text().strip() == "https://blood-lang.org/?from=oxy")
             click("Show"), wait_text("The folder is open")
             wait_for("the folder", lambda: opened.read_text().strip().endswith(str(ROOT / "examples")))
+            # No file manager is here to answer. So this looks at what the app asks for, and then the folder opens.
+            page = ROOT / "examples/desktop/webview/page"
+            heard = temp / "bus.txt"
+            with heard.open("w") as out:
+                bus = subprocess.Popen(["dbus-monitor", "--session", "interface='org.freedesktop.FileManager1'"], stdout=out)
+            try:
+                wait_for("the monitor", lambda: heard.read_text())
+                click("Reveal"), wait_text("The file is selected")
+                wait_for("the question to the file manager", lambda: f'string "{(page / "index.html").as_uri()}"' in heard.read_text())
+            finally:
+                bus.kill(), bus.wait()
+            wait_for("the folder of the file", lambda: opened.read_text().strip().endswith(str(page)))
             close_app()
 
         test(f"a shortcut works while another program is in front, and the app remembers it ({kind})", shortcut)
