@@ -18,6 +18,7 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 ### Fixed
 
 - On Windows, a link with `target="_blank"` and `window.open` could open a window that did not follow the rules for `websites`. Now they open nothing, as on Linux. `oxy.desktop.open_link` opens a link in the person's browser.
+- On Windows, an app that is open twice could start without its settings when the other copy saved at the same moment.
 - In a test, a page that loads again did not do the next step, and the test could pass without it.
 - In a native test, `.Click` reaches every row of a long list, and gets there sooner.
 
