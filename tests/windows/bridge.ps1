@@ -32,15 +32,26 @@ $listener = New-Object Net.HttpListener
 $listener.Prefixes.Add('http://localhost:5178/')
 $listener.Start()
 $server = [PowerShell]::Create().AddScript({
-    param($listener, $other, $frame)
+    param($listener, $other, $frame, $wiki)
+    $said = New-Object Collections.Generic.List[string]
     while ($listener.IsListening) {
         $request = $listener.GetContext()
-        $html = if ($request.Request.Url.AbsolutePath -eq '/frame') { $frame } else { $other }
+        # `/say`, `/said` and `/forget` are for the website in `tests/view/wiki.html`.
+        $html = switch ($request.Request.Url.AbsolutePath) {
+            '/frame' { $frame }
+            '/say' { $said.Add([Uri]::UnescapeDataString($request.Request.Url.Query.TrimStart('?'))); '' }
+            '/said' { $said -join "`n" }
+            '/forget' { $said.Clear(); '' }
+            { $_ -in '/view', '/next', '/zoomed' } { $wiki }
+            default { $other }
+        }
         $bytes = [Text.Encoding]::UTF8.GetBytes($html)
         $request.Response.ContentType = 'text/html; charset=utf-8'
+        $request.Response.AddHeader('Access-Control-Allow-Origin', '*')
+        if ($html -eq $wiki) { $request.Response.AddHeader('X-Frame-Options', 'DENY') }
         $request.Response.Close($bytes, $true)
     }
-}).AddArgument($listener).AddArgument($other).AddArgument($frame)
+}).AddArgument($listener).AddArgument($other).AddArgument($frame).AddArgument([IO.File]::ReadAllText("$repo\tests\view\wiki.html"))
 $null = $server.BeginInvoke()
 
 Test 'another website in the window cannot call the app' {
@@ -62,6 +73,13 @@ Test 'a foreign frame cannot call the app' {
 </script>
 '@), 'http://localhost:5178'
     Wait-Text 'In the frame, oxy is undefined. It got nothing.'
+    Close-App
+}
+
+Test 'a view shows another website, does what the app says, and cannot call it' {
+    Open-App $attacked $repo 'tests/view', 'http://localhost:5178'
+    try { $null = Wait-For 'the last step' { $script:seen = (Find-All ([Windows.Automation.ControlType]::Text) | ForEach-Object { $_.Current.Name }) -join ''; $seen -match 'Everything worked|Wrong' } 60 } catch {}
+    if ($seen -notmatch 'Everything worked') { throw "the window shows '$seen'" }
     Close-App
 }
 

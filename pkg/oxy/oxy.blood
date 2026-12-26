@@ -52,7 +52,8 @@ namespace oxy
     NoPage
     /// Webview only: the page is on another computer and does not use `https`.
     UnsafePage
-    /// Webview only: one of the `websites` is not a website, such as `https://api.example.com`.
+    /// Webview only: one of the `websites` is not a website, such as `https://api.example.com`, or a `View` got an address of a
+    /// website that is not in them.
     BadWebsite
     /// `open_link` got something other than an `https://`, `http://` or `mailto:` address.
     BadLink

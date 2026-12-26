@@ -31,7 +31,16 @@ static void maximized(GObject *window, GParamSpec *unused, gpointer data) {
 static double zoom = 1;
 void oxy_webview_zoom(float asked) {
     zoom = asked;
-    for (Window *w = app.first; w; w = w->next) if (w->view) webkit_web_view_set_zoom_level(w->view, zoom);
+    for (Window *w = app.first; w; w = w->next) if (w->view) webkit_web_view_set_zoom_level(w->view, zoom), oxy_webview_fit_views(w);
+}
+
+// A page that loads again knows nothing of the views that the page before has opened.
+static void page_loads(WebKitWebView *view, WebKitLoadEvent event, gpointer data) {
+    (void)view;
+    Window *w = data;
+    if (event != WEBKIT_LOAD_COMMITTED) return;
+    if (w->loaded) oxy_webview_close_views(w);
+    w->loaded = true;
 }
 
 // Shows a window with the app's page in it, and adds it to the others.
@@ -58,11 +67,12 @@ Window *oxy_webview_create_window(const char *id, const char *title, const char 
     g_signal_connect(w->window, "close-request", G_CALLBACK(hide_instead), w); // after the size is saved
     // `oxy.desktop` puts the menu bar above the page.
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-    gtk_widget_set_vexpand(GTK_WIDGET(w->view), true);
-    gtk_box_append(GTK_BOX(box), GTK_WIDGET(w->view));
+        oxy_webview_start_views(w);
+    gtk_box_append(GTK_BOX(box), GTK_WIDGET(w->over));
     gtk_window_set_child(GTK_WINDOW(w->window), box);
     oxy_webview_start_frame(w, title_bar, transparent);
-    oxy_webview_start_rules(w);
+    oxy_webview_start_rules(w->view);
+    g_signal_connect(w->view, "load-changed", G_CALLBACK(page_loads), w);
     oxy_webview_start_drops(w);
     webkit_settings_set_enable_developer_extras(webkit_web_view_get_settings(w->view), !app.built);
     webkit_web_view_set_zoom_level(w->view, zoom);

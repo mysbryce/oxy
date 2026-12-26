@@ -1,0 +1,44 @@
+namespace oxy.webview
+
+/// Another website in a part of the window, in front of the page. It is for a website that refuses to be in an `iframe`, or that
+/// the app itself has to scroll and to send elsewhere. The app knows it by its `name`:
+///
+/// ```blood
+/// const WIKI: oxy.webview.View = oxy.webview.View { name: "wiki" }
+/// WIKI.open("https://wiki.example.com/start", place)?
+/// ```
+///
+/// Only `websites` of the app can be in it, also when somebody clicks a link there. The website gets no `oxy` and cannot reach the
+/// app or its page. The page cannot open one by itself: it calls a function of the app, or sends a message to `update`. When the
+/// page loads again, its views close.
+pub struct View { name: str }
+
+/// Where a view is in the window, in the page's own pixels. A page can send `element.getBoundingClientRect()` as it is.
+@derive(Copy, std.Json) pub struct Place { x: f32, y: f32, width: f32, height: f32 }
+
+/// Opens the website in the window whose page has asked for it, or else in the app's own window. A view with this name that is
+/// open already goes to the address and to the place, and shows itself.
+///
+/// It stays where it is. So the page has to call `place` when the element below it moves, such as after a `resize` event.
+pub fn View.open(v: View, address: str, at: Place) needs { WebviewSys } fails { oxy.Error } {
+    if !WebviewSys.view_open(v.name, address, at.x, at.y, at.width, at.height) { fail .BadWebsite }
+}
+
+/// Goes to another address of one of the `websites`.
+pub fn View.navigate(v: View, address: str) needs { WebviewSys } fails { oxy.Error } { if !WebviewSys.view_navigate(v.name, address) { fail .BadWebsite } }
+
+pub fn View.place(v: View, at: Place) needs { WebviewSys } { WebviewSys.view_place(v.name, at.x, at.y, at.width, at.height) }
+
+/// Scrolls the website to this place in it, in its own pixels. While it still loads, it scrolls once it is there.
+pub fn View.scroll(v: View, x: f32, y: f32) needs { WebviewSys } { WebviewSys.view_scroll(v.name, x, y) }
+
+/// Shows it again after `hide`.
+pub fn View.show(v: View) needs { WebviewSys } { WebviewSys.view_show(v.name, true) }
+
+/// Hides it, and keeps the website as it is. Something of the page that has to be in front, such as a menu, needs this.
+pub fn View.hide(v: View) needs { WebviewSys } { WebviewSys.view_show(v.name, false) }
+
+/// Gives it the keyboard, as a click does. The Tab key goes back to the page after the last link.
+pub fn View.focus(v: View) needs { WebviewSys } { WebviewSys.view_focus(v.name) }
+
+pub fn View.close(v: View) needs { WebviewSys } { WebviewSys.view_close(v.name) }

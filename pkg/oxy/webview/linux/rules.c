@@ -18,13 +18,17 @@ static char *site_of(const char *address) {
     return site;
 }
 
+// Whether the address belongs to one of the app's `websites`.
+bool oxy_webview_is_listed(const char *address) {
+    g_autofree char *site = site_of(address), *listed = g_strdup_printf(" %s ", site ? site : "");
+    return site && strstr(app.sites, listed);
+}
+
 static bool may_go(const char *address) {
     // These have no site of their own, and get the rules of the page that made them.
     if (g_str_has_prefix(address, "about:") || g_str_has_prefix(address, "blob:") || g_str_has_prefix(address, "data:")) return true;
-    char *site = site_of(address), *own = site_of(app.address), *listed = g_strdup_printf(" %s ", site ? site : "");
-    const bool may = site && (g_strcmp0(site, own) == 0 || strstr(app.sites, listed));
-    g_free(site), g_free(own), g_free(listed);
-    return may;
+    g_autofree char *site = site_of(address), *own = site_of(app.address);
+    return (site && g_strcmp0(site, own) == 0) || oxy_webview_is_listed(address);
 }
 
 static gboolean decide(WebKitWebView *view, WebKitPolicyDecision *decision, WebKitPolicyDecisionType type, gpointer unused) {
@@ -36,6 +40,6 @@ static gboolean decide(WebKitWebView *view, WebKitPolicyDecision *decision, WebK
     return TRUE;
 }
 
-void oxy_webview_start_rules(Window *w) {
-    g_signal_connect(w->view, "decide-policy", G_CALLBACK(decide), NULL);
+void oxy_webview_start_rules(WebKitWebView *view) {
+    g_signal_connect(view, "decide-policy", G_CALLBACK(decide), NULL);
 }

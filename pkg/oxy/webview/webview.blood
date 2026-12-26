@@ -12,7 +12,7 @@ pub extern service WebviewSys {
     @target(os = "linux", os = "windows")
     priv fn first(id: [u8]) -> bool = "oxy_webview_first"
     @target(os = "linux", os = "windows")
-    priv fn open(id: [u8], title: [u8], page: [u8], script: [u8], width: f32, height: f32, title_bar: bool, transparent: bool, sites: [u8], policy: [u8], testing: bool) -> i32 = "oxy_webview_open"
+    priv fn open(id: [u8], title: [u8], page: [u8], script: [u8], width: f32, height: f32, title_bar: bool, transparent: bool, sites: [u8], policy: [u8], view_policy: [u8], testing: bool) -> i32 = "oxy_webview_open"
     @target(os = "linux", os = "windows")
     priv fn open_more(id: [u8], title: [u8], script: [u8], width: f32, height: f32, title_bar: bool, transparent: bool) -> bool = "oxy_webview_open_more"
     @target(os = "linux", os = "windows")
@@ -23,6 +23,21 @@ pub extern service WebviewSys {
     /// How large every page is, now and in windows that open later.
     @target(os = "linux", os = "windows")
     priv fn zoom(zoom: f32) = "oxy_webview_zoom"
+    /// For `View`. The first two are false when the address is not one of the `websites`.
+    @target(os = "linux", os = "windows")
+    priv fn view_open(name: [u8], address: [u8], x: f32, y: f32, width: f32, height: f32) -> bool = "oxy_webview_view_open"
+    @target(os = "linux", os = "windows")
+    priv fn view_navigate(name: [u8], address: [u8]) -> bool = "oxy_webview_view_navigate"
+    @target(os = "linux", os = "windows")
+    priv fn view_place(name: [u8], x: f32, y: f32, width: f32, height: f32) = "oxy_webview_view_place"
+    @target(os = "linux", os = "windows")
+    priv fn view_scroll(name: [u8], x: f32, y: f32) = "oxy_webview_view_scroll"
+    @target(os = "linux", os = "windows")
+    priv fn view_show(name: [u8], on: bool) = "oxy_webview_view_show"
+    @target(os = "linux", os = "windows")
+    priv fn view_focus(name: [u8]) = "oxy_webview_view_focus"
+    @target(os = "linux", os = "windows")
+    priv fn view_close(name: [u8]) = "oxy_webview_view_close"
     @target(os = "linux", os = "windows")
     priv fn reload() = "oxy_webview_reload"
     @target(os = "linux", os = "windows")
@@ -92,7 +107,7 @@ priv fn open(w: oxy.Window, page: str, testing: bool = false) needs { WebviewSys
     zoom(w.zoom)
     let .Some(sites) = site_list(w.websites) else { fail .BadWebsite }
     oxy.limit(w)
-    let opened = WebviewSys.open(w.id, w.title, page, script(w.id, testing, oxy.WindowSys.has_files()), w.width, w.height, w.title_bar, w.transparent, sites, policy(sites, w.own_scripts_only && !is_address(page)), testing)
+    let opened = WebviewSys.open(w.id, w.title, page, script(w.id, testing, oxy.WindowSys.has_files()), w.width, w.height, w.title_bar, w.transparent, sites, policy(sites, w.own_scripts_only && !is_address(page)), policy(sites), testing)
     if opened == 0 {
         oxy.WindowSys.place(w.id, "", w.width, w.height, true, !testing, w.close_to_tray)
         return

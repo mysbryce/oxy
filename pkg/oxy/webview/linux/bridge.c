@@ -44,6 +44,7 @@ WebKitUserContentManager *oxy_webview_listen(Window *w, const char *script) {
 
 // Waits for the next call from a page. Returns its length in bytes, or -1 once the app's own window has closed.
 int64_t oxy_webview_next(void) {
+    oxy_webview_caller = NULL;
     while (!oxy_webview_first_call) {
         if (!app.first || !app.first->window) return -1;
         if (oxy_window_has_change()) return -3;

@@ -16,14 +16,14 @@ static void ask_for_runtime(const uint8_t *title, size_t title_len) {
 bool oxy_webview_first(const uint8_t *id, size_t len) { return (void)id, (void)len, true; }
 
 // Opens the app's own window. Always follow with `oxy_webview_close`, also after a failure.
-int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height, bool title_bar, bool transparent, const uint8_t *sites, size_t sites_len, const uint8_t *policy, size_t policy_len, bool testing) {
+int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height, bool title_bar, bool transparent, const uint8_t *sites, size_t sites_len, const uint8_t *policy, size_t policy_len, const uint8_t *view_policy, size_t view_policy_len, bool testing) {
     app.error = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
     if (FAILED(app.error)) return OXY_FAILED;
     app.com = true;
     app.page = oxy_webview_to_wide(page, page_len);
-    app.sites = oxy_webview_to_wide(sites, sites_len), app.policy = oxy_webview_to_wide(policy, policy_len);
+    app.sites = oxy_webview_to_wide(sites, sites_len), app.policy = oxy_webview_to_wide(policy, policy_len), app.view_policy = oxy_webview_to_wide(view_policy, view_policy_len);
     app.error = E_OUTOFMEMORY;
-    if (!app.page || !app.sites || !app.policy) return OXY_FAILED;
+    if (!app.page || !app.sites || !app.policy || !app.view_policy) return OXY_FAILED;
 
     LPWSTR version = NULL;
     app.error = GetAvailableCoreWebView2BrowserVersionString(NULL, &version);
@@ -93,7 +93,7 @@ int32_t oxy_webview_close(void) {
     oxy_webview_end_test();
     if (app.site) IUri_Release(app.site);
     for (Window *w = app.first; w; w = w->next) free(w->id), free(w->script), w->id = w->script = NULL;
-    free(app.folder), free(app.page), free(app.sites), free(app.policy);
+    free(app.folder), free(app.page), free(app.sites), free(app.policy), free(app.view_policy);
     if (app.com) CoUninitialize();
     app = (App){0};
     return error;
