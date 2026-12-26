@@ -16,7 +16,7 @@ Necesitas [Oxy](install.md) en Windows. Inicia el servidor:
 
 [code]
 
-Después, abre la app en una segunda terminal, y otra vez en una tercera si quieres hablar contigo:
+Después, abre la app en una segunda terminal, y otra vez en una tercera si quieres hablar contigo mismo:
 
 [code]
 

@@ -23,7 +23,7 @@
 | キー | 動作 |
 |---|---|
 | Enter, Space | パネルを開きます。リンクならその先に移ります |
-| Up, Down | リンクを移ります |
+| Up, Down | リンクの間を移動します |
 | Left, Right | 前または次のパネルを開きます |
 | Escape | パネルを閉じます |
 
@@ -31,6 +31,6 @@
 
 | 部分 | 内容 |
 |---|---|
-| `.oxy-navigation` | 列 |
+| `.oxy-navigation` | 横の並び全体 |
 | `.oxy-navigation-panel` | 項目の下に開くもの |
 | `.oxy-navigation-link` | 2 行のリンク |

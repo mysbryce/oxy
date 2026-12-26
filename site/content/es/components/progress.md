@@ -1,6 +1,6 @@
 # Progress
 
-Cuánto lleva algo. Cuando nadie sabe cuánto va a tardar, usa un [spinner](spinner.md).
+Cuánto ha avanzado algo. Cuando nadie sabe cuánto va a tardar, usa un [spinner](spinner.md).
 
 ![Una barra llena al sesenta por ciento](pictures/progress.png)
 
@@ -14,13 +14,13 @@ Cuánto lleva algo. Cuando nadie sabe cuánto va a tardar, usa un [spinner](spin
 
 [code]
 
-Una tarea en otro hilo envía cuánto lleva con `oxy.send`, como en [Estado y mensajes](../messages.md).
+Una tarea en otro hilo envía cuánto ha avanzado con `oxy.send`, como en [Estado y mensajes](../messages.md).
 
 ## Lo que recibe
 
 | Nombre | Qué hace |
 |---|---|
-| `value` | cuánto lleva, como texto |
+| `value` | cuánto ha avanzado, como texto |
 | `min`, `max` | los dos extremos: 0 y 100 si no los escribes |
 | `ariaLabel` | de qué se trata, para un lector de pantalla |
 

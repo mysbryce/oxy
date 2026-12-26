@@ -71,4 +71,4 @@ With `serve` there are no messages. Then ask `oxy.desktop.is_maximized()` in a f
 
 With `transparent: true`, what is behind the window shows wherever the app draws no background.
 
-A native app on Linux has none of this yet, because Blood's `ui` package gives no way to change its window there. [examples/titlebar](https://github.com/mysbryce/oxy/tree/main/examples/titlebar) shows both.
+A native app on Linux can have neither its own title bar nor a transparent window yet, because Blood's `ui` package gives no way to change its window there. [examples/titlebar](https://github.com/mysbryce/oxy/tree/main/examples/titlebar) shows both.

@@ -18,7 +18,7 @@
 |---|---|
 | `text` | 文字，也是第一个参数 |
 | `onClick` | 点击、按 Enter 或 Space 时发送的消息 |
-| `title` | [提示文字](tooltip.md)，例如网址 |
+| `title` | [工具提示](tooltip.md)，例如网址 |
 
 ## 外观
 

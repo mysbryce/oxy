@@ -1,12 +1,12 @@
 # Select
 
-一个可以展开的列表，用于从很多答案中选一个。
+一个可以展开的列表，用于从很多选项中选一个。
 
 ![打开的尺寸列表](pictures/select.png)
 
 [code]
 
-`onChange` 收到选项的 `value`。不带它的选项给出自己的文字。
+`onChange` 收到选项的 `value`。没有 `value` 的选项会给出它的文字。
 
 ## 还没有选择时
 
@@ -31,9 +31,9 @@
 | 名称 | 作用 |
 |---|---|
 | `value` | 选中的 `option` 的 `value` |
-| `onChange` | 收到下一个 |
+| `onChange` | 收到新选中选项的 `value` |
 | `placeholder` | 什么都没选时显示的文字 |
-| `disabled` | 停用它。写在某个 `option` 上时，只停用那一项 |
+| `disabled` | 禁用它。写在某个 `option` 上时，只禁用那一项 |
 
 ## 键盘
 

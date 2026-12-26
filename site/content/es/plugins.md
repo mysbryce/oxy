@@ -12,7 +12,7 @@ En una app con webview, ejecútalo en `src-oxy/`.
 
 ## Úsalo
 
-Llámalo desde `update`, o escribe el nombre de cada función que puede usar una página con `serve`. La página no llega a las demás:
+Llámalo desde `update`, o escribe el nombre de cada función que puede usar una página con `serve`. La página no puede acceder a las demás:
 
 [code]
 
@@ -20,7 +20,7 @@ La función que contiene esto dice lo que necesita el plugin, aquí `needs { std
 
 ## Antes de confiar en uno
 
-- `websites` limita la página, no el plugin. Un plugin con el permiso `Net` puede llegar a cualquier sitio web.
+- `websites` limita la página, no el plugin. Un plugin con el permiso `Net` puede acceder a cualquier sitio web.
 - Un plugin que necesita `--allow-ffi` contiene código C, que ningún permiso limita. Añádelo solo si confías en su autor.
 - Indica un commit exacto, como arriba, para que nadie pueda cambiar el plugin más tarde.
 

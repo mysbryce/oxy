@@ -20,11 +20,11 @@
 
 ## oxy.json
 
-パスは、このファイルのあるフォルダーから始まります。
+パスは、このファイルのあるフォルダーを起点とします。
 
 | 名前 | 内容 |
 |---|---|
-| `title` | 利用者に見える名前 |
+| `title` | ユーザーに見える名前 |
 | `publisher` | 作者 |
 | `description` | アプリの説明 (1 行) |
 | `links` | アプリを開くリンクの先頭部分。例: `my-app` |
@@ -54,9 +54,9 @@
 | `color_scheme` | `.System` | [システム](style.md#light-and-dark)に合わせないときは `.Light` か `.Dark` |
 | `one_window` | `true` | `false` にすると、アプリをもう一度起動したときに別のウィンドウを開きます |
 | `close_to_tray` | `false` | `true` にすると、ウィンドウを閉じてもアプリが[トレイに残ります](desktop.md#stay-in-the-tray) |
-| `websites` | なし | ページがつながる Web サイト |
-| `own_scripts_only` | `false` | `true` にすると、ページは[アプリのファイルにあるスクリプト](safety.md#only-your-own-scripts)だけを動かす |
-| `zoom` | 1 | [ウィンドウの中のすべて](windows.md#make-everything-larger)の大きさ |
+| `websites` | なし | ページから接続できる Web サイト |
+| `own_scripts_only` | `false` | `true` にすると、ページは[アプリのファイルにあるスクリプト](safety.md#only-your-own-scripts)だけを動かします |
+| `zoom` | 1 | [ウィンドウの中身全体](windows.md#make-everything-larger)の表示倍率 |
 
 ## 新しい Oxy にする
 

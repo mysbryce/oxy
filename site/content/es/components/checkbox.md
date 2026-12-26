@@ -14,7 +14,7 @@ El último argumento es una segunda línea, y `variant: "card"` pone un borde al
 
 [code]
 
-## Desactivado
+## Desactivada
 
 ![Una casilla que no se puede cambiar](pictures/checkbox-off.png)
 

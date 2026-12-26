@@ -8,14 +8,14 @@
 | `oxy create NAME --native` | 不提问，在 `NAME` 文件夹里创建原生应用 |
 | `oxy create NAME --webview` | 创建显示网页的应用 |
 | `oxy create NAME --vite TEMPLATE` | 用 Vite 创建网页，例如 `react-ts` |
-| `oxy init` | 把 Oxy 加到这个文件夹里的[网页项目](web-tools.md#add-oxy-to-a-page-that-you-have) |
+| `oxy init` | 把 Oxy 加到这个文件夹里的 [Web 项目](web-tools.md#add-oxy-to-a-page-that-you-have) |
 | `oxy dev` | 运行应用，直到窗口关闭，并显示文件的每次改动 |
 | `oxy test` | 运行测试，`oxy test -k NAME` 只运行其中一部分 |
 | `oxy build` | 生成正式版和安装程序 |
 | `oxy build KIND` | 只生成一种：`setup`、`msi`、`deb`、`portable` 或 `folder` |
 | `oxy installer` | 把安装程序的窗口放进应用里，方便修改 |
 | `oxy key` | 生成给新版本签名的密钥 |
-| `oxy doctor` | 检查电脑上有没有 Oxy 需要的所有东西，并说明缺少的怎么安装 |
+| `oxy doctor` | 检查电脑上有没有 Oxy 需要的所有东西，并说明如何安装缺少的部分 |
 | `oxy --version` | 显示版本号，并说明有没有更新的版本。`oxy create` 也会提示 |
 
 ## oxy.json
@@ -64,7 +64,7 @@
 
 [code]
 
-有哪些新内容、应用里需要改什么，请看 [changelog](https://github.com/mysbryce/oxy/blob/main/CHANGELOG.md)（英文）。
+有哪些新内容、应用里需要改什么，请看[更新日志](https://github.com/mysbryce/oxy/blob/main/CHANGELOG.md)（英文）。
 
 ## 查找更多信息
 

@@ -33,11 +33,11 @@ Los tamaños van en `px`. En `width` y `height`, `100%` es todo el espacio que h
 
 ## Qué regla gana
 
-El tema de Oxy es lo más débil, luego vienen tus archivos de estilo y por último las props del propio elemento. Por eso `.background("red")` en un elemento siempre es rojo.
+De menor a mayor prioridad, primero va el tema de Oxy, luego tus archivos de estilo y por último las props del propio elemento. Por eso `.background("red")` en un elemento siempre es rojo.
 
 ## Claro y oscuro
 
-Una ventana es clara u oscura según lo que la persona haya elegido en el sistema. El tema de Oxy tiene colores para las dos. Si tu aplicación debe ser siempre de una forma, pon `.Light` o `.Dark` en `color_scheme`, dentro de `oxy.Window`. Para que se pueda elegir en la aplicación, llama a `oxy.set_color_scheme(.Dark)` en `update`.
+Una ventana es clara u oscura según lo que la persona haya elegido en el sistema. El tema de Oxy tiene colores para las dos. Si tu app debe ser siempre de una forma, pon `.Light` o `.Dark` en `color_scheme`, dentro de `oxy.Window`. Para que se pueda elegir en la app, llama a `oxy.set_color_scheme(.Dark)` en `update`.
 
 ![Una ventana clara con un formulario, un gráfico y un calendario](pictures/home-light.png)
 
@@ -62,10 +62,10 @@ Cambia uno en `body` y cambiará todo lo que lo usa, también los componentes de
 
 [code]
 
-Una propiedad también acepta estos nombres: `.background("var(--raised)")`.
+Una prop también acepta estos nombres: `.background("var(--raised)")`.
 
 > [!NOTE]
-> En Linux, una aplicación nativa solo pregunta al escritorio si usa `oxy.desktop`, como todas las que crea `oxy create`. Sin él, la ventana es oscura.
+> En Linux, una app nativa solo pregunta al escritorio si usa `oxy.desktop`, como todas las que crea `oxy create`. Sin él, la ventana es oscura.
 
 ## Fuentes
 

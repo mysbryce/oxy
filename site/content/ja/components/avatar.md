@@ -29,5 +29,5 @@
 | 部分 | 内容 |
 |---|---|
 | `.oxy-avatar` | 円。四角にするには `border-radius` を設定します |
-| `.oxy-avatar-group` | 列 |
-| `.oxy-avatar-place` | 列の中で 1 つ分が占める場所。円より狭くなっています |
+| `.oxy-avatar-group` | 横の並び全体 |
+| `.oxy-avatar-place` | 並びの中で 1 つ分が占める場所。円より狭くなっています |

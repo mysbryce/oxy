@@ -24,6 +24,6 @@
 
 ## 見た目
 
-`.oxy-toggle-group` は列、`.oxy-toggle` は中の各ボタンです。
+`.oxy-toggle-group` は横の並び全体、`.oxy-toggle` は中の各ボタンです。
 
 [code]

@@ -19,8 +19,8 @@
 | 名称 | 作用 |
 |---|---|
 | `value` | 按下的按钮的 `value` |
-| `onChange` | 收到下一个的 `value` |
-| `disabled` | 停用整组。写在某个 `toggle` 上时，只停用那一个 |
+| `onChange` | 收到新按下的按钮的 `value` |
+| `disabled` | 禁用整组。写在某个 `toggle` 上时，只禁用那一个 |
 
 ## 外观
 

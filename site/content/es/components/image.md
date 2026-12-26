@@ -6,7 +6,7 @@ Una imagen de un archivo PNG o JPEG.
 
 [code]
 
-`src` parte de la carpeta de la app, y `oxy build` se lleva la carpeta `assets`. También funciona una ruta completa, como la que da el [diálogo de archivos](../desktop.md).
+`src` parte de la carpeta de la app, y `oxy build` incluye la carpeta `assets`. También funciona una ruta completa, como la que da el [diálogo de archivos](../desktop.md).
 
 Si solo escribes `width` o solo `height`, la imagen conserva su proporción. Sin ninguno de los dos, tiene el tamaño que dice el archivo.
 

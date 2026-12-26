@@ -23,7 +23,7 @@
 | `columns` | 每列一个 `title`，然后是 `key`、`width` 和 `textAlign`。只有带 `key` 的列才能排序 |
 | `rows` | 每行一个 `o.tr`，每列对应一个 `o.td` |
 | `value` | 当前排序用的 `key`，前面加 `-` 表示反方向 |
-| `onChange` | 收到下一个排序方式 |
+| `onChange` | 收到新的排序方式 |
 
 ## 外观
 

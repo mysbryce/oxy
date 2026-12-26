@@ -1,6 +1,6 @@
 # Prueba tu app
 
-Las pruebas forman parte de Blood y de Oxy, así que no instalas nada. `oxy test` ejecuta todas las pruebas de los archivos `*_tests.blood`.
+Las pruebas forman parte de Blood y de Oxy, así que no tienes que instalar nada. `oxy test` ejecuta todas las pruebas de los archivos `*_tests.blood`.
 
 ## Prueba una función
 
@@ -26,7 +26,7 @@ Una app nativa usa `oxy.native.check` del mismo modo, con su `view` y su `STYLE`
 | `.Gone("Loading")` | espera hasta que desaparezcan |
 | `.Window("settings")` | hace los pasos siguientes en otra ventana |
 
-El nombre de un control es lo que dice un lector de pantalla: su texto, su etiqueta o su `aria-label`. Cada paso espera hasta cinco segundos, así que nunca escribes una pausa. Cuando uno falla, la prueba dice qué paso era y qué mostraba la ventana:
+El nombre de un control es lo que dice un lector de pantalla: su texto, su etiqueta o su `aria-label`. Cada paso espera hasta cinco segundos, así que nunca hace falta escribir una pausa. Cuando uno falla, la prueba dice qué paso era y qué mostraba la ventana:
 
 [code]
 

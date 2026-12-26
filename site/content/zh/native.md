@@ -16,7 +16,7 @@
 | 文字 | `h1`, `h2`, `h3`, `p`, `span`, `label`, `code`, `kbd`, `a` |
 | 控件 | `button`, `input`, `select`, `option` |
 | 表格 | `table`, `tr`, `th`, `td` |
-| 其他 | `details`, `summary`, `dialog`, `popover`, `progress`, `img`，用于图标的 `i`，以及 `canvas` |
+| 其他 | `details`, `summary`, `dialog`, `popover`, `progress`, `img`，用于符号的 `i`，以及 `canvas` |
 
 由这些元素组成的内容，见[组件](components.md)。
 
@@ -56,4 +56,4 @@
 
 ## 屏幕阅读器
 
-控件的名字就是它上面的文字或它的 `label`。只有图标的按钮需要起个名字，例如 `.ariaLabel("Remove Milk")`。测试也用同样的名字查找控件。
+控件的名字就是它上面的文字或它的 `label`。只有符号的按钮需要起个名字，例如 `.ariaLabel("Remove Milk")`。测试也用同样的名字查找控件。

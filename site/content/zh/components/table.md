@@ -1,6 +1,6 @@
 # Table
 
-行和列。要用表头给行排序，有[数据表格](data-table.md)。
+行和列。要用表头给行排序，请用[数据表格](data-table.md)。
 
 ![三列的表格](pictures/table.png)
 
@@ -18,7 +18,7 @@
 
 ## 很长的表格
 
-给一个框设置 `height` 和 `overflow: "auto"`，就可以滚动表格。Oxy 会绘制每一行，包括看不到的行，所以最多显示几百行，并加上[分页](pagination.md)。
+给一个框设置 `height` 和 `overflow: "auto"`，就可以滚动表格。如果有几百行，就在样式文件里加上 `tr { height: 36px; content-visibility: auto }`，Oxy 就只画窗口可见部分附近的行。如果有好几千行，用[分页](pagination.md)会更快。
 
 ## 外观
 

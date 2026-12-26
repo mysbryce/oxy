@@ -18,7 +18,7 @@ Un `width` en una celda es solo para esa celda, así que escríbelo en cada fila
 
 ## Una tabla larga
 
-Una caja con un `height` y `overflow: "auto"` permite desplazarla. Oxy dibuja todas las filas, también las que nadie ve, así que muestra unos pocos cientos como mucho y añade una [paginación](pagination.md).
+Una caja con un `height` y `overflow: "auto"` permite desplazarla. Con cientos de filas, añade `tr { height: 36px; content-visibility: auto }` a tu archivo de estilo, y Oxy dibujará solo las que están cerca de lo que muestra la ventana. Para muchos miles, una [paginación](pagination.md) es más rápida.
 
 ## Su aspecto
 

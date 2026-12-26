@@ -19,7 +19,7 @@
 | 追加するもの | 置く場所 |
 |---|---|
 | 設定画面など、ウィンドウの一部 | `view/settings.blood`、見た目は `view/settings.style` |
-| アプリが新しく扱う情報 | `state/tasks.blood` のように、話題ごとに 1 ファイル |
+| アプリが新しく扱う情報 | `state/tasks.blood` のように、内容ごとに 1 ファイル |
 | サーバー、ファイル、別スレッドの処理 | `services/`。例: `services/connection.blood` |
 | 画像 | `assets/` |
 | フォント | `fonts/` |

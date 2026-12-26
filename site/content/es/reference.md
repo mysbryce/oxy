@@ -28,7 +28,7 @@ Las rutas parten de la carpeta de este archivo.
 | `publisher` | quién la ha hecho |
 | `description` | qué hace, en una línea |
 | `links` | el comienzo de los enlaces que abren la app, como `my-app` |
-| `files` | cómo terminan los archivos que se abren con la app, como `["note"]` |
+| `files` | las extensiones de los archivos que se abren con la app, como `["note"]` |
 | `updates` | la dirección de las versiones nuevas, que da `oxy key` |
 | `key` | la parte pública de tu clave, que da `oxy key` |
 | `page` | la carpeta con la página terminada |
@@ -54,7 +54,7 @@ Los cinco últimos son solo para apps con webview.
 | `color_scheme` | `.System` | `.Light` o `.Dark` si la ventana no debe seguir [al sistema](style.md#light-and-dark) |
 | `one_window` | `true` | `false` abre otra ventana cuando se abre la app de nuevo |
 | `close_to_tray` | `false` | `true` mantiene la app [en la bandeja](desktop.md#stay-in-the-tray) cuando se cierra su ventana |
-| `websites` | ninguno | los sitios web a los que puede llegar una página |
+| `websites` | ninguno | los sitios web a los que puede acceder una página |
 | `own_scripts_only` | `false` | con `true`, la página solo ejecuta los [scripts que son archivos de la app](safety.md#only-your-own-scripts) |
 | `zoom` | 1 | el tamaño de [todo lo que hay en la ventana](windows.md#make-everything-larger) |
 

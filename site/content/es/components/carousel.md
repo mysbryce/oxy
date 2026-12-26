@@ -8,9 +8,9 @@ Muestra un hijo cada vez, con flechas y un punto por cada uno.
 
 El primer argumento es el número del hijo que se muestra, que empieza en 1. `onChange` recibe el siguiente como texto, como en una [paginación](pagination.md).
 
-## Solo
+## Avance automático
 
-Para que avance solo cada pocos segundos, `update` necesita un mensaje que se envíe a sí mismo otra vez con `oxy.send_after`:
+Para que avance por sí mismo cada pocos segundos, `update` necesita un mensaje que se envíe a sí mismo otra vez con `oxy.send_after`:
 
 [code]
 

@@ -26,15 +26,15 @@
 |---|---|
 | 窗口从不等待网络 | 连接在[自己的线程](messages.md#work-that-takes-long)里运行，由 `oxy.send` 带来新内容 |
 | 按 Enter 发送消息 | 输入框和按钮在一个[表单](components/form.md)里 |
-| 列表停在最新的消息 | 它是一个[日志](components/log.md) |
+| 列表停在最新的消息 | 它是一个[日志](components/log.md)组件 |
 | 下次打开时名字还在 | [设置](desktop.md)保存了它 |
 | 有一个测试像真人一样加入并聊天 | [`oxy.native.check`](testing.md) 使用真实的窗口和真实的服务器 |
 
-服务器是一个没有窗口的小程序。一个循环照顾所有人，三条 SQL 语句保存消息。
+服务器是一个没有窗口的小程序。一个循环处理所有用户，三条 SQL 语句保存消息。
 
 > [!WARNING]
 > 这个例子适合在你信任的网络里使用。聊天没有密码，本身也不加密。
 
 ## 你的应用
 
-你用 Oxy 做了什么吗？[提交一个 issue](https://github.com/mysbryce/oxy/issues/new/choose)，附上链接和图片，它也可以出现在这里。
+你也用 Oxy 做了应用吗？[提交一个 issue](https://github.com/mysbryce/oxy/issues/new/choose)，附上链接和图片，它也可以出现在这里。
