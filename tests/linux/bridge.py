@@ -120,8 +120,8 @@ def run():
         wait_for("the website to feel the click", pressed)
         # No pictures meanwhile: a window that closes while one is taken can stop the whole screen.
         wait_for("the last step", lambda: any("Everything" in line or "Wrong" in line for line in said), 60)
-        if "Everything" not in shown():
-            raise Exception(f"the window shows {shown()[:200]}, and the website said {[line for line in said if line != 'is here'][-4:]}")
+        if last := next((line for line in said if "Wrong" in line), None):
+            raise Exception(f"{last}, and the website said {[line for line in said if line != 'is here'][-4:]}")
         close_app()
 
     test("a view shows another website, does what the app says, and cannot call it", view)

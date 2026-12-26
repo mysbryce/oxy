@@ -55,7 +55,10 @@ def screen():
 
 def wait_for(what, check, seconds=20):
     end = time.monotonic() + seconds
-    while time.monotonic() < end:
+    late = False
+    while not late:
+        # The last look starts when the time is over: on a busy computer, reading one picture can take all of it.
+        late = time.monotonic() > end
         if found := check():
             return found
         time.sleep(0.1)
