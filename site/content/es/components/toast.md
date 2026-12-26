@@ -10,7 +10,7 @@ Un mensaje corto en la esquina de la ventana, que deja usar todo lo demás.
 
 ## Haz que desaparezca
 
-`oxy.send_after` envía un mensaje más tarde, y entonces `update` vuelve a quitar el toast del estado:
+`oxy.send_after` envía un mensaje más tarde, y entonces `update` quita el toast del estado:
 
 [code]
 

@@ -31,7 +31,7 @@
 | `control` | 打开菜单的按钮 |
 | `items` | 它的各行：`button`、`hr` 和 `span` |
 | `onChange` | 收到某一行的 `value` |
-| `disabled` | 写在某一行上时，停用该行 |
+| `disabled` | 写在某一行上时，禁用该行 |
 
 接在它后面的属性（例如 `.width(260.0)`）作用于面板。
 

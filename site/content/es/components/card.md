@@ -22,7 +22,7 @@ Con un `onClick`, la tarjeta entera es un botón.
 
 [code]
 
-El teclado no llega a una tarjeta así, así que pon dentro también un [botón](button.md).
+El teclado no llega a una tarjeta como esta, así que pon dentro también un [botón](button.md).
 
 ## Su aspecto
 

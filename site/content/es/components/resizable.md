@@ -8,7 +8,7 @@ Dos partes con una línea entre ellas que se puede mover.
 
 La primera parte empieza con su propio `width`. Su `minWidth` y su `maxWidth` se respetan mientras se mueve la línea, y también el `minWidth` de la segunda.
 
-## Uno debajo de otro
+## Una debajo de otra
 
 ![Una página encima de una línea, y los mensajes debajo](pictures/resizable-vertical.png)
 
@@ -32,7 +32,7 @@ La ventana recuerda el tamaño hasta que se cierra. Para el próximo arranque, `
 | Tecla | Qué hace |
 |---|---|
 | Tab | va a la línea |
-| Arrow keys | la mueven 16 puntos |
+| Teclas de flecha | la mueven 16 puntos |
 
 ## Su aspecto
 

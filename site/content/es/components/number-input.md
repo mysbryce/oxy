@@ -6,7 +6,7 @@ Un campo para un número, con un botón a cada lado que lo hace menor o mayor.
 
 [code]
 
-`onChange` recibe el número como texto, como `"3"`. Los botones se detienen en `min` y `max`. Lo que alguien escribe puede quedar fuera de ellos, o ser un texto vacío, así que compruébalo en `update` antes de calcular con él:
+`onChange` recibe el número como texto, como `"3"`. Los botones se detienen en `min` y `max`. Lo que alguien escribe puede quedar fuera de esos límites, o ser un texto vacío, así que compruébalo en `update` antes de calcular con él:
 
 [code]
 
@@ -24,7 +24,7 @@ Un campo para un número, con un botón a cada lado que lo hace menor o mayor.
 | `onChange` | recibe el nuevo número, como texto |
 | `min`, `max` | dónde se detienen los botones. Sin ellos, siguen |
 | `step` | cuánto avanza un botón. Si no lo escribes, es 1 |
-| `size`, `variant`, `disabled` | lo mismo que en un [grupo de input](input-group.md) |
+| `size`, `variant`, `disabled` | lo mismo que en un [grupo de inputs](input-group.md) |
 
 Pon `value`, `min`, `max`, `step`, `placeholder` y `ariaLabel` en las props y no después, porque los botones y el campo se crean a partir de ellos.
 
@@ -36,6 +36,6 @@ Pon `value`, `min`, `max`, `step`, `placeholder` y `ariaLabel` en las props y no
 
 ## Su aspecto
 
-Es un [grupo de input](input-group.md) con la clase `.oxy-number`:
+Es un [grupo de inputs](input-group.md) con la clase `.oxy-number`:
 
 [code]

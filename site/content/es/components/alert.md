@@ -21,4 +21,4 @@ Para un mensaje que se va solo, usa un [toast](toast.md). Para una pregunta que 
 
 [code]
 
-`.oxy-title` es en él la primera línea.
+Dentro de él, `.oxy-title` es la primera línea.

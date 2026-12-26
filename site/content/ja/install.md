@@ -57,4 +57,4 @@ Oxy はまだ macOS で動きません。ページには WKWebView、ネイテ�
 | `refused external package "ui"` | Visual Studio が `Program Files` の外にあります。Visual Studio の Developer PowerShell を使ってください。 |
 | `There is no package.blood here` | 先にアプリのフォルダーへ移動してください。 |
 | アプリに `libwebkitgtk` が必要と出る | 上の一覧にあるパッケージをインストールしてください。 |
-| Blood が `clang`、リンカー、ヘッダーのエラーで止まる | `oxy doctor` を実行してください。足りないものがわかります。 |
+| Blood が `clang`、リンカー、ヘッダーのエラーで止まる | `oxy doctor` を実行してください。足りないものが分かります。 |

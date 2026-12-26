@@ -58,11 +58,11 @@
 | `--shadow` | 影 |
 | `--chart-1` … `--chart-8` | グラフの各部分 |
 
-`body` で色を一つ変えると、それを使うものがすべて変わります。Oxy のコンポーネントも同じです。自分で付けた名前も同じように使えます。`@media` の中は、明るいウィンドウか暗いウィンドウだけに効きます。
+`body` で色を 1 つ変えると、それを使うものがすべて変わります。Oxy のコンポーネントも同じです。自分で付けた名前も同じように使えます。`@media` の中は、ウィンドウが明るいときだけ、または暗いときだけ効きます。
 
 [code]
 
-プロパティにも使えます。例: `.background("var(--raised)")`
+props にも使えます。例: `.background("var(--raised)")`
 
 > [!NOTE]
 > Linux のネイティブアプリがデスクトップの設定を調べるのは、`oxy.desktop` を使うときだけです。`oxy create` で作ったアプリは使っています。使わないアプリのウィンドウは暗くなります。
@@ -84,7 +84,7 @@
 行、メニュー、スライダー、矢印キー、Oxy のテーマは左右が入れ替わります。自分のスタイルファイルでは、CSS と同じく `left` は左のままです。グラフと `code` は、いつも左から右へ並びます。
 
 > [!WARNING]
-> Blood は、まだこれらの言語を正しく表示できません。Windows では文字の順番が逆になります。Linux では、数字やラテン文字が混ざった文と、2 行以上の文で順番が崩れます。Blood が直るまで ([blood#2076](https://github.com/anomalyco/blood/issues/2076)、[blood#2487](https://github.com/anomalyco/blood/issues/2487))、使えるのはレイアウトだけです。
+> Blood は、まだこれらの言語を正しく表示できません。Windows では文字の順番が正しくありません。Linux では、数字やラテン文字が混ざった文と、2 行以上の文で順番が崩れます。Blood が直るまで ([blood#2076](https://github.com/anomalyco/blood/issues/2076)、[blood#2487](https://github.com/anomalyco/blood/issues/2487))、使えるのはレイアウトだけです。
 
 ## システムが決めるもの
 

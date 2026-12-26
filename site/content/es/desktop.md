@@ -36,9 +36,9 @@ La gente suelta un archivo en la ventana o hace doble clic en él. Llama a esto 
 
 [code]
 
-Para el doble clic, escribe en `oxy.json` cómo terminan tus archivos, por ejemplo `"files": ["note"]` para `list.note`. La app instalada es entonces uno de los programas que los abren, y nadie pierde el programa que había elegido antes. Si la app ya está abierta, recibe el archivo y no se abre otra.
+Para el doble clic, escribe en `oxy.json` las extensiones de tus archivos, por ejemplo `"files": ["note"]` para `list.note`. La app instalada es entonces uno de los programas que los abren, y nadie pierde el programa que había elegido antes. Si la app ya está abierta, recibe el archivo y no se abre otra.
 
-Una página no puede enviar este mensaje por su cuenta, así que la ruta siempre es de un archivo que ha elegido una persona. En Windows, una página puede quedarse con un archivo que sueltan en ella con `preventDefault`. En Linux, siempre lo recibe la app.
+Una página no puede enviar este mensaje por su cuenta, así que la ruta siempre es de un archivo que ha elegido una persona. En Windows, una página puede usar `preventDefault` para quedarse con un archivo que sueltan en ella. En Linux, siempre lo recibe la app.
 
 ## Menús
 
@@ -58,7 +58,7 @@ Para esto, la app necesita un icono en la bandeja. Sin él, cerrar la ventana te
 
 ## Muestra el progreso en la barra de tareas
 
-El botón de la app en la barra de tareas puede mostrar cuánto falta de un trabajo, y así se ve mientras se usa otra app. También puede llevar un número pequeño, como la cantidad de mensajes nuevos:
+El botón de la app en la barra de tareas puede mostrar cuánto ha avanzado un trabajo, y así se ve mientras se usa otra app. También puede llevar un número pequeño, como la cantidad de mensajes nuevos:
 
 [code]
 

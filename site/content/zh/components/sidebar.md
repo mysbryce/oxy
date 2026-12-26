@@ -22,8 +22,8 @@
 
 | 名称 | 作用 |
 |---|---|
-| `value` | 打开页面的 `value` |
-| `onChange` | 收到下一个页面的 `value` |
+| `value` | 当前打开的页面的 `value` |
+| `onChange` | 收到新选中页面的 `value` |
 
 ## 外观
 

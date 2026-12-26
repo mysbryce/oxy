@@ -8,7 +8,7 @@ Oxy は出力された結果を読み込むだけなので、どんな Web ツ�
 
 [Node.js](https://nodejs.org) が必要です。`oxy create` を実行し、Webview を選んでからフレームワークを選びます。Oxy は [Vite](https://vite.dev/) からテンプレートを取り、状態とメッセージを使う小さなアプリを入れて、パッケージをインストールします。`oxy create my-app --vite react-ts` なら、質問なしで同じことができます。テンプレートの名前は次のとおりです。
 
-| Framework | TypeScript | JavaScript |
+| フレームワーク | TypeScript | JavaScript |
 |---|---|---|
 | React | `react-ts` | `react` |
 | React + React Compiler | `react-compiler-ts` | `react-compiler` |
@@ -24,19 +24,19 @@ Oxy は出力された結果を読み込むだけなので、どんな Web ツ�
 
 [code]
 
-パスは `src-oxy/` から始まり、コマンドは `src-webview/` で実行されます。これで `oxy dev` が Vite を起動してページを表示し、ファイルを保存するとページも変わります。`oxy build` は `build` のコマンドを実行し、`page` のフォルダーをアプリにまとめます。
+パスは `src-oxy/` を起点とし、コマンドは `src-webview/` で実行されます。これで `oxy dev` が Vite を起動してページを表示し、ファイルを保存するとページも変わります。`oxy build` は `build` のコマンドを実行し、`page` のフォルダーをアプリにまとめます。
 
 ほかのツールを使うときは、ファイルを `src-webview/` に置いて、このコマンドを書き換えます。
 
 ## 今あるページに Oxy を加える
 
-Web プロジェクトのフォルダーで `oxy init` を実行すると、`src-oxy/` フォルダーが一つ増えます。ほかのファイルは変わりません。
+Web プロジェクトのフォルダーで `oxy init` を実行すると、`src-oxy/` フォルダーが 1 つ増えます。ほかのファイルは変わりません。
 
 [code]
 
 `package.json` を読んで、Web ツール、そのコマンド、パッケージマネージャーを調べ、`src-oxy/oxy.json` に書きます。対応しているのは Vite、SvelteKit、Next.js、Nuxt、Astro、Angular、Create React App、Vue CLI です。プロジェクトによってはポートやフォルダーが違うので、表示された内容を確かめてください。
 
-これで、ページから `oxy` を使えます。使い方は[Web ページを表示する](webview.md)にあります。ふつうのブラウザーには `oxy` がないので、そこでも動かすページでは、先に `if (window.oxy)` で確かめます。
+これで、ページから `oxy` を使えます。使い方は[Web ページを表示する](webview.md)にあります。普通のブラウザーには `oxy` がないので、そこでも動かすページでは、先に `if (window.oxy)` で確かめます。
 
 アプリには Web サーバーがありません。Next.js や SvelteKit のようにサーバーも作るツールでは、ページをファイルとして書き出すように設定します。
 

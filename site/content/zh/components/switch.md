@@ -31,7 +31,7 @@
 | `onClick` | 每次点击发送的消息 |
 | `variant` | `card` 给它加上边框 |
 | `help` | 第二行文字，也是最后一个参数 |
-| `disabled` | 停用它 |
+| `disabled` | 禁用它 |
 
 ## 键盘
 

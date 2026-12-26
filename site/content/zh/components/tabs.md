@@ -19,7 +19,7 @@
 | 名称 | 作用 |
 |---|---|
 | `value` | 打开的标签页的 `value` |
-| `onChange` | 收到下一个的 `value` |
+| `onChange` | 收到新选中标签页的 `value` |
 
 整个应用的页面，用[侧边栏](sidebar.md)或[导航菜单](navigation-menu.md)。
 

@@ -2,7 +2,7 @@
 
 ## アプリが自分を更新する
 
-インストールしたアプリは、次のバージョンを読み込み、作者から来たものかを確かめ、自分を置き換えられます。ファイルは、どの Web サーバーに置いても、GitHub の Releases に置いてもかまいません。
+インストールしたアプリは、次のバージョンをダウンロードし、作者から来たものかを確かめ、自分を置き換えられます。ファイルは、どの Web サーバーに置いても、GitHub の Releases に置いてもかまいません。
 
 1. `oxy key` を 1 回だけ実行します。バージョンに署名する鍵ができ、`oxy.json` に書く 2 行 (ファイルのアドレスと公開鍵) が表示されます。
 2. `package.blood` に `oxy.update` の `Dep` を追加します。書き方は `oxy.desktop` のものと同じです。
@@ -20,7 +20,7 @@
 | `.Update(.Check)` | 新しいバージョンを探します |
 | `.Update(.Install)` | インストールして、アプリを開き直します |
 
-何を表示するかは `s.updates.step` でわかります。値は `Checking`、`Newest`、`Ready`、`Loading`、`Failed` のどれかです。起動のたびに確認するには、`main` の中で `run` より前に `oxy.send(Msg.Update(.Check))` を呼びます。
+何を表示するかは `s.updates.step` で分かります。値は `Checking`、`Newest`、`Ready`、`Loading`、`Failed` のどれかです。起動のたびに確認するには、`main` の中で `run` より前に `oxy.send(Msg.Update(.Check))` を呼びます。
 
 新しいバージョンを出すときは、`package.blood` の `version` を上げ、それぞれの OS で `oxy build` を実行し、インストーラーと `update-*.json` を設定したアドレスに置きます。Linux では、`.deb` からインストールしたアプリだけが対象で、更新のときに OS がパスワードを尋ねます。
 

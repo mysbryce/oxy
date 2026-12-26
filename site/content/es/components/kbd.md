@@ -16,7 +16,7 @@ Solo muestra la tecla. Para que la tecla funcione, usa un atajo de las [funcione
 
 ## Código
 
-`code` es para un nombre o una orden dentro de un texto, en una fuente en la que todas las letras son igual de anchas:
+`code` es para un nombre o un comando dentro de un texto, en una fuente en la que todas las letras son igual de anchas:
 
 ![Las palabras oxy dev sobre un fondo oscuro](pictures/kbd-code.png)
 

@@ -6,7 +6,7 @@ Da vueltas mientras algo tarda un momento.
 
 [code]
 
-Es tan grande como el texto que lo rodea, o como su `width`. Para ocupar el sitio de algo que aún se está cargando, usa un [skeleton](skeleton.md), y cuando sepas cuánto lleva, un [progress](progress.md).
+Es tan grande como el texto que lo rodea, o como su `width`. Para ocupar el sitio de algo que aún se está cargando, usa un [skeleton](skeleton.md), y cuando sepas cuánto ha avanzado, un [progress](progress.md).
 
 ## Lo que recibe
 

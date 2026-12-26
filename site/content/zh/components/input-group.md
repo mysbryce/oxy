@@ -26,7 +26,7 @@
 |---|---|
 | `size` | `small` 或 `large` |
 | `variant` | `danger` 画出红色边框。有错误的[表单项](field.md)会设置它 |
-| `disabled` | 停用里面的一切 |
+| `disabled` | 禁用里面的一切 |
 
 里面可以放[输入框](input.md)、[选择框](select.md)、[按钮](button.md)、[菜单](menu.md)、`span`、[按键](kbd.md)、[符号](symbol.md)和 `addon`。
 

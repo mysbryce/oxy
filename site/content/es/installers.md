@@ -17,7 +17,7 @@ Están en la carpeta `release`, que en una app con webview se encuentra dentro d
 |---|---|
 | `title`, `publisher` y `description` en `oxy.json` | el nombre y los textos |
 | `icon.png`, de 256 x 256 píxeles | la imagen de la ventana, la bandeja y la lista de apps |
-| `version` en `package.blood` | la versión. Un instalador más nuevo sustituye una app antigua, y uno más antiguo se niega |
+| `version` en `package.blood` | la versión. Un instalador más nuevo sustituye una app antigua, y uno más antiguo se niega a instalarse |
 
 ## Qué archivo distribuir
 

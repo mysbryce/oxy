@@ -18,7 +18,7 @@
 | `value` | 目前已填的内容 |
 | `onChange` | 收到目前的整个验证码，不会超过 `length` |
 | `ariaLabel` | 给屏幕阅读器用的名称，用于不在[表单项](field.md)里的情况 |
-| `disabled` | 停用它 |
+| `disabled` | 禁用它 |
 
 ## 外观
 

@@ -20,7 +20,7 @@
 | `checked` | 是否按下 |
 | `onClick` | 每次按下发送的消息 |
 | `size` | `small`、`large` 或 `icon`，和[按钮](button.md)一样 |
-| `disabled` | 停用它 |
+| `disabled` | 禁用它 |
 
 ## 外观
 

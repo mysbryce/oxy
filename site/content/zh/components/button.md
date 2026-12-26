@@ -22,9 +22,9 @@
 
 子元素排在按钮自己的文字后面。要让符号在前面，就把这段文字留空，再用 `span` 添加文字。只有符号的按钮需要 `ariaLabel`，因为屏幕阅读器没有别的可读。
 
-## 停用或忙碌
+## 禁用或忙碌
 
-![一个停用的按钮，以及一个带加载圈的按钮](pictures/button-off.png)
+![一个禁用的按钮，以及一个带加载圈的按钮](pictures/button-off.png)
 
 [code]
 
@@ -37,7 +37,7 @@
 | `variant` | `secondary`、`outline`、`ghost`、`danger` 或 `link` |
 | `size` | `small`、`large`，或者表示方形按钮的 `icon` |
 | `disabled` | `true` 让它变淡，并且不响应点击和按键 |
-| `title` | [提示文字](tooltip.md) |
+| `title` | [工具提示](tooltip.md) |
 | `value` | 外层的 `onChange` 收到的值，例如在[切换按钮组](toggle-group.md)里 |
 
 ## 外观

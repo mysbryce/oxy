@@ -38,7 +38,7 @@ Una lista de cientos de filas se vuelve lenta si Oxy las dibuja todas. Da a las 
 
 [code]
 
-Con 1000 filas, cada dibujo tarda 9 ms en lugar de 20. `view` sigue creando todas las filas, así que mantenla sencilla. En una prueba están todas las filas, y `.Click` encuentra también la última.
+Con 1000 filas, cada dibujo tarda 9 ms en lugar de 20. `view` sigue creando todas las filas, así que mantenlo sencillo. En una prueba están todas las filas, y `.Click` encuentra también la última.
 
 ## Tu propio dibujo
 

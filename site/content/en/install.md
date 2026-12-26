@@ -61,6 +61,7 @@ blood build oxy.cli.main --release -o oxy.exe
 `oxy doctor` looks for everything in the list above on your computer, and says how to get what is missing.
 
 ```sh
+oxy doctor
 oxy create hello --webview
 cd hello
 oxy dev

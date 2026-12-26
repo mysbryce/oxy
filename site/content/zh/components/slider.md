@@ -2,11 +2,11 @@
 
 通过移动滑钮选择数字，适合精确值不太重要的情况。
 
-![位于一百中四十处的滑块](pictures/slider.png)
+![停在 40 处的滑块，最大值是 100](pictures/slider.png)
 
 [code]
 
-它是 `type: "range"` 的 `input`，和 HTML 一样。`onChange` 以文字形式收到数字，滑钮移动过程中也会收到。
+它是 `type: "range"` 的 `input`，和 HTML 一样。`onChange` 以字符串形式收到数字，滑钮移动过程中也会收到。
 
 ## 步长
 
@@ -18,12 +18,12 @@
 
 | 名称 | 作用 |
 |---|---|
-| `value` | 文字形式的数字 |
-| `onChange` | 以文字形式收到新数字 |
+| `value` | 字符串形式的数字 |
+| `onChange` | 以字符串形式收到新数字 |
 | `min`, `max` | 两端的值：不写时是 0 和 100 |
 | `step` | 每次移动多少：不写时是 1 |
 | `ariaLabel` | 给屏幕阅读器用的名称，用于不在[表单项](field.md)里的情况 |
-| `disabled` | 停用它 |
+| `disabled` | 禁用它 |
 
 ## 键盘
 

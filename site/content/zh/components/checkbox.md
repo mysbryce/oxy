@@ -14,7 +14,7 @@
 
 [code]
 
-## 停用
+## 禁用
 
 ![一个无法更改的复选框](pictures/checkbox-off.png)
 
@@ -37,7 +37,7 @@
 | `onClick` | 每次点击发送的消息。在 `update` 里把值反过来 |
 | `variant` | `card` 给它加上边框 |
 | `help` | 第二行文字，也是最后一个参数 |
-| `disabled` | 停用它 |
+| `disabled` | 禁用它 |
 
 ## 键盘
 

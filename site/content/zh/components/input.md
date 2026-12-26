@@ -18,7 +18,7 @@
 
 [code]
 
-## 停用
+## 禁用
 
 ![一个无法更改的输入框](pictures/input-off.png)
 
@@ -45,7 +45,7 @@
 | `placeholder` | 为空时显示的浅色文字 |
 | `ariaLabel` | 给屏幕阅读器用的名称，用于没有其他名称的情况 |
 | `variant` | `danger` 画出红色边框 |
-| `disabled` | 停用它 |
+| `disabled` | 禁用它 |
 
 ## 外观
 

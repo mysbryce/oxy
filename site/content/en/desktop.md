@@ -49,7 +49,7 @@ People drop a file on the window, or double-click it. Call this in `main`, befor
 oxy.on_file(Msg.File)    // for File(str) in Msg
 ```
 
-For the double click, write the ends of your files in `oxy.json`, such as `"files": ["note"]` for `list.note`. The installed app is then one of the programs for them, and nobody loses the program they have chosen before. When the app is open already, it gets the file, and no second one starts.
+For the double click, write the extensions of your files in `oxy.json`, such as `"files": ["note"]` for `list.note`. The installed app is then one of the programs for them, and nobody loses the program they have chosen before. When the app is open already, it gets the file, and no second one starts.
 
 A page cannot send this message itself, so its path is always one that a person has chosen. On Windows, a page can keep a dropped file with `preventDefault`. On Linux, the app always gets it.
 

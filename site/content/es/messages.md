@@ -27,7 +27,7 @@ Mientras `update` se ejecuta, la ventana no responde. Por eso, una descarga, una
 
 [code]
 
-`orders` es el camino hacia el otro hilo, y `Order` es un enum tuyo. `update` pone algo en él con `orders.try_send(.Load("notes.txt"))` y termina enseguida. El hilo toma los encargos uno tras otro y dice qué ha salido:
+`orders` es el camino hacia el otro hilo, y `Order` es un enum tuyo. `update` pone algo en él con `orders.try_send(.Load("notes.txt"))` y termina enseguida. El hilo toma los encargos uno tras otro y comunica el resultado:
 
 [code]
 

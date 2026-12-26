@@ -8,7 +8,7 @@ Oxy 只加载最终结果，所以能配合任何 Web 工具。这个工具有�
 
 你需要先安装 [Node.js](https://nodejs.org)。运行 `oxy create`，选择 Webview，再选一个框架。Oxy 会从 [Vite](https://vite.dev/) 取得这个模板，放进一个使用状态和消息的小应用，并安装软件包。`oxy create my-app --vite react-ts` 做同样的事，但不提问。模板的名字如下：
 
-| Framework | TypeScript | JavaScript |
+| 框架 | TypeScript | JavaScript |
 |---|---|---|
 | React | `react-ts` | `react` |
 | React + React Compiler | `react-compiler-ts` | `react-compiler` |
@@ -30,15 +30,15 @@ Oxy 只加载最终结果，所以能配合任何 Web 工具。这个工具有�
 
 ## 把 Oxy 加到现有的页面
 
-在网页项目的文件夹里运行 `oxy init`，它只会添加一个文件夹 `src-oxy/`，不改动其他文件：
+在 Web 项目的文件夹里运行 `oxy init`，它只会添加一个文件夹 `src-oxy/`，不改动其他文件：
 
 [code]
 
-它读取 `package.json`，找出网页工具、相关命令和包管理器，并写入 `src-oxy/oxy.json`。它认识 Vite、SvelteKit、Next.js、Nuxt、Astro、Angular、Create React App 和 Vue CLI。你的项目可能使用别的端口或文件夹，所以请核对它显示的内容。
+它读取 `package.json`，找出 Web 工具、相关命令和包管理器，并写入 `src-oxy/oxy.json`。它认识 Vite、SvelteKit、Next.js、Nuxt、Astro、Angular、Create React App 和 Vue CLI。你的项目可能使用别的端口或文件夹，所以请核对它显示的内容。
 
 之后页面里就有 `oxy` 对象，用法见[显示网页](webview.md)。普通浏览器里没有它，如果页面也要在浏览器里运行，先用 `if (window.oxy)` 判断。
 
-应用里没有网页服务器。Next.js 或 SvelteKit 这类还会生成服务器的工具，必须设置成把页面写成文件。
+应用里没有 Web 服务器。Next.js 或 SvelteKit 这类还会生成服务器的工具，必须设置为把页面输出为文件。
 
 ## 从 Blood 得到类型
 
