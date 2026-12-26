@@ -43,6 +43,11 @@ static void page_loads(WebKitWebView *view, WebKitLoadEvent event, gpointer data
     w->loaded = true;
 }
 
+// WebKitGTK has a hidden text field in each web view, for its own use. After the last link, the Tab key would go into it, and what people type then is lost.
+void oxy_webview_keep_keyboard(WebKitWebView *view) {
+    for (GtkWidget *child = gtk_widget_get_first_child(GTK_WIDGET(view)); child; child = gtk_widget_get_next_sibling(child)) gtk_widget_set_can_focus(child, false);
+}
+
 // Shows a window with the app's page in it, and adds it to the others.
 Window *oxy_webview_create_window(const char *id, const char *title, const char *script, int width, int height, bool title_bar, bool transparent) {
     Window *w = g_new0(Window, 1);
@@ -72,6 +77,7 @@ Window *oxy_webview_create_window(const char *id, const char *title, const char 
     gtk_window_set_child(GTK_WINDOW(w->window), box);
     oxy_webview_start_frame(w, title_bar, transparent);
     oxy_webview_start_rules(w->view, true);
+    oxy_webview_keep_keyboard(w->view);
     g_signal_connect(w->view, "load-changed", G_CALLBACK(page_loads), w);
     oxy_webview_start_drops(w);
     webkit_settings_set_enable_developer_extras(webkit_web_view_get_settings(w->view), !app.built);

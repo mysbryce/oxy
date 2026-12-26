@@ -35,6 +35,7 @@ extern App app;
 
 // window.c
 Window *oxy_webview_create_window(const char *id, const char *title, const char *script, int width, int height, bool title_bar, bool transparent);
+void oxy_webview_keep_keyboard(WebKitWebView *view);
 
 // frame.c
 extern const char OXY_WEBVIEW_DRAG[];
