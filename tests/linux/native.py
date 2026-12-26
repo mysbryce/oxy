@@ -39,6 +39,8 @@ def run():
         start("xdotool", "mousemove", "--window", app_window(), "300", "250", "click", "--repeat", "60", "--delay", "30", "5")
         number, x, y = wait_seen("a row further down", lambda seen: next((w for w in seen if w[0].isdigit() and int(w[0]) > 40), None))
         click_at(x, y), wait_text(f"Opened: {number}")
+        run_mouse(90, 45, "3"), wait_text("Close the row")  # the window has a zoom, so the place of the mouse is another one in the app
+        click("Close"), wait_text("Opened: 0")
         close_app()
 
     gallery = build("components.main")

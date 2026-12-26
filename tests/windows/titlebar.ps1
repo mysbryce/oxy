@@ -70,6 +70,14 @@ foreach ($kind in 'native', 'webview') {
         Push-Button 'Close'
         if (-not $app.WaitForExit(10000)) { throw 'the close button does not close the window' }
         if ($app.ExitCode -ne 0) { throw "the app closed with exit code $($app.ExitCode)" }
+        # A window that filled the screen when it closed does so again, and the app hears of it.
+        Open-App $exe
+        Push-Button 'Maximize'; $null = Find-Control ([Windows.Automation.ControlType]::Button) 'Restore'
+        Push-Button 'Close'; if (-not $app.WaitForExit(10000)) { throw 'the large window does not close' }
+        Open-App $exe
+        Push-Button 'Restore'; $null = Find-Control ([Windows.Automation.ControlType]::Button) 'Maximize'
+        if ([Frame]::IsZoomed($app.MainWindowHandle)) { throw 'the window still fills the screen' }
+        Close-App
     }
 
     Test "a transparent window shows what is behind it ($kind)" {
