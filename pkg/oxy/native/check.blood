@@ -25,8 +25,7 @@ pub fn check<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy.W
                 at = at + 1
                 waited = 0
             }
-            // The real mouse of this computer can be over the window too, and would take the hover away.
-            if waited % 10 == 9 && hand.is_in { post(window, ui.engine.EV_MOVE, 0, hand.x, hand.y) }
+            hold(hand, scene, window)
         }
         // The window gets two more turns after the last step, to do what that step asked for.
         waited < (if at == steps.len() { 3 } else { TURNS })
@@ -94,6 +93,12 @@ fn click(window: ui.Window, button: u32, x: f32, y: f32) needs { ui.WindowHost }
     post(window, ui.engine.EV_MOVE, 0, x, y)
     post(window, ui.engine.EV_DOWN, button, x, y)
     post(window, ui.engine.EV_UP, button, x, y)
+}
+
+/// Puts the test's mouse back at once when the real one of this computer has moved over the window. Later, a hover card would have closed.
+fn hold<Msg>(hand: Hand, scene: ui.Scene<Event<Msg>>, window: ui.Window) needs { ui.WindowHost } {
+    let (x, y) = (scene.eph.pointer_x - hand.x, scene.eph.pointer_y - hand.y)
+    if hand.is_in && (x.abs() > 0.1 || y.abs() > 0.1) { post(window, ui.engine.EV_MOVE, 0, hand.x, hand.y) }
 }
 
 /// The smallest step of the mouse wheel, in points.
