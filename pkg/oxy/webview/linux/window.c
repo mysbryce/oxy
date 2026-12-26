@@ -71,7 +71,7 @@ Window *oxy_webview_create_window(const char *id, const char *title, const char 
     gtk_box_append(GTK_BOX(box), GTK_WIDGET(w->over));
     gtk_window_set_child(GTK_WINDOW(w->window), box);
     oxy_webview_start_frame(w, title_bar, transparent);
-    oxy_webview_start_rules(w->view);
+    oxy_webview_start_rules(w->view, true);
     g_signal_connect(w->view, "load-changed", G_CALLBACK(page_loads), w);
     oxy_webview_start_drops(w);
     webkit_settings_set_enable_developer_extras(webkit_web_view_get_settings(w->view), !app.built);

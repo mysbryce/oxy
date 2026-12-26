@@ -11,7 +11,7 @@ typedef struct View {
     WebKitWebView *view; // NULL once it has closed
     float x, y, width, height;
     float left, top; // where to scroll after it has loaded
-    bool loading, scrolls;
+    bool loading, started, scrolls;
 } View;
 static View *views;
 
@@ -59,6 +59,8 @@ static void scroll_now(View *v) {
 static void loaded(WebKitWebView *view, WebKitLoadEvent event, gpointer data) {
     (void)view;
     View *v = data;
+    if (event == WEBKIT_LOAD_STARTED) v->started = true;
+    if (event == WEBKIT_LOAD_FINISHED && !v->started) return; // of the load before, which this one has ended
     v->loading = event != WEBKIT_LOAD_FINISHED;
     if (!v->loading && v->scrolls) scroll_now(v);
 }
@@ -75,7 +77,7 @@ bool oxy_webview_view_navigate(const uint8_t *name, size_t len, const uint8_t *a
     if (!oxy_webview_is_listed(to)) return false;
     View *v = find(name, len);
     if (!v) return true;
-    v->loading = true, v->scrolls = false;
+    v->loading = true, v->started = v->scrolls = false;
     webkit_web_view_load_uri(v->view, to);
     return true;
 }
@@ -97,7 +99,7 @@ static View *make(const uint8_t *name, size_t len) {
     webkit_settings_set_enable_developer_extras(webkit_web_view_get_settings(v->view), !app.built);
     g_signal_connect(v->view, "load-changed", G_CALLBACK(loaded), v);
     g_signal_connect(v->view, "destroy", G_CALLBACK(gone), v);
-    oxy_webview_start_rules(v->view);
+    oxy_webview_start_rules(v->view, false);
     v->next = views, views = v;
     gtk_overlay_add_overlay(in->over, GTK_WIDGET(v->view));
     gtk_overlay_set_clip_overlay(in->over, GTK_WIDGET(v->view), true);

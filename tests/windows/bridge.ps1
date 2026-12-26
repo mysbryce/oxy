@@ -42,7 +42,7 @@ $server = [PowerShell]::Create().AddScript({
             '/say' { $said.Add([Uri]::UnescapeDataString($request.Request.Url.Query.TrimStart('?'))); '' }
             '/said' { $said -join "`n" }
             '/forget' { $said.Clear(); '' }
-            { $_ -in '/view', '/next', '/zoomed' } { $wiki }
+            { $_ -in '/view', '/next', '/zoomed', '/popup' } { $wiki }
             default { $other }
         }
         $bytes = [Text.Encoding]::UTF8.GetBytes($html)
@@ -78,7 +78,10 @@ Test 'a foreign frame cannot call the app' {
 
 Test 'a view shows another website, does what the app says, and cannot call it' {
     Open-App $attacked $repo 'tests/view', 'http://localhost:5178'
-    try { $null = Wait-For 'the last step' { $script:seen = (Find-All ([Windows.Automation.ControlType]::Text) | ForEach-Object { $_.Current.Name }) -join ''; $seen -match 'Everything worked|Wrong' } 60 } catch {}
+    $read = { $script:seen = (Find-All ([Windows.Automation.ControlType]::Text) | ForEach-Object { $_.Current.Name }) -join ''; $seen }
+    $null = Wait-For 'the button' { (& $read) -match 'Press the button|Wrong' }
+    if ($seen -notmatch 'Wrong') { Push-Button Popup }
+    try { $null = Wait-For 'the last step' { (& $read) -match 'Everything worked|Wrong' } 60 } catch {}
     if ($seen -notmatch 'Everything worked') { throw "the window shows '$seen'" }
     Close-App
 }

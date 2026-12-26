@@ -24,22 +24,23 @@ bool oxy_webview_is_listed(const char *address) {
     return site && strstr(app.sites, listed);
 }
 
-static bool may_go(const char *address) {
+// Only a window's own page may go to the app's files. The website in a `View` may not.
+static bool may_go(const char *address, bool is_page) {
     // These have no site of their own, and get the rules of the page that made them.
     if (g_str_has_prefix(address, "about:") || g_str_has_prefix(address, "blob:") || g_str_has_prefix(address, "data:")) return true;
     g_autofree char *site = site_of(address), *own = site_of(app.address);
-    return (site && g_strcmp0(site, own) == 0) || oxy_webview_is_listed(address);
+    return (is_page && site && g_strcmp0(site, own) == 0) || oxy_webview_is_listed(address);
 }
 
-static gboolean decide(WebKitWebView *view, WebKitPolicyDecision *decision, WebKitPolicyDecisionType type, gpointer unused) {
-    (void)view, (void)unused;
+static gboolean decide(WebKitWebView *view, WebKitPolicyDecision *decision, WebKitPolicyDecisionType type, gpointer is_page) {
+    (void)view;
     if (type == WEBKIT_POLICY_DECISION_TYPE_RESPONSE) return FALSE;
     WebKitNavigationAction *action = webkit_navigation_policy_decision_get_navigation_action(WEBKIT_NAVIGATION_POLICY_DECISION(decision));
-    if (may_go(webkit_uri_request_get_uri(webkit_navigation_action_get_request(action)))) return FALSE;
+    if (may_go(webkit_uri_request_get_uri(webkit_navigation_action_get_request(action)), is_page != NULL)) return FALSE;
     webkit_policy_decision_ignore(decision);
     return TRUE;
 }
 
-void oxy_webview_start_rules(WebKitWebView *view) {
-    g_signal_connect(view, "decide-policy", G_CALLBACK(decide), NULL);
+void oxy_webview_start_rules(WebKitWebView *view, bool is_page) {
+    g_signal_connect(view, "decide-policy", G_CALLBACK(decide), GINT_TO_POINTER(is_page));
 }

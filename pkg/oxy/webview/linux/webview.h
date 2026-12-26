@@ -54,7 +54,7 @@ void oxy_webview_follow_colors(void);
 void oxy_webview_place(Window *w);
 
 // rules.c
-void oxy_webview_start_rules(WebKitWebView *view);
+void oxy_webview_start_rules(WebKitWebView *view, bool is_page);
 bool oxy_webview_is_listed(const char *address);
 
 // view.c

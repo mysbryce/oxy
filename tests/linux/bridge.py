@@ -3,7 +3,7 @@ import threading
 from urllib.parse import unquote
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from driver import ROOT, build, close_app, open_app, temp, test, wait_for, wait_text, words
+from driver import ROOT, build, click_at, close_app, open_app, temp, test, wait_for, wait_text, words
 
 WIKI = (ROOT / "tests/view/wiki.html").read_text()
 
@@ -65,7 +65,7 @@ class Site(BaseHTTPRequestHandler):
             said.clear()
         if path in ("/say", "/said", "/forget"):
             text = "\n".join(said) if path == "/said" else ""
-        wiki = path in ("/view", "/next", "/zoomed")
+        wiki = path in ("/view", "/next", "/zoomed", "/popup")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -109,6 +109,9 @@ def run():
     def view():
         open_app(program, arguments=[ROOT / "tests/view", "http://localhost:5178"])
         shown = lambda: " ".join(word[0] for word in words())
+        wait_for("the button", lambda: "Press" in shown() or "Wrong" in shown())
+        if "Wrong" not in shown():
+            click_at(95, 285)  # the website's button, which the picture reader does not find
         wait_for("the last step", lambda: "Everything" in shown() or "Wrong" in shown(), 60)
         if "Everything" not in shown():
             raise Exception(f"the window shows {shown()[:200]}, and the website said {[line for line in said if line != 'is here'][-4:]}")
