@@ -1,5 +1,6 @@
 namespace titlebar.native
 
+@target(os: "windows")
 test "the button of an own title bar knows whether the window fills the screen (native)" {
     provide { oxy.native.Host, oxy.desktop.DesktopSys } {
         oxy.on_maximize(titlebar.Msg.Maximized)

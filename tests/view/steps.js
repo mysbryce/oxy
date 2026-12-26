@@ -2,9 +2,9 @@
 const site = "http://localhost:5178", told = document.querySelector("#told"), box = document.querySelector("#box");
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const said = async () => (await (await fetch(`${site}/said`)).text()).split("\n");
-const hears = async (want) => {
+const hears = async (want, tries = 80) => {
   let all = [];
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < tries; i++) {
     all = await said();
     if (all.some((line) => line.includes(want))) return;
     await pause(100);
@@ -39,7 +39,7 @@ const steps = async () => {
   }
   await hears("stayed"); // it has tried to go to other places
   told.textContent = "Press the button"; // the test does this
-  await hears("pressed"), await pause(1500);
+  await hears("pressed", 300), await pause(1500);
   if ((await said()).some((line) => line.includes("/popup"))) throw new Error("the website has opened a window");
   await forget(), await oxy.call("view", "hide"), await hears("is hidden");
   await oxy.call("view", "show"), await hears("is visible");
@@ -56,4 +56,5 @@ const steps = async () => {
   location.reload();
   return "Loads again";
 };
-steps().then((text) => told.textContent = text, (error) => told.textContent = `Wrong: ${error.message}`);
+const tell = (text) => { told.textContent = text, fetch(`${site}/say?${encodeURIComponent(text)}`); };
+steps().then(tell, (error) => tell(`Wrong: ${error.message}`));

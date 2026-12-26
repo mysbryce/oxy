@@ -117,7 +117,10 @@ def words(window=None, light_text=None):
     for contrast in ["-auto-level"], ["-level", "25%,60%"]:
         picture = temp / "window.png"
         # A window that comes and goes has no picture for a moment.
-        if not target or subprocess.run(["import", "-window", target, picture], capture_output=True).returncode != 0:
+        try:
+            if not target or subprocess.run(["import", "-window", target, picture], capture_output=True, timeout=10).returncode != 0:
+                return []
+        except subprocess.TimeoutExpired:  # it waits for ever when the window closes at the wrong moment
             return []
         light_words = light_text
         if light_text is None:
