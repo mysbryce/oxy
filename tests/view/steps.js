@@ -13,29 +13,44 @@ const hears = async (want) => {
 };
 const forget = () => fetch(`${site}/forget`);
 const place = () => oxy.call("open", box.getBoundingClientRect());
+const silence = async (what) => {
+  await pause(500), await forget(), await pause(1000);
+  if ((await said()).some((line) => line)) throw new Error(what);
+};
 const steps = async () => {
+  if (oxy.window === "second") { // it only opens the view, and closes with it
+    box.style.width = "200px";
+    await place();
+    return "The view is in this window";
+  }
   if (sessionStorage.reloaded) { // the page has loaded again, so its view has closed
-    await pause(500), await forget(), await pause(1000);
-    if ((await said()).some((line) => line)) throw new Error("the view is still there");
+    await silence("the view is still there");
     return "Everything worked";
   }
   await forget();
   await place(), await hears("loaded /view 300 x 200, oxy is undefined and got nothing");
-  await oxy.call("view", "scroll"), await hears("scrolled to 700");
-  await oxy.call("go", `${site}/next`), await hears("loaded /next 300 x 200");
+  await oxy.call("view", "scroll"), await hears("scrolled to 700 in /view");
+  // The second load takes the place of the first one, and the scrolling waits for it.
+  oxy.call("go", `${site}/view`), oxy.call("go", `${site}/next?${encodeURIComponent(location.href)}`), oxy.call("view", "scroll");
+  await hears("loaded /next 300 x 200"), await hears("scrolled to 700 in /next");
   for (const bad of ["http://localhost:5179/", "https://example.com/", "file:///etc/passwd", "javascript:alert(1)", "about:blank", location.href]) {
     const answer = await oxy.call("go", bad).catch((error) => error.message);
     if (!String(answer).includes("BadWebsite")) throw new Error(`${bad} was ${answer}`);
   }
-  await hears("stayed"); // it has tried to go to a website that is not listed
+  await hears("stayed"); // it has tried to go to other places
+  told.textContent = "Press the button"; // the test does this
+  await hears("pressed"), await pause(1500);
+  if ((await said()).some((line) => line.includes("/popup"))) throw new Error("the website has opened a window");
   await forget(), await oxy.call("view", "hide"), await hears("is hidden");
   await oxy.call("view", "show"), await hears("is visible");
   await oxy.call("view", "zoom");
   for (let i = 0; i < 50 && innerWidth > 600; i++) await pause(100);
   await oxy.call("go", `${site}/zoomed`), await hears("loaded /zoomed 300 x 200"); // as large as before in its own pixels
   await place(), await hears("loaded /view 300 x 200"), await oxy.call("view", "focus"), await hears("has the keyboard");
-  await oxy.call("view", "close"), await pause(500), await forget(), await pause(1000);
-  if ((await said()).some((line) => line)) throw new Error("the view did not close");
+  await oxy.call("view", "close"), await silence("the view did not close");
+  place(), await oxy.call("view", "close"), await silence("a view that closed while it still opened is there");
+  await oxy.call("view", "second"), await hears("loaded /view 200 x 200");
+  await oxy.call("view", "no second"), await silence("the view did not close with its window");
   await place(), await hears("loaded /view");
   sessionStorage.reloaded = "yes";
   location.reload();

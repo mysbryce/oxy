@@ -37,6 +37,8 @@ fn answer(files: oxy.files.Folder, call: oxy.webview.Call) -> oxy.webview.Answer
                 "scroll" => WIKI.scroll(0.0, 700.0)
                 "focus" => WIKI.focus()
                 "zoom" => oxy.set_zoom(1.5)
+                "second" => oxy.open_window(oxy.Window { id: "second", title: "Second", width: 500.0, height: 400.0 })
+                "no second" => oxy.close_window("second")
                 _ => WIKI.close()
             }
             call.answer(true)

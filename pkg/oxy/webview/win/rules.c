@@ -36,7 +36,12 @@ bool oxy_webview_is_listed(const wchar_t *address) {
     return listed;
 }
 
-static bool may_go(const wchar_t *address) { return address && (oxy_webview_is_own_site(address) || oxy_webview_is_listed(address)); }
+// Only a window's own page may go to the app's files. The website in a `View` may not.
+static bool may_go(const ICoreWebView2 *view, const wchar_t *address) {
+    const Window *w = app.first;
+    while (w && w->view != view) w = w->next;
+    return address && ((w && oxy_webview_is_own_site(address)) || oxy_webview_is_listed(address));
+}
 
 #define HANDLER(function, type) \
     static HRESULT STDMETHODCALLTYPE function##_query(type *self, REFIID id, void **out) { \
@@ -49,10 +54,10 @@ static bool may_go(const wchar_t *address) { return address && (oxy_webview_is_o
 
 // Keeps the app's page in the window when it, or a frame in it, wants to go to another website.
 static HRESULT STDMETHODCALLTYPE navigation(ICoreWebView2NavigationStartingEventHandler *self, ICoreWebView2 *view, ICoreWebView2NavigationStartingEventArgs *args) {
-    (void)self, (void)view;
+    (void)self;
     LPWSTR address = NULL;
     HRESULT hr = ICoreWebView2NavigationStartingEventArgs_get_Uri(args, &address);
-    if (FAILED(hr) || !may_go(address)) hr = ICoreWebView2NavigationStartingEventArgs_put_Cancel(args, TRUE);
+    if (FAILED(hr) || !may_go(view, address)) hr = ICoreWebView2NavigationStartingEventArgs_put_Cancel(args, TRUE);
     CoTaskMemFree(address);
     return hr;
 }
@@ -60,13 +65,13 @@ HANDLER(navigation, ICoreWebView2NavigationStartingEventHandler);
 
 // WebView2 sends the request for a new page before `navigation` can cancel it, so the request has to be answered here.
 static HRESULT STDMETHODCALLTYPE document(ICoreWebView2WebResourceRequestedEventHandler *self, ICoreWebView2 *view, ICoreWebView2WebResourceRequestedEventArgs *args) {
-    (void)self, (void)view;
+    (void)self;
     ICoreWebView2WebResourceRequest *request = NULL;
     ICoreWebView2WebResourceResponse *refusal = NULL;
     LPWSTR address = NULL;
     HRESULT hr = ICoreWebView2WebResourceRequestedEventArgs_get_Request(args, &request);
     if (SUCCEEDED(hr)) hr = ICoreWebView2WebResourceRequest_get_Uri(request, &address);
-    if (FAILED(hr) || !may_go(address)) {
+    if (FAILED(hr) || !may_go(view, address)) {
         hr = ICoreWebView2Environment_CreateWebResourceResponse(app.environment, NULL, 403, L"Not in the app's websites", L"", &refusal);
         if (SUCCEEDED(hr)) hr = ICoreWebView2WebResourceRequestedEventArgs_put_Response(args, refusal);
     }
@@ -77,13 +82,10 @@ static HRESULT STDMETHODCALLTYPE document(ICoreWebView2WebResourceRequestedEvent
 }
 HANDLER(document, ICoreWebView2WebResourceRequestedEventHandler);
 
+// WebView2 would open a window without any of our rules, and the page could then send it anywhere. WebKitGTK opens none either.
 static HRESULT STDMETHODCALLTYPE new_window(ICoreWebView2NewWindowRequestedEventHandler *self, ICoreWebView2 *view, ICoreWebView2NewWindowRequestedEventArgs *args) {
     (void)self, (void)view;
-    LPWSTR address = NULL;
-    HRESULT hr = ICoreWebView2NewWindowRequestedEventArgs_get_Uri(args, &address);
-    if (FAILED(hr) || !may_go(address)) hr = ICoreWebView2NewWindowRequestedEventArgs_put_Handled(args, TRUE);
-    CoTaskMemFree(address);
-    return hr;
+    return ICoreWebView2NewWindowRequestedEventArgs_put_Handled(args, TRUE);
 }
 HANDLER(new_window, ICoreWebView2NewWindowRequestedEventHandler);
 

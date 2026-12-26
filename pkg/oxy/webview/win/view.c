@@ -15,10 +15,12 @@ struct View {
     ICoreWebView2 *view;
     wchar_t *address; // where it goes once the browser is ready
     float x, y, width, height;
-    bool hidden, loading, scrolls;
+    bool hidden, ruled, loading, scrolls;
+    UINT64 load; // the number of the newest load. 0 until the browser has given one
     float left, top; // where to scroll after it has loaded
     ICoreWebView2CreateCoreWebView2ControllerCompletedHandler on_controller;
     ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler on_rules;
+    ICoreWebView2NavigationStartingEventHandler on_loading;
     ICoreWebView2NavigationCompletedEventHandler on_loaded;
     ICoreWebView2MoveFocusRequestedEventHandler on_leave;
 };
@@ -61,9 +63,18 @@ static void scroll_now(View *v) {
     ICoreWebView2_ExecuteScript(v->view, script, NULL);
 }
 
+static HRESULT STDMETHODCALLTYPE loading(ICoreWebView2NavigationStartingEventHandler *self, ICoreWebView2 *view, ICoreWebView2NavigationStartingEventArgs *args) {
+    (void)view;
+    return ICoreWebView2NavigationStartingEventArgs_get_NavigationId(args, &OF(self, on_loading)->load);
+}
+HANDLER(loading, ICoreWebView2NavigationStartingEventHandler);
+
 static HRESULT STDMETHODCALLTYPE loaded(ICoreWebView2NavigationCompletedEventHandler *self, ICoreWebView2 *view, ICoreWebView2NavigationCompletedEventArgs *args) {
-    (void)view, (void)args;
+    (void)view;
     View *v = OF(self, on_loaded);
+    UINT64 load = 0;
+    ICoreWebView2NavigationCompletedEventArgs_get_NavigationId(args, &load);
+    if (load != v->load) return S_OK; // another address has taken its place
     v->loading = false;
     if (v->view && v->scrolls) scroll_now(v);
     return S_OK;
@@ -82,7 +93,7 @@ static HRESULT STDMETHODCALLTYPE leave(ICoreWebView2MoveFocusRequestedEventHandl
 HANDLER(leave, ICoreWebView2MoveFocusRequestedEventHandler);
 
 static void go(View *v) {
-    v->loading = true;
+    v->loading = true, v->load = 0;
     ICoreWebView2_Navigate(v->view, v->address);
 }
 
@@ -92,6 +103,7 @@ static HRESULT STDMETHODCALLTYPE rules(ICoreWebView2AddScriptToExecuteOnDocument
     View *v = OF(self, on_rules);
     if (!v->view) return S_OK;
     if (FAILED(hr)) return DestroyWindow(v->host), hr;
+    v->ruled = true;
     return go(v), S_OK;
 }
 HANDLER(rules, ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler);
@@ -104,6 +116,7 @@ static HRESULT start(View *v) {
     if (SUCCEEDED(hr)) hr = ICoreWebView2_get_Settings(v->view, &settings);
     if (SUCCEEDED(hr)) hr = ICoreWebView2Settings_put_IsWebMessageEnabled(settings, FALSE);
     if (settings) ICoreWebView2Settings_Release(settings);
+    if (SUCCEEDED(hr)) hr = ICoreWebView2_add_NavigationStarting(v->view, &v->on_loading, &token);
     if (SUCCEEDED(hr)) hr = ICoreWebView2_add_NavigationCompleted(v->view, &v->on_loaded, &token);
     if (SUCCEEDED(hr)) hr = ICoreWebView2Controller_add_MoveFocusRequested(v->controller, &v->on_leave, &token);
     if (SUCCEEDED(hr)) hr = oxy_webview_start_rules(v->view, app.view_policy);
@@ -144,7 +157,7 @@ bool oxy_webview_view_navigate(const uint8_t *name, size_t len, const uint8_t *a
     if (!v) return free(to), true;
     free(v->address);
     v->address = to, v->scrolls = false;
-    if (v->view) go(v);
+    if (v->ruled) go(v);
     return true;
 }
 
@@ -165,7 +178,7 @@ static View *make(const uint8_t *name, size_t len) {
     if (!v || !(v->name = calloc(len + 1, 1))) return free(v), NULL;
     memcpy(v->name, name, len);
     v->in = in, v->loading = true;
-    v->on_controller.lpVtbl = &ready_calls, v->on_rules.lpVtbl = &rules_calls, v->on_loaded.lpVtbl = &loaded_calls, v->on_leave.lpVtbl = &leave_calls;
+    v->on_controller.lpVtbl = &ready_calls, v->on_rules.lpVtbl = &rules_calls, v->on_loading.lpVtbl = &loading_calls, v->on_loaded.lpVtbl = &loaded_calls, v->on_leave.lpVtbl = &leave_calls;
     v->host = CreateWindowExW(0, class.lpszClassName, L"", WS_CHILD | WS_CLIPSIBLINGS, 0, 0, 0, 0, in->window, NULL, class.hInstance, v);
     v->next = views, views = v;
     return v->host ? v : NULL;
