@@ -31,6 +31,16 @@ public static class Place {
         var input = new Input(); input.Size = Marshal.SizeOf(input);
         return GetGUIThreadInfo(GetWindowThreadProcessId(window, IntPtr.Zero), ref input) && input.Focus != IntPtr.Zero && input.Focus != window;
     }
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder text, int size);
+    // Which kind of window is in front and has the keyboard. The log is public, so it has no titles.
+    public static string Front() {
+        uint process; var window = GetForegroundWindow(); var thread = GetWindowThreadProcessId(window, out process);
+        var input = new Input(); input.Size = Marshal.SizeOf(input); GetGUIThreadInfo(thread, ref input);
+        StringBuilder front = new StringBuilder(100), focus = new StringBuilder(100); GetClassName(window, front, 100); GetClassName(input.Focus, focus, 100);
+        return front + " of process " + process + ", with the keyboard in " + focus;
+    }
     public static string Of(IntPtr window) { Rect r; GetWindowRect(window, out r); return r.Left + " " + r.Top + " " + (r.Right - r.Left) + " " + (r.Bottom - r.Top); }
 }
 '@
@@ -117,8 +127,12 @@ function Push-F12 {
 Test 'F12 opens the developer tools while people make the app' {
     Open-App $attacked $repo 'examples/webview/page'
     Wait-Text 'Hello from Oxy'
-    # Right after the other lanes have ended, a key gets lost now and then.
-    $null = Wait-For 'the developer tools' { if (-not [Place]::Tools()) { Push-F12; Start-Sleep 3 }; [Place]::Tools() }
+    # Twice, and only right after the other lanes, a key got lost. A busy computer, a remote desktop and a stopped account service were not the reason.
+    $null = Wait-For 'the developer tools' {
+        Push-F12; Start-Sleep 3
+        if (-not [Place]::Tools()) { Write-Host "note  F12 got lost. The app is process $($app.Id), and in front is $([Place]::Front())" }
+        [Place]::Tools()
+    }
     $app.Kill(); $app.WaitForExit()
     $null = Wait-For 'the developer tools to close' { -not [Place]::Tools() }
 }
