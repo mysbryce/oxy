@@ -17,9 +17,8 @@ static const wchar_t SCRIPT[] =
     L"  delete window.RTCPeerConnection, delete window.webkitRTCPeerConnection;\n"
     L"})()\n";
 
-static bool may_go(const wchar_t *address) {
-    if (!address) return false;
-    if (oxy_webview_is_own_site(address)) return true;
+// Whether the address belongs to one of the app's `websites`.
+bool oxy_webview_is_listed(const wchar_t *address) {
     IUri *uri = NULL;
     BSTR scheme = NULL, host = NULL;
     DWORD port = 0;
@@ -36,6 +35,8 @@ static bool may_go(const wchar_t *address) {
     if (uri) IUri_Release(uri);
     return listed;
 }
+
+static bool may_go(const wchar_t *address) { return address && (oxy_webview_is_own_site(address) || oxy_webview_is_listed(address)); }
 
 #define HANDLER(function, type) \
     static HRESULT STDMETHODCALLTYPE function##_query(type *self, REFIID id, void **out) { \
@@ -86,12 +87,12 @@ static HRESULT STDMETHODCALLTYPE new_window(ICoreWebView2NewWindowRequestedEvent
 }
 HANDLER(new_window, ICoreWebView2NewWindowRequestedEventHandler);
 
-HRESULT oxy_webview_start_rules(ICoreWebView2 *view) {
+HRESULT oxy_webview_start_rules(ICoreWebView2 *view, const wchar_t *policy) {
     EventRegistrationToken token;
-    size_t room = wcslen(SCRIPT) + wcslen(app.policy);
+    size_t room = wcslen(SCRIPT) + wcslen(policy);
     wchar_t *script = calloc(room, sizeof *script);
     if (!script) return E_OUTOFMEMORY;
-    swprintf_s(script, room, SCRIPT, app.policy);
+    swprintf_s(script, room, SCRIPT, policy);
     HRESULT hr = ICoreWebView2_AddScriptToExecuteOnDocumentCreated(view, script, NULL);
     free(script);
     if (SUCCEEDED(hr)) hr = ICoreWebView2_AddWebResourceRequestedFilter(view, L"*", COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT);

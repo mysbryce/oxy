@@ -56,6 +56,7 @@ HRESULT oxy_webview_listen(Window *w) {
 // Waits for the next call from a page. Returns its length in bytes, or -1 once the app's own window has closed.
 int64_t oxy_webview_next(void) {
     MSG m;
+    oxy_webview_caller = NULL;
     while (!oxy_webview_first_call) {
         if (oxy_window_has_change()) return -3;
         // The window goes first, so that it still works when an app keeps sending itself messages.

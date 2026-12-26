@@ -37,6 +37,28 @@ static ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandlerVtbl on_s
     script_ready,
 };
 
+static HRESULT STDMETHODCALLTYPE load_query(ICoreWebView2ContentLoadingEventHandler *self, REFIID id, void **out) {
+    bool known = IsEqualIID(id, &IID_IUnknown) || IsEqualIID(id, &IID_ICoreWebView2ContentLoadingEventHandler);
+    *out = known ? self : NULL;
+    return known ? S_OK : E_NOINTERFACE;
+}
+
+// A page that loads again knows nothing of the views that the page before has opened.
+static HRESULT STDMETHODCALLTYPE page_loads(ICoreWebView2ContentLoadingEventHandler *self, ICoreWebView2 *view, ICoreWebView2ContentLoadingEventArgs *args) {
+    (void)view, (void)args;
+    Window *w = OWNER(self, on_load);
+    if (w->loaded) oxy_webview_close_views(w);
+    w->loaded = true;
+    return S_OK;
+}
+
+static ICoreWebView2ContentLoadingEventHandlerVtbl on_load = {
+    load_query,
+    (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2ContentLoadingEventHandler *))keep,
+    (ULONG(STDMETHODCALLTYPE *)(ICoreWebView2ContentLoadingEventHandler *))keep,
+    page_loads,
+};
+
 // What the page gets for `prefers-color-scheme`. 0 follows Windows. WebView2 has the same numbers as `color.blood`, and
 // can keep the last one in the app's data, so that every start says it again.
 static uint32_t scheme;
@@ -59,7 +81,7 @@ void oxy_webview_use_colors(uint32_t asked) {
 static float zoom = 1;
 void oxy_webview_zoom(float asked) {
     zoom = asked;
-    for (Window *w = app.first; w; w = w->next) if (w->controller) ICoreWebView2Controller_put_ZoomFactor(w->controller, zoom);
+    for (Window *w = app.first; w; w = w->next) if (w->controller) ICoreWebView2Controller_put_ZoomFactor(w->controller, zoom), oxy_webview_fit_views(w);
 }
 
 // Gives the page its rules and its script, and then loads it.
@@ -84,7 +106,8 @@ static HRESULT open_page(Window *w) {
     if (SUCCEEDED(hr)) hr = oxy_webview_choose_tools(w->view);
     if (SUCCEEDED(hr)) hr = oxy_webview_start_frame(w);
     if (SUCCEEDED(hr)) hr = oxy_webview_listen(w);
-    if (SUCCEEDED(hr)) hr = oxy_webview_start_rules(w->view);
+    if (SUCCEEDED(hr)) hr = oxy_webview_start_rules(w->view, app.policy);
+    if (SUCCEEDED(hr)) hr = ICoreWebView2_add_ContentLoading(w->view, &w->on_load, &(EventRegistrationToken){0});
     if (SUCCEEDED(hr)) hr = ICoreWebView2_AddScriptToExecuteOnDocumentCreated(w->view, w->script, &w->on_script);
     return hr;
 }
@@ -117,7 +140,7 @@ static ICoreWebView2CreateCoreWebView2ControllerCompletedHandlerVtbl on_controll
 };
 
 static void ask_controller(Window *w) {
-    w->on_controller.lpVtbl = &on_controller, w->on_script.lpVtbl = &on_script;
+    w->on_controller.lpVtbl = &on_controller, w->on_script.lpVtbl = &on_script, w->on_load.lpVtbl = &on_load;
     HRESULT hr = ICoreWebView2Environment_CreateCoreWebView2Controller(app.environment, w->window, &w->on_controller);
     if (FAILED(hr)) oxy_webview_give_up(w, hr);
 }

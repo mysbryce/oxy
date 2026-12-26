@@ -1,8 +1,11 @@
 """Attacks the bridge: another website, a foreign frame and the page itself try to get more than they may."""
 import threading
+from urllib.parse import unquote
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from driver import build, close_app, open_app, temp, test, wait_text
+from driver import ROOT, build, close_app, open_app, temp, test, wait_for, wait_text, words
+
+WIKI = (ROOT / "tests/view/wiki.html").read_text()
 
 # Every way that a page could try to send a call past `oxy.call`.
 SEND = """
@@ -49,12 +52,27 @@ OWN_OUTSIDE = """<!doctype html><h2 id="a"></h2>
 </script>"""
 
 
+said = []  # what `tests/view/wiki.html` tells with `/say`
+
+
 class Site(BaseHTTPRequestHandler):
     def do_GET(self):
+        path, _, query = self.path.partition("?")
+        text = FRAME if path == "/frame" else OTHER
+        if path == "/say":
+            said.append(unquote(query))
+        if path == "/forget":
+            said.clear()
+        if path in ("/say", "/said", "/forget"):
+            text = "\n".join(said) if path == "/said" else ""
+        wiki = path in ("/view", "/next", "/zoomed")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        if wiki:
+            self.send_header("X-Frame-Options", "DENY")
         self.end_headers()
-        self.wfile.write((FRAME if self.path == "/frame" else OTHER).encode())
+        self.wfile.write((WIKI if wiki else text).encode())
 
     def log_message(self, *_):
         pass
@@ -87,4 +105,14 @@ def run():
     test("another website in the window cannot call the app or read its files", shows("other", leave, "Other site got nothing and nothing and nothing."))
     test("a foreign frame cannot call the app", shows("frame", OWN_WITH_FRAME, "In the frame, oxy is undefined. It got nothing."))
     test("a page cannot read files outside its folder", shows("outside", OWN_OUTSIDE, "Files: found then nothing nothing nothing nothing."))
+
+    def view():
+        open_app(program, arguments=[ROOT / "tests/view", "http://localhost:5178"])
+        shown = lambda: " ".join(word[0] for word in words())
+        wait_for("the last step", lambda: "Everything" in shown() or "Wrong" in shown(), 60)
+        if "Everything" not in shown():
+            raise Exception(f"the window shows {shown()[:200]}, and the website said {[line for line in said if line != 'is here'][-4:]}")
+        close_app()
+
+    test("a view shows another website, does what the app says, and cannot call it", view)
     site.shutdown()

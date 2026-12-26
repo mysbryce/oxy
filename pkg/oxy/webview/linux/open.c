@@ -33,9 +33,9 @@ static int32_t open_app(const char *id, const char *title, const char *page, con
 }
 
 // Opens the app's own window. Always follow with `oxy_webview_close`, also after a failure.
-int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height, bool title_bar, bool transparent, const uint8_t *sites, size_t sites_len, const uint8_t *policy, size_t policy_len, bool testing) {
+int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title, size_t title_len, const uint8_t *page, size_t page_len, const uint8_t *script, size_t script_len, float width, float height, bool title_bar, bool transparent, const uint8_t *sites, size_t sites_len, const uint8_t *policy, size_t policy_len, const uint8_t *view_policy, size_t view_policy_len, bool testing) {
     char *texts[] = {g_strndup((const char *)id, id_len), g_strndup((const char *)title, title_len), g_strndup((const char *)page, page_len), g_strndup((const char *)script, script_len)};
-    app.sites = g_strndup((const char *)sites, sites_len), app.policy = g_strndup((const char *)policy, policy_len), app.testing = testing;
+    app.sites = g_strndup((const char *)sites, sites_len), app.policy = g_strndup((const char *)policy, policy_len), app.view_policy = g_strndup((const char *)view_policy, view_policy_len), app.testing = testing;
     int32_t result = open_app(texts[0], texts[1], texts[2], texts[3], width, height, title_bar, transparent);
     for (size_t i = 0; i < G_N_ELEMENTS(texts); i++) g_free(texts[i]);
     return result;
@@ -97,7 +97,7 @@ int32_t oxy_webview_close(void) {
     oxy_webview_drop_calls();
     g_clear_object(&app.context);
     g_clear_object(&app.session);
-    g_free(app.folder), g_free(app.address), g_free(app.sites), g_free(app.policy);
+    g_free(app.folder), g_free(app.address), g_free(app.sites), g_free(app.policy), g_free(app.view_policy);
     app = (App){0};
     return result;
 }

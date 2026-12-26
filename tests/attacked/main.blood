@@ -4,6 +4,17 @@ namespace attacked
 @derive(std.Json) struct Person { name: str }
 fn greet(p: Person) -> str { "Hello, ${p.name}!" }
 
+const WIKI: oxy.webview.View = oxy.webview.View { name: "wiki" }
+
+fn open(at: oxy.webview.Place) -> bool needs { oxy.webview.WebviewSys } fails { oxy.Error } {
+    WIKI.open("http://localhost:5178/view", at)?
+    true
+}
+fn go(address: str) -> bool needs { oxy.webview.WebviewSys } fails { oxy.Error } {
+    WIKI.navigate(address)?
+    true
+}
+
 /// Reads a file that the page names, and only in this folder.
 fn read(files: oxy.files.Folder, call: oxy.webview.Call) -> oxy.webview.Answer needs { std.sys.Fs } {
     try { call.answer(std.sys.Fs.read_text(files.file(call.args<str>()?)?)?) } catch {
@@ -13,10 +24,23 @@ fn read(files: oxy.files.Folder, call: oxy.webview.Call) -> oxy.webview.Answer n
     }
 }
 
-fn answer(files: oxy.files.Folder, call: oxy.webview.Call) -> oxy.webview.Answer needs { std.sys.Fs } {
+fn answer(files: oxy.files.Folder, call: oxy.webview.Call) -> oxy.webview.Answer needs { std.sys.Fs, oxy.webview.WebviewSys, oxy.WindowSys } {
     match call.name {
         "greet" => call.handle(greet)
         "read" => read(files, call)
+        "open" => call.attempt { at: oxy.webview.Place => try open(at) }
+        "go" => call.attempt { address: str => try go(address) }
+        "view" => {
+            match call.args<str>() ?? "" {
+                "hide" => WIKI.hide()
+                "show" => WIKI.show()
+                "scroll" => WIKI.scroll(0.0, 700.0)
+                "focus" => WIKI.focus()
+                "zoom" => oxy.set_zoom(1.5)
+                _ => WIKI.close()
+            }
+            call.answer(true)
+        }
         _ => call.not_allowed()
     }
 }
@@ -27,6 +51,6 @@ pub fn main() fails { oxy.Error, oxy.files.Refused } {
         let websites: Vec<str> = []
         for i in 1..args.len() { websites.push(args[i].clone()) }
         let files = oxy.files.folder("tests/leaks")?
-        oxy.webview.serve(oxy.Window { id: "oxy-attacked", title: "Attacked", one_window: false, websites: move websites }, args[0]) { call => answer(files, call) }?
+        oxy.webview.serve(oxy.Window { id: "oxy-attacked", title: "Attacked", one_window: false, own_scripts_only: args[0] == "tests/view", websites: move websites }, args[0]) { call => answer(files, call) }?
     }
 }

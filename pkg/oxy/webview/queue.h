@@ -24,6 +24,6 @@ void oxy_window_add_message(const uint8_t *json, size_t len);
 
 // Adds a call with room for `len` bytes and returns that room, or NULL when there is no memory.
 char *oxy_webview_add_call(void *from, size_t len);
-// The `Window` of the call that Blood took last. `oxy_webview_reply` answers it.
+// The `Window` of the call that Blood works on, or NULL. `oxy_webview_reply` answers it, and its views open there.
 extern void *oxy_webview_caller;
 void oxy_webview_drop_calls(void);

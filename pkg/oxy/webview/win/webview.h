@@ -23,6 +23,8 @@ typedef struct Window {
     ICoreWebView2CreateCoreWebView2ControllerCompletedHandler on_controller;
     ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler on_script;
     ICoreWebView2WebMessageReceivedEventHandler on_call;
+    ICoreWebView2ContentLoadingEventHandler on_load;
+    bool loaded; // a page has been here before
 } Window;
 
 // From the package `oxy`: brings a window to the front, also from the tray.
@@ -43,6 +45,7 @@ typedef struct App {
     wchar_t *page;   // what the app asked for; `address` may point into it
     wchar_t *sites;  // the websites that the app lists, each with a space before and after it
     wchar_t *policy; // the same, as the page's Content Security Policy
+    wchar_t *view_policy; // the same for a `View`, where `own_scripts_only` does not count
     wchar_t *data;        // the folder with the page's data
     wchar_t *test_folder; // the same during a test, and NULL in a real app
     HANDLE test_browser;
@@ -85,7 +88,14 @@ bool oxy_webview_is_own_site(const wchar_t *address);
 void oxy_webview_take_files(ICoreWebView2WebMessageReceivedEventArgs *args);
 
 // rules.c
-HRESULT oxy_webview_start_rules(ICoreWebView2 *view);
+HRESULT oxy_webview_start_rules(ICoreWebView2 *view, const wchar_t *policy);
+bool oxy_webview_is_listed(const wchar_t *address);
+
+// view.c
+typedef struct View View;
+void oxy_webview_close_views(const Window *w);
+void oxy_webview_fit_views(const Window *w);
+void oxy_webview_views_moved(const Window *w);
 
 // network.c
 void oxy_webview_cut_network(void);

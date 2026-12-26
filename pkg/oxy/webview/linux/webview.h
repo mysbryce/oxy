@@ -9,6 +9,8 @@ typedef struct Window {
     char *id;
     GtkWidget *window; // NULL once it has closed
     WebKitWebView *view;
+    GtkOverlay *over; // around the page, for each `View` in front of it
+    bool loaded; // a page has been here before
     int width, height; // as the app asked for them
 } Window;
 
@@ -22,6 +24,7 @@ typedef struct App {
     char *address;
     char *sites;  // the websites that the app lists, each with a space before and after it
     char *policy; // the same, as the page's Content Security Policy
+    char *view_policy; // the same for a `View`, where `own_scripts_only` does not count
     bool built;  // the page is next to the program, as `oxy build` puts it
     guint timer; // 0 when `oxy_webview_limit` is not counting
     bool timed_out;
@@ -51,6 +54,13 @@ void oxy_webview_follow_colors(void);
 void oxy_webview_place(Window *w);
 
 // rules.c
-void oxy_webview_start_rules(Window *w);
+void oxy_webview_start_rules(WebKitWebView *view);
+bool oxy_webview_is_listed(const char *address);
+
+// view.c
+void oxy_webview_start_views(Window *w);
+void oxy_webview_close_views(const Window *w);
+void oxy_webview_fit_views(const Window *w);
+
 // drop.c
 void oxy_webview_start_drops(Window *w);

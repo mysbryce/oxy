@@ -20,9 +20,11 @@ void oxy_webview_fit(Window *w) {
     if (!w->controller || !GetClientRect(w->window, &r)) return;
     ICoreWebView2Controller_put_Bounds(w->controller, r);
     oxy_webview_fit_edge(w, r.right);
+    oxy_webview_fit_views(w);
 }
 
 static void closed(Window *w) {
+    oxy_webview_close_views(w);
     w->window = NULL, w->edge = NULL;
     if (w->view) ICoreWebView2_Release(w->view);
     w->view = NULL;
@@ -59,7 +61,7 @@ static LRESULT CALLBACK on_message(HWND window, UINT message, WPARAM w, LPARAM l
         if (self->controller) ICoreWebView2Controller_put_IsVisible(self->controller, w != 0); // a page in the tray draws nothing
         break;
     case WM_MOVE:
-        if (self->controller) ICoreWebView2Controller_NotifyParentWindowPositionChanged(self->controller);
+        if (self->controller) ICoreWebView2Controller_NotifyParentWindowPositionChanged(self->controller), oxy_webview_views_moved(self);
         return 0;
     case WM_SETFOCUS:
         if (self->controller) ICoreWebView2Controller_MoveFocus(self->controller, COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
