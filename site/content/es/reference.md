@@ -55,6 +55,8 @@ Los cinco últimos son solo para apps con webview.
 | `one_window` | `true` | `false` abre otra ventana cuando se abre la app de nuevo |
 | `close_to_tray` | `false` | `true` mantiene la app [en la bandeja](desktop.md#stay-in-the-tray) cuando se cierra su ventana |
 | `websites` | ninguno | los sitios web a los que puede llegar una página |
+| `own_scripts_only` | `false` | con `true`, la página solo ejecuta los [scripts que son archivos de la app](safety.md#only-your-own-scripts) |
+| `zoom` | 1 | el tamaño de [todo lo que hay en la ventana](windows.md#make-everything-larger) |
 
 ## Pasa a un Oxy más nuevo
 

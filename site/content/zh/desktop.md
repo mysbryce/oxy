@@ -14,13 +14,13 @@
 | 把设置留到下次启动 | `save_settings`, `load_settings` |
 | 加密保存密码或令牌 | `save_secret`, `load_secret`, `delete_secret` |
 | 剪贴板 | `write_clipboard`, `read_clipboard` |
-| 用其他程序打开 | `open_link`, `open_path` |
+| 用其他程序打开，或显示文件的位置 | `open_link`, `open_path`, `reveal` |
 | 在任何程序里都有效的快捷键 | `shortcut`, `remove_shortcut` |
 | 菜单和托盘 | `set_menu`, `show_menu`, `set_tray` |
 | 任务栏上的进度和数字 | `set_progress`, `set_badge` |
 | 登录系统时自动启动 | `start_with_computer`, `starts_with_computer` |
 | 通知和日志文件 | `notify`, `log` |
-| 自制标题栏上的按钮 | `minimize`, `toggle_maximize`, `close` |
+| 自制标题栏上的按钮 | `minimize`, `toggle_maximize`, `is_maximized`, `close` |
 
 想了解其中一个函数，可以运行 `blood show oxy.desktop.open_file`。
 
@@ -71,4 +71,5 @@
 - GNOME 要有 AppIndicator 扩展才会显示托盘图标。Ubuntu 已经自带。
 - 原生应用收不到拖到窗口上的文件，每次双击都会打开一个新窗口。
 - 原生应用即使写了 `close_to_tray`，关闭窗口后也会退出。
+- 只有文件管理器支持时，`reveal` 才会选中文件，例如 GNOME 和 KDE 的文件管理器。否则它会打开所在的文件夹。
 - 进度和数字只出现在支持它们的 dock 上，例如 Ubuntu 和 KDE 的，而且应用必须是通过 `.deb` 安装的。

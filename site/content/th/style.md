@@ -23,13 +23,13 @@
 
 | เรื่อง | ชื่อ |
 |---|---|
-| ตำแหน่ง | `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `overflow` |
+| ตำแหน่ง | `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `overflow`, `content-visibility` |
 | ขนาด | `width`, `height`, `min-width`, `max-width`, `min-height`, `max-height`, `aspect-ratio` |
 | หน้าตา | `background`, `color`, `border-color`, `border-width`, `border-radius`, `box-shadow`, `opacity` |
 | ข้อความ | `font-family`, `font-size`, `font-weight`, `text-align` |
 | หน้าต่าง | `app-region: drag` สำหรับส่วนที่ใช้ลากหน้าต่าง |
 
-ขนาดมีหน่วยเป็น `px` สำหรับ `width` และ `height` ค่า `100%` คือเต็มพื้นที่ที่มี ส่วน `fit-content` คือเท่าที่เนื้อหาต้องใช้ `padding` และ `border-radius` ใส่ได้หนึ่งถึงสี่ค่า และแต่ละด้านแต่ละมุมก็มีชื่อของตัวเอง เช่น `padding-left` และ `border-top-left-radius` `aspect-ratio: 16 / 9` คำนวณความสูงจากความกว้าง หรือคำนวณความกว้างให้ถ้ากำหนดไว้แค่ความสูง ในโค้ด Blood เขียนเป็นตัวเลข: `.aspectRatio(16.0 / 9.0)` ถ้าเป็นรูป รูปจะถูกยืดให้ได้สัดส่วนนั้น ส่วน `overflow` เป็น `auto` เพื่อให้เลื่อนได้ หรือ `hidden` เพื่อตัดส่วนที่เกินทิ้ง สีเขียนแบบไหนก็ได้ที่ CSS มี ทั้ง hex, `rgb()`, `hsl()`, `oklch()` หรือชื่อสี
+ขนาดมีหน่วยเป็น `px` สำหรับ `width` และ `height` ค่า `100%` คือเต็มพื้นที่ที่มี ส่วน `fit-content` คือเท่าที่เนื้อหาต้องใช้ `padding` และ `border-radius` ใส่ได้หนึ่งถึงสี่ค่า และแต่ละด้านแต่ละมุมก็มีชื่อของตัวเอง เช่น `padding-left` และ `border-top-left-radius` `aspect-ratio: 16 / 9` คำนวณความสูงจากความกว้าง หรือคำนวณความกว้างให้ถ้ากำหนดไว้แค่ความสูง ในโค้ด Blood เขียนเป็นตัวเลข: `.aspectRatio(16.0 / 9.0)` ถ้าเป็นรูป รูปจะถูกยืดให้ได้สัดส่วนนั้น ส่วน `overflow` เป็น `auto` เพื่อให้เลื่อนได้ หรือ `hidden` เพื่อตัดส่วนที่เกินทิ้ง `content-visibility: auto` มีไว้สำหรับแถวของ[รายการยาว ๆ](native.md#lists) สีเขียนแบบไหนก็ได้ที่ CSS มี ทั้ง hex, `rgb()`, `hsl()`, `oklch()` หรือชื่อสี
 
 ## กฎไหนชนะ
 

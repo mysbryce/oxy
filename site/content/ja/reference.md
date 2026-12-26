@@ -55,6 +55,8 @@
 | `one_window` | `true` | `false` にすると、アプリをもう一度起動したときに別のウィンドウを開きます |
 | `close_to_tray` | `false` | `true` にすると、ウィンドウを閉じてもアプリが[トレイに残ります](desktop.md#stay-in-the-tray) |
 | `websites` | なし | ページがつながる Web サイト |
+| `own_scripts_only` | `false` | `true` にすると、ページは[アプリのファイルにあるスクリプト](safety.md#only-your-own-scripts)だけを動かす |
+| `zoom` | 1 | [ウィンドウの中のすべて](windows.md#make-everything-larger)の大きさ |
 
 ## 新しい Oxy にする
 

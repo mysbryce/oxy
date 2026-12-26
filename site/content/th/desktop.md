@@ -14,13 +14,13 @@
 | เก็บการตั้งค่าไว้ใช้ครั้งหน้า | `save_settings`, `load_settings` |
 | เก็บรหัสผ่านหรือ token แบบเข้ารหัส | `save_secret`, `load_secret`, `delete_secret` |
 | คลิปบอร์ด | `write_clipboard`, `read_clipboard` |
-| เปิดด้วยโปรแกรมอื่น | `open_link`, `open_path` |
+| เปิดด้วยโปรแกรมอื่น หรือชี้ว่าไฟล์อยู่ตรงไหน | `open_link`, `open_path`, `reveal` |
 | ปุ่มลัดที่กดได้จากทุกโปรแกรม | `shortcut`, `remove_shortcut` |
 | เมนูและ tray | `set_menu`, `show_menu`, `set_tray` |
 | ความคืบหน้าและตัวเลขบน taskbar | `set_progress`, `set_badge` |
 | เปิดแอปเองตอนเข้าสู่ระบบ | `start_with_computer`, `starts_with_computer` |
 | การแจ้งเตือนและไฟล์ log | `notify`, `log` |
-| ปุ่มบนแถบชื่อหน้าต่างที่ทำเอง | `minimize`, `toggle_maximize`, `close` |
+| ปุ่มบนแถบชื่อหน้าต่างที่ทำเอง | `minimize`, `toggle_maximize`, `is_maximized`, `close` |
 
 อยากรู้ว่าตัวไหนใช้อย่างไร ให้รัน `blood show oxy.desktop.open_file`
 
@@ -71,4 +71,5 @@
 - GNOME แสดงไอคอนใน tray เมื่อมีส่วนขยาย AppIndicator เท่านั้น ใน Ubuntu มีมาให้แล้ว
 - แอป native จะไม่ได้ไฟล์ที่ลากมาวางบนหน้าต่าง และดับเบิลคลิกแต่ละครั้งจะเปิดหน้าต่างใหม่
 - แอป native จะจบเมื่อปิดหน้าต่าง ถึงจะใส่ `close_to_tray` ไว้ก็ตาม
+- `reveal` จะเลือกไฟล์ให้ก็ต่อเมื่อตัวจัดการไฟล์ทำได้ เช่นของ GNOME กับ KDE ถ้าทำไม่ได้ก็จะเปิดโฟลเดอร์ให้แทน
 - ความคืบหน้าและตัวเลขจะขึ้นเฉพาะใน dock ที่รองรับ เช่นของ Ubuntu กับ KDE และเฉพาะแอปที่ติดตั้งจาก `.deb`

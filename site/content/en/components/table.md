@@ -33,7 +33,7 @@ o.table(.{}, [
 
 ## A long table
 
-A box with a `height` and `overflow: "auto"` lets people scroll it. Oxy draws every row, also the ones that nobody sees, so show a few hundred at most and add a [pagination](pagination.md).
+A box with a `height` and `overflow: "auto"` lets people scroll it. With hundreds of rows, add `tr { height: 36px; content-visibility: auto }` to your style file, and Oxy draws only those near what the window shows. For many thousands, a [pagination](pagination.md) is quicker.
 
 ## Its look
 

@@ -14,13 +14,13 @@
 | 次の起動まで設定を残す | `save_settings`, `load_settings` |
 | パスワードやトークンを暗号化して残す | `save_secret`, `load_secret`, `delete_secret` |
 | クリップボード | `write_clipboard`, `read_clipboard` |
-| ほかのプログラムで開く | `open_link`, `open_path` |
+| ほかのプログラムで開く、ファイルの場所を見せる | `open_link`, `open_path`, `reveal` |
 | どのプログラムからでも効くショートカット | `shortcut`, `remove_shortcut` |
 | メニューとトレイ | `set_menu`, `show_menu`, `set_tray` |
 | タスクバーの進み具合と数字 | `set_progress`, `set_badge` |
 | サインインしたときに起動する | `start_with_computer`, `starts_with_computer` |
 | 通知とログファイル | `notify`, `log` |
-| 自作のタイトルバーのボタン | `minimize`, `toggle_maximize`, `close` |
+| 自作のタイトルバーのボタン | `minimize`, `toggle_maximize`, `is_maximized`, `close` |
 
 それぞれの説明は、`blood show oxy.desktop.open_file` のようにして表示できます。
 
@@ -71,4 +71,5 @@
 - GNOME でトレイのアイコンを出すには、AppIndicator 拡張機能が必要です。Ubuntu には入っています。
 - ネイティブアプリは、ウィンドウにドロップされたファイルを受け取れません。ダブルクリックするたびに、新しいウィンドウが開きます。
 - ネイティブアプリは、`close_to_tray` を書いていても、ウィンドウを閉じると終了します。
+- `reveal` がファイルを選択するのは、GNOME や KDE のもののように、ファイルマネージャーが対応しているときだけです。対応していなければフォルダーを開きます。
 - 進み具合と数字は、Ubuntu や KDE のように対応しているドックだけに表示されます。`.deb` からインストールしたアプリが対象です。

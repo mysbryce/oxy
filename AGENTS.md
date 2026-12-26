@@ -63,6 +63,11 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 - **The tray icon:** on Windows it has a hidden window of its own, `OxyTray`, so `oxy_desktop_window` must skip hidden ones. On Linux it is `StatusNotifierItem` with `com.canonical.dbusmenu`, written on GLib's D-Bus, because GTK 4 has no tray and the usual libraries need GTK 3. The icon is the app's own, which `oxy build` puts into the program, or its `.deb` into the system.
 - **The taskbar:** Windows forgets progress and the number when the app's button is a new one, so `win/taskbar.c` waits for `TaskbarButtonCreated` and says both again. On Linux, a dock finds the app by the name of its `.desktop` file, and nobody can ask it whether it shows anything. So these two functions never fail.
 - **`close_to_tray`** hides the app's own window instead of closing it, but only while there is a tray icon, so that nobody loses the app. When the icon goes, a hidden window comes back. The front ends do not know `oxy.desktop`, so the icon leaves a mark that they look for: the window property `oxy-tray-icon` on Windows, and data on the `GdkDisplay` on Linux. `pkg/ui` gives no way to do this in a native app on Linux.
+- **Zoom** is the browser's own in a page, and `set_ui_scale` of `ui` in a native window. What C knows in points of the screen, such as the place of a right click, has to be divided by `ui_scale`.
+- **The window fills the screen:** `maximize.c` keeps the last change for `on_maximize`, and only of the app's own window.
+- **Another website in the window** (`oxy.webview.View`) is a second web view over the page, in `view.c` of each system. It has no `oxy`, no message handler and no relay, so nothing in it can call the app. `websites` decides where it may go, with the same rules as the page. A page cannot open one: Blood does, in the window whose page called (`oxy_webview_caller`).
+- **`own_scripts_only`** is part of the one policy that `rules.blood` makes. WebKit ignores every other policy, in a header or a `meta`, as soon as the view has a default one. So a new rule must go into that policy too.
+- **A long list** (`draw/list.blood`): rows with `content-visibility: auto` and a `height` are drawn only near what the window shows, in a list of more than `MANY` elements. `run` looks after each turn at how far the list is, and draws again when the window needs other rows. The row with the keyboard stays. A test of an app gets all rows, so only `list_tests.blood` and `tests/rows` check this.
 - **An app's own title bar:** `title_bar: false` in `oxy.Window`. Windows keeps its frame, so shadow, snapping and resizing still work, and only the top part goes. In a page, `data-oxy-drag` marks what moves the window: WebView2 reads it as `app-region`, and on Linux the relay sends the press to GTK. In a native app, `app-region: drag` does it: after each layout, `run` tells `native/win/frame.c` where those elements are. The buttons call `oxy.desktop.minimize`, `toggle_maximize` and `close`.
 - **End-to-end tests** (`check` and `check_serve`) run inside a plain Blood `test`, so a released app has nothing in it that could press its buttons. The webview's `check` adds a script to the page that asks for steps with `oxy.call("oxy.step")`; only `check` answers that name. The native `check` finds a control in `Notes`, where the drawing writes every control and text down during a test, asks `ui` where it is, and puts real mouse and key events in the window's queue. It puts its mouse back ten times a second, because Windows also sends the place of the real one. Windows without a real screen can have 640 x 480, as on Avrea, and `ui` makes no window larger than the screen, so what a test clicks must fit there.
 - **What a native window remembers by itself** is in `Memory` (`memory.blood`): which menu is open, which `details` are open, and where things were. So controls send an `Event<Msg>`, and only `Event.App` and `Event.Pick` have a message for the app.
@@ -129,6 +134,8 @@ The framework's color theme is blue and dark grey. The docs website uses the sam
 pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error`, `Step`)
   window.blood       what every window does without setup, with its C code in `win/window.c`, and `win/limit.c` for the smallest size, a fixed size and a place in front. `linux/window.c` only keeps these sizes for the webview. `win/thread.c` wakes the window for a message from another thread, and takes links
   message.blood      `send`, `open_window` and `close_window`, and what waits in `message.c`
+  zoom.blood         `set_zoom`, how large everything in the windows is
+  maximize.c         when the app's own window starts or stops to fill the screen, for `on_maximize`
   color.blood        light or dark: `color_scheme` and `set_color_scheme`, with `win/color.c` (also the title bars) and `linux/color.c`
   edit.blood         what `oxy dev` tells the open app, with `edit.c`
   link.blood         links that open the app, with `link.c`, `win/link.c` and `linux/link.c`
@@ -150,9 +157,10 @@ pkg/oxy/             package `oxy`: what both front ends share (`Window`, `Error
     check.blood      `check` and `check_serve`, for end-to-end tests
     call.blood       one call from the page, and its answer
     script.blood     the JavaScript that every page gets
+    view.blood       `View`, another website in a part of the window
     queue.c          the calls that wait for Blood, for every system
-    win/             Windows, in C: `open.c` (what Blood calls), `window.c` (one window), `frame.c` (title bar and transparency), `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call), `later.c` (`oxy.send_after`), `rules.c` (where the page may go), `drop.c` (dropped files), `network.c` (no network without `websites`)
-    linux/           Linux, in C: `open.c` (what Blood calls), `window.c` (one window), `frame.c`, `again.c` (the app is open already), `place.c` (the size from last time), `page.c` (what to show, and the files of a folder), `bridge.c` (who may call), `later.c`, `color.c` (light or dark), `rules.c` (where the page may go), `drop.c` (dropped files)
+    win/             Windows, in C: `open.c` (what Blood calls), `window.c` (one window), `frame.c` (title bar and transparency), `browser.c` (starts WebView2), `page.c` (what to show), `bridge.c` (who may call), `later.c` (`oxy.send_after`), `rules.c` (where the page may go), `drop.c` (dropped files), `view.c` (another website in the window), `network.c` (no network without `websites`)
+    linux/           Linux, in C: `open.c` (what Blood calls), `window.c` (one window), `frame.c`, `again.c` (the app is open already), `place.c` (the size from last time), `page.c` (what to show, and the files of a folder), `bridge.c` (who may call), `later.c`, `color.c` (light or dark), `rules.c` (where the page may go), `drop.c` (dropped files), `view.c` (another website in the window)
     rules.blood      checks the app's `websites`, and makes the page's policy from them
   desktop/           package `oxy.desktop`: what an app can ask of the system, for both front ends
     desktop.blood    the API, except for the next six
@@ -176,9 +184,12 @@ site/                the docs website, with Vite and TypeScript
 tests/attacked/      the app that the `bridge` and `leaks` tests attack. It takes its page and websites as arguments
 brand/               draws the logo and the banner: `blood run brand.main`. It also writes the icon of new apps into `pkg/oxy/cli/icon.blood`
 tests/threads/       a native app that gets messages from a thread while nobody touches it
+tests/rows/          a native app with a list of 3000 rows
+tests/options/       a page for `own_scripts_only` and `zoom`
+tests/view/          a page that shows another website, and that website
 tests/updates/       the app that updates itself in the tests, for both systems
 tests/leaks/         a page that tries every way to reach another website, for both systems
-tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`, and `command.ps1` for topics that use the `oxy` command) and `lanes.ps1`, which runs topics side by side, and one file for each topic (`counter`, `window`, `several`, `native`, `webview`, `bridge`, `leaks`, `desktop`, `files`, `system`, `menu`, `titlebar`, `dev`, `cli`, `create`, `updates`, `react`)
+tests/windows.ps1    window tests; `tests/windows/` has the helpers (`driver.ps1`, `command.ps1` for topics that use the `oxy` command, and `apps.ps1` for the new apps that `cli` and `pack` share) and `lanes.ps1`, which runs topics side by side, and one file for each topic (`counter`, `window`, `several`, `native`, `webview`, `bridge`, `leaks`, `desktop`, `files`, `system`, `menu`, `titlebar`, `dev`, `cli`, `create`, `updates`, `react`). `pack` is a part of `cli` that runs by itself only on Windows, where it takes long
 tests/linux.py       the same for Linux, with its files in `tests/linux/`, such as `lanes.sh` and the `Dockerfile` for it
 ```
 
@@ -312,4 +323,3 @@ Set by `pkg/ui`, so Oxy cannot change it:
 - The focus ring is the text color, not our `accent`. A focused control uses its `:active` colors.
 - An empty text field shows its name when it has no `placeholder`.
 - On Linux, symbols are plain characters, such as `?` for `magnifyingglass`.
-- Lists are drawn whole. `View.list`, which draws only the visible rows, needs row heights kept in the app's state.

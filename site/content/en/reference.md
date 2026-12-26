@@ -55,6 +55,8 @@ The last five are only for webview apps.
 | `one_window` | `true` | `false` opens another window when the app starts again |
 | `close_to_tray` | `false` | `true` keeps the app [in the tray](desktop.md#stay-in-the-tray) when its window closes |
 | `websites` | none | the websites that a page may reach |
+| `own_scripts_only` | `false` | `true` lets a page run only the [scripts that are files of the app](safety.md#only-your-own-scripts) |
+| `zoom` | 1 | how large [everything in the window](windows.md#make-everything-larger) is |
 
 ## Get a newer Oxy
 

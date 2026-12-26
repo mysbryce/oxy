@@ -17,6 +17,12 @@ WebSocket 需要单独写一行，例如 `wss://live.example.com`。WebRTC 始�
 > [!WARNING]
 > 列出网站以后，Windows 上还会留下两个小漏洞，因为 Chromium 没有相应的规则。网页里的脚本可以预先加载任何网站的地址，用应用自己的文件创建的 worker 也不受限制。不要把你不信任的代码放进网页。
 
+## 只运行自己的脚本
+
+在 `oxy.Window` 中写上 `own_scripts_only: true`，网页就只能运行属于应用文件的脚本。写在 HTML 里的脚本、标签中的 `onclick` 和 `eval` 都不起作用。所以即使有人把自己的 HTML 放进了网页，里面的脚本也不会运行。WebAssembly 仍然可用。
+
+这条规则对网页中的框架同样有效，列出的网站也不能添加脚本。在 `oxy dev` 期间，如果网页由 Web 工具提供，则使用平时的规则，因为工具的重新加载需要它自己的脚本。所以发布之前，请试一试 `oxy build` 生成的应用。
+
 ## 文件
 
 网页发来文件名时，向 `oxy.files` 要它的路径。无论用 `..`、完整路径、链接还是 Windows 的特殊名称，都无法离开这个文件夹。使用前，先在 `package.blood` 里为 `oxy.files` 加一个带 `caps: [.Fs]` 的 `Dep`：

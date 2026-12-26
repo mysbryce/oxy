@@ -55,6 +55,8 @@
 | `one_window` | `true` | `false` จะเปิดอีกหน้าต่างเมื่อเปิดแอปซ้ำ |
 | `close_to_tray` | `false` | `true` จะให้แอป[อยู่ต่อใน tray](desktop.md#stay-in-the-tray) เมื่อปิดหน้าต่าง |
 | `websites` | ไม่มี | เว็บไซต์ที่หน้าเว็บติดต่อได้ |
+| `own_scripts_only` | `false` | `true` ให้หน้าเว็บรันได้เฉพาะ[สคริปต์ที่เป็นไฟล์ของแอป](safety.md#only-your-own-scripts) |
+| `zoom` | 1 | ขนาดของ[ทุกอย่างในหน้าต่าง](windows.md#make-everything-larger) |
 
 ## อัปเดต Oxy
 

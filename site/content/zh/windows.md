@@ -22,6 +22,14 @@
 
 网页也可以跳到另一个文件：`location.replace("settings.html")`。第一个窗口关闭后，应用就结束了。
 
+## 放大所有内容
+
+`oxy.Window` 里的 `zoom` 决定窗口中所有内容的大小。要在应用运行时修改它，请在 `update` 中调用 `oxy.set_zoom`：
+
+[code]
+
+它对应用的所有窗口都有效。Oxy 不会把它保留到下次启动，所以请和你的设置一起保存。在网页中，这是浏览器真正的缩放，因此 `resize` 事件、`clientX` 和 `position: fixed` 都保持正确，而 CSS 的 `zoom` 做不到这一点。网页可以用 0.25 到 5，原生窗口可以用 0.75 到 1.6。
+
 ## 自己画标题栏
 
 `title_bar: false` 会隐藏系统的标题栏。窗口仍然可以移动、调整大小、贴靠到屏幕一侧。标出用来拖动窗口的部分，再让按钮调用 `oxy.desktop.minimize`、`toggle_maximize` 和 `close`：
@@ -29,6 +37,12 @@
 [code]
 
 在原生应用里，`.style` 文件中的 `app-region: drag` 有同样的作用。
+
+窗口占满屏幕时，最大化按钮需要换一个图标。每次状态改变，`oxy.on_maximize` 都会发送一条消息，把窗口拖到屏幕顶部时也一样：
+
+[code]
+
+使用 `serve` 时没有消息。这时请在每次 `resize` 事件之后，通过网页的函数查询 `oxy.desktop.is_maximized()`。
 
 ## 透明窗口
 

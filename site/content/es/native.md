@@ -34,6 +34,12 @@ Crea los hijos en un bucle. Da a cada uno una `key`, para que Oxy sepa cuál es 
 
 [code]
 
+Una lista de cientos de filas se vuelve lenta si Oxy las dibuja todas. Da a las filas un `height` y `content-visibility: auto`, y Oxy dibujará solo las que están cerca de lo que muestra la ventana:
+
+[code]
+
+Con 1000 filas, cada dibujo tarda 9 ms en lugar de 20. `view` sigue creando todas las filas, así que mantenla sencilla. En una prueba están todas las filas, y `.Click` encuentra también la última.
+
 ## Tu propio dibujo
 
 [code]

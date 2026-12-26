@@ -23,13 +23,13 @@
 
 | 用途 | 名称 |
 |---|---|
-| 位置 | `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `overflow` |
+| 位置 | `flex-direction`, `justify-content`, `align-items`, `flex-grow`, `gap`, `padding`, `overflow`, `content-visibility` |
 | 尺寸 | `width`, `height`, `min-width`, `max-width`, `min-height`, `max-height`, `aspect-ratio` |
 | 外观 | `background`, `color`, `border-color`, `border-width`, `border-radius`, `box-shadow`, `opacity` |
 | 文字 | `font-family`, `font-size`, `font-weight`, `text-align` |
 | 窗口 | `app-region: drag`，用于可以拖动窗口的部分 |
 
-尺寸的单位是 `px`。对 `width` 和 `height` 来说，`100%` 是全部可用空间，`fit-content` 是内容所需的大小。`padding` 和 `border-radius` 可以写一到四个尺寸，每条边和每个角也有自己的名字，例如 `padding-left` 和 `border-top-left-radius`。`aspect-ratio: 16 / 9` 根据宽度算出高度，如果只设了高度，就根据高度算出宽度。在 Blood 代码里写成数字：`.aspectRatio(16.0 / 9.0)`。图片会被拉伸成这个比例。`overflow` 设为 `auto` 可以滚动，设为 `hidden` 会裁掉放不下的部分。颜色可以用 CSS 的任何写法：十六进制、`rgb()`、`hsl()`、`oklch()` 或颜色名。
+尺寸的单位是 `px`。对 `width` 和 `height` 来说，`100%` 是全部可用空间，`fit-content` 是内容所需的大小。`padding` 和 `border-radius` 可以写一到四个尺寸，每条边和每个角也有自己的名字，例如 `padding-left` 和 `border-top-left-radius`。`aspect-ratio: 16 / 9` 根据宽度算出高度，如果只设了高度，就根据高度算出宽度。在 Blood 代码里写成数字：`.aspectRatio(16.0 / 9.0)`。图片会被拉伸成这个比例。`overflow` 设为 `auto` 可以滚动，设为 `hidden` 会裁掉放不下的部分。`content-visibility: auto` 用于[长列表](native.md#lists)的行。颜色可以用 CSS 的任何写法：十六进制、`rgb()`、`hsl()`、`oklch()` 或颜色名。
 
 ## 哪条规则生效
 

@@ -55,6 +55,8 @@
 | `one_window` | `true` | 设为 `false` 时，再次启动应用会打开另一个窗口 |
 | `close_to_tray` | `false` | 设为 `true` 时，关闭窗口后应用会[留在托盘里](desktop.md#stay-in-the-tray) |
 | `websites` | 无 | 网页可以访问的网站 |
+| `own_scripts_only` | `false` | 设为 `true` 时，网页只能运行[属于应用文件的脚本](safety.md#only-your-own-scripts) |
+| `zoom` | 1 | [窗口中所有内容](windows.md#make-everything-larger)的大小 |
 
 ## 升级 Oxy
 
