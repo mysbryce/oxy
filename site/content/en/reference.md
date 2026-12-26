@@ -60,7 +60,7 @@ The last five are only for webview apps.
 
 ## Get a newer Oxy
 
-An app keeps its version of Oxy until you change it. Download the new `oxy` command as on [Install Oxy](install.md), and write its version in every `tag` of Oxy in `package.blood`, such as `tag: "v0.7.14"`. Then run this in the folder of that file:
+An app keeps its version of Oxy until you change it. Download the new `oxy` command as on [Install Oxy](install.md), and write its version in every `tag` of Oxy in `package.blood`, such as `tag: "v0.7.15"`. Then run this in the folder of that file:
 
 ```sh
 blood pkg update

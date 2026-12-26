@@ -4,7 +4,7 @@ Package {
     entry: "react.main"
     toolchain: "0.0.23"
     deps: [
-        Dep { name: "oxy", source: .Git { url: "https://github.com/mysbryce/oxy", tag: "v0.7.14", path: "pkg/oxy" }, allow_ffi: true }
-        Dep { name: "oxy.webview", source: .Git { url: "https://github.com/mysbryce/oxy", tag: "v0.7.14", path: "pkg/oxy/webview" }, allow_ffi: true }
+        Dep { name: "oxy", source: .Git { url: "https://github.com/mysbryce/oxy", tag: "v0.7.15", path: "pkg/oxy" }, allow_ffi: true }
+        Dep { name: "oxy.webview", source: .Git { url: "https://github.com/mysbryce/oxy", tag: "v0.7.15", path: "pkg/oxy/webview" }, allow_ffi: true }
     ]
 }
