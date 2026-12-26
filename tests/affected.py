@@ -21,7 +21,8 @@ COMMAND = "dev cli create updates react"  # the topics that build new apps with 
 RULES = [
     ("*.md", ""), ("tests/select/*", ""), ("site/*", ""), ("brand/*", ""), ("LICENSE*", ""), ("*.gitignore", ""), ("examples/plugin/*", ""),
     (".avrea/*", "counter " + COMMAND), (".github/workflows/*", "counter " + COMMAND), (".github/*", ""), ("tests/*/lanes.*", "counter"), ("tests/windows.ps1", "counter"), ("tests/linux.py", "counter"), ("tests/affected.py", "counter"),
-    ("tests/leaks/*", "leaks"), ("tests/updates/*", "updates"), ("tests/attacked/*", "window bridge leaks"), ("tests/threads/*", "native"),
+    ("tests/leaks/*", "leaks"), ("tests/updates/*", "updates"), ("tests/attacked/*", "window bridge leaks"), ("tests/threads/*", "native"), ("tests/rows/*", "native"), ("tests/view/*", "bridge"), ("tests/options/*", ""),
+    ("tests/windows/apps.ps1", "cli"), ("tests/windows/pack.ps1", "cli"),
     ("tests/*/command.*", COMMAND),
     ("examples/react/*", "react"), ("examples/counter/*", "counter window"), ("examples/windows/*", "several"),
     ("examples/components/*", "native"), ("examples/native/*", "native"), ("examples/webview/*", "webview window"),
@@ -82,7 +83,8 @@ def jobs(files):
 def check():
     for folder, end in ("windows", "ps1"), ("linux", "py"):
         files = {x.stem for x in Path(__file__).parent.joinpath(folder).glob(f"*.{end}")}
-        assert files - {"driver", "command", "lanes"} == set(ALL), f"the topics in tests/{folder} are not the ones in ALL"
+        # On Windows, `pack` runs together with `cli`.
+        assert files - {"driver", "command", "lanes", "apps", "pack"} == set(ALL), f"the topics in tests/{folder} are not the ones in ALL"
         # A run without arguments uses the list in the program itself.
         program = Path(__file__).with_name(f"{folder}.{end}").read_text(encoding="utf-8")
         assert ", ".join(ALL) in re.sub("['\"]", "", program), f"the topics in tests/{folder}.{end} are not the ones in ALL"

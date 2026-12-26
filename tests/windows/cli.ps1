@@ -1,6 +1,6 @@
-# The `oxy` command: a new app of each kind runs with `oxy dev`, tests itself with `oxy test` and builds with `oxy build`.
+# The `oxy` command: a new app of each kind tests itself with `oxy test`, and runs with `oxy dev`. `pack.ps1` builds them.
 
-. tests/windows/command.ps1
+. tests/windows/apps.ps1
 
 # The window that `oxy dev` opened. The first build of a new app takes a while.
 function Find-Window($title, $run) {
@@ -12,18 +12,6 @@ function Find-Window($title, $run) {
     $found
 }
 
-function Use-Counter {
-    Wait-Text 'Count: 0'
-    Push-Button Add; Wait-Text 'Count: 1'
-    Push-Button Reset; Wait-Text 'Count: 0'
-    Close-App
-}
-
-# Not `$name`: that is the name of the test inside `Test`.
-$apps = 'new-native', 'new-web'
-# Where the Blood code of each app is, and what `oxy build` makes.
-$side = @{ 'new-native' = "$temp\new-native"; 'new-web' = "$temp\new-web\src-oxy" }
-
 Test 'oxy doctor finds what is here, and says what is missing' {
     $path = $env:PATH
     try {
@@ -34,14 +22,6 @@ Test 'oxy doctor finds what is here, and says what is missing' {
             foreach ($word in $case.Words) { if (-not $said.Contains($word)) { throw "'$word' is missing in: $said" } }
         }
     } finally { $env:PATH = $path }
-}
-
-Test 'oxy new makes an app of each kind' {
-    Push-Location $temp
-    try { & $oxy new new-native --native; & $oxy new new-web --webview } finally { Pop-Location }
-    foreach ($made in $apps) {
-        Use-Copy "$($side[$made])\package.blood"
-    }
 }
 
 # Both apps build at the same time. They are separate workspaces, so Blood allows it.
@@ -86,104 +66,10 @@ foreach ($made in $apps) {
     [IO.File]::WriteAllText($code, [IO.File]::ReadAllText($code).Replace('s.count + 2', 's.count + 1'))
 }
 
-New-Item -ItemType Directory "$temp\new-native\assets" -Force | Out-Null
-Copy-Item "$temp\new-native\icon.png" "$temp\new-native\assets"
-$code = "$temp\new-native\view\view.blood"
-$buttons = 'o.div(.{ className: "buttons" }, ['
-[IO.File]::WriteAllText($code, [IO.File]::ReadAllText($code).Replace($buttons, "o.img(.{ src: `"assets/icon.png`", alt: `"Its icon`", height: 60.0 }),`n        $buttons"))
-foreach ($made in $apps) { $runs[$made] = Start-Oxy $made build }
-foreach ($made in $apps) {
-    Test "oxy build makes $made, and it runs from any folder" {
-        Stop-Oxy $runs[$made] 0
-        Expand-Archive "$($side[$made])\release\$made-0.1.0-portable.zip" "$temp\portable"
-        Open-App "$temp\portable\$made\$made.exe" $env:SystemRoot
-        if ($made -eq 'new-native') {
-            # Its words are as large as the picture when Windows could read the file, and as large as one line when not.
-            $high = (Find-Control ([Windows.Automation.ControlType]::Text) 'Its icon').Current.BoundingRectangle.Height
-            if ($high -lt 50) { throw "the picture is not there, and its words are $high pixels high" }
-        }
-        Use-Counter
-    }
-}
-
-if ($env:CI) {
-    $installed = "$env:LOCALAPPDATA\Programs\new-web"
-    $start = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\My new app.lnk"
-    $notify = 'HKCU:\Software\Classes\AppUserModelId\new-web'
-
-    # What Windows knows about the installed app.
-    function Find-Installed { Get-Package 'My new app' -ProviderName msi -ErrorAction SilentlyContinue }
-
-    # The window of an installer runs from a folder of its own, as `setup.exe`.
-    function Open-Setup($made) {
-        $script:setup = Start-Process (Get-ChildItem "$($side[$made])\release\*-setup.exe").FullName -PassThru
-        $null = $setup.Handle
-        $script:app = Wait-For 'the window of the installer' { Get-Process setup -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "$made Setup" } | Select-Object -First 1 }
-    }
-    function Wait-Setup($made) {
-        if (-not $setup.WaitForExit(20000)) { throw 'the installer still runs' }
-        $left = @(Get-Item "$env:TEMP\oxy-setup-*", "$env:LOCALAPPDATA\$made-setup" -ErrorAction SilentlyContinue)
-        if ($left) { throw "the installer left files: $left" }
-    }
-
-    foreach ($made in $apps) {
-        Test "the installer with a window installs and opens $made" {
-            Open-Setup $made
-            Push-Button Install; Wait-Text "$made is ready."
-            Push-Button Open
-            Wait-Setup $made
-            $script:app = Wait-For 'the installed app' { Get-Process $made -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
-            $null = $app.Handle # without this, ExitCode stays empty
-            if ($app.Path -ne "$env:LOCALAPPDATA\Programs\$made\$made.exe") { throw "it opened $($app.Path)" }
-            Use-Counter
-            Install "/x `"$($side[$made])\release\$made-0.1.0.msi`"" 0
-        } installer
-    }
-    Test 'the installer puts the app in the Start menu, and a newer one takes its place' {
-        [IO.File]::WriteAllText("$temp\new-web\src-oxy\oxy.json", '{ "title": "My new app", "publisher": "Me", "page": "../src-webview" }')
-        foreach ($version in '0.1.0', '0.2.0') {
-            $manifest = "$temp\new-web\src-oxy\package.blood"
-            [IO.File]::WriteAllText($manifest, [IO.File]::ReadAllText($manifest).Replace('version: "0.1.0"', "version: `"$version`""))
-            Stop-Oxy (Start-Oxy new-web 'build msi') 0
-            Install "/i `"$temp\new-web\src-oxy\release\new-web-$version.msi`"" 0
-            $entry = @(Find-Installed)
-            if ($entry.Count -ne 1 -or $entry[0].Version -ne $version) {
-                reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall /s; reg query HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall /s /f 'My new app'
-                Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse | ForEach-Object FullName
-                Get-Content "$temp\install.txt" | Select-String 'Executing op|Component: C|return value|ALLUSERS|Privileged|Feature: App' | ForEach-Object { "$_" }
-                throw "Windows knows: $($entry | Out-String)"
-            }
-            if (-not (Test-Path $start)) { throw 'the app is not in the Start menu' }
-            Open-App "$installed\new-web.exe" $env:SystemRoot
-            Use-Counter
-        }
-    } installer
-    Test 'an older installer does not replace a newer app' {
-        Install "/i `"$temp\new-web\src-oxy\release\new-web-0.1.0.msi`"" 1603
-        if (@(Find-Installed)[0].Version -ne '0.2.0') { throw 'the newer app is gone' }
-    } installer
-    Test 'Windows removes the app with all its files' {
-        New-Item $notify -Force | Out-Null # `notify` makes this one
-        Install "/x `"$temp\new-web\src-oxy\release\new-web-0.2.0.msi`"" 0
-        foreach ($left in $installed, $start, $notify) { if (Test-Path $left) { throw "$left is still there" } }
-        if (Find-Installed) { throw 'the app is still in the list' }
-    } installer
-    foreach ($made in $apps) { $runs[$made] = Start-Oxy $made installer }
-    foreach ($made in $apps) { $null = $runs[$made].WaitForExit(20000); $runs[$made] = Start-Oxy "$($side[$made].Substring("$temp\".Length))\installer" test }
-    foreach ($made in $apps) { Test "oxy installer makes an installer for $made that passes its test" { Stop-Oxy $runs[$made] 0 } }
-    Test 'oxy build uses the installer that the developer has changed' {
-        $main = "$temp\new-native\installer\main.blood"
-        [IO.File]::WriteAllText($main, [IO.File]::ReadAllText($main).Replace('It is only for you', 'Hello from my installer'))
-        Stop-Oxy (Start-Oxy new-native 'build setup') 0
-        Open-Setup new-native
-        Wait-Text 'Hello from my installer'
-        Push-Button Close
-        Wait-Setup new-native
-    } installer
-} else { Write-Host 'skip  the installer: it needs a computer that nobody uses' }
-
 Test 'oxy dev starts the web tool, shows its page, and stops it' {
-    [IO.File]::WriteAllText("$temp\new-web\src-oxy\oxy.json", '{ "page": "../src-webview", "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File serve.ps1", "devUrl": "http://localhost:5179" }')
+    $settings = "$temp\new-web\src-oxy\oxy.json"
+    $good = [IO.File]::ReadAllText($settings)
+    [IO.File]::WriteAllText($settings, '{ "page": "../src-webview", "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File serve.ps1", "devUrl": "http://localhost:5179" }')
     [IO.File]::WriteAllText("$temp\new-web\src-webview\serve.ps1", @'
 Start-Sleep 1
 $listener = New-Object Net.HttpListener
@@ -203,4 +89,5 @@ while ($true) {
     Stop-Oxy $run 0
     $left = Get-NetTCPConnection -LocalPort 5179 -State Listen -ErrorAction SilentlyContinue
     if ($left) { throw 'the web tool still runs' }
+    [IO.File]::WriteAllText($settings, $good)
 }
