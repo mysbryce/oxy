@@ -73,8 +73,11 @@ static HRESULT STDMETHODCALLTYPE loaded(ICoreWebView2NavigationCompletedEventHan
     (void)view;
     View *v = OF(self, on_loaded);
     UINT64 load = 0;
+    COREWEBVIEW2_WEB_ERROR_STATUS error = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
     ICoreWebView2NavigationCompletedEventArgs_get_NavigationId(args, &load);
-    if (load != v->load) return S_OK; // another address has taken its place
+    ICoreWebView2NavigationCompletedEventArgs_get_WebErrorStatus(args, &error);
+    // Another address has taken its place. This can come before that one has started.
+    if (load != v->load || error == COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED || error == COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED) return S_OK;
     v->loading = false;
     if (v->view && v->scrolls) scroll_now(v);
     return S_OK;
