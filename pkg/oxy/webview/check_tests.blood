@@ -34,3 +34,11 @@ test "zoom makes a page larger from the start, and while it runs" {
         ], options)?
     }
 }
+
+test "when a page loads again, the new page does the next step" {
+    provide { Host } {
+        check_serve(oxy.Window { id: "oxy-reload-test", title: "Reload" }, "tests/options", [
+            .Click("Load again"), .Type("Note", "Tea"), .See("Noted Tea")
+        ], options)?
+    }
+}
