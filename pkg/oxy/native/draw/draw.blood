@@ -272,6 +272,11 @@ fn sizing(n: f32) -> ui.Sizing { if n == oxy.style.FULL { .Fill } else if n == o
 
 fn show_kids<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, mut path: Vec<u64>, parent: Look, spot: Spot, mut notes: Notes, mut fronts: Vec<Front>, mut v: ui.View<Event<Msg>>) {
     let ix = path[path.len() - 1]
+    // A test looks for its controls in all of a list.
+    if e.nodes[ix].size > MANY && !spot.in_row && spot.fold is .None && e.nodes[ix].chart is .None && !notes.testing {
+        show_rows(e, sheet, m, mut path, parent, spot, mut notes, mut fronts, mut v)
+        return
+    }
     let at = ix + 1
     let place: u64 = 0
     // `ui` puts the first child of a row at the left, so from right to left the last one comes first.

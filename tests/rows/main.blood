@@ -1,0 +1,23 @@
+/// A list of 3000 rows, which draws only those near what the window shows. `check` cannot test that, because it sees every row.
+namespace rows
+
+const WINDOW: oxy.Window = oxy.Window { id: "org.example.rows", title: "Rows", width: 420.0, height: 400.0 }
+
+@derive(Copy) struct State { opened: u64 = 0 }
+
+@derive(Copy, std.Json) enum Msg { Open(u64) }
+
+fn update(mut s: State, move msg: Msg) {
+    let Msg.Open(row) = msg
+    s.opened = row
+}
+
+fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
+    let rows: Vec<oxy.native.Element<Msg>> = []
+    for i in 1u64..3001 { rows.push(o.li(.{ height: 40.0, padding: 2.0, contentVisibility: "auto" }, [o.button("Row $i").onClick(.Open(i))])) }
+    o.div(.{ flexGrow: 1.0 }, [o.h1("Opened: ${s.opened}"), o.ul(.{ flexGrow: 1.0, overflow: "auto" }, move rows)])
+}
+
+pub fn main() fails { oxy.Error } {
+    provide { oxy.native.Host } { oxy.native.run(WINDOW, State {}, { mut s, move msg => update(mut s, move msg) }, view, oxy.style.Sheet {})? }
+}

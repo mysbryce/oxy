@@ -1,7 +1,7 @@
 """The native components."""
 import time
 
-from driver import app_window, build, click, click_at, close_app, drag, open_app, plain, run as start, test, wait_for, wait_text, words, write
+from driver import app_window, build, click, click_at, close_app, drag, open_app, plain, run as start, test, wait_for, wait_seen, wait_text, words, write
 
 
 def wait_gone(text):
@@ -29,6 +29,16 @@ def run():
         open_app(threads)
         time.sleep(6)  # taking a picture of the window would wake it too
         wait_text("All in time")
+        close_app()
+
+    rows = build("rows.main")
+
+    def long_list():
+        open_app(rows)
+        wait_text("Opened: 0"), wait_text("Row 3")
+        start("xdotool", "mousemove", "--window", app_window(), "300", "250", "click", "--repeat", "60", "--delay", "30", "5")
+        number, x, y = wait_seen("a row further down", lambda seen: next((w for w in seen if w[0].isdigit() and int(w[0]) > 40), None))
+        click_at(x, y), wait_text(f"Opened: {number}")
         close_app()
 
     gallery = build("components.main")
@@ -101,6 +111,7 @@ def run():
 
     test("the native components work", components)
     test("messages from a thread wake a window that nobody touches", idle)
+    test("a long list shows its rows while the wheel turns, and they work", long_list)
     test("the arrow keys move in a menu, Escape closes it, and its button has the keyboard again", keys)
     test("the line between two parts moves with the mouse and the arrow keys", panels)
     test("the keys and the mouse work from right to left", right_to_left)
