@@ -64,7 +64,7 @@ test "sizes, shadows and values of props are read" {
 test "every style name can be read" {
     for name in NAMES.split(" ") {
         if name.len() == 0 { continue }
-        let value = if name.contains("color") || name == "background" { "red" } else if name == "flex-direction" { "row" } else if name == "overflow" { "auto" } else if name == "app-region" { "drag" } else if name == "align-items" || name == "justify-content" { "center" } else if name == "text-align" { "left" } else if name == "box-shadow" { "none" } else if name == "aspect-ratio" { "1" } else { "1px" }
+        let value = if name.contains("color") || name == "background" { "red" } else if name == "flex-direction" { "row" } else if name == "overflow" || name == "content-visibility" { "auto" } else if name == "app-region" { "drag" } else if name == "align-items" || name == "justify-content" { "center" } else if name == "text-align" { "left" } else if name == "box-shadow" { "none" } else if name == "aspect-ratio" { "1" } else { "1px" }
         assert decl(name, value) is .Some
     }
 }

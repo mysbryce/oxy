@@ -21,6 +21,23 @@ Test 'messages from a thread wake a window that nobody touches' {
     Close-App
 }
 
+Test 'a long list shows its rows while the wheel turns, and the last one works' {
+    Open-App (Build-App rows.main)
+    Wait-Text 'Opened: 0'
+    function Find-Row($name) { (Find-All ([Windows.Automation.ControlType]::Button) | ForEach-Object { $_.Current.Name }) -contains $name }
+    if (Find-Row 'Row 3000') { throw 'the last row is drawn already' }
+    # The wheel says where the mouse is on the screen, not in the window.
+    $area = $app.MainWindowHandle; $at = [Windows.Automation.AutomationElement]::FromHandle($area).Current.BoundingRectangle
+    $place = [IntPtr]((([int]$at.Y + 250) -shl 16) -bor (([int]$at.X + 100) -band 0xffff))
+    foreach ($step in 1..4) { $null = [Win.Api]::PostMessage($area, 0x20A, [IntPtr](-120 -shl 16), $place); Start-Sleep -Milliseconds 50 } # WM_MOUSEWHEEL
+    $null = Wait-For 'rows further down' { Find-Row 'Row 30' }
+    foreach ($step in 1..60) { $null = [Win.Api]::PostMessage($area, 0x20A, [IntPtr](-30000 -shl 16), $place) }
+    $null = Wait-For 'the last row' { Find-Row 'Row 3000' }
+    if (Find-Row 'Row 1') { throw 'the first row is still drawn' }
+    Push-Button 'Row 3000'; Wait-Text 'Opened: 3000'
+    Close-App
+}
+
 $gallery = Build-App components.main
 Add-Type -Namespace Native -Name Api -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr window, uint message, IntPtr key, IntPtr more);'
 

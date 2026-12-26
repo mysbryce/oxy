@@ -1,0 +1,69 @@
+namespace oxy.native
+
+/// The part of a long list that is drawn, in points from the top of the list, and the control that has the keyboard.
+@derive(Copy, Eq) struct Stretch { window: u64, id: ui.Id, from: f32, to: f32, keyboard: ui.Id = ui.Id.none() }
+
+/// From how many elements on a list is long. A shorter one is drawn whole, which costs less than looking for the rows that nobody sees.
+const MANY: u64 = 300
+
+/// How high the element at `at` is, when it may be left out while nobody sees it: it has `content-visibility: auto` and a `height` in points.
+fn rest<Msg>(e: Element<Msg>, at: u64, sheet: oxy.style.Sheet, mut path: Vec<u64>, parent: Look) -> Option<f32> {
+    path.push(at)
+    let l = look(e, sheet, path, parent)
+    let _ = path.pop() ?? 0
+    if l.contentVisibility == .Auto && l.height is .Some(h) && h < oxy.style.FULL { .Some(h) } else { .None }
+}
+
+/// Draws the children of a long list from top to bottom. An empty space stands for the rows that are far from what the window shows.
+fn show_rows<Msg: std.Clone>(e: Element<Msg>, sheet: oxy.style.Sheet, m: Memory, mut path: Vec<u64>, parent: Look, spot: Spot, mut notes: Notes, mut fronts: Vec<Front>, mut v: ui.View<Event<Msg>>) {
+    let ix = path[path.len() - 1]
+    let list = v.scope_id()
+    // Nobody knows yet where a new list is. It starts at its top.
+    let near = Stretch { window: spot.window, id: list, from: 0.0, to: 2000.0 }
+    if m.lists.find_index({ n => n.id == list }) is .Some(i) { near = m.lists[i] }
+    let (y, left_out) = (parent.padding.top, 0.0f32)
+    let (at, place, known) = (ix + 1, 0u64, false)
+    while at < ix + e.nodes[ix].size {
+        let high = rest(e, at, sheet, mut path, parent)
+        let far = high is .Some(h) && (y + h < near.from || y > near.to)
+        if far && m.kept.len() > 0 {
+            let id = list.child(key_of(e.nodes[at].props, place))
+            if m.kept.find_index({ k => k.id == id }) is .Some(_) { far = false }
+        }
+        if far && high is .Some(h) { left_out = left_out + h + parent.gap }
+        else {
+            if left_out > 0.0 { v.spacer("rest$place", .Fill, ui.Sizing.fixed(left_out - parent.gap)) }
+            left_out = 0.0
+            let before = notes.stops.len()
+            show_kid(e, at, place, sheet, m, mut path, parent, spot, mut notes, mut fronts, mut v)
+            // The row with the keyboard stays, so that somebody can scroll away and back while they write in it.
+            for i in before..notes.stops.len() { if notes.stops[i].id == near.keyboard { notes.kept.push(Want { window: spot.window, id: list.child(key_of(e.nodes[at].props, place)) }) } }
+        }
+        if high is .Some(_) { known = true }
+        y = y + (high ?? 0.0) + parent.gap
+        at = at + e.nodes[at].size
+        place = place + 1
+    }
+    if left_out > 0.0 { v.spacer("rest$place", .Fill, ui.Sizing.fixed(left_out - parent.gap)) }
+    if known { notes.lists.push(Want { window: spot.window, id: list }) }
+}
+
+/// Looks at how far each long list has scrolled. Says whether the window needs other rows now.
+/// One window height above and below what shows is drawn too, so that not every turn of the wheel needs a new drawing.
+fn Memory.look_at_lists<Msg>(mut m: Memory, window: u64, notes: Notes, scene: ui.Scene<Msg>) -> bool {
+    let now: Vec<Stretch> = []
+    for list in notes.lists {
+        if list.window != window { continue }
+        let .Some(at) = scene.rect_of(list.id) else { continue }
+        let high = std.f32.max(scene.vp().h, 1.0)
+        let page = std.f32.floor((scene.scroll_of(list.id) - at.y) / high)
+        now.push(Stretch { window, id: list.id, from: (page - 1.0) * high, to: (page + 3.0) * high, keyboard: scene.focused() })
+    }
+    let before: Vec<Stretch> = []
+    for n in m.lists { if n.window == window { before.push(n) } }
+    m.kept = notes.kept.clone()
+    if now == before { return false }
+    m.lists.retain { n => n.window != window }
+    for n in now { m.lists.push(n) }
+    true
+}

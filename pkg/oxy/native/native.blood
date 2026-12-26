@@ -179,6 +179,7 @@ fn show_window<S: std.Storable, Msg: std.Clone + std.Storable + std.Json>(w: oxy
                 if under_mouse(o.number, notes.tips, slot.session.scene) is .Some(id) { tip = .Some(id) }
                 if s.memory.load(o.number, notes.pictures, mut slot.sh) { again = true }
                 if s.memory.follow(o.number, notes.logs, mut slot.session.scene) { again = true }
+                if s.memory.look_at_lists(o.number, notes, slot.session.scene) { again = true }
                 let clicked = NativeSys.right_click(o.number)
                 if clicked >= 0 {
                     let zoomed = slot.sh.ui_scale()

@@ -1,0 +1,66 @@
+namespace oxy.native
+
+/// 500 rows, each with a button. In `far`, the rows are in an `ul` below a heading, and the window scrolls. Otherwise the list itself does.
+fn rows(far: bool) -> Element<Msg> {
+    let o: Build<Msg> = Build {}
+    let all: Vec<Element<Msg>> = []
+    for i in 0..500 { all.push(o.li(.{ className: "row" }, [o.button("Open $i").onClick(.Go)])) }
+    if far { o.div(.{ height: 300.0, overflow: "auto" }, [o.div(.{ height: 100.0 }, []), o.ul(.{ gap: 2.0, padding: 0.0 }, move all)]) }
+    else { o.div(.{ height: 300.0, overflow: "auto", gap: 2.0, padding: 0.0 }, move all) }
+}
+test "a long list draws only the rows near what shows, and is as long as all of them" {
+    let .Ok(own) = oxy.style.read(".row { height: 30px; padding: 0px; content-visibility: auto }") else { assert false; return }
+    for far in [false, true] {
+        let (notes, memory, shell) = (Notes {}, Memory {}, ui.FakeShell {})
+        let w = ui.Scene.open<Event<Msg>>(64, 400.0, 600.0)
+        let area = ui.Id.none()
+        // How far somebody scrolls, and whether the last row shows then.
+        for (by, at_end) in [(0.0f32, false), (5000.0, false), (400.0, false), (99999.0, true), (-99999.0, false)] {
+            if by != 0.0 { let _ = w.eph.scroll_by(area, by, 500.0 * 32.0 - 2.0 + (if far { 100.0 } else { 0.0 }) - 300.0, w.now_ns) }
+            for turn in 0..3 {
+                w.invalidate()
+                let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v => show(rows(far), own, 0, memory, mut notes, mut v) })
+                if !memory.look_at_lists(0, notes, w) { break }
+                assert turn < 2
+            }
+            let .Some(list) = w.rect_of(notes.lists[0].id) else { assert false; return }
+            area = if far { ui.key("window0").child("0").child("0") } else { notes.lists[0].id }
+            std.test.assert_eq("$far $by: ${notes.stops.len()} rows", notes.stops.len() < 90, true)
+            std.test.assert_eq("$far $by: the last row", w.rect_of(notes.lists[0].id.child("499")) is .Some(_), at_end)
+            // Every row that shows is there, in its own place.
+            let top = if far { list.y } else { list.y - w.scroll_of(area) }
+            for i in 0u64..500 {
+                let y = top + i.to_f32() * 32.0
+                if y + 30.0 < 0.0 || y > 300.0 { continue }
+                let .Some(row) = w.rect_of(notes.lists[0].id.child("$i")) else { std.test.assert_eq("$far $by: row $i shows", false, true); return }
+                std.test.assert_eq("$far $by: row $i", row.y, y)
+            }
+        }
+    }
+}
+
+test "the row with the keyboard stays while somebody scrolls away from it" {
+    let .Ok(own) = oxy.style.read(".row { height: 30px; padding: 0px; content-visibility: auto }") else { assert false; return }
+    let (notes, memory, shell) = (Notes {}, Memory {}, ui.FakeShell {})
+    let w = ui.Scene.open<Event<Msg>>(64, 400.0, 600.0)
+    let keyboard = ui.Id.none()
+    // Whether the keyboard is in row 3, how far the list is, and whether row 3 is drawn.
+    for (has, from, there) in [(false, 0.0f32, true), (true, 0.0, true), (true, 9000.0, true), (true, 12000.0, true), (false, 12000.0, true), (false, 12000.0, false)] {
+        if notes.lists.len() > 0 { memory.lists = [Stretch { window: 0, id: notes.lists[0].id, from, to: from + 500.0, keyboard: if has { keyboard } else { ui.Id.none() } }] }
+        w.invalidate()
+        let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v => show(rows(false), own, 0, memory, mut notes, mut v) })
+        if from == 0.0 { keyboard = notes.stops[3].id }
+        std.test.assert_eq("$has $from", w.rect_of(notes.lists[0].id.child("3")) is .Some(_), there)
+        memory.kept = notes.kept.clone()
+    }
+}
+
+test "a row without a height is drawn, and so is every row in a test of an app" {
+    for (style, testing) in [(".row { content-visibility: auto }", false), (".row { height: 30px }", false), (".row { height: 30px; content-visibility: auto }", true)] {
+        let .Ok(own) = oxy.style.read(style) else { assert false; return }
+        let (notes, shell) = (Notes { testing }, ui.FakeShell {})
+        let w = ui.Scene.open<Event<Msg>>(64, 400.0, 600.0)
+        let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v => show(rows(false), own, 0, Memory {}, mut notes, mut v) })
+        assert notes.stops.len() == 500 && notes.lists.len() == 0
+    }
+}

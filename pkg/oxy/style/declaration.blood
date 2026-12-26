@@ -3,6 +3,8 @@ namespace oxy.style
 @derive(Copy, Eq) pub enum FlexDirection { Column, Row }
 /// `Auto` scrolls when the content does not fit, and `Hidden` cuts it off.
 @derive(Copy, Eq) pub enum Overflow { Visible, Hidden, Auto }
+/// `Auto` leaves out a row of a long list while nobody sees it.
+@derive(Copy, Eq) pub enum ContentVisibility { Visible, Auto }
 /// `Drag` marks what moves a window that has no title bar.
 @derive(Copy, Eq) pub enum Region { Drag, NoDrag }
 /// Where children go along the direction of their parent, and across it.
@@ -22,13 +24,13 @@ namespace oxy.style
     FlexDirection(FlexDirection), JustifyContent(Justify), AlignItems(Align), Overflow(Overflow), FlexGrow(f32), Gap(f32)
     Padding(Sides), OnePadding { side: Side, size: f32 }, Width(f32), Height(f32), Background(u32), Color(u32), BorderColor(u32), BorderWidth(f32), BorderRadius(Corners), OneRadius { corner: Corner, size: f32 }
     FontSize(f32), FontWeight(f32), FontFamily(Families), Opacity(f32), AppRegion(Region)
-    TextAlign(TextAlign), MinWidth(f32), MaxWidth(f32), MinHeight(f32), MaxHeight(f32), AspectRatio(f32), BoxShadow(Shadow)
+    TextAlign(TextAlign), MinWidth(f32), MaxWidth(f32), MinHeight(f32), MaxHeight(f32), AspectRatio(f32), BoxShadow(Shadow), ContentVisibility(ContentVisibility)
     /// `var(--name)`
     Var { to: Use, name: u32 }
 }
 
 /// Every name that `decl` reads.
-const NAMES: str = " flex-direction justify-content align-items overflow flex-grow gap padding padding-top padding-right padding-bottom padding-left width height background background-color color border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-right-radius border-bottom-left-radius font-size font-weight font-family opacity app-region text-align min-width max-width min-height max-height aspect-ratio box-shadow "
+const NAMES: str = " flex-direction justify-content align-items overflow content-visibility flex-grow gap padding padding-top padding-right padding-bottom padding-left width height background background-color color border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-right-radius border-bottom-left-radius font-size font-weight font-family opacity app-region text-align min-width max-width min-height max-height aspect-ratio box-shadow "
 fn is_name(name: str) -> bool { name.len() > 0 && !name.contains(" ") && NAMES.contains(" $name ") }
 
 /// The number that `100%` stands for, in `width` and `height`.
@@ -40,6 +42,7 @@ pub const FIT: f32 = 1000001.0
 pub fn decl(name: str, value: str) -> Option<Decl> {
     if name == "flex-direction" { return if value == "row" { .Some(.FlexDirection(.Row)) } else if value == "column" { .Some(.FlexDirection(.Column)) } else { .None } }
     if name == "overflow" { return if value == "auto" { .Some(.Overflow(.Auto)) } else if value == "hidden" { .Some(.Overflow(.Hidden)) } else if value == "visible" { .Some(.Overflow(.Visible)) } else { .None } }
+    if name == "content-visibility" { return if value == "auto" { .Some(.ContentVisibility(.Auto)) } else if value == "visible" { .Some(.ContentVisibility(.Visible)) } else { .None } }
     if name == "app-region" { return if value == "drag" { .Some(.AppRegion(.Drag)) } else if value == "no-drag" { .Some(.AppRegion(.NoDrag)) } else { .None } }
     if name == "align-items" {
         return if value == "center" { .Some(.AlignItems(.Center)) } else if value == "start" || value == "flex-start" { .Some(.AlignItems(.Start)) }
