@@ -75,6 +75,12 @@ foreach ($exe in (Build-App windows.native.main), (Build-App windows.webview.mai
                 $text = if ($window -eq $main) { 'Settings' } else { 'Done' }
                 $null = Wait-For "a button that is $($choice[1]) times as wide" { [Math]::Abs((Find-In $window $text).Current.BoundingRectangle.Width / $before[$window] - $choice[1]) -lt 0.06 } 10
             }
+            if ($choice[1] -eq 1.0) { continue }
+            # A window that opens later is as large as the others.
+            $null = [Several.Api]::PostMessage($settings, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
+            $null = Wait-For 'the settings window to close' { [Several.Api]::FindWindow([IntPtr]::Zero, 'Settings') -eq [IntPtr]::Zero }
+            $width = $before[$settings]; $settings = Open-Settings; $before[$settings] = $width
+            $null = Wait-For 'a new window with the same zoom' { [Math]::Abs((Find-In $settings 'Done').Current.BoundingRectangle.Width / $width - 1.25) -lt 0.06 } 10
         }
         Close-App
     }
