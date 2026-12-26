@@ -35,7 +35,8 @@ function Open-App($exe, $folder = $repo, [string[]]$with) {
 
 function Find-All($type) {
     $kind = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ControlTypeProperty), $type
-    [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle).FindAll('Descendants', $kind)
+    # A window can be too busy to answer. Then nothing is found, and whoever waits asks again.
+    try { [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle).FindAll('Descendants', $kind) } catch { }
 }
 
 function Wait-Text($want) {
