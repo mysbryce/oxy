@@ -41,20 +41,42 @@ static bool wait_for_other(DWORD code, int *turns) {
     return true;
 }
 
+// Windows does not replace a file in one step: for a moment it is not there, and then the app would start without its
+// settings. So no copy of the app looks for a file while another one replaces it.
+static HANDLE take_turn(const char *id) {
+    wchar_t *app = oxy_desktop_to_wide((const uint8_t *)id, strlen(id)), name[MAX_PATH];
+    _snwprintf_s(name, MAX_PATH, _TRUNCATE, L"oxy-data-%ls", app ? app : L"");
+    free(app);
+    HANDLE turn = CreateMutexW(NULL, FALSE, name);
+    if (turn) WaitForSingleObject(turn, 1000);
+    return turn;
+}
+
+static DWORD end_turn(HANDLE turn) {
+    DWORD code = GetLastError();
+    if (turn) ReleaseMutex(turn), CloseHandle(turn);
+    return code;
+}
+
 FILE *oxy_desktop_open_data(const char *id, const char *name, const char *mode) {
     wchar_t *path = path_of(id, name, *mode != 'r');
     FILE *f = NULL;
     int turns = 0;
+    DWORD code;
     do {
+        HANDLE turn = take_turn(id);
         f = path ? _wfsopen(path, *mode == 'r' ? L"rb" : *mode == 'w' ? L"wb" : L"ab", *mode == 'r' ? _SH_DENYNO : _SH_DENYWR) : NULL;
-    } while (path && !f && wait_for_other(GetLastError(), &turns));
+        code = end_turn(turn);
+    } while (path && !f && wait_for_other(code, &turns));
     free(path);
     return f;
 }
 
 bool oxy_desktop_has_data(const char *id, const char *name) {
     wchar_t *path = path_of(id, name, false);
+    HANDLE turn = take_turn(id);
     bool there = path && GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES;
+    end_turn(turn);
     free(path);
     return there;
 }
@@ -70,9 +92,12 @@ bool oxy_desktop_replace_data(const char *id, const char *from, const char *to) 
     wchar_t *old = path_of(id, from, false), *new = path_of(id, to, false);
     bool good = false;
     int turns = 0;
+    DWORD code;
     do {
+        HANDLE turn = take_turn(id);
         good = old && new && MoveFileExW(old, new, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
-    } while (old && new && !good && wait_for_other(GetLastError(), &turns));
+        code = end_turn(turn);
+    } while (old && new && !good && wait_for_other(code, &turns));
     free(old), free(new);
     return good;
 }
