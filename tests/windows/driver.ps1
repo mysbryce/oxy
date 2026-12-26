@@ -3,6 +3,21 @@
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll", EntryPoint = "PostMessageW")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr window, int[] point); [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr window, int[] point); [DllImport("user32.dll", EntryPoint = "SendMessageW")] public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr w, IntPtr l);'
 
+Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class Keyboard {
+    [StructLayout(LayoutKind.Sequential)] struct Input { public int Size, Flags; public IntPtr Active, Focus, Capture, Menu, Move, Caret; public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref Input input);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, IntPtr process);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
+    // Presses a key in what has the keyboard inside the window, also when another program is in front.
+    public static void Press(IntPtr window, int key) {
+        var input = new Input(); input.Size = Marshal.SizeOf(input); GetGUIThreadInfo(GetWindowThreadProcessId(window, IntPtr.Zero), ref input);
+        PostMessage(input.Focus, 0x100, (IntPtr)key, (IntPtr)1); PostMessage(input.Focus, 0x101, (IntPtr)key, unchecked((IntPtr)(int)0xC0000001));
+    }
+}
+'@
+
 function Build-App($entry) {
     $exe = Join-Path $temp "$entry.exe"
     if (Test-Path $exe) { return $exe }

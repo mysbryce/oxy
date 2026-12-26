@@ -76,21 +76,6 @@ Test 'a foreign frame cannot call the app' {
     Close-App
 }
 
-Add-Type -TypeDefinition @'
-using System; using System.Runtime.InteropServices;
-public static class Keyboard {
-    [StructLayout(LayoutKind.Sequential)] struct Input { public int Size, Flags; public IntPtr Active, Focus, Capture, Menu, Move, Caret; public int Left, Top, Right, Bottom; }
-    [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref Input input);
-    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, IntPtr process);
-    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
-    // Presses a key in what has the keyboard inside the window, also when another program is in front.
-    public static void Press(IntPtr window, int key) {
-        var input = new Input(); input.Size = Marshal.SizeOf(input); GetGUIThreadInfo(GetWindowThreadProcessId(window, IntPtr.Zero), ref input);
-        PostMessage(input.Focus, 0x100, (IntPtr)key, (IntPtr)1); PostMessage(input.Focus, 0x101, (IntPtr)key, unchecked((IntPtr)(int)0xC0000001));
-    }
-}
-'@
-
 Test 'a view shows another website, does what the app says, and cannot call it' {
     Open-App $attacked $repo 'tests/view', 'http://localhost:5178'
     $read = { $script:seen = (Find-All ([Windows.Automation.ControlType]::Text) | ForEach-Object { $_.Current.Name }) -join ''; $seen }
