@@ -227,3 +227,17 @@ test "a context menu opens on what scrolls, and leaves the popover around it ope
         ])?
     }
 }
+
+fn many(s: Form, o: Build<Edit>) -> Element<Edit> {
+    let rows: Vec<Element<Edit>> = []
+    for i in 1..501 { rows.push(o.li(.{ height: 60.0 }, [o.button("Row $i").onClick(.Like)])) }
+    o.div(.{ height: 300.0, overflow: "auto" }, [o.p("likes=${s.likes}"), o.ul(.{}, move rows)])
+}
+
+test "a click reaches the last row of a long list, and the first one again" {
+    provide { Host } {
+        check(oxy.Window { id: "oxy-check-test", title: "Check", width: 420.0, height: 420.0 }, Form {}, edit, many, [
+            .Click("Row 500"), .See("likes=1"), .Click("Row 1"), .See("likes=2")
+        ])?
+    }
+}
