@@ -46,6 +46,8 @@ struct Progress {
     window: str
     /// Whether that window has been open, so that a window which is not there has closed.
     opened: bool = true
+    /// Whether the page in it has got a step and not done it yet.
+    waits: bool = false
 }
 
 /// A page asks for its next step, and says why the one before did not work. `false` when the test is over.
@@ -56,6 +58,13 @@ fn hand_out(r: Request, steps: [oxy.Step], mut p: Progress) -> bool needs { Webv
         std.r#test.fail_msg("step ${p.at}: $why")
         return false
     }
+    if asked.acts {
+        p.waits = false
+        WebviewSys.reply(r.reply(r.call.answer(true)))
+        return true
+    }
+    // The page before this one was leaving, and took the step with it.
+    if asked.starts && asked.window == p.window && p.waits { p.at = p.at - 1 }
     let open = WebviewSys.is_open(p.window)
     if open { p.opened = true }
     // The window that did the last step has to finish it first, unless that step closed it.
@@ -68,6 +77,7 @@ fn hand_out(r: Request, steps: [oxy.Step], mut p: Progress) -> bool needs { Webv
     if other {
         if steps[p.at] is .Window(name) { p.window = name.clone() }
         p.opened = false
+        p.waits = false
         p.at = p.at + 1
     }
     if other || asked.window != p.window {
@@ -84,6 +94,7 @@ fn hand_out(r: Request, steps: [oxy.Step], mut p: Progress) -> bool needs { Webv
         .Window(_) => Order { act: "wait" }
     })))
     p.at = p.at + 1
+    p.waits = true
     true
 }
 
@@ -98,8 +109,8 @@ fn end(p: Progress, steps: [oxy.Step]) needs { WebviewSys, std.r#test.Asserts } 
 /// Seconds without any answer from the page, after which the window closes.
 const LIMIT: u32 = 15
 
-/// What a page sends to get its next step.
-@derive(std.Json) struct Asked { window: str, why: Option<str> = Option.None }
+/// What a page sends to get its next step. `starts` when it is its first, and `acts` when it is about to press or type, because then the page can go away.
+@derive(std.Json) struct Asked { window: str, why: Option<str> = Option.None, starts: bool = false, acts: bool = false }
 /// A step, as the page reads it.
 @derive(std.Json) struct Order { act: str, name: str = "", text: str = "" }
 
@@ -128,6 +139,10 @@ const TESTER: str = r#"
     if (button) button.click();
     else if ([...form.elements].filter((element) => oneLine.includes(element.type)).length === 1) form.requestSubmit();
   };
+  const ask = (more) => window.oxy.call("oxy.step", { window: window.oxy.window, ...more });
+  const later = (time) => new Promise((ready) => setTimeout(ready, time));
+  let leaves = false;
+  addEventListener("beforeunload", () => { leaves = true; });
   const act = {
     click({ name, text }) {
       const button = text === "right" ? 2 : 0;
@@ -139,6 +154,7 @@ const TESTER: str = r#"
       const [clientX, clientY] = [x + width / 2, y + height / 2];
       const front = document.elementFromPoint(clientX, clientY);
       if (front && !target.contains(front) && !front.contains(target) && ![...(target.labels ?? [])].some((label) => label.contains(front))) return `something covers "${name}"`;
+      ask({ acts: true });
       const mouse = { bubbles: true, cancelable: true, composed: true, view: window, clientX, clientY, detail: 1, button };
       for (const kind of ["pointerdown", "mousedown", "pointerup", "mouseup"]) {
         target.dispatchEvent(new (kind.startsWith("pointer") ? PointerEvent : MouseEvent)(kind, mouse));
@@ -151,6 +167,7 @@ const TESTER: str = r#"
       const target = find(`${field}, select`, name);
       if (!target) return `the page shows "${shown()}", and no text field with the name "${name}"`;
       if (target.disabled || target.readOnly) return `"${name}" cannot be changed`;
+      ask({ acts: true });
       target.focus();
       const enter = target.matches("input") && typed.endsWith("\n"), text = enter ? typed.slice(0, -1) : typed;
       if (target.matches("select")) {
@@ -172,16 +189,20 @@ const TESTER: str = r#"
     see: ({ text }) => shown().includes(clean(text)) ? undefined : `the window shows "${shown().slice(0, 300)}", and not "${text}"`,
     gone: ({ text }) => shown().includes(clean(text)) ? `the window still shows "${text}"` : undefined,
   };
-  let why = null;
+  let why = null, starts = true;
   for (;;) {
-    const order = await window.oxy.call("oxy.step", { window: window.oxy.window, why });
-    why = null;
+    const order = await ask({ why, starts });
+    why = null, starts = false;
     if (order.act === "wait") { // another window does the steps now
-      await new Promise((later) => setTimeout(later, 50));
+      await later(50);
       continue;
     }
     const end = Date.now() + 5000;
-    while ((why = act[order.act](order) ?? null) && Date.now() < end) await new Promise((later) => setTimeout(later, 50));
+    while ((why = act[order.act](order) ?? null) && Date.now() < end) await later(50);
+    // The next step is for the page that comes now. A link to a file or to an email also says that the page leaves, and then it stays.
+    await later(20);
+    if (leaves) await later(2000);
+    leaves = false;
   }
 })();
 "#
