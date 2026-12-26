@@ -74,7 +74,9 @@ fn press_on<Msg>(number: u64, notes: Notes, name: str, field: bool, button: u32,
     if hidden_by(id, y, scene) is .Some(area) {
         hand = Hand { is_in: true, x, y: area.y + 1.0, aim: hand.aim }
         post(window, ui.engine.EV_MOVE, 0, x, area.y + 1.0)
-        post(window, ui.engine.EV_SCROLL, 0, 0.0, if y < area.y { WHEEL } else { -WHEEL })
+        // Far away it turns faster, or a long list would take minutes.
+        let far = y - area.y - area.h / 2.0
+        post(window, ui.engine.EV_SCROLL, 0, 0.0, if far < 0.0 { WHEEL.max(-far / 8.0) } else { -WHEEL.max(far / 8.0) })
         return .Some("\"$name\" is outside the window, and scrolling does not reach it")
     }
     // `ui` scrolls smoothly, so a press now would miss a control that still moves.
@@ -94,7 +96,7 @@ fn click(window: ui.Window, button: u32, x: f32, y: f32) needs { ui.WindowHost }
     post(window, ui.engine.EV_UP, button, x, y)
 }
 
-/// One step of the mouse wheel, in points.
+/// The smallest step of the mouse wheel, in points.
 const WHEEL: f32 = 24.0
 
 fn post(window: ui.Window, kind: u32, mods: u32, x: f32, y: f32) needs { ui.WindowHost } { let _ = window.post_event(kind, mods, (x * 16.0).to_i32(), (y * 16.0).to_i32()) }
