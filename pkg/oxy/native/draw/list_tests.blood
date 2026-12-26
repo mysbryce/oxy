@@ -64,3 +64,38 @@ test "a row without a height is drawn, and so is every row in a test of an app" 
         assert notes.stops.len() == 500 && notes.lists.len() == 0
     }
 }
+
+test "a long list has no empty place, also with headings that have no height, and with a least height" {
+    for style in [".row { height: 30px; padding: 0px; content-visibility: auto }", ".row { height: 20px; min-height: 34px; padding: 0px; content-visibility: auto }"] {
+        let .Ok(own) = oxy.style.read(style) else { assert false; return }
+        let (notes, memory, shell) = (Notes {}, Memory {}, ui.FakeShell {})
+        let w = ui.Scene.open<Event<Msg>>(64, 400.0, 600.0)
+        let long: Option<f32> = .None
+        for by in [0.0f32, 3000.0, 3000.0, 6000.0, -4000.0] {
+            if by != 0.0 { let _ = w.eph.scroll_by(notes.lists[0].id, by, 99999.0, w.now_ns) }
+            for turn in 0..6 {
+                w.invalidate()
+                let _ = w.step_with(0i64, mut shell, ui.OutlineText {}, { _s: i64, mut v =>
+                    let o: Build<Msg> = Build {}
+                    let all: Vec<Element<Msg>> = []
+                    for i in 0..500 { all.push(if i % 5 == 0 { o.h2("Part $i") } else { o.li(.{ className: "row" }, [o.button("Open $i").onClick(.Go)]) }) }
+                    show(o.div(.{ height: 300.0, overflow: "auto", padding: 0.0 }, move all), own, 0, memory, mut notes, mut v)
+                })
+                if !memory.look_at_lists(0, notes, w) { break }
+                assert turn < 5
+            }
+            let .Some(list) = w.rect_of(notes.lists[0].id) else { assert false; return }
+            let .Some(at) = w.slab.v.decl.find(notes.lists[0].id) else { assert false; return }
+            let content = ui.engine.content_h_laid(w.slab.v.decl, at.to_u64(), w.slab.laid.target)
+            std.test.assert_eq("$style $by: how long the list is", content, long ?? content)
+            long = .Some(content)
+            let covered = list.y
+            for i in 0..500 {
+                let .Some(row) = w.rect_of(notes.lists[0].id.child("$i")) else { continue }
+                if row.y <= covered + 1.0 && row.y + row.h > covered { covered = row.y + row.h }
+            }
+            std.test.assert_eq("$style $by: drawn down to $covered of ${list.y + 300.0}", covered >= list.y + 300.0, true)
+            std.test.assert_eq("$style $by: ${notes.stops.len()} rows", notes.stops.len() < 120, true)
+        }
+    }
+}
