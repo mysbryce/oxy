@@ -7,7 +7,7 @@ $ErrorActionPreference = 'Stop'
 (Get-Process -Id $PID).PriorityClass = 'BelowNormal' # the computer has other work too, and every lane inherits this
 $repo = Split-Path (Split-Path $PSScriptRoot)
 $lanes = [ordered]@{}
-foreach ($topics in 'counter', 'several', 'native', 'webview', 'bridge leaks', 'desktop', 'dev', 'cli', 'create', 'updates', 'react') { $lanes[$topics.Split(' ')[0]] = "blood pkg fetch; tests\windows.ps1 $topics; exit `$LASTEXITCODE" }
+foreach ($topics in 'counter', 'several', 'native', 'webview', 'bridge leaks', 'desktop', 'dev', 'cli', 'pack', 'create', 'updates', 'react') { $lanes[$topics.Split(' ')[0]] = "blood pkg fetch; tests\windows.ps1 $topics; exit `$LASTEXITCODE" }
 # Now and then, Blood 0.0.23 cannot link a test when much else runs: "subsystem must be defined". It also keeps the broken part in both
 # of its caches, so without help every later run would fail. It exits with 2 then, and with 1 when a test fails.
 # So the tests have a store of their own, next to the lane, because Blood takes none inside a repository.
@@ -15,6 +15,7 @@ $lanes.unit = '$env:BLOOD_DB = "$PWD-store"; blood pkg fetch; blood check; if ($
 # These use the real mouse and keyboard, so they run when no other lane opens windows. Their programs are built before that.
 $lanes.screen = 'blood pkg fetch; foreach ($entry in "counter.native", "counter.webview", "attacked", "desktop.native", "desktop.webview", "titlebar.native", "titlebar.webview") { blood build "$entry.main" -o "$env:TEMP\$entry.exe"; if ($LASTEXITCODE) { exit 1 } }'
 $last = 'tests\windows.ps1 window files system menu titlebar; exit $LASTEXITCODE'
+if ($Only -contains 'cli') { $Only += 'pack' } # one topic on Linux, and two here
 if ($Only) { foreach ($name in @($lanes.Keys)) { if ($name -notin $Only) { $lanes.Remove($name) } } }
 
 function Start-Lane($name, $command) {
