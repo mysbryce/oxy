@@ -31,16 +31,6 @@ public static class Place {
         var input = new Input(); input.Size = Marshal.SizeOf(input);
         return GetGUIThreadInfo(GetWindowThreadProcessId(window, IntPtr.Zero), ref input) && input.Focus != IntPtr.Zero && input.Focus != window;
     }
-    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr window, StringBuilder text, int size);
-    // Which kind of window is in front and has the keyboard. The log is public, so it has no titles.
-    public static string Front() {
-        uint process; var window = GetForegroundWindow(); var thread = GetWindowThreadProcessId(window, out process);
-        var input = new Input(); input.Size = Marshal.SizeOf(input); GetGUIThreadInfo(thread, ref input);
-        StringBuilder front = new StringBuilder(100), focus = new StringBuilder(100); GetClassName(window, front, 100); GetClassName(input.Focus, focus, 100);
-        return front + " of process " + process + ", with the keyboard in " + focus;
-    }
     public static string Of(IntPtr window) { Rect r; GetWindowRect(window, out r); return r.Left + " " + r.Top + " " + (r.Right - r.Left) + " " + (r.Bottom - r.Top); }
 }
 '@
@@ -113,31 +103,15 @@ Test 'people can type in the page without a click first' {
     Close-App
 }
 
-# These need the real keyboard, so they run only on a computer that nobody uses.
-if (-not $env:CI) { Write-Host 'skip  the developer tools: they need the keyboard'; return }
-
-Add-Type -AssemblyName System.Windows.Forms
 $attacked = Build-App attacked.main
 Copy-Item "$repo\examples\webview\page" "$temp\page" -Recurse
-
-function Push-F12 {
-    # Windows' own explorer.exe can take the front for a moment, and would get the key.
-    $null = Wait-For 'the window to stay in front' {
-        $null = (New-Object -ComObject WScript.Shell).AppActivate($app.Id)
-        Start-Sleep 1
-        [Place]::GetForegroundWindow() -eq $app.MainWindowHandle
-    }
-    [Windows.Forms.SendKeys]::SendWait('{F12}')
-}
 
 Test 'F12 opens the developer tools while people make the app' {
     Open-App $attacked $repo 'examples/webview/page'
     Wait-Text 'Hello from Oxy'
-    $null = Wait-For 'the developer tools' {
-        Push-F12; Start-Sleep 3
-        if (-not [Place]::Tools()) { Write-Host "note  F12 got lost. The app is process $($app.Id), and in front is $([Place]::Front())" }
-        [Place]::Tools()
-    }
+    $null = Wait-For 'the page to get the keyboard' { [Place]::PageHasKeyboard($app.MainWindowHandle) }
+    [Keyboard]::Press($app.MainWindowHandle, 0x7B)
+    $null = Wait-For 'the developer tools' { [Place]::Tools() }
     $app.Kill(); $app.WaitForExit()
     $null = Wait-For 'the developer tools to close' { -not [Place]::Tools() }
 }
@@ -145,7 +119,8 @@ Test 'F12 opens the developer tools while people make the app' {
 Test 'F12 does nothing in a built app' {
     Open-App $attacked $repo 'app:page'
     Wait-Text 'Hello from Oxy'
-    Push-F12
+    $null = Wait-For 'the page to get the keyboard' { [Place]::PageHasKeyboard($app.MainWindowHandle) }
+    [Keyboard]::Press($app.MainWindowHandle, 0x7B)
     Start-Sleep 3
     if ([Place]::Tools()) { throw "it opened '$([Place]::Tools())'" }
     Close-App
