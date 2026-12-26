@@ -293,8 +293,9 @@ check("the search opens a page at the right heading", async (page) => {
 check("the search works with the keyboard, in the reader's language", async (page) => {
   await page.goto("/th/install");
   await page.locator(".find").focus();
-  await page.keyboard.press("Control+k");
   const field = page.getByRole("combobox");
+  // The page listens to the keys only after its script has run.
+  for (let i = 0; i < 20 && !await field.isVisible(); i++) await page.keyboard.press("Control+k"), await page.waitForTimeout(300);
   await field.fill("หน้าต่าง");
   const options = page.getByRole("option");
   await options.nth(2).waitFor();

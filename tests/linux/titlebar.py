@@ -1,5 +1,6 @@
 """A window that draws its own title bar. Only the webview: a native app keeps the system's title bar on Linux."""
 import re
+import time
 
 from driver import app_window, build, click_at, drag, open_app, run as shell, screen_color, test, wait_for, wait_text
 
@@ -30,7 +31,13 @@ def run():
 
         maximized = lambda: "MAXIMIZED" in shell("xprop", "-id", app_window(), "_NET_WM_STATE")
         click_at(left + 480 - 69, top + 20), wait_for("the window to fill the screen", maximized)
-        click_at(1200 - 69, 20), wait_for("the old size", lambda: not maximized())
+
+        def restored():
+            click_at(1200 - 69, 20)  # the page can still have the old size, and then the button is not there yet
+            time.sleep(1)
+            return not maximized()
+
+        wait_for("the old size", restored)
         _, _, left, top = place()
         click_at(left + 480 - 23, top + 20)
         wait_for("the close button to close the window", lambda: app.poll() is not None)
