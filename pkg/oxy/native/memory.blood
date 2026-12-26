@@ -56,8 +56,9 @@ struct Memory {
     focused: Vec<Want> = []
     /// How far each `log` could scroll in the last drawing.
     ends: Vec<Length> = []
-    /// What each long list shows, and the row in it that has the keyboard.
+    /// What each long list shows, how high the elements in it without a `height` are, and the row that has the keyboard.
     lists: Vec<Stretch> = []
+    others: Vec<Other> = []
     kept: Vec<Want> = []
 }
 struct Group { name: str, id: ui.Id }
@@ -139,8 +140,9 @@ struct Notes {
     tips: Vec<Tip> = []
     pictures: Vec<File> = []
     logs: Vec<Want> = []
-    /// The long lists, and the row in them that has the keyboard.
+    /// The long lists, what is in them without a `height`, and the row that has the keyboard.
     lists: Vec<Want> = []
+    others: Vec<Want> = []
     kept: Vec<Want> = []
     /// The windows with something that goes from right to left, and every control, with its place in the tree.
     turned: Vec<u64> = []
@@ -165,6 +167,7 @@ fn Notes.clear(mut n: Notes, window: u64) {
     n.pictures.retain { p => p.window != window }
     n.logs.retain { l => l.window != window }
     n.lists.retain { l => l.window != window }
+    n.others.retain { o => o.window != window }
     n.kept.retain { k => k.window != window }
     n.tips.retain { t => t.window != window }
     n.turned.retain { t => t != window }
