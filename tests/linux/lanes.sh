@@ -15,7 +15,7 @@ lane() { # what to do in the container of a topic
         return
     fi
     echo 'blood pkg fetch && bash tests/linux/own_ui.sh > /dev/null'
-    if [ "$1" = unit ]; then echo 'xvfb-run -a -s "-screen 0 1200x900x24" blood test'; else echo "python3 tests/linux.py $1"; fi
+    if [ "$1" = unit ]; then echo 'xvfb-run -a -s "-screen 0 1200x900x24" bash -c "openbox & blood test"'; else echo "python3 tests/linux.py $1"; fi
 }
 
 start() {

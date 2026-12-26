@@ -15,7 +15,8 @@ namespace oxy
     /// Keeps the window in front of all others, for a small tool such as a timer. Only on Windows, because Wayland does not allow it.
     always_on_top: bool = false
     /// `false` hides the system's title bar, so that the app can draw its own. In a web page, `data-oxy-drag` marks the
-    /// element that moves the window. In a native app, `app-region: drag` does. `oxy.desktop` has `minimize`, `toggle_maximize` and `close`.
+    /// element that moves the window. In a native app, `app-region: drag` does. `oxy.desktop` has `minimize`, `toggle_maximize` and `close`,
+    /// and `oxy.on_maximize` says when the window fills the screen.
     /// A native app on Linux keeps the system's title bar for now.
     title_bar: bool = true
     /// Shows what is behind the window wherever the app draws no background.
@@ -29,10 +30,16 @@ namespace oxy
     close_to_tray: bool = false
     /// Light or dark windows. `System` follows the system, also while the app runs. `oxy.set_color_scheme` changes it later.
     color_scheme: ColorScheme = .System
+    /// How large everything in the windows is: 1.25 is a quarter larger. `oxy.set_zoom` changes it later.
+    zoom: f32 = 1.0
     /// Webview only: the websites that the page may load from, send to and go to, such as `https://api.example.com`.
     /// Each is `https://` or `wss://` and a name, with a port when it needs one. This computer also works with `http://` and
     /// `ws://`. Everything that is not listed is refused. The app's own page is always allowed.
     websites: Vec<str> = []
+    /// Webview only: the page runs only scripts from its own files. Scripts in the HTML, `onclick="..."`, `eval` and scripts from
+    /// the `websites` do nothing then, so that text from elsewhere cannot become code by mistake. A website in a frame runs only
+    /// the files of its own site. The page of a dev server keeps the usual rules, because web tools put scripts of their own into it.
+    own_scripts_only: bool = false
 }
 
 /// Why the window could not open, or had to close.
@@ -49,7 +56,7 @@ namespace oxy
     BadWebsite
     /// `open_link` got something other than an `https://`, `http://` or `mailto:` address.
     BadLink
-    /// `open_path` found nothing there, or a program, which it does not run.
+    /// `open_path` or `reveal` found nothing there, or `open_path` found a program, which it does not run.
     BadPath
     /// `shortcut` got keys that it cannot use. `Ctrl+Shift+K` is right.
     BadShortcut

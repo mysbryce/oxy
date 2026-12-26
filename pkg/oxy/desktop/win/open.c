@@ -1,6 +1,7 @@
 // Opens a link or a file in the program that the person chose for it.
 #include "desktop.h"
 #include <shellapi.h>
+#include <shlobj.h>
 #include <shlwapi.h>
 
 static int32_t open_with(const wchar_t *target) {
@@ -21,6 +22,24 @@ static bool is_program(const wchar_t *ending) {
     static const wchar_t *const MORE[] = {L".py", L".pyw", L".pyz", L".jar", L".rb", L".sh", L".ahk", L".application", L".appinstaller", L".appx", L".appxbundle", L".msix", L".msixbundle", L".search-ms"};
     for (size_t i = 0; i < ARRAYSIZE(MORE); i++) if (!_wcsicmp(ending, MORE[i])) return true;
     return wcschr(ending, L':') || AssocIsDangerous(ending); // it also refuses a file without an ending
+}
+
+// Selects a file in the Explorer. Returns -1 when nothing is there.
+int32_t oxy_desktop_reveal(const uint8_t *path, size_t len) {
+    wchar_t *text = oxy_desktop_to_wide(path, len), *full = NULL;
+    DWORD room = text && *text ? GetFullPathNameW(text, 0, NULL, NULL) : 0;
+    if (room) full = calloc(room, sizeof *full);
+    int32_t code = -1;
+    if (full && GetFullPathNameW(text, room, full, NULL) && GetFileAttributesW(full) != INVALID_FILE_ATTRIBUTES) {
+        HRESULT com = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED);
+        ITEMIDLIST *item = ILCreateFromPathW(full);
+        HRESULT hr = item ? SHOpenFolderAndSelectItems(item, 0, NULL, 0) : E_FAIL;
+        code = SUCCEEDED(hr) ? 0 : hr & 0xFFFF ? hr & 0xFFFF : 1;
+        ILFree(item);
+        if (SUCCEEDED(com)) CoUninitialize();
+    }
+    free(text), free(full);
+    return code;
 }
 
 // Returns -1 when nothing is there, or when it is a program or a script: opening one would run it.

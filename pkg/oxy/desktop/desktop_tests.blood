@@ -80,6 +80,9 @@ test "the system never gets a bad link, path or shortcut" {
         assert (try { open_link("file:///etc/passwd")?; "allowed" } catch { e => "$e" }) == "Error.BadLink"
         assert (try { open_path("no/such/file")?; "allowed" } catch { e => "$e" }) == "Error.BadPath"
         assert (try { open_path("")?; "allowed" } catch { e => "$e" }) == "Error.BadPath"
+        assert (try { reveal("no/such/file")?; "allowed" } catch { e => "$e" }) == "Error.BadPath"
+        assert (try { reveal("")?; "allowed" } catch { e => "$e" }) == "Error.BadPath"
+        assert !is_maximized() // there is no window
         assert (try { shortcut<i64>("K", 1)?; "allowed" } catch { e => "$e" }) == "Error.BadShortcut"
         remove_shortcut("Ctrl+Shift+K")
     }

@@ -5,7 +5,7 @@ namespace desktop
 @derive(std.Json) pub struct State { text: str = "Nothing yet.", settings: Settings = Settings {}, loud: bool = false, bar: bool = false, tray: bool = false, done: u32 = 0 }
 /// What stays after the app closes.
 @derive(Copy, std.Json) pub struct Settings { pressed: u64 = 0 }
-@derive(std.Json) pub enum Msg { Begin, Given(str), Pressed, Open, Folder, Save, Notify, Link, Show, Copy, Paste, Autostart, Keep, Look, Forget, Work, Bar, Menu, Tray, Wave, Loud, Front, NoIcon, Leave }
+@derive(std.Json) pub enum Msg { Begin, Given(str), Pressed, Open, Folder, Save, Notify, Link, Show, Reveal, Copy, Paste, Autostart, Keep, Look, Forget, Work, Bar, Menu, Tray, Wave, Loud, Front, NoIcon, Leave }
 
 pub const WINDOW: oxy.Window = oxy.Window { id: "oxy-desktop-example", title: "Desktop", width: 520.0, height: 340.0, min_width: 420.0, min_height: 300.0, close_to_tray: true }
 
@@ -48,6 +48,10 @@ fn react(mut s: State, move msg: Msg) -> str needs { oxy.WindowSys, oxy.desktop.
         .Show => {
             oxy.desktop.open_path("examples")?
             "The folder is open."
+        }
+        .Reveal => {
+            oxy.desktop.reveal("examples/desktop/webview/page/index.html")?
+            "The file is selected."
         }
         .Copy => {
             oxy.desktop.write_clipboard("Hello from Oxy")?

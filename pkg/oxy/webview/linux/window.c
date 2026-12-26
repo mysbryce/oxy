@@ -22,6 +22,18 @@ static void window_closed(GtkWidget *widget, gpointer data) {
     for (Window *other = w->next; other; other = other->next) if (other->window) gtk_window_close(GTK_WINDOW(other->window));
 }
 
+void oxy_window_maximized(bool now); // in `oxy`
+static void maximized(GObject *window, GParamSpec *unused, gpointer data) {
+    (void)unused;
+    if (data == app.first) oxy_window_maximized(gtk_window_is_maximized(GTK_WINDOW(window)));
+}
+
+static double zoom = 1;
+void oxy_webview_zoom(float asked) {
+    zoom = asked;
+    for (Window *w = app.first; w; w = w->next) if (w->view) webkit_web_view_set_zoom_level(w->view, zoom);
+}
+
 // Shows a window with the app's page in it, and adds it to the others.
 Window *oxy_webview_create_window(const char *id, const char *title, const char *script, int width, int height, bool title_bar, bool transparent) {
     Window *w = g_new0(Window, 1);
@@ -34,6 +46,7 @@ Window *oxy_webview_create_window(const char *id, const char *title, const char 
 
     w->window = gtk_window_new();
     g_signal_connect(w->window, "destroy", G_CALLBACK(window_closed), w);
+    g_signal_connect(w->window, "notify::maximized", G_CALLBACK(maximized), w);
     gtk_window_set_title(GTK_WINDOW(w->window), title);
     gtk_window_set_default_size(GTK_WINDOW(w->window), width, height);
     int least_width, least_height;
@@ -52,6 +65,7 @@ Window *oxy_webview_create_window(const char *id, const char *title, const char 
     oxy_webview_start_rules(w);
     oxy_webview_start_drops(w);
     webkit_settings_set_enable_developer_extras(webkit_web_view_get_settings(w->view), !app.built);
+    webkit_web_view_set_zoom_level(w->view, zoom);
     webkit_web_view_load_uri(w->view, app.address);
     gtk_window_present(GTK_WINDOW(w->window));
     return w;

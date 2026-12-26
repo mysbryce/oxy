@@ -56,6 +56,12 @@ void oxy_webview_use_colors(uint32_t asked) {
     for (Window *w = app.first; w; w = w->next) color_page(w);
 }
 
+static float zoom = 1;
+void oxy_webview_zoom(float asked) {
+    zoom = asked;
+    for (Window *w = app.first; w; w = w->next) if (w->controller) ICoreWebView2Controller_put_ZoomFactor(w->controller, zoom);
+}
+
 // Gives the page its rules and its script, and then loads it.
 static HRESULT open_page(Window *w) {
     HRESULT hr = ICoreWebView2Controller_get_CoreWebView2(w->controller, &w->view);
@@ -74,6 +80,7 @@ static HRESULT open_page(Window *w) {
         app.test_browser = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, process);
     }
     color_page(w);
+    if (zoom != 1) ICoreWebView2Controller_put_ZoomFactor(w->controller, zoom);
     if (SUCCEEDED(hr)) hr = oxy_webview_choose_tools(w->view);
     if (SUCCEEDED(hr)) hr = oxy_webview_start_frame(w);
     if (SUCCEEDED(hr)) hr = oxy_webview_listen(w);
