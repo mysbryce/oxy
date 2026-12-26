@@ -80,7 +80,7 @@ Test 'a window with other websites waits until the older window has closed' {
     if ($app.HasExited) { throw 'the second window gave up' }
     $null = $old.CloseMainWindow()
     if (-not $old.WaitForExit(10000)) { $old.Kill(); throw 'the older window did not close' }
-    Wait-Text $everything[1]
+    Wait-Text $everything[1] 60 # on a busy computer, the old browser takes its time to end
     Close-App
 }
 

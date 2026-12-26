@@ -11,13 +11,15 @@ function Use-Counter {
 }
 
 # Not `$name`: that is the name of the test inside `Test`.
-$apps = 'new-native', 'new-web'
+# Two lanes run these topics at the same time, and Windows knows an app by its name. So each lane has names of its own.
+$apps = if ($Topics -contains 'cli') { 'new-native', 'new-web' } else { 'pack-native', 'pack-web' }
+$native, $web = $apps
 # Where the Blood code of each app is, and what `oxy build` makes.
-$side = @{ 'new-native' = "$temp\new-native"; 'new-web' = "$temp\new-web\src-oxy" }
+$side = @{ $native = "$temp\$native"; $web = "$temp\$web\src-oxy" }
 
 Test 'oxy new makes an app of each kind' {
     Push-Location $temp
-    try { & $oxy new new-native --native; & $oxy new new-web --webview } finally { Pop-Location }
+    try { & $oxy new $native --native; & $oxy new $web --webview } finally { Pop-Location }
     foreach ($made in $apps) {
         Use-Copy "$($side[$made])\package.blood"
     }

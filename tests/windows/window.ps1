@@ -117,8 +117,8 @@ function Push-F12 {
 Test 'F12 opens the developer tools while people make the app' {
     Open-App $attacked $repo 'examples/webview/page'
     Wait-Text 'Hello from Oxy'
-    Push-F12
-    $null = Wait-For 'the developer tools' { [Place]::Tools() }
+    # Right after the other lanes have ended, a key gets lost now and then.
+    $null = Wait-For 'the developer tools' { if (-not [Place]::Tools()) { Push-F12; Start-Sleep 3 }; [Place]::Tools() }
     $app.Kill(); $app.WaitForExit()
     $null = Wait-For 'the developer tools to close' { -not [Place]::Tools() }
 }

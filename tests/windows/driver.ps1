@@ -39,9 +39,9 @@ function Find-All($type) {
     try { [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle).FindAll('Descendants', $kind) } catch { }
 }
 
-function Wait-Text($want) {
+function Wait-Text($want, $seconds = 20) {
     try {
-        $null = Wait-For "'$want'" { $script:seen = (Find-All ([Windows.Automation.ControlType]::Text) | ForEach-Object { $_.Current.Name }) -join ''; $seen.Contains($want) }
+        $null = Wait-For "'$want'" { $script:seen = (Find-All ([Windows.Automation.ControlType]::Text) | ForEach-Object { $_.Current.Name }) -join ''; $seen.Contains($want) } $seconds
     } catch { throw "$_, but the window shows '$seen'" }
 }
 
