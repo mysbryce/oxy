@@ -62,13 +62,15 @@ function Open-Bar {
 }
 
 # Windows can keep a new icon behind an arrow, so this checks that Windows has the icon, and then sends its click.
-function Push-Icon($what = 0x400) {
-    $window = [Menu.Api]::FindWindowExW([IntPtr]::Zero, [IntPtr]::Zero, 'OxyTray', $null)
+function Test-Icon {
     $icon = New-Object Menu.Api+Icon
-    $icon.Size = [Runtime.InteropServices.Marshal]::SizeOf($icon); $icon.Window = $window; $icon.Id = 1
+    $icon.Size = [Runtime.InteropServices.Marshal]::SizeOf($icon); $icon.Window = [Menu.Api]::FindWindowExW([IntPtr]::Zero, [IntPtr]::Zero, 'OxyTray', $null); $icon.Id = 1
     $place = New-Object Menu.Api+Rect
-    $code = [Menu.Api]::Shell_NotifyIconGetRect([ref]$icon, [ref]$place)
-    if ($code -lt 0) { throw "Windows has no such icon: $code" }
+    [Menu.Api]::Shell_NotifyIconGetRect([ref]$icon, [ref]$place) -ge 0
+}
+function Push-Icon($what = 0x400) {
+    if (-not (Test-Icon)) { throw 'Windows has no such icon' }
+    $window = [Menu.Api]::FindWindowExW([IntPtr]::Zero, [IntPtr]::Zero, 'OxyTray', $null)
     $null = [Menu.Api]::PostMessageW($window, 0x8000, [IntPtr](300 -shl 16 -bor 300), [IntPtr](1 -shl 16 -bor $what))
 }
 
@@ -151,4 +153,44 @@ foreach ($exe in (Build-App desktop.native.main), (Build-App desktop.webview.mai
         $null = [Menu.Api]::PostMessageW($window, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
         Wait-End
     }
+}
+
+# When the taskbar starts again, it has lost the icon and says so to every window. An app that runs as administrator hears it only because
+# `tray.c` allows this one message. Nobody wants a test to end the taskbar, so a program with fewer rights than the app takes the icon away and says it.
+Test 'the icon comes back when a taskbar with fewer rights starts again' {
+    Add-Type -OutputType WindowsApplication -OutputAssembly "$temp\taskbar.exe" -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+static class Taskbar {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct Data {
+        public int Size; public IntPtr Window; public int Id, Flags, Message; public IntPtr Icon;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Tip; public int State, Mask;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string Info; public int Version;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string Title; public int Kind; public Guid Guid; public IntPtr Large;
+    }
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern bool Shell_NotifyIconW(int what, ref Data data);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowW(string kind, string title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int RegisterWindowMessageW(string name);
+    [DllImport("user32.dll", SetLastError = true)] static extern bool PostMessageW(IntPtr window, int message, IntPtr w, IntPtr l);
+    static int Main() {
+        IntPtr window = FindWindowW("OxyTray", null);
+        if (window == IntPtr.Zero) return 1;
+        // Without this, the test would also pass when both have the same rights.
+        if (PostMessageW(window, RegisterWindowMessageW("OxyTest"), IntPtr.Zero, IntPtr.Zero) || Marshal.GetLastWin32Error() != 5) return 2;
+        Data data = new Data { Size = Marshal.SizeOf(typeof(Data)), Window = window, Id = 1 };
+        if (!Shell_NotifyIconW(2, ref data)) return 3; // NIM_DELETE
+        if (Shell_NotifyIconW(1, ref data)) return 4; // NIM_MODIFY, which works only while the icon is there
+        return PostMessageW(window, RegisterWindowMessageW("TaskbarCreated"), IntPtr.Zero, IntPtr.Zero) ? 0 : 5;
+    }
+}
+'@
+    $is_admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+    $null = icacls "$temp\taskbar.exe" /setintegritylevel $(if ($is_admin) { 'medium' } else { 'low' })
+    Open-App (Build-App desktop.native.main); Wait-Text 'Nothing yet.'
+    Push-Button Tray; Wait-Text 'The tray has an icon.'
+    $taskbar = Start-Process "$temp\taskbar.exe" -PassThru -Wait -NoNewWindow # otherwise Windows asks whether to open a file with so few rights
+    if ($taskbar.ExitCode) { throw "the taskbar of the test ended with $($taskbar.ExitCode)" }
+    $null = Wait-For 'the icon' { Test-Icon } 10
+    Push-Icon; Push-Line More; Push-Line Leave
+    Wait-End
 }
