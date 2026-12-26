@@ -1,7 +1,7 @@
 /// A window with a zoom, and in it a list of 3000 rows, which draws only those near what the window shows. `check` cannot test that, because it sees every row.
 namespace rows
 
-const WINDOW: oxy.Window = oxy.Window { id: "org.example.rows", title: "Rows", width: 420.0, height: 400.0, zoom: 1.5 }
+const WINDOW: oxy.Window = oxy.Window { id: "org.example.rows", title: "Rows", width: 420.0, height: 400.0, zoom: 1.5, title_bar: false }
 
 @derive(Copy) struct State { opened: u64 = 0 }
 
@@ -15,7 +15,7 @@ fn update(mut s: State, move msg: Msg) {
 fn view(s: State, o: oxy.native.Build<Msg>) -> oxy.native.Element<Msg> {
     let rows: Vec<oxy.native.Element<Msg>> = []
     for i in 1u64..3001 { rows.push(o.li(.{ height: 40.0, padding: 2.0, contentVisibility: "auto" }, [o.button("Row $i").onClick(.Open(i))])) }
-    o.div(.{ flexGrow: 1.0 }, [o.context_menu(o.h1("Opened: ${s.opened}"), [o.button("Close the row").onClick(.Open(0))]), o.ul(.{ flexGrow: 1.0, overflow: "auto" }, move rows)])
+    o.div(.{ flexGrow: 1.0 }, [o.context_menu(o.h1("Opened: ${s.opened}"), [o.button("Close the row").onClick(.Open(0))]), o.ul(.{ flexGrow: 1.0, overflow: "auto" }, move rows), o.p("This moves the window", .{ appRegion: "drag" })])
 }
 
 pub fn main() fails { oxy.Error } {

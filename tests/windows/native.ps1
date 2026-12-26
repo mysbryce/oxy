@@ -64,6 +64,12 @@ Test 'a long list shows its rows while the wheel turns, and the last one works' 
     $x, $y = Get-Middle ([Windows.Automation.ControlType]::Text) 'Opened: 3000'
     Send-Mouse 0x204 2 $x $y; Send-Mouse 0x205 0 $x $y
     Push-Button 'Close the row'; Wait-Text 'Opened: 0'
+    # The same for the part that moves the window: Windows asks with WM_NCHITTEST, and 2 is a title bar.
+    $x, $y = Get-Middle ([Windows.Automation.ControlType]::Text) 'This moves the window'
+    $moves = { param($y) $point = [int[]]@($x, $y); $null = [Win.Api]::ClientToScreen($app.MainWindowHandle, $point)
+        [Win.Api]::SendMessage($app.MainWindowHandle, 0x84, [IntPtr]::Zero, [IntPtr](($point[1] -shl 16) -bor ($point[0] -band 0xffff))) -eq 2 }
+    $null = Wait-For 'the last line to move the window' { & $moves $y }
+    if (& $moves ($y / 1.5)) { throw 'a row moves the window' }
     Close-App
 }
 

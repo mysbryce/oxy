@@ -1,7 +1,7 @@
 # Builds, opens and uses the example apps through UI Automation. `tests/windows.ps1` loads this file.
 # The mouse and keyboard stay free: nothing here moves the pointer or types for real.
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll", EntryPoint = "PostMessageW")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr window, int[] point);'
+Add-Type -Namespace Win -Name Api -MemberDefinition '[DllImport("user32.dll", EntryPoint = "PostMessageW")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr window, int[] point); [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr window, int[] point); [DllImport("user32.dll", EntryPoint = "SendMessageW")] public static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr w, IntPtr l);'
 
 function Build-App($entry) {
     $exe = Join-Path $temp "$entry.exe"
