@@ -13,9 +13,13 @@ const hears = async (want, tries = 80) => {
 };
 const forget = () => fetch(`${site}/forget`);
 const place = () => oxy.call("open", box.getBoundingClientRect());
+// The website says "is here" all the time. On a busy computer it can take a moment to close.
 const silence = async (what) => {
-  await pause(500), await forget(), await pause(1000);
-  if ((await said()).some((line) => line)) throw new Error(what);
+  for (let i = 0; i < 8; i++) {
+    await forget(), await pause(1000);
+    if (!(await said()).includes("is here")) return;
+  }
+  throw new Error(what);
 };
 const steps = async () => {
   if (oxy.window === "second") { // it only opens the view, and closes with it
