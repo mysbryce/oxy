@@ -143,6 +143,8 @@ test "a slider goes from right to left" {
     let bar = ui.key("window0").child("0").child("0").child("0")
     let (.Some(rail), .Some(knob)) = (w.rect_of(bar.child("control")), w.rect_of(bar.child("face").child("knob"))) else { assert false; return }
     assert std.f32.abs(knob.x - rail.x - 0.75 * (rail.w - THUMB)) < 1.0
+    let .Some(line) = w.rect_of(bar.child("face").child("full").child("rail")) else { assert false; return }
+    assert std.f32.abs(line.y + line.h / 2.0 - knob.y - knob.h / 2.0) < 0.6
     w.input_with(mut s, .Down { x: rail.x + 1.0, y: rail.y + 4.0 }, slide, slid)
     assert s.value == "100"
 }

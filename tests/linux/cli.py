@@ -18,7 +18,7 @@ def run():
     oxy, _ = prepare()
 
     def doctor():
-        for path, code, words in [(os.environ["PATH"], 0, ["ok       Blood 0.", "ok       Clang ", "ok       WebKitGTK 6.0", "ok       Git 2."]), (str(temp), 1, ["missing  Blood 0.", "missing  Clang", "sudo apt install git"])]:
+        for path, code, words in [(os.environ["PATH"], 0, ["ok       Blood 0.", "ok       Clang ", "ok       WebKitGTK 6.0", "ok       GTK 4 and XCB", "ok       wgpu-native", "ok       Git 2."]), (str(temp), 1, ["missing  Blood 0.", "missing  Clang\n", "missing  Clang, only for native apps", "\n3 missing. ", "sudo apt install git"])]:
             done = subprocess.run([oxy, "doctor"], cwd=temp, env={**os.environ, "PATH": path}, capture_output=True, text=True, timeout=60)
             if done.returncode != code or any(word not in done.stderr for word in words):
                 raise Exception(f"exit code {done.returncode}: {done.stderr}")
@@ -89,7 +89,7 @@ def run():
         for version in ["0.1.0", "0.2.0"]:
             manifest.write_text(manifest.read_text().replace('version: "0.1.0"', f'version: "{version}"'))
             subprocess.run([oxy, "build", "deb"], cwd=APP, check=True, capture_output=True, timeout=90)
-            shell("sudo", "dpkg", "-i", next((SIDE / "release").glob(f"new-web_{version}_*.deb")))
+            shell("sudo", "dpkg", "-i", next((SIDE / "release").glob(f"new-web_{version}_*.deb")), check=True)
             if shell("dpkg-query", "-W", "-f", "${Version} ${Maintainer}", "new-web") != f"{version} Me" or "Name=My new app" not in entry.read_text():
                 raise Exception(f"the system does not know version {version}")
             use("/usr/bin/new-web")
@@ -109,6 +109,8 @@ def run():
         # The person who installs the app does not have what the developer has, so the package names every library.
         needs = shell("dpkg-deb", "-f", package, "Depends").strip()
         libraries = re.findall(r"NEEDED.*\[(.+)\]", shell("readelf", "-d", app / "release/new-native/new-native"))
+        if not libraries:
+            raise Exception("readelf names no library")
         always = ["libc6", "libgcc-s1", "libglib2.0-0t64", "libxcb1"] # the packages in `needs` ask for these
         for library in libraries:
             path = Path(shell("ldconfig", "-p").split(f"{library} ")[1].split("=> ")[1].split("\n")[0]).resolve()
@@ -116,7 +118,7 @@ def run():
             if not any(owner in needs.split(", ") + always for owner in owners):
                 raise Exception(f"{library} is in {owners}, and the package asks only for {needs}")
         if os.environ.get("CI"):
-            shell("sudo", "dpkg", "-i", package), use("/usr/bin/new-native"), shell("sudo", "dpkg", "-r", "new-native")
+            shell("sudo", "dpkg", "-i", package, check=True), use("/usr/bin/new-native"), shell("sudo", "dpkg", "-r", "new-native")
 
     def web_tool():
         (SIDE / "oxy.json").write_text('{ "page": "../src-webview", "dev": "python3 serve.py", "devUrl": "http://localhost:5179" }')
