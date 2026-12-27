@@ -21,7 +21,11 @@ Windows ya incluye WebView2, que es lo que usan las apps con webview.
 
 [code]
 
-Las apps nativas todavía no compilan en Linux por [un error de Blood](https://github.com/anomalyco/blood/issues/229). Las apps con webview sí. Fedora todavía no funciona.
+Una app nativa necesita otros paquetes y la versión 29 de [wgpu-native](https://github.com/gfx-rs/wgpu-native), que dibuja con Vulkan. Usa solo su archivo `.a`, como aquí. Así pasa a formar parte de tu app y nadie tiene que instalarlo:
+
+[code]
+
+Fedora todavía no funciona.
 :::
 ::: macos
 Oxy todavía no funciona en macOS. Está previsto, con WKWebView para las páginas y Metal para las apps nativas.

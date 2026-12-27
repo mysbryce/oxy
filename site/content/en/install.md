@@ -23,7 +23,15 @@ Windows already has WebView2, which webview apps use.
 sudo apt install clang libwebkitgtk-6.0-dev
 ```
 
-Native apps do not build on Linux yet, because of [a bug in Blood](https://github.com/anomalyco/blood/issues/229). Webview apps do. Fedora does not work yet.
+A native app needs other packages, and version 29 of [wgpu-native](https://github.com/gfx-rs/wgpu-native), which draws with Vulkan. Take only its `.a` file, as here. Then it becomes a part of your app, and people do not have to install it:
+
+```sh
+sudo apt install clang-19 libgtk-4-dev libxcb-randr0-dev curl unzip
+curl -fsSLO https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
+sudo unzip wgpu-linux-x86_64-release.zip 'include/*' lib/libwgpu_native.a -d /usr/local
+```
+
+Fedora does not work yet.
 :::
 ::: macos
 Oxy does not run on macOS yet. It is planned, with WKWebView for pages and Metal for native apps.

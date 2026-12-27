@@ -21,7 +21,11 @@ Oxy มีคำสั่งเดียวคือ `oxy` กับแพ็ก
 
 [code]
 
-ตอนนี้แอป native ยัง build บน Linux ไม่ได้ เพราะติด[บั๊กของ Blood](https://github.com/anomalyco/blood/issues/229) แต่แอป webview ใช้ได้แล้ว ส่วน Fedora ยังใช้ไม่ได้ทั้งสองแบบ
+ถ้าทำแอป native ต้องลงแพ็กเกจอีกชุด กับ [wgpu-native](https://github.com/gfx-rs/wgpu-native) เวอร์ชัน 29 ซึ่งเป็นตัววาดหน้าจอด้วย Vulkan ให้เอาแค่ไฟล์ `.a` ตามคำสั่งข้างล่าง มันจะรวมเข้าไปในแอป คนที่ใช้แอปก็ไม่ต้องลงเองอีก
+
+[code]
+
+ส่วน Fedora ยังใช้ไม่ได้
 :::
 ::: macos
 Oxy ยังใช้บน macOS ไม่ได้ แต่อยู่ในแผน โดยจะใช้ WKWebView กับหน้าเว็บ และใช้ Metal กับแอป native

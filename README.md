@@ -14,7 +14,7 @@ Build a desktop app, and choose how to make its interface:
 |---|---|---|
 | You write | Blood | HTML, CSS and JavaScript, with any web tools you like |
 | Windows | Direct3D 12 | WebView2 |
-| Linux | Vulkan, once Blood can build it | WebKitGTK |
+| Linux | Vulkan | WebKitGTK |
 | macOS, planned | Metal | WKWebView |
 
 The native front end uses Oxy's own components, drawn by Blood's `pkg/ui`. The webview front end uses the webview already on the system. Neither one adds a browser to your app.
@@ -36,7 +36,7 @@ Blood is in early pre-alpha, and its Windows support is experimental. Expect bre
    oxy dev
    ```
 
-`oxy create` asks for the name and the front end, and for a web page also for the framework: React, Vue, Svelte and the others that [Vite](https://vite.dev/) has. On Linux, choose Webview: a [bug in Blood](https://github.com/anomalyco/blood/issues/229) stops native apps there for now.
+`oxy create` asks for the name and the front end, and for a web page also for the framework: React, Vue, Svelte and the others that [Vite](https://vite.dev/) has. On Linux, a native app needs [a few more packages](https://oxy.bloodpkgs.org/install) to build.
 
 The app has an `AGENTS.md`, so an AI agent can work in it right away.
 
