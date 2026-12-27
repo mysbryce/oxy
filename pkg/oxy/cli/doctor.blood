@@ -1,7 +1,7 @@
 namespace oxy.cli
 
 /// The version of Blood that a new app asks for. `doctor_tests.blood` compares it with the manifests.
-const BLOOD: str = "0.0.23"
+const BLOOD: str = "0.0.25"
 
 /// One thing that an app needs on the developer's computer. `found` is empty when it is missing, and `only_for` says who needs
 /// it when not every app does.

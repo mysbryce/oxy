@@ -52,8 +52,8 @@ jobs:
         include: ${{ fromJSON(needs.pick.outputs.windows) }}
     env:
       # Keep the version equal to `toolchain` in workspace.blood. The hash is in the release's SHA256SUMS.txt.
-      BLOOD_VERSION: 0.0.23
-      BLOOD_SHA256: 5db3eb5c56217271f373b0000e5e6f8943a2eb22bf043af9d9da8aa95a2869dc
+      BLOOD_VERSION: 0.0.25
+      BLOOD_SHA256: 5a1b0c39c73243f5371d05e60f9f9880255f1d8e3b5069a86c4c77f4bf81b914
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -142,8 +142,8 @@ jobs:
     timeout-minutes: 15
     env:
       # Keep the version equal to `toolchain` in workspace.blood. The hashes are on the release pages.
-      BLOOD_VERSION: 0.0.23
-      BLOOD_SHA256: 22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a
+      BLOOD_VERSION: 0.0.25
+      BLOOD_SHA256: 0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84
       WGPU_VERSION: 29.0.1.1
       WGPU_SHA256: 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a
     steps:
@@ -171,8 +171,7 @@ jobs:
           get wgpu.zip "https://github.com/gfx-rs/wgpu-native/releases/download/v$WGPU_VERSION/wgpu-linux-x86_64-release.zip" "$WGPU_SHA256"
           mkdir "$RUNNER_TEMP/blood" && tar xzf "$RUNNER_TEMP/blood.tgz" -C "$RUNNER_TEMP/blood"
           dirname "$(find "$RUNNER_TEMP/blood" -name blood -type f)" >> "$GITHUB_PATH"
-          sudo unzip -q "$RUNNER_TEMP/wgpu.zip" 'include/*' 'lib/libwgpu_native.so' -d /usr/local
-          sudo ldconfig
+          sudo unzip -q "$RUNNER_TEMP/wgpu.zip" 'include/*' 'lib/libwgpu_native.a' -d /usr/local
 
       - name: Get packages
         run: blood pkg fetch
@@ -182,9 +181,6 @@ jobs:
 
       - name: Lint
         run: blood lint pkg examples
-
-      - name: Work around blood#229
-        run: bash tests/linux/own_ui.sh
 
       - name: Test
         run: xvfb-run -a -s "-screen 0 1200x900x24" bash -c "openbox & blood test"

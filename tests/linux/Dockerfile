@@ -7,10 +7,10 @@ RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -yqq --
     xvfb xauth openbox xcompmgr x11-utils dbus-daemon dbus-bin dunst gnome-keyring xfce4-panel xdotool xclip wmctrl imagemagick tesseract-ocr fonts-dejavu-core \
     libnss3 libnspr4 libasound2t64 libatk-bridge2.0-0t64 libcups2t64 libgbm1 libxcomposite1 libxdamage1 libxrandr2 > /dev/null
 RUN set -e; get() { curl -fsSL --retry 3 -o "/tmp/$1" "$2" && echo "$3  /tmp/$1" | sha256sum -c -; }; \
-    get blood.tgz https://github.com/anomalyco/blood/releases/download/v0.0.23/blood-0.0.23-linux-x86_64.tar.gz 22bc7b4896607dfc0d69dab91db54416b94367b81646e77d12054f682866ec9a; \
+    get blood.tgz https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-linux-x86_64.tar.gz 0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84; \
     get wgpu.zip https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip 95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a; \
     mkdir /opt/blood; tar xzf /tmp/blood.tgz -C /opt/blood; ln -s "$(find /opt/blood -name blood -type f | head -1)" /usr/local/bin/blood; \
-    unzip -q /tmp/wgpu.zip 'include/*' 'lib/libwgpu_native.so' -d /usr/local; ldconfig; rm /tmp/blood.tgz /tmp/wgpu.zip
+    unzip -q /tmp/wgpu.zip 'include/*' 'lib/libwgpu_native.a' -d /usr/local; rm /tmp/blood.tgz /tmp/wgpu.zip
 # The same Node.js as in `ci.yml`, checked against the list that comes with it.
 RUN set -e; cd /tmp; name=$(curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | grep -o 'node-.*-linux-x64.tar.xz' | head -1); \
     curl -fsSLO "https://nodejs.org/dist/latest-v24.x/$name"; curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | grep " $name$" | sha256sum -c -; \

@@ -37,8 +37,8 @@ jobs:
     runs-on: self-windows
     timeout-minutes: 45
     env:
-      BLOOD_VERSION: 0.0.23
-      BLOOD_SHA256: 5db3eb5c56217271f373b0000e5e6f8943a2eb22bf043af9d9da8aa95a2869dc
+      BLOOD_VERSION: 0.0.25
+      BLOOD_SHA256: 5a1b0c39c73243f5371d05e60f9f9880255f1d8e3b5069a86c4c77f4bf81b914
     steps:
       # They stay on this computer, so only the first run downloads them. The log is public, so it hides the names.
       - name: Tools
