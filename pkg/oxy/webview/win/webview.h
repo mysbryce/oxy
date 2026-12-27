@@ -97,6 +97,10 @@ void oxy_webview_close_views(const Window *w);
 void oxy_webview_fit_views(const Window *w);
 void oxy_webview_views_moved(const Window *w);
 
+// runtime.c
+HRESULT oxy_webview_find_runtime(void);
+HRESULT oxy_webview_start_runtime(ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler *done);
+
 // network.c
 void oxy_webview_cut_network(void);
 extern ICoreWebView2EnvironmentOptions oxy_webview_options;

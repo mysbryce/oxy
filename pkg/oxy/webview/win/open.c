@@ -25,9 +25,7 @@ int32_t oxy_webview_open(const uint8_t *id, size_t id_len, const uint8_t *title,
     app.error = E_OUTOFMEMORY;
     if (!app.page || !app.sites || !app.policy || !app.view_policy) return OXY_FAILED;
 
-    LPWSTR version = NULL;
-    app.error = GetAvailableCoreWebView2BrowserVersionString(NULL, &version);
-    CoTaskMemFree(version);
+    app.error = oxy_webview_find_runtime();
     if (FAILED(app.error)) {
         if (!testing && wcsncmp(app.page, L"app:", 4) == 0) ask_for_runtime(title, title_len);
         return OXY_NO_RUNTIME;

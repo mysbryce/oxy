@@ -7,7 +7,6 @@
 *.exp
 *.o
 *.obj
-!pkg/oxy/webview/win/webview2/x64/*.lib
 /site/out/
 
 /site/node_modules/

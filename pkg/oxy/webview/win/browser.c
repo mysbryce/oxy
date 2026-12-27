@@ -221,5 +221,5 @@ HRESULT oxy_webview_start_browser(const wchar_t *id, bool testing) {
 
 // WebView2 remembers a refusal, so every try needs a new environment.
 HRESULT oxy_webview_try_browser(void) {
-    return app.data ? CreateCoreWebView2EnvironmentWithOptions(NULL, app.data, &oxy_webview_options, &on_environment) : E_OUTOFMEMORY;
+    return app.data ? oxy_webview_start_runtime(&on_environment) : E_OUTOFMEMORY;
 }
