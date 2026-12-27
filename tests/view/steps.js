@@ -51,10 +51,12 @@ const steps = async () => {
   for (let i = 0; i < 50 && innerWidth > 600; i++) await pause(100);
   await oxy.call("go", `${site}/zoomed`), await hears("loaded /zoomed 300 x 200"); // as large as before in its own pixels
   await place(), await hears("loaded /view 300 x 200"), await oxy.call("view", "focus"), await hears("has the keyboard");
+  let back = false; // the test may press once more than it has to, and then the page loses the keyboard again
+  addEventListener("focus", () => back = true, { once: true });
   await forget(), tell("Leave with the Tab key"); // the test presses it
   await hears("gave the keyboard back", 300);
-  for (let i = 0; i < 50 && !document.hasFocus(); i++) await pause(100);
-  if (!document.hasFocus()) throw new Error("the page did not get the keyboard from the view");
+  for (let i = 0; i < 50 && !back; i++) await pause(100);
+  if (!back) throw new Error("the page did not get the keyboard from the view");
   told.textContent = "Goes on";
   await oxy.call("view", "close"), await silence("the view did not close");
   place(), await oxy.call("view", "close"), await silence("a view that closed while it still opened is there");
