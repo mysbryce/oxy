@@ -85,22 +85,21 @@ def windows():
 def open_app(program, folder=ROOT, arguments=(), **env):
     global app
     app = subprocess.Popen([program, *arguments], cwd=folder, env=os.environ | env, stderr=open(temp / "stderr.txt", "w"))
+    app_window()
+    return app
 
+
+def app_window():
     def ready():
         if app.poll() is not None:
             raise Exception(f"the app stopped with exit code {app.returncode}: {(temp / 'stderr.txt').read_text()[-400:]}")
         return windows()
 
-    wait_for("the window", ready)
-    return app
-
-
-def app_window():
-    return windows()[-1]
+    return wait_for("the window", ready)[-1]
 
 
 def close_app():
-    run("wmctrl", "-i", "-c", windows()[-1])
+    run("wmctrl", "-i", "-c", app_window())
     if app.wait(10) != 0:
         raise Exception(f"the app ended with exit code {app.returncode}")
 
@@ -168,7 +167,7 @@ def click(text, below=0):
     """Clicks the first word of `text`, or that many pixels below it. A word with a colon after it is not a button."""
     first = plain(text.split()[0])
     _, x, y = wait_seen(text, lambda seen: next((w for w in seen if plain(w[0]) == first and not w[0].endswith(":")), None))
-    run("xdotool", "mousemove", "--window", windows()[-1], str(x), str(y + below), "click", "1")
+    run("xdotool", "mousemove", "--window", app_window(), str(x), str(y + below), "click", "1")
 
 
 def write(text):

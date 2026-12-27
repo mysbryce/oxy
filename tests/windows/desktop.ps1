@@ -26,7 +26,7 @@ function Close-Dialog($dialog, $button, $name) {
 # The words of the notifications that Windows keeps for the example app.
 function Get-Notification {
     $manager = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
-    $manager::History.GetHistory('oxy-desktop-example') | ForEach-Object { ($_.Content.GetElementsByTagName('text') | ForEach-Object { $_.InnerText }) -join '|' }
+    $manager::History.GetHistory('oxy-desktop-example') | Where-Object { $_.Content } | ForEach-Object { ($_.Content.GetElementsByTagName('text') | ForEach-Object { $_.InnerText }) -join '|' }
 }
 
 # A name with a space and a letter outside ASCII.
@@ -61,11 +61,12 @@ foreach ($exe in (Build-App desktop.native.main), (Build-App desktop.webview.mai
     }
 
     Test "a notification arrives ($kind)" {
+        $manager = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+        $manager::History.Clear('oxy-desktop-example') # a run that failed can have left some
         Open-App $exe
         Push-Button Notify; Wait-Text 'Sent.'
         $null = Wait-For 'the notification' { (Get-Notification) -contains 'Hello from Oxy|Tom & Ann <3' }
         Close-App
-        $manager = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
         $manager::History.Clear('oxy-desktop-example')
     }
 }
