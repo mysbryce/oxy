@@ -11,7 +11,7 @@ typedef struct View {
     WebKitWebView *view; // NULL once it has closed
     float x, y, width, height;
     float left, top; // where to scroll after it has loaded
-    bool loading, started, scrolls;
+    bool loading, started, ended, scrolls;
 } View;
 static View *views;
 
@@ -60,9 +60,21 @@ static void loaded(WebKitWebView *view, WebKitLoadEvent event, gpointer data) {
     (void)view;
     View *v = data;
     if (event == WEBKIT_LOAD_STARTED) v->started = true;
-    if (event == WEBKIT_LOAD_FINISHED && !v->started) return; // of the load before, which this one has ended
+    if (event == WEBKIT_LOAD_FINISHED) {
+        bool before = v->ended || !v->started; // the load before this one, which this one has ended
+        v->ended = false;
+        if (before) return;
+    }
     v->loading = event != WEBKIT_LOAD_FINISHED;
     if (!v->loading && v->scrolls) scroll_now(v);
+}
+
+// WebKit says this right before the end of a load that another one has replaced, with more than one kind of error. After any
+// other error it loads a page that shows the error, and that page counts.
+static gboolean failed(WebKitWebView *view, WebKitLoadEvent event, const char *address, GError *error, gpointer data) {
+    (void)view, (void)event, (void)address, (void)error;
+    ((View *)data)->ended = true;
+    return FALSE;
 }
 
 static void gone(GtkWidget *widget, gpointer data) {
@@ -98,6 +110,7 @@ static View *make(const uint8_t *name, size_t len) {
     v->view = g_object_new(WEBKIT_TYPE_WEB_VIEW, "web-context", app.context, "network-session", app.session, "default-content-security-policy", app.view_policy, NULL);
     webkit_settings_set_enable_developer_extras(webkit_web_view_get_settings(v->view), !app.built);
     g_signal_connect(v->view, "load-changed", G_CALLBACK(loaded), v);
+    g_signal_connect(v->view, "load-failed", G_CALLBACK(failed), v);
     g_signal_connect(v->view, "destroy", G_CALLBACK(gone), v);
     oxy_webview_start_rules(v->view, false);
     oxy_webview_keep_keyboard(v->view);
