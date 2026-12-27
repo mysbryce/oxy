@@ -32,6 +32,7 @@ RULES = [
     # `cli` tests that `oxy test` keeps away from what the app has saved.
     ("pkg/oxy/files/*", "bridge leaks"), ("pkg/oxy/desktop/*", "desktop system menu titlebar cli"),
     # New apps, and the React example, call these two, and `blood check` does not see them.
+    ("pkg/oxy/native/package.blood", "counter window several native desktop files system menu titlebar dev cli"),
     ("pkg/oxy/native/native.blood", "counter window several native desktop files system menu titlebar dev cli"),
     ("pkg/oxy/webview/webview.blood", "counter window several webview bridge leaks desktop files system menu titlebar dev cli react"),
     ("pkg/oxy/style/*", "native titlebar dev cli"), ("pkg/oxy/native/*", "counter window several native desktop files system menu titlebar"),

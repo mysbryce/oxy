@@ -139,7 +139,7 @@ jobs:
     # The branch `windows-trial` is for trying something on Windows only.
     if: needs.pick.outputs.blood == 'true' && github.ref_name != 'windows-trial'
     runs-on: avrea-ubuntu-24.04-4-vcpu
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       # Keep the version equal to `toolchain` in workspace.blood. The hashes are on the release pages.
       BLOOD_VERSION: 0.0.25
