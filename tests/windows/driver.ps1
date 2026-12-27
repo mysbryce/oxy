@@ -90,7 +90,8 @@ function Switch-Box($name) {
 
 function Close-App {
     $null = $app.CloseMainWindow()
-    if (-not $app.WaitForExit(10000)) { throw 'the app did not close in 10 s' }
+    # When a native window closes, Direct3D waits for its own threads. On a busy computer that has taken 20 s.
+    if (-not $app.WaitForExit(60000)) { throw 'the app did not close in 60 s' }
     if ($app.ExitCode -ne 0) { throw "the app closed with exit code $($app.ExitCode)" }
 }
 

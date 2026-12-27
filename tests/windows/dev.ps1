@@ -70,7 +70,7 @@ function Use-Code($title) {
         Edit-File $state 'count: u64 = 5' 'count: u64 = 7'
     }
     Find-Live $title $old.Id
-    if (-not $old.WaitForExit(10000)) { throw 'the old window is still open' }
+    if (-not $old.WaitForExit(60000)) { throw 'the old window is still open' }
     Wait-Text 'Count: 7'
     Push-Button Add; Wait-Text 'Count: 8'
     Close-App
@@ -109,5 +109,5 @@ Test 'the app closes when oxy dev stops' {
     $dev['live-native'] = Start-Oxy live-native dev $log['live-native']
     Find-Live live-native
     $dev['live-native'].Kill()
-    if (-not $app.WaitForExit(10000)) { throw 'the window is still open' }
+    if (-not $app.WaitForExit(60000)) { throw 'the window is still open' }
 }

@@ -74,7 +74,7 @@ function Push-Icon($what = 0x400) {
     $null = [Menu.Api]::PostMessageW($window, 0x8000, [IntPtr](300 -shl 16 -bor 300), [IntPtr](1 -shl 16 -bor $what))
 }
 
-function Wait-End { if (-not $app.WaitForExit(10000)) { throw 'the app is still open' }; if ($app.ExitCode) { throw "exit code $($app.ExitCode)" } }
+function Wait-End { if (-not $app.WaitForExit(60000)) { throw 'the app is still open' }; if ($app.ExitCode) { throw "exit code $($app.ExitCode)" } }
 
 function Wait-Shown { $null = Wait-For 'the window to come back' { [Menu.Api]::IsWindowVisible($window) } }
 
