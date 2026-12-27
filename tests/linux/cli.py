@@ -1,8 +1,6 @@
-"""The `oxy` command: a new webview app runs with `oxy dev`, tests itself with `oxy test`, builds with `oxy build`, and can use a web tool.
-
-shortcut: no native app, because Blood 0.0.23 cannot build a downloaded `ui` on Linux (blood#229), add it when Blood can
-"""
+"""The `oxy` command: a new webview app runs with `oxy dev`, tests itself with `oxy test`, builds with `oxy build`, and can use a web tool. A new native app does the same."""
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -100,6 +98,26 @@ def run():
         if left:
             raise Exception(f"still there: {left}")
 
+    def native():
+        app = temp / "new-native"
+        subprocess.run([oxy, "new", "new-native", "--native"], cwd=temp, check=True, capture_output=True)
+        from_copy(app / "package.blood")
+        for command in ["test", "build"]:
+            subprocess.run([oxy, command], cwd=app, check=True, capture_output=True, timeout=300)
+        use(app / "release/new-native/new-native")
+        package = next((app / "release").glob("new-native_0.1.0_*.deb"))
+        # The person who installs the app does not have what the developer has, so the package names every library.
+        needs = shell("dpkg-deb", "-f", package, "Depends").strip()
+        libraries = re.findall(r"NEEDED.*\[(.+)\]", shell("readelf", "-d", app / "release/new-native/new-native"))
+        always = ["libc6", "libgcc-s1", "libglib2.0-0t64", "libxcb1"] # the packages in `needs` ask for these
+        for library in libraries:
+            path = Path(shell("ldconfig", "-p").split(f"{library} ")[1].split("=> ")[1].split("\n")[0]).resolve()
+            owners = [line.split(":")[0] for line in shell("dpkg", "-S", f"*/{path.name}").splitlines()]
+            if not any(owner in needs.split(", ") + always for owner in owners):
+                raise Exception(f"{library} is in {owners}, and the package asks only for {needs}")
+        if os.environ.get("CI"):
+            shell("sudo", "dpkg", "-i", package), use("/usr/bin/new-native"), shell("sudo", "dpkg", "-r", "new-native")
+
     def web_tool():
         (SIDE / "oxy.json").write_text('{ "page": "../src-webview", "dev": "python3 serve.py", "devUrl": "http://localhost:5179" }')
         (APP / "src-webview/serve.py").write_text(SERVE)
@@ -123,6 +141,7 @@ def run():
         test("the Debian package installs, updates and leaves again", installer)
     else:
         print("skip  the Debian package: it needs a computer that nobody uses")
+    test("a new native app tests itself, builds, and its package asks for every library", native)
     test("oxy dev starts the web tool, shows its page, and stops it", web_tool)
 
 

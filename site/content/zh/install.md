@@ -21,7 +21,11 @@ webview 应用用到的 WebView2，Windows 已经自带。
 
 [code]
 
-由于 [Blood 的一个缺陷](https://github.com/anomalyco/blood/issues/229)，原生应用暂时不能在 Linux 上构建，webview 应用可以。Fedora 暂时还不能用。
+原生应用还需要其他软件包，以及用 Vulkan 绘图的 [wgpu-native](https://github.com/gfx-rs/wgpu-native) 29 版。请像下面这样只使用它的 `.a` 文件，它会成为应用的一部分，用户不必再安装：
+
+[code]
+
+Fedora 暂时还不能用。
 :::
 ::: macos
 Oxy 还不能在 macOS 上运行。我们计划支持它：网页用 WKWebView，原生应用用 Metal。

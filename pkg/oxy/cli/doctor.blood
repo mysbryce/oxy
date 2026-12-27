@@ -56,14 +56,23 @@ fn add_windows(mut parts: Vec<Need>) needs { std.sys.Fs, std.sys.Env, std.sys.Pr
 }
 
 fn add_linux(mut parts: Vec<Need>) needs { std.sys.Fs, std.sys.Env, std.sys.Process } {
-    let clang = ""
+    let (clang, newer) = ("", "")
     // Debian and Ubuntu also have packages with a version in the command's name.
     for name in [std.sys.Env.var_non_empty("BLOOD_CC") ?? "clang", "clang", "clang-22", "clang-21", "clang-20", "clang-19", "clang-18"] {
-        if clang.len() == 0 { clang = at_least(18, version_in(said_by(name, "--version"))) }
+        if newer.len() > 0 { break }
+        let version = version_in(said_by(name, "--version"))
+        if clang.len() == 0 { clang = at_least(18, version) }
+        newer = at_least(19, version)
     }
     parts.push(Need { name: "Clang", found: move clang, get: "It has to be version 18 or newer: sudo apt install clang" })
     let page = is_there("/usr/include/webkitgtk-6.0/webkit/webkit.h")
     parts.push(Need { name: "WebKitGTK 6.0", found: if page { "found" } else { "" }, get: "sudo apt install libwebkitgtk-6.0-dev" })
+    let wgpu = is_there("/usr/local/include/webgpu/wgpu.h") && (is_there("/usr/local/lib/libwgpu_native.a") || is_there("/usr/local/lib/libwgpu_native.so"))
+    let draws = is_there("/usr/include/gtk-4.0/gtk/gtk.h") && is_there("/usr/include/xcb/randr.h")
+    let native = "native apps"
+    parts.push(Need { name: "Clang", found: move newer, get: "It has to be version 19 or newer: sudo apt install clang-19", only_for: native.clone() })
+    parts.push(Need { name: "GTK 4 and XCB", found: if draws { "found" } else { "" }, get: "sudo apt install libgtk-4-dev libxcb-randr0-dev", only_for: native.clone() })
+    parts.push(Need { name: "wgpu-native", found: if wgpu { "found" } else { "" }, get: "Get it as in https://oxy.bloodpkgs.org/install", only_for: move native })
 }
 
 /// What a program says about itself, or an empty text without it.

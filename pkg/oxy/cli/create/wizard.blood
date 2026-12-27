@@ -15,7 +15,7 @@ struct Wizard {
     taken: Vec<str>
     /// The package managers on this computer.
     managers: Vec<str>
-    /// Blood cannot build a native app on Linux yet: https://github.com/anomalyco/blood/issues/229
+    /// On Linux, `App` and `app` are two names.
     linux: bool
     /// Says that there is a newer Oxy, or nothing.
     news: str = ""
@@ -56,7 +56,7 @@ fn Wizard.choices(w: Wizard) -> Vec<Choice> {
         .Name | .Review => {}
         .Front => {
             choices.push(Choice { name: "Webview", note: "A web page, in the browser that the system already has" })
-            choices.push(Choice { name: "Native", note: if w.linux { "Oxy's own components. Not on Linux yet, see blood#229" } else { "Oxy's own components, drawn by the graphics card" } })
+            choices.push(Choice { name: "Native", note: "Oxy's own components, drawn by the graphics card" })
         }
         .Framework => { for f in frameworks() { choices.push(Choice { name: f.name.clone(), note: f.note.clone(), color: f.color }) } }
         .Language => {

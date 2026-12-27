@@ -21,7 +21,11 @@ webview アプリが使う WebView2 は、Windows に最初から入っていま
 
 [code]
 
-[Blood の不具合](https://github.com/anomalyco/blood/issues/229)のため、ネイティブアプリはまだ Linux でビルドできません。webview アプリはビルドできます。Fedora はまだ使えません。
+ネイティブアプリには、別のパッケージと、Vulkan で描画する [wgpu-native](https://github.com/gfx-rs/wgpu-native) のバージョン 29 が必要です。次のように `.a` ファイルだけを使ってください。アプリの一部になるので、使う人がインストールする必要はありません。
+
+[code]
+
+Fedora はまだ使えません。
 :::
 ::: macos
 Oxy はまだ macOS で動きません。ページには WKWebView、ネイティブアプリには Metal を使って対応する予定です。

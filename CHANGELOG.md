@@ -4,8 +4,13 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+### Added
+
+- Native apps on Linux. They draw with Vulkan. The page [Install Oxy](https://oxy.bloodpkgs.org/install) has the packages that they need to build, and `oxy doctor` looks for them. They cannot have their own title bar or a transparent window yet.
+
 ### Changed
 
+- Oxy needs Blood 0.0.25. Write `toolchain: "0.0.25"` in your `package.blood`, and run `blood pkg update`. A native app that uses `ui.motion` itself now finds it in Blood's package `motion`.
 - On Windows, Oxy finds the WebView2 runtime with its own code, and no longer with a compiled file from Microsoft. That makes Oxy 11 MB smaller to download. The variables `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER` and `WEBVIEW2_USER_DATA_FOLDER`, which that file read, do nothing in an Oxy app now. `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` still works.
 
 ### Fixed

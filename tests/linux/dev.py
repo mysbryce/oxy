@@ -1,7 +1,4 @@
-"""`oxy dev`: a new page comes into the open window, new Blood code opens the app again, and the app closes with `oxy`.
-
-shortcut: no native app, because Blood 0.0.23 cannot build a downloaded `ui` on Linux (blood#229), add it when Blood can
-"""
+"""`oxy dev`: a new page or style comes into the open window, new Blood code opens the app again, and the app closes with `oxy`."""
 import os
 import signal
 import subprocess
@@ -9,11 +6,12 @@ import time
 
 import driver
 from command import from_copy, prepare
-from driver import click, close_app, run as shell, temp, test, wait_for, wait_text
+from driver import brightness, click, close_app, run as shell, temp, test, wait_for, wait_text
 
 APP = temp / "live-web"
 SIDE = APP / "src-oxy"
 STATE = SIDE / "state/state.blood"
+NATIVE = temp / "live-native"
 LOG = temp / "live.txt"
 
 
@@ -50,21 +48,24 @@ class Window:
 def run():
     oxy, _ = prepare()
     subprocess.run([oxy, "new", "live-web", "--webview"], cwd=temp, check=True, capture_output=True)
-    from_copy(SIDE / "package.blood")
+    subprocess.run([oxy, "new", "live-native", "--native"], cwd=temp, check=True, capture_output=True)
+    from_copy(SIDE / "package.blood"), from_copy(NATIVE / "package.blood")
 
-    def start():
+    def start(app=APP):
         log = open(LOG, "w")
-        return subprocess.Popen([oxy, "dev"], cwd=APP, stdout=log, stderr=log, start_new_session=True)
+        return subprocess.Popen([oxy, "dev"], cwd=app, stdout=log, stderr=log, start_new_session=True)
 
-    def find(command, old=None):
+    def find(command, old=None, name="live-web"):
         """The window of the app, and not the one of the app before it."""
         def window():
             if command.poll() is not None:
                 raise Exception(f"oxy stopped with exit code {command.returncode}: {LOG.read_text()[-600:]}")
-            found = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^live-web$"], capture_output=True, text=True).stdout.split()
-            return [pid for pid in (int(shell("xdotool", "getwindowpid", number)) for number in found) if not old or pid != old.pid]
+            found = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", f"^{name}$"], capture_output=True, text=True).stdout.split()
+            # A window that closes in this moment has no process any more.
+            pids = [int(pid) for pid in (shell("xdotool", "getwindowpid", number) for number in found) if pid.strip()]
+            return [pid for pid in pids if not old or pid != old.pid]
 
-        driver.app = Window(wait_for("the window", window, 90)[-1])
+        driver.app = Window(wait_for("the window", window, 300)[-1]) # the first build of a native app takes long
         return driver.app
 
     def live():
@@ -94,6 +95,25 @@ def run():
             if command.poll() is None:
                 os.killpg(command.pid, signal.SIGKILL)
 
+    def live_native():
+        command = start(NATIVE)
+        try:
+            old = find(command, name="live-native")
+            wait_text("Count: 0"), click("Add"), wait_text("Count: 1")
+            change(NATIVE / "view/app.style", ".buttons {", "body { background: #FFFFFF; color: #000000 }\n.buttons {")
+            wait_for("the new style", lambda: brightness(driver.app_window()) > 0.5)
+            wait_text("Count: 1")
+            change(NATIVE / "state/state.blood", "count: u64 = 0", "count: u64 = 7")
+            find(command, old, "live-native")
+            old.wait()
+            wait_text("Count: 7"), click("Add"), wait_text("Count: 8")
+            close_app()
+            if command.wait(20) != 0:
+                raise Exception(f"exit code {command.returncode}")
+        finally:
+            if command.poll() is None:
+                os.killpg(command.pid, signal.SIGKILL)
+
     def stop():
         command = start()
         app = find(command)
@@ -101,4 +121,5 @@ def run():
         app.wait()
 
     test("oxy dev shows a new page in the open window, and new code in a new one", live)
+    test("oxy dev shows a new style in the open window, and new code in a new one", live_native)
     test("the app closes when oxy dev stops", stop)
