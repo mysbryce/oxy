@@ -14,7 +14,7 @@ lane() { # what to do in the container of a topic
         echo 'cd site && npm ci --no-audit --no-fund && npm test && npm run check && npm run build && npx playwright install --only-shell chromium && npm run test:browser'
         return
     fi
-    echo 'blood pkg fetch && bash tests/linux/own_ui.sh > /dev/null'
+    echo 'blood pkg fetch'
     if [ "$1" = unit ]; then echo 'xvfb-run -a -s "-screen 0 1200x900x24" bash -c "openbox & blood test"'; else echo "python3 tests/linux.py $1"; fi
 }
 

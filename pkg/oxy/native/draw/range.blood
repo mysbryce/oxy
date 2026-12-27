@@ -104,7 +104,7 @@ fn slider<Msg: std.Clone>(e: Element<Msg>, ix: u64, key: str, spot: Spot, l: Loo
 }
 
 fn rail<Msg>(key: str, ink: Option<ui.Color>, mut v: ui.View<Msg>) {
-    v.col(key, ui.Box { w: .Fill, h: .Fill, justify: .Center }) { mut v => v.rect("rail", ui.Box { style: v.style(ui.Style { corners: .Capsule, bg: ink }), w: .Fill, h: ui.Sizing.fixed(RAIL) }) }
+    v.col(key, ui.Box { w: .Fill, h: ui.Sizing.fixed(THUMB), justify: .Center }) { mut v => v.rect("rail", ui.Box { style: v.style(ui.Style { corners: .Capsule, bg: ink }), w: .Fill, h: ui.Sizing.fixed(RAIL) }) }
 }
 
 /// Like a slider, the filled part has the text color.
