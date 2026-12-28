@@ -1,3 +1,5 @@
+[![BloodPkg](https://bloodpkg.org/badge/mysbryce/oxy.svg)](https://bloodpkg.org/pkg/mysbryce/oxy/)
+
 <h1><img src="brand/banner.png" alt="Oxy: desktop apps, built with Blood" width="100%"></h1>
 
 A lightweight, cross-platform desktop application framework built with [Blood](https://blood-lang.org/).
