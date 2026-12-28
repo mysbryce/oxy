@@ -2,7 +2,7 @@
 /// `win/webview2/` holds the header of Microsoft's WebView2 SDK, unchanged. See `win/webview2/README.md`.
 Package {
     name: "oxy.webview"
-    version: "0.7.15"
+    version: "0.7.16"
     caps: []
     deps: [Dep { name: "oxy", allow_ffi: true }]
     ffi: .Some { value: Ffi {
