@@ -4,6 +4,8 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 
 ## Unreleased
 
+## 0.7.16 - 2026-12-28
+
 ### Added
 
 - Native apps on Linux. They draw with Vulkan. The page [Install Oxy](https://oxy.bloodpkgs.org/install) has the packages that they need to build, and `oxy doctor` looks for them. They cannot have their own title bar or a transparent window yet.
