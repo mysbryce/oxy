@@ -20,6 +20,7 @@ Changes that matter to people who use Oxy, newest first. The format follows [Kee
 - On Linux, the Tab key goes back to the page after the last link of an `oxy.webview.View`. Before, the keyboard was in neither of them.
 - An `oxy.webview.View` that goes to another address while it still loads scrolls to the asked place in the new website, and not in the one that is going away.
 - In a test of a native app, the real mouse and other windows no longer close a hover card or a tooltip that a step waits for.
+- On Windows 11, a transparent native window stays transparent when the computer becomes light or dark.
 
 ## 0.7.15 - 2026-12-26
 

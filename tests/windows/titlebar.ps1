@@ -9,6 +9,9 @@ public static class Frame {
     [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr window, ref Point p);
     [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point p);
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "SendMessageW")] static extern IntPtr SendText(IntPtr window, uint message, IntPtr w, string l);
+    // What Windows says to a window when the computer becomes light or dark: WM_SETTINGCHANGE.
+    public static void ChangeColors(IntPtr window) { SendText(window, 0x1A, IntPtr.Zero, "ImmersiveColorSet"); }
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);
     [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
@@ -83,7 +86,10 @@ foreach ($kind in 'native', 'webview') {
     Test "a transparent window shows what is behind it ($kind)" {
         Open-App $exe
         $null = Find-Control ([Windows.Automation.ControlType]::Button) 'Close'
-        Wait-Color 'green in the empty strip' 200 ([Frame]::Size($app.MainWindowHandle).Y - 20) { param($c) $c.R -lt 5 -and $c.G -gt 180 }
+        $strip = [Frame]::Size($app.MainWindowHandle).Y - 20
+        Wait-Color 'green in the empty strip' 200 $strip { param($c) $c.R -lt 5 -and $c.G -gt 180 }
+        [Frame]::ChangeColors($app.MainWindowHandle)
+        Wait-Color 'green after the colors changed' 200 $strip { param($c) $c.R -lt 5 -and $c.G -gt 180 }
         Wait-Color 'no green in the header' 200 20 { param($c) [Math]::Abs($c.G - $c.R) -lt 40 } # grey, in a light window and in a dark one
         Close-App
     }

@@ -19,7 +19,7 @@ typedef struct Frame {
     struct Frame *next;
     uint64_t number;
     HWND window;
-    bool title_bar;
+    bool title_bar, transparent;
     Area areas[64];
     uint32_t count;
     int64_t clicked; // where the right button was let go, or -1
@@ -35,6 +35,13 @@ static Frame *find(uint64_t number) {
     Frame *f = frames;
     while (f && f->number != number) f = f->next;
     return f;
+}
+
+// `pkg/ui` draws nothing behind the app, but asks Windows for a background there: Windows 11 fills it with a color of its
+// own, and each version draws the window's frame below everything. `pkg/ui` asks again when the computer's colors change.
+static void clear_background(HWND window) {
+    DwmSetWindowAttribute(window, DWMWA_SYSTEMBACKDROP_TYPE, &(int){DWMSBT_NONE}, sizeof(int)); // unknown before Windows 11
+    DwmExtendFrameIntoClientArea(window, &(MARGINS){0});
 }
 
 static int border(HWND window) {
@@ -84,6 +91,7 @@ static LRESULT CALLBACK on_message(HWND w, UINT message, WPARAM wide, LPARAM l, 
         message = WM_MOUSEMOVE, wide = 0; // `pkg/ui` takes this one, so its loop turns and asks for the click
     }
     LRESULT result = DefSubclassProc(w, message, wide, l);
+    if (message == WM_SETTINGCHANGE && f->transparent) clear_background(w);
     return message == WM_NCHITTEST && result == HTCLIENT && !f->title_bar ? part_at(f, l) : result;
 }
 
@@ -94,14 +102,10 @@ int32_t oxy_native_change_frame(uint64_t number, bool title_bar, bool transparen
     if (!window) return wcsstr(GetCommandLineW(), L"--headless-render ") ? 0 : ERROR_INVALID_WINDOW_HANDLE;
     Frame *f = calloc(1, sizeof *f);
     if (!f) return ERROR_NOT_ENOUGH_MEMORY;
-    f->next = frames, f->number = number, f->window = window, f->title_bar = title_bar, f->clicked = -1;
+    f->next = frames, f->number = number, f->window = window, f->title_bar = title_bar, f->transparent = transparent, f->clicked = -1;
     if (!SetWindowSubclass(window, on_message, 2, (DWORD_PTR)f)) return free(f), ERROR_INVALID_WINDOW_HANDLE;
     frames = f;
-    if (transparent) {
-        // `pkg/ui` draws nothing behind the app, but asks Windows 11 to fill that with a color of its own.
-        // Older versions of Windows do not know this setting, and do not need it.
-        DwmSetWindowAttribute(window, DWMWA_SYSTEMBACKDROP_TYPE, &(int){DWMSBT_NONE}, sizeof(int));
-    }
+    if (transparent) clear_background(window);
     if (title_bar) return 0;
 
     RECT whole, old, new;
